@@ -1,0 +1,8 @@
+{
+  "name": "gerab",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone",
+  "defaultProject": "main"
+}

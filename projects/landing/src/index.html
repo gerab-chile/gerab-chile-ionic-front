@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Gerab</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Gerab">
+  <link rel="canonical" href="https://gerab.cl/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gerab">
+  <meta property="og:url" content="https://gerab.cl/">
+  <meta property="og:title" content="Gerab">
+  <meta property="og:locale" content="es_CL">
+  <meta name="twitter:card" content="summary">
+  <meta name="color-scheme" content="light dark">
+  <!-- Aplica el modo antes de pintar (la página es HTML estático): por defecto, el del dispositivo. -->
+  <script>
+    (function () {
+      try {
+        var mode = null;
+        try { mode = localStorage.getItem('gerab-landing.mode'); } catch (e) {}
+        mode = mode || 'system';
+        var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <lnd-root></lnd-root>
+</body>
+</html>

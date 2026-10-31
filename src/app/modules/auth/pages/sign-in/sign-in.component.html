@@ -1,0 +1,11 @@
+<!-- Provisorio: se rediseña cuando llegue el diseño. -->
+<form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
+  <h1 class="text-foreground text-2xl font-semibold">Iniciar sesión</h1>
+  <input formControlName="email" type="email" placeholder="Correo" autocomplete="email" class="rounded-lg" />
+  <input formControlName="password" type="password" placeholder="Contraseña" autocomplete="current-password" class="rounded-lg" />
+  <app-button type="submit" impact="bold" tone="primary" [isLoading]="$isLoading()" [full]="true">Entrar</app-button>
+  <div class="text-muted-foreground flex justify-between text-sm">
+    <a routerLink="/auth/forgot-password">¿Olvidaste tu contraseña?</a>
+    <a routerLink="/auth/sign-up">Crear cuenta</a>
+  </div>
+</form>

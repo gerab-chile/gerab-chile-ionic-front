@@ -1,0 +1,23 @@
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { NgxSonnerToaster } from 'ngx-sonner';
+import { ToastComponent } from 'src/ui';
+import { NativeService } from './core/services/native';
+import { ThemeService } from './core/services/theme.service';
+import { ResponsiveHelperComponent } from './shared/components/responsive-helper/responsive-helper.component';
+
+@Component({
+  selector: 'app-root',
+  templateUrl: './app.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent],
+})
+export class AppComponent {
+  readonly themeService = inject(ThemeService);
+  readonly #native = inject(NativeService);
+
+  constructor() {
+    this.#native.init();
+    effect(() => this.#native.setStatusBarDark(this.themeService.$resolvedMode() === 'dark'));
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gerab</string>
+    <string name="title_activity_main">Gerab</string>
+    <string name="package_name">cl.gerab.app</string>
+    <string name="custom_url_scheme">cl.gerab.app</string>
+</resources>

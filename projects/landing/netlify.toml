@@ -1,0 +1,18 @@
+# GERAB Landing (gerab.cl)
+# Base directory de Netlify: raíz del repositorio
+# Publicación: dist/landing/browser
+
+[build]
+command = "npm run build:landing"
+publish = "dist/landing/browser"
+
+[build.environment]
+NODE_VERSION = "22"
+
+# Desarrollo: rama develop
+[context.develop]
+command = "npm run build:landing && cp projects/landing/_redirects.develop dist/landing/browser/_redirects"
+
+# Producción
+[context.production]
+command = "npm run build:landing && cp projects/landing/_redirects.production dist/landing/browser/_redirects"

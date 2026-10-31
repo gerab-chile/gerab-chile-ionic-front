@@ -1,0 +1,310 @@
+@import 'tailwindcss';
+
+@plugin "@tailwindcss/forms";
+@plugin "@tailwindcss/typography";
+@plugin "@tailwindcss/aspect-ratio";
+@plugin "tailwind-scrollbar";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens de diseño de Gerab.
+ * Provisorio: los valores se reemplazan cuando llegue el diseño (colores, tipografía, radios).
+ * Los componentes de src/ui solo usan estos tokens (bg-background, text-foreground, bg-primary…).
+ */
+@theme {
+  --font-sans: system-ui, sans-serif;
+  --animate-wiggle: wiggle 1s ease-in-out infinite;
+  --animate-fade-in-down: fade-in-down 0.3s ease-out;
+  --animate-fade-out-down: fade-out-down 0.3s ease-out;
+  --animate-fade-in-up: fade-in-up 0.3s ease-out;
+  --animate-fade-out-up: fade-out-up 0.3s ease-out;
+
+  --shadow-custom: 0px 0px 50px 0px rgb(82 63 105 / 15%);
+
+  --color-border: var(--border);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  @keyframes wiggle {
+
+    0%,
+    100% {
+      transform: rotate(-3deg);
+    }
+
+    50% {
+      transform: rotate(3deg);
+    }
+  }
+
+  @keyframes fade-in-down {
+    0% {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-out-down {
+    from {
+      opacity: 1;
+      transform: translateY(0px);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @keyframes fade-in-up {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-out-up {
+    from {
+      opacity: 1;
+      transform: translateY(0px);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+
+@utility container {
+  padding-inline: 1rem;
+
+  @media (width >=theme(--breakpoint-sm)) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >=theme(--breakpoint-lg)) {
+    padding-inline: 4rem;
+  }
+
+  @media (width >=theme(--breakpoint-xl)) {
+    padding-inline: 5rem;
+  }
+
+  @media (width >=theme(--breakpoint-2xl)) {
+    padding-inline: 6rem;
+  }
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+
+@utility dropdown-content {
+  @apply pointer-events-none scale-95 opacity-0 duration-100 ease-in;
+
+  .dropdown:hover>& {
+    @apply pointer-events-auto block scale-100 animate-fade-in-up opacity-100 duration-200;
+  }
+}
+
+@utility dropdown {
+  &:hover>.dropdown-content {
+    @apply pointer-events-auto block scale-100 animate-fade-in-up opacity-100 duration-200;
+  }
+}
+
+
+@layer base {
+  :root {
+    --background: #ffffff;
+    --foreground: #0c1420;
+    --card: #f1f5f9;
+    --card-foreground: #000000;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --muted: #cfd9e5;
+    --muted-foreground: #64748b;
+    --destructive: #cc0033;
+    --destructive-foreground: #fafafa;
+    --border: #e2e8f0;
+  }
+
+  /* Ionic usa sus propias variables: se enlazan a los tokens de Gerab. */
+  :root {
+    --ion-font-family: var(--font-sans);
+    --ion-background-color: var(--background);
+    --ion-text-color: var(--foreground);
+    --ion-color-primary: var(--primary);
+    --ion-color-primary-contrast: var(--primary-foreground);
+    --ion-color-danger: var(--destructive);
+    --ion-border-color: var(--border);
+  }
+
+  .dark {
+    --background: #0a0a0a;
+    --foreground: #f2f2f2;
+    --card: #121212;
+    --card-foreground: #262626;
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+    --border: #262626;
+  }
+}
+
+@utility glass {
+  background-color: color-mix(in srgb, var(--background) 50%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  box-shadow: 0 8px 32px 0 color-mix(in srgb, rgb(0 0 0) 10%, transparent);
+}
+
+.dark .glass {
+  background-color: color-mix(in srgb, var(--background) 25%, transparent);
+  border-color: color-mix(in srgb, var(--border) 25%, transparent);
+  box-shadow: 0 8px 32px 0 color-mix(in srgb, rgb(0 0 0) 30%, transparent);
+}
+
+@utility glass-card {
+  background-color: color-mix(in srgb, var(--card) 35%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  box-shadow: 0 4px 16px 0 color-mix(in srgb, rgb(0 0 0) 8%, transparent);
+}
+
+.dark .glass-card {
+  background-color: color-mix(in srgb, var(--card) 30%, transparent);
+  border-color: color-mix(in srgb, var(--border) 20%, transparent);
+  box-shadow: 0 4px 16px 0 color-mix(in srgb, rgb(0 0 0) 25%, transparent);
+}
+
+@utility glass-header {
+  background-color: color-mix(in srgb, var(--muted) 20%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+}
+
+.dark .glass-header {
+  background-color: color-mix(in srgb, var(--muted) 10%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--border) 15%, transparent);
+}
+
+@utility glass-overlay {
+  background-color: color-mix(in srgb, var(--background) 92%, transparent);
+  backdrop-filter: blur(36px);
+  -webkit-backdrop-filter: blur(36px);
+  border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+  box-shadow: 0 8px 32px 0 color-mix(in srgb, rgb(0 0 0) 10%, transparent);
+}
+
+.dark .glass-overlay {
+  background-color: color-mix(in srgb, var(--background) 92%, transparent);
+  border-color: color-mix(in srgb, var(--border) 25%, transparent);
+  box-shadow: 0 8px 32px 0 color-mix(in srgb, rgb(0 0 0) 40%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .profile-menu-dropdown {
+    background-color: color-mix(in srgb, var(--background) 55%, transparent);
+    border-color: color-mix(in srgb, var(--border) 65%, transparent);
+    box-shadow: 0 8px 32px 0 color-mix(in srgb, rgb(0 0 0) 18%, transparent);
+  }
+}
+
+@utility glass-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 20%, transparent);
+  transition: all 0.2s ease;
+}
+
+.dark .glass-row {
+  border-bottom-color: color-mix(in srgb, var(--border) 10%, transparent);
+}
+
+.glass-row:hover {
+  background-color: color-mix(in srgb, var(--muted) 15%, transparent);
+}
+
+.dark .glass-row:hover {
+  background-color: color-mix(in srgb, var(--muted) 8%, transparent);
+}
+
+@utility glass-input {
+  background-color: color-mix(in srgb, var(--muted) 20%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--border) 25%, transparent);
+  transition: border-color 0.2s ease;
+}
+
+.glass-input:focus {
+  border-color: color-mix(in srgb, var(--primary) 50%, transparent);
+  outline: none;
+}
+
+.dark .glass-input {
+  background-color: color-mix(in srgb, var(--muted) 10%, transparent);
+  border-color: color-mix(in srgb, var(--border) 15%, transparent);
+}
+
+@utility glass-footer {
+  background-color: color-mix(in srgb, var(--muted) 12%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid color-mix(in srgb, var(--border) 15%, transparent);
+}
+
+.dark .glass-footer {
+  background-color: color-mix(in srgb, var(--muted) 8%, transparent);
+  border-top-color: color-mix(in srgb, var(--border) 10%, transparent);
+}
+
+/** Scroll bar **/
