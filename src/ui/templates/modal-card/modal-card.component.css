@@ -5,8 +5,8 @@
 
 .mat-mdc-dialog-container {
   max-height: inherit;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 20%, transparent), color-mix(in srgb, var(--foreground) 8%, transparent)) !important;
-  border-radius: 1rem !important;
+  background: var(--card) !important;
+  border-radius: var(--radius-card) !important;
   overflow: hidden !important;
 }
 
@@ -14,13 +14,12 @@
   max-height: inherit;
   background: transparent !important;
   box-shadow: none !important;
-  border-radius: 1rem !important;
+  border-radius: var(--radius-card) !important;
 }
 
 .cdk-overlay-dark-backdrop {
-  background: color-mix(in srgb, var(--background) 20%, transparent) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
+  /* Velo sólido, sin desenfoque (la marca no usa efecto vidrio en la app). */
+  background: var(--scrim) !important;
 }
 
 /* La card llena el alto disponible del diálogo y solo el cuerpo hace scroll. */

@@ -1,0 +1,120 @@
+@let user = $user();
+
+<h1 app-heading class="col-span-full">Perfil</h1>
+
+@if ($profileError()) {
+  <app-notice class="col-span-full" variant="warning" icon="info">{{ $profileError() }}</app-notice>
+}
+
+<!-- Cuenta -->
+<section class="bg-card border-border rounded-card flex flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="account-title">
+  @if (user) {
+    <div class="flex items-center gap-3.5">
+      @if ($imageUrl(); as imageUrl) {
+        <img [src]="imageUrl" alt="" class="size-14 shrink-0 rounded-full object-cover" />
+      } @else {
+        <app-avatar [name]="$fullName()" size="l" />
+      }
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <span id="account-title" app-heading level="card-title" class="truncate">{{ $fullName() }}</span>
+        <span class="text-caption text-muted-foreground truncate">{{ user.email }}</span>
+        @if (user.rut) {
+          <app-code size="s" tone="muted">{{ user.rut }}</app-code>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-1.5">
+      <app-chip [variant]="$statusCode() === 'ACTIVE' ? 'success' : 'warning'" dot>{{ statusLabel($statusCode()) }}</app-chip>
+      @for (role of $whoami()?.roles ?? []; track role.id) {
+        <app-chip>{{ role.name }}</app-chip>
+      }
+    </div>
+
+    @if ($imageUrl()) {
+      <button app-button variant="tonal" type="button" class="self-start" (click)="removeImage()">
+        <app-icon name="image-off" [size]="20" />
+        Quitar foto
+      </button>
+    }
+  } @else {
+    <app-skeleton size="lg" />
+  }
+</section>
+
+<!-- Datos personales -->
+<section class="bg-card border-border rounded-card flex flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="name-title">
+  <div class="flex items-center gap-2">
+    <app-section-label id="name-title" class="grow">Datos personales</app-section-label>
+    @if ($canEditName() && !$editingName()) {
+      <button app-button variant="text" type="button" (click)="startEditName()">
+        <app-icon name="pencil" [size]="18" />
+        Editar
+      </button>
+    }
+  </div>
+
+  @if ($editingName()) {
+    <form class="flex flex-col gap-4" [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
+      <app-field label="Nombre" for="profile-name" [error]="nameError('name')">
+        <input app-input id="profile-name" formControlName="name" autocomplete="given-name" [invalid]="!!nameError('name')" />
+      </app-field>
+      <app-field label="Apellido paterno" for="profile-father" [error]="nameError('fatherLastName')">
+        <input app-input id="profile-father" formControlName="fatherLastName" autocomplete="family-name" [invalid]="!!nameError('fatherLastName')" />
+      </app-field>
+      <app-field label="Apellido materno (opcional)" for="profile-mother" [error]="nameError('motherLastName')">
+        <input app-input id="profile-mother" formControlName="motherLastName" [invalid]="!!nameError('motherLastName')" />
+      </app-field>
+      <div class="grid grid-cols-2 gap-2">
+        <button app-button variant="tonal" type="button" (click)="$editingName.set(false)">Cancelar</button>
+        <button app-button type="submit" [loading]="$savingName()">Guardar</button>
+      </div>
+    </form>
+  } @else {
+    <dl class="text-body grid grid-cols-3 gap-x-4 gap-y-2.5">
+      <dt class="text-muted-foreground">Nombre</dt>
+      <dd class="col-span-2">{{ user?.name }}</dd>
+      <dt class="text-muted-foreground">Apellidos</dt>
+      <dd class="col-span-2">{{ user?.fatherLastName }} {{ user?.motherLastName }}</dd>
+      @if ($hasContact()) {
+        @let profile = $profile()!;
+        <dt class="text-muted-foreground">Dirección</dt>
+        <dd class="col-span-2">{{ profile.address }}{{ profile.communeName ? ', ' + profile.communeName : '' }}{{ profile.regionName ? ', ' + profile.regionName : '' }}</dd>
+        @if (profile.cellphone || profile.phone) {
+          <dt class="text-muted-foreground">Teléfono</dt>
+          <dd class="col-span-2 font-mono">{{ profile.cellphone || profile.phone }}</dd>
+        }
+      }
+    </dl>
+  }
+</section>
+
+<!-- Seguridad -->
+<section id="cambiar-contrasena" class="bg-card border-border rounded-card flex scroll-mt-4 flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="security-title">
+  <app-section-label id="security-title">Cambiar contraseña</app-section-label>
+  <form class="flex flex-col gap-4" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+    <app-password-field inputId="profile-current" label="Contraseña actual" [control]="passwordForm.controls.currentPassword" [error]="passwordFieldError('currentPassword')" />
+    <app-password-field
+      inputId="profile-new"
+      label="Contraseña nueva"
+      autocomplete="new-password"
+      hint="Entre 8 y 72 caracteres. Al cambiarla se cierran tus sesiones abiertas."
+      [control]="passwordForm.controls.password"
+      [error]="passwordFieldError('password')" />
+    <app-password-field
+      inputId="profile-confirm"
+      label="Repite la contraseña nueva"
+      autocomplete="new-password"
+      [control]="passwordForm.controls.confirmPassword"
+      [error]="passwordFieldError('confirmPassword')" />
+    @if ($passwordError()) {
+      <app-notice variant="critical">{{ $passwordError() }}</app-notice>
+    }
+    <button app-button type="submit" [loading]="$isLoading()">Cambiar contraseña</button>
+  </form>
+</section>
+
+<button app-button variant="tonal" type="button" class="@4xl:col-start-2 @4xl:self-start" (click)="signOut()">
+  <app-icon name="log-out" [size]="20" />
+  Cerrar sesión
+</button>

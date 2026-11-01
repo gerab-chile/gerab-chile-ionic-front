@@ -11,7 +11,12 @@ export class RutFormatDirective {
   @HostListener('input', ['$event'])
   onInput(event: Event) {
     const input = event.target as HTMLInputElement;
-    const digits = input.value.replace(/\D/g, '').slice(0, 9);
+    // Solo dígitos y la K del dígito verificador (al final).
+    const digits = input.value
+      .toUpperCase()
+      .replace(/[^\dK]/g, '')
+      .replace(/K(?=.)/g, '')
+      .slice(0, 9);
 
     if (digits.length <= 1) {
       this.setValue(digits);
@@ -26,6 +31,6 @@ export class RutFormatDirective {
   }
 
   private setValue(value: string) {
-    this.control.control?.setValue(value, { emitEvent: false });
+    this.control.control?.setValue(value);
   }
 }

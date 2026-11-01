@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { Error500Component } from './error500.component';
 
@@ -8,6 +9,7 @@ describe('Error500Component', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      providers: [provideRouter([])],
       imports: [Error500Component]
     })
     .compileComponents();

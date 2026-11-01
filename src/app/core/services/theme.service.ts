@@ -8,7 +8,7 @@ const BRAND_COLOR_KEY = 'gerab.brand-color';
 
 /**
  * Apariencia:
- * - modo (sistema/claro/oscuro) y dirección: preferencia de cada dispositivo;
+ * - modo (claro por defecto, noche u «sistema») y dirección: preferencia de cada dispositivo;
  * - color: color de marca (data-theme).
  */
 @Injectable({ providedIn: 'root' })
@@ -32,7 +32,9 @@ export class ThemeService {
     effect(() => {
       const theme = this.theme();
       const html = document.documentElement;
-      html.className = this.$resolvedMode();
+      // Solo se cambia el modo: <html> también lleva las clases de plataforma de Ionic (.ios / .md, .native).
+      html.classList.toggle('dark', this.$resolvedMode() === 'dark');
+      html.classList.toggle('light', this.$resolvedMode() === 'light');
       html.setAttribute('data-theme', theme.color);
       html.setAttribute('dir', theme.direction);
       // El color se guarda aparte (setBrandColor).
@@ -64,11 +66,11 @@ export class ThemeService {
     const color = isThemeColor(storedColor) ? storedColor : DEFAULT_THEME_COLOR;
     try {
       const stored = JSON.parse(localStorage.getItem(THEME_KEY) ?? 'null');
-      // v1 guardaba "dark" por defecto aunque nadie lo eligiera: se migra a "system".
-      const mode: ThemeMode = stored?.v === 2 && ['system', 'light', 'dark'].includes(stored.mode) ? stored.mode : 'system';
+      // Celular y administración: claro por defecto. La central y las tablets fuerzan .dark en su plantilla.
+      const mode: ThemeMode = stored?.v === 2 && ['system', 'light', 'dark'].includes(stored.mode) ? stored.mode : 'light';
       return { mode, color, direction: stored?.direction === 'rtl' ? 'rtl' : 'ltr' };
     } catch {
-      return { mode: 'system', color, direction: 'ltr' };
+      return { mode: 'light', color, direction: 'ltr' };
     }
   }
 }

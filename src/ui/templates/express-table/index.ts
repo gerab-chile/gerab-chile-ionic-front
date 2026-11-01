@@ -1,1 +1,0 @@
-export * from './express-table.component';

@@ -1,14 +1,39 @@
-import { Component, input, ChangeDetectionStrategy } from '@angular/core';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ModeDto } from './enums';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+export type ProgressTone = 'primary' | 'alarm' | 'success' | 'info';
+
+const TONES: Record<ProgressTone, string> = {
+  primary: 'bg-primary',
+  alarm: 'bg-alarm',
+  success: 'bg-success',
+  info: 'bg-info',
+};
+
+/** Barra de progreso. Sin `value` es indeterminada (carga). */
 @Component({
   selector: 'app-progress-bar',
-  imports: [MatProgressBarModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  templateUrl: './progress-bar.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'bg-muted relative block h-1.5 w-full overflow-hidden rounded-full',
+    role: 'progressbar',
+    'aria-valuemin': '0',
+    'aria-valuemax': '100',
+    '[attr.aria-valuenow]': '$value()',
+    '[attr.aria-label]': '$label()',
+  },
+  template: `
+    @if ($value() === null) {
+      <span class="absolute inset-y-0 w-1/3 animate-progress rounded-full" [class]="$tone()"></span>
+    } @else {
+      <span class="block h-full rounded-full transition-all" [class]="$tone()" [style.width.%]="$value()"></span>
+    }
+  `,
 })
 export class ProgressBarComponent {
-  mode = input<ModeDto['mode']>('indeterminate', { alias: 'mode' });
-  value = input<ModeDto['value']>(50, { alias: 'value' });
+  /** 0 a 100. */
+  readonly $value = input<number | null>(null, { alias: 'value' });
+  readonly $color = input<ProgressTone>('primary', { alias: 'tone' });
+  readonly $label = input<string | null>(null, { alias: 'label' });
+
+  protected readonly $tone = computed(() => TONES[this.$color()]);
 }

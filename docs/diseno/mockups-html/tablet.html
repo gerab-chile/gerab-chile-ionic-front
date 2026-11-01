@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GERAB tablet</title>
+<style>
+@font-face{font-family:'Big Shoulders';src:url(fonts/BigShoulders-Regular.ttf);font-weight:400}
+@font-face{font-family:'Big Shoulders';src:url(fonts/BigShoulders-Bold.ttf);font-weight:700}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Regular.ttf);font-weight:400}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Bold.ttf);font-weight:700}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Italic.ttf);font-weight:400;font-style:italic}
+@font-face{font-family:'Roboto';src:url(fonts/Roboto.ttf);font-weight:100 900}
+@font-face{font-family:'Plex Mono';src:url(fonts/IBMPlexMono-Regular.ttf);font-weight:400}
+:root{
+  --rojo:#B3161B;--rojo-claro:#FF6A5C;--rojo-tinte:#3A1A18;--amarillo:#F2B705;
+  --fondo:#161616;--sup:#201F1D;--sup2:#2A2826;--linea:#3A3733;--texto:#F4F1EA;--texto2:#B9B2A6;
+  --verde:#4CC27E;--verde-tinte:#173226;--ambar:#F2A33A;--ambar-tinte:#33270F;--azul:#6FA8FF;--azul-tinte:#16253A;--gris:#8E877C;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo)}
+body{font-family:'Work Sans',sans-serif;color:var(--texto);-webkit-font-smoothing:antialiased;font-synthesis:none}
+.dev{width:1280px;height:800px;overflow:hidden;display:flex;flex-direction:column;background:var(--fondo);position:relative}
+.disp{font-family:'Big Shoulders',sans-serif}
+.mono{font-family:'Plex Mono',monospace;white-space:nowrap}
+.sys{font-family:'Roboto',sans-serif}
+.muted{color:var(--texto2)}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.card{background:var(--sup);border:1px solid var(--linea);border-radius:16px}
+.sec{font-size:13px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--texto2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;border-radius:14px;min-height:56px;padding:0 20px;font-size:18px;border:none;font-family:inherit;color:inherit}
+.b-am{background:var(--amarillo);color:#161616}
+.b-rojo{background:var(--rojo);color:#fff}
+.b-ton{background:var(--sup2);border:1px solid var(--linea);color:var(--texto)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;display:inline-block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const S = new URLSearchParams(location.search).get('s') || 'alarma';
+const IC = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  nav: '<path d="M3 11 21 3l-8 18-2-8z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 15.2c2 .7 3.2 2.2 3.7 4.8"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  hydrant: '<path d="M8 21h8M9 21V9h6v12M8 9h8M10 9V6a2 2 0 0 1 4 0v3M6 13h3M15 13h3"/>',
+  pump: '<circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="2"/>',
+  truck: '<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  ret: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.4"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.4"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  mega: '<path d="M3 10v4h4l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>',
+  layers: '<path d="M12 3 2 8l10 5 10-5z"/><path d="M2 13l10 5 10-5"/>', wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>',
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>', fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M4 10h11M15 8l3 3v7a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+  gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>', radio: '<rect x="5" y="8" width="14" height="13" rx="2"/><path d="M8 8 17 3M9 13h6M9 17h6"/>',
+  doc: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', mask: '<path d="M6 5h12v7a6 6 0 0 1-12 0z"/><circle cx="12" cy="11" r="2.5"/><path d="M9 18l-2 3M15 18l2 3"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', siren: '<path d="M7 17v-5a5 5 0 0 1 10 0v5"/><path d="M5 17h14v4H5z"/><path d="M12 2v2M4.5 5l1.4 1.4M19.5 5l-1.4 1.4"/>'
+};
+const ic = (n, s = 22, sw = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const appIcon = (s, dark = true) => `<img src="brand/gerab-icono-${dark ? 'carbon' : 'rojo'}.svg" alt="" style="width:${s}px;height:${s}px;flex-shrink:0;display:block">`;
+/* ---------- marca GERAB v1.0 (archivos originales en brand/) ---------- */
+const simbolo = (h) => `<img src="brand/gerab-simbolo-color.svg" alt="GERAB" style="height:${h}px;width:auto;flex-shrink:0;display:block">`;
+const tablero = (v, h) => `<img src="brand/gerab-tablero-${v}.svg" alt="GERAB · Siempre 0-9" style="height:${h}px;width:auto;flex-shrink:0;display:block">`;
+const logoV = (v, w) => `<img src="brand/gerab-vertical-${v}.svg" alt="GERAB · Siempre 0-9" style="width:${w}px;height:auto;display:block">`;
+const insignia = (s, dark) => `<span aria-label="Insignia del cuerpo" style="width:${s}px;height:${s}px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Work Sans',sans-serif;font-size:${Math.max(7, Math.round(s * .19))}px;font-weight:700;line-height:1.05;letter-spacing:.2px;border:1.5px dashed ${dark ? '#8E877C' : '#9A948A'};color:${dark ? '#B9B2A6' : '#4A4A4A'};background:${dark ? '#201F1D' : '#FFFFFF'}">INSIG-<br>NIA</span>`;
+
+
+function sbar(t) {
+  return `<div class="sys row" style="height:26px;flex-shrink:0;padding:0 18px;font-size:13px;color:#d8d2c7;gap:10px;background:#0E0E0E">
+    <span style="font-weight:500">${t}</span><span style="flex-grow:1"></span>
+    <span class="row" style="gap:4px">${ic('pin', 13, 2.2)}GPS</span><span>LTE</span>
+    <svg width="16" height="11" viewBox="0 0 16 11"><path d="M16 0v11H0z" fill="#d8d2c7"/></svg>
+    <span>78 %</span><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="19" height="10" rx="2.5" fill="none" stroke="#d8d2c7"/><rect x="2" y="2" width="13" height="7" rx="1.5" fill="#d8d2c7"/><rect x="20" y="3.5" width="1.6" height="4" rx=".8" fill="#d8d2c7"/></svg></div>`;
+}
+function topCarro(estado, estadoCol, extra) {
+  return `<header class="row" style="height:72px;flex-shrink:0;padding:0 20px;gap:16px;background:var(--sup);border-bottom:1px solid var(--linea)">
+    ${simbolo(44)}
+    <div class="col"><span class="row" style="gap:10px"><span class="mono" style="font-size:26px;font-weight:600">B-2</span><span class="disp" style="font-size:24px;font-weight:700">Bomba · 2ª Compañía</span></span><span class="muted" style="font-size:13px">Maquinista: Vol. [NOMBRE A] · 5 a bordo</span></div>
+    <span class="chip" style="background:${estadoCol[1]};color:${estadoCol[0]};font-size:15px;font-weight:600;padding:7px 14px"><span class="dot" style="background:${estadoCol[0]}"></span>${estado}</span>
+    <span style="flex-grow:1"></span>${extra || ''}
+    <span class="row" style="gap:8px;color:var(--texto2);font-size:14px">${ic('radio', 20)}Canal 2</span>
+    <span class="mono" style="font-size:30px;font-weight:500">${S === 'alarma' ? '01:23' : S === 'ruta' ? '01:27' : S === 'lugar' ? '01:44' : '02:31'}</span>
+  </header>`;
+}
+
+/* -------- maps -------- */
+function mapRuta(w, h) {
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="display:block">
+    <rect width="${w}" height="${h}" fill="#1C1D1F"/>
+    <rect x="${w * .62}" y="${h * .2}" width="150" height="110" rx="8" fill="#1E2B22"/>
+    <path d="M-10 ${h * .78} C ${w * .3} ${h * .68}, ${w * .55} ${h * .9}, ${w + 10} ${h * .74}" stroke="#1E3550" stroke-width="34" fill="none"/>
+    ${[70, 210, 360, 500, 640, 780].map((x, i) => `<path d="M${x} -10 L${x + 26} ${h + 10}" stroke="#2C2E31" stroke-width="${i === 2 ? 18 : 11}"/>`).join('')}
+    ${[80, 200, 320, 450, 570].map((y, i) => `<path d="M-10 ${y} L${w + 10} ${y - 30}" stroke="#2C2E31" stroke-width="${i === 1 ? 18 : 11}"/>`).join('')}
+    <path d="M120 ${h - 40} L140 470 L380 420 L395 300 L560 270 L590 150" stroke="#6FA8FF" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(140 470)"><circle r="26" fill="#6FA8FF" fill-opacity=".2"/><path d="M0 -15 L11 12 L0 6 L-11 12z" fill="#6FA8FF" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <circle cx="590" cy="150" r="30" fill="#B3161B" fill-opacity=".25"/><circle cx="590" cy="150" r="18" fill="#B3161B" stroke="#fff" stroke-width="3"/>
+    <text x="590" y="156" text-anchor="middle" font-family="Big Shoulders" font-size="18" font-weight="800" fill="#fff">1</text>
+    <g transform="translate(626 128)"><rect width="22" height="22" rx="4" fill="#2A5D9F"/><text x="11" y="15" text-anchor="middle" font-family="Work Sans" font-size="11" font-weight="700" fill="#fff">G</text></g>
+    <text x="654" y="144" font-family="Work Sans" font-size="13" font-weight="600" fill="#F4F1EA">G-114 · 40 m</text>
+    <g transform="translate(548 92)"><rect width="22" height="22" rx="4" fill="#3A3733" stroke="#F2A33A" stroke-width="2"/><text x="11" y="15" text-anchor="middle" font-family="Work Sans" font-size="11" font-weight="700" fill="#F2A33A">G</text></g>
+    <text x="520" y="84" font-family="Work Sans" font-size="13" font-weight="600" fill="#F2A33A">G-117 sin presión</text>
+    <g transform="translate(470 250)"><rect x="-22" y="-13" width="44" height="26" rx="6" fill="#F2A33A"/><text y="5" text-anchor="middle" font-family="Plex Mono" font-size="13" font-weight="600" fill="#161616">B-1</text></g>
+    <g transform="translate(610 196)"><rect x="-22" y="-13" width="44" height="26" rx="6" fill="#FF6A5C"/><text y="5" text-anchor="middle" font-family="Plex Mono" font-size="13" font-weight="600" fill="#161616">J-1</text></g>
+  </svg>`;
+}
+function mapTactico(w, h) {
+  const bx = w / 2 - 150, by = h / 2 - 90;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="display:block">
+    <rect width="${w}" height="${h}" fill="#1C1D1F"/>
+    <rect x="0" y="${by + 220}" width="${w}" height="54" fill="#2C2E31"/>
+    <text x="${w - 150}" y="${by + 266}" font-family="Work Sans" font-size="13" fill="#8E877C">Calle [DIRECCIÓN]</text>
+    <rect x="0" y="${by - 10}" width="${bx - 40}" height="190" fill="#242527" stroke="#34363a"/>
+    <rect x="${bx + 250}" y="${by - 10}" width="${w - bx - 250}" height="190" fill="#242527" stroke="#34363a"/>
+    <text x="12" y="${by + 10}" font-family="Work Sans" font-size="12" fill="#8E877C">Vivienda contigua</text>
+    <rect x="${bx}" y="${by}" width="220" height="170" fill="#3A1A18" stroke="#FF6A5C" stroke-width="3"/>
+    <rect x="${bx + 110}" y="${by}" width="110" height="80" fill="#B3161B" fill-opacity=".55"/>
+    <text x="${bx + 165}" y="${by + 45}" text-anchor="middle" font-family="Work Sans" font-size="12" font-weight="600" fill="#fff">Foco · 2º piso</text>
+    <text x="${bx + 8}" y="${by + 162}" font-family="Work Sans" font-size="12" fill="#F4F1EA">N° 1450 · 2 pisos · adobe y madera</text>
+    ${[['A', bx + 110, by + 196], ['B', bx - 22, by + 90], ['C', bx + 110, by - 14], ['D', bx + 244, by + 90]].map(([l, x, y]) => `<g transform="translate(${x} ${y})"><circle r="15" fill="#161616" stroke="#F2B705" stroke-width="2"/><text y="5" text-anchor="middle" font-family="Big Shoulders" font-size="17" font-weight="800" fill="#F2B705">${l}</text></g>`).join('')}
+    <g transform="translate(${bx + 186} ${by + 22})"><circle r="13" fill="#FF6A5C"/><path d="M0 -6v7M0 4v.5" stroke="#161616" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g transform="translate(${bx + 120} ${by - 52})"><rect width="178" height="26" rx="6" fill="#161616" stroke="#FF6A5C"/><text x="10" y="17" font-family="Work Sans" font-size="12" font-weight="600" fill="#FF6A5C">Persona postrada (posible)</text></g><path d="M${bx + 186} ${by - 26} L${bx + 186} ${by + 9}" stroke="#FF6A5C" stroke-width="2"/>
+    ${[['J-1', bx - 70, by + 248, '#FF6A5C'], ['B-1', bx + 60, by + 248, '#FF6A5C'], ['B-2', bx + 190, by + 248, '#FF6A5C']].map(([t, x, y, c]) => `<g transform="translate(${x} ${y})"><rect x="-26" y="-15" width="52" height="30" rx="7" fill="${c}"/><text y="5" text-anchor="middle" font-family="Plex Mono" font-size="14" font-weight="600" fill="#161616">${t}</text></g>`).join('')}
+    <path d="M${bx + 60} ${by + 233} L${bx + 60} ${by + 170}" stroke="#F2B705" stroke-width="3" stroke-dasharray="6 5"/>
+    <path d="M${bx + 190} ${by + 263} L${bx + 190} ${by + 320} L${bx + 250} ${by + 320}" stroke="#6FA8FF" stroke-width="3" fill="none"/>
+    <g transform="translate(${bx + 262} ${by + 320})"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="#2A5D9F"/><text y="4" text-anchor="middle" font-family="Work Sans" font-size="11" font-weight="700" fill="#fff">G</text></g>
+    <text x="${bx + 280}" y="${by + 325}" font-family="Work Sans" font-size="12" fill="#F4F1EA">G-114 · conectado B-2</text>
+    <g transform="translate(${bx - 110} ${by + 340})"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="#3A3733" stroke="#F2A33A" stroke-width="2"/><text y="4" text-anchor="middle" font-family="Work Sans" font-size="11" font-weight="700" fill="#F2A33A">G</text></g>
+    <text x="${bx - 92}" y="${by + 345}" font-family="Work Sans" font-size="12" fill="#F2A33A">G-117 sin presión</text>
+    <path d="M${bx + 20} ${by + 310} L${bx + 20} ${by + 190}" stroke="#8E877C" stroke-width="2" stroke-dasharray="3 5" fill="none"/>
+    <text x="${bx + 28}" y="${by + 300}" font-family="Work Sans" font-size="12" fill="#B9B2A6">Q-1 entra por aquí</text>
+    <g transform="translate(${w - 70} 70)"><circle r="34" fill="#161616" stroke="#3A3733"/><path d="M14 18 L-12 -14" stroke="#6FA8FF" stroke-width="4" stroke-linecap="round"/><path d="M-12 -14 L-12 -2 M-12 -14 L0 -14" stroke="#6FA8FF" stroke-width="4" stroke-linecap="round"/></g>
+    <text x="${w - 70}" y="126" text-anchor="middle" font-family="Work Sans" font-size="12" fill="#B9B2A6">Viento SO 15 km/h</text>
+  </svg>`;
+}
+
+/* -------- screens -------- */
+function alarma() {
+  const crew = [['Vol. [NOMBRE A]', 'Maquinista · habilitado B-2', true, 'Maq'], ['Tte. [NOMBRE]', 'Oficial a cargo del carro', true, 'Of'], ['Vol. [NOMBRE B]', 'Marcado en el cuartel 01:24', true, ''], ['Vol. [NOMBRE F]', 'Marcado en el cuartel 01:24', true, ''], ['Vol. [NOMBRE K]', 'Llegó 01:25 · confirmar', false, '']];
+  return `${sbar('01:23')}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch">
+    <section class="col" style="flex:1.45;background:var(--rojo);padding:30px 36px;gap:18px">
+      <div class="row" style="gap:12px"><span class="row" style="gap:8px;background:#F2B705;color:#161616;font-weight:700;font-size:15px;letter-spacing:1px;padding:7px 14px;border-radius:999px"><span class="dot" style="background:#B3161B"></span>ALARMA · B-2 DESPACHADO</span><span class="mono" style="font-size:18px">hace 0:41</span></div>
+      <div class="col"><span class="disp" style="font-size:150px;font-weight:800;line-height:.88">10-0</span><span class="disp" style="font-size:52px;font-weight:700;line-height:1.05">Incendio estructural</span></div>
+      <div class="col" style="gap:4px"><span style="font-size:26px;font-weight:600">Calle [DIRECCIÓN] 1450, [COMUNA]</span><span style="font-size:18px;opacity:.9">Entre [CALLE A] y [CALLE B] · 2,4 km · 5 min</span></div>
+      <div class="row" style="gap:12px;margin-top:auto;flex-wrap:wrap">
+        ${[['Humo visible', ''], ['Posible persona en el interior', 'crit'], ['Vivienda de 2 pisos', ''], ['J-1 ya en camino', '']].map(([t, c]) => `<span class="chip" style="font-size:16px;padding:8px 14px;${c ? 'background:#F2B705;color:#161616;font-weight:600' : 'background:rgba(0,0,0,.25)'}">${c ? ic('warn', 18, 2.2) : ''}${t}</span>`).join('')}
+      </div>
+    </section>
+    <section class="col" style="flex:1;padding:24px;gap:16px;background:var(--fondo)">
+      <div class="row"><span class="sec" style="flex-grow:1">Tripulación a bordo</span><span class="mono" style="font-size:20px;font-weight:600">4 + 1</span></div>
+      <div class="col card" style="padding:4px 16px">
+        ${crew.map(([n, r, ok, tag], k) => `<div class="row" style="gap:14px;padding:12px 0;${k ? 'border-top:1px solid var(--linea)' : ''}">
+          <span style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;${ok ? 'background:var(--verde);color:#0b1f13' : 'border:2px solid var(--ambar);color:var(--ambar)'}">${ok ? ic('check', 18, 3) : ''}</span>
+          <div class="col" style="flex-grow:1"><span style="font-size:17px;font-weight:500">${n}</span><span class="muted" style="font-size:13px">${r}</span></div>
+          ${tag ? `<span style="font-size:12px;font-weight:700;color:#161616;background:${tag === 'Of' ? '#F2B705' : '#C9B8FF'};padding:2px 8px;border-radius:5px">${tag}</span>` : ''}
+          ${!ok ? `<span style="font-size:15px;font-weight:600;color:var(--ambar)">Confirmar</span>` : ''}</div>`).join('')}
+      </div>
+      <span class="muted" style="font-size:14px;line-height:1.4">La tripulación se toma del marcador del cuartel. Al salir, cada voluntario queda registrado en la asistencia de esta emergencia.</span>
+      <div class="col" style="gap:10px;margin-top:auto">
+        <button class="btn b-am" style="min-height:96px;font-size:28px;font-weight:700;border-radius:18px">${ic('truck', 32, 2.2)}SALIR · B-2 EN CAMINO</button>
+        <button class="btn b-ton" style="min-height:52px;font-size:16px">B-2 no puede salir · indicar motivo</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function ruta() {
+  const W = 820, H = 800 - 26 - 72 - 92;
+  return `${sbar('01:27')}${topCarro('En ruta · salió 01:25', ['#F2A33A', 'var(--ambar-tinte)'])}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch">
+    <div style="position:relative;width:${W}px;flex-shrink:0">${mapRuta(W, H)}
+      <div class="row" style="position:absolute;left:20px;top:20px;right:20px;gap:18px;background:#0E3A73;border-radius:16px;padding:16px 20px;box-shadow:0 6px 18px rgba(0,0,0,.4)">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V11a3 3 0 0 1 3-3h9M14 4l4 4-4 4"/></svg>
+        <div class="col"><span class="mono" style="font-size:22px;font-weight:600">300 m</span><span style="font-size:24px;font-weight:600">Gira a la derecha en [CALLE A]</span></div>
+      </div>
+      <div class="row" style="position:absolute;left:20px;bottom:20px;gap:10px">
+        <span class="chip" style="background:#161616;border:1px solid var(--linea);font-size:15px;padding:9px 14px">${ic('layers', 18)}Capas</span>
+        <span class="chip" style="background:#161616;border:1px solid var(--linea);font-size:15px;padding:9px 14px">${ic('ext', 18)}Abrir en Waze</span>
+      </div>
+    </div>
+    <aside class="col" style="flex:1;padding:20px;gap:16px;overflow:hidden">
+      <div class="row" style="gap:14px;align-items:flex-end"><span class="mono" style="font-size:54px;font-weight:600;line-height:1">4 min</span><div class="col" style="padding-bottom:6px"><span style="font-size:18px">1,9 km</span><span class="muted" style="font-size:14px">llegada 01:31</span></div></div>
+      <div class="col card" style="padding:14px 16px;gap:10px;border-color:#7A2A24;background:var(--rojo-tinte)">
+        <span class="row" style="gap:8px;color:var(--rojo-claro);font-weight:700;font-size:15px">${ic('warn', 20, 2.2)}CRÍTICO · 01:24</span>
+        <span style="font-size:17px;line-height:1.35">Vecinos indican adulta mayor postrada posiblemente en el 2º piso.</span>
+      </div>
+      <div class="col" style="gap:10px"><span class="sec">Tarjeta de ataque</span>
+        ${[['hydrant', 'Grifo G-114 a 40 m', 'Presión OK · revisado 12/09', 'var(--verde)'], ['hydrant', 'Grifo G-117 a 120 m', 'Sin presión desde 03/10', 'var(--ambar)'], ['warn', 'Pasaje angosto', 'La escala Q-1 entra solo por [CALLE B]', 'var(--ambar)'], ['info', 'Construcción', '2 pisos · adobe y madera · medidor eléctrico en fachada', 'var(--texto2)']].map(([i, t, d, c]) => `<div class="row" style="gap:12px;align-items:flex-start"><span style="color:${c};padding-top:2px">${ic(i, 22)}</span><div class="col"><span style="font-size:16px;font-weight:600">${t}</span><span class="muted" style="font-size:14px">${d}</span></div></div>`).join('')}
+      </div>
+      <div class="col" style="gap:8px"><span class="sec">Otros carros</span>
+        ${[['J-1', 'En el lugar · 01:24', '#FF6A5C'], ['B-1', 'En ruta · 2 min', '#F2A33A'], ['Q-1', 'En ruta · 7 min', '#F2A33A']].map(([c, s, col]) => `<div class="row" style="gap:12px;font-size:15px"><span class="dot" style="background:${col}"></span><span class="mono" style="font-weight:600;width:44px">${c}</span><span class="muted">${s}</span></div>`).join('')}
+      </div>
+    </aside>
+  </div>
+  <footer class="row" style="height:92px;flex-shrink:0;padding:0 20px;gap:14px;background:var(--sup);border-top:1px solid var(--linea)">
+    <button class="btn b-ton" style="min-width:180px">${ic('mic', 22)}Dictar</button>
+    <button class="btn b-ton" style="min-width:220px">${ic('drop', 22)}Agua: 3.000 L</button>
+    <span style="flex-grow:1"></span>
+    <button class="btn b-rojo" style="min-width:380px;min-height:64px;font-size:22px">${ic('pin', 26, 2.2)}LLEGUÉ AL LUGAR</button>
+  </footer>`;
+}
+
+function lugar() {
+  const ev = [['pump', 'Bomba en uso', 'Desde 01:32', true], ['hydrant', 'Conectado a grifo', 'G-114 · 01:35', true], ['drop', 'Pide abastecimiento', '', false], ['users', 'Personal a la zona', '3 ingresaron', false], ['mega', 'Pedir apoyo', '', false], ['ret', 'Retiro del lugar', '', false]];
+  const log = [['01:25', 'Salida desde el cuartel · 5 a bordo', 'Automático'], ['01:31', 'Llegada al lugar', 'Tte. [NOMBRE]'], ['01:32', 'Bomba en uso', 'Vol. [NOMBRE A]'], ['01:35', 'Conectado a grifo G-114', 'Vol. [NOMBRE A]'], ['01:39', 'Controlado (informado por el mando)', 'Central'], ['01:42', 'Agua del estanque al 40 %', 'Automático']];
+  return `${sbar('01:44')}${topCarro('En el lugar · desde 01:31', ['#FF6A5C', 'var(--rojo-tinte)'], `<span class="mono muted" style="font-size:18px">10-0 · 00:22:10</span>`)}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch;padding:20px;gap:20px">
+    <section class="col" style="flex:1.35;gap:16px">
+      <div class="row" style="gap:16px;align-items:stretch">
+        <div class="card col" style="flex:1;padding:18px;gap:8px"><span class="sec">Bomba</span><span class="mono" style="font-size:44px;font-weight:600;color:var(--verde)">00:12:08</span><span class="muted" style="font-size:14px">En uso desde 01:32 · horómetro 1.284,6 h</span></div>
+        <div class="card row" style="flex:1;padding:18px;gap:16px">
+          <div style="width:44px;height:120px;border-radius:10px;border:2px solid var(--linea);position:relative;overflow:hidden;flex-shrink:0"><div style="position:absolute;left:0;right:0;bottom:0;height:40%;background:#2A5D9F"></div></div>
+          <div class="col" style="gap:6px"><span class="sec">Agua del estanque</span><span class="mono" style="font-size:44px;font-weight:600">40 %</span><span class="muted" style="font-size:14px">1.200 de 3.000 L · alimentado por G-114</span></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;flex-grow:1">
+        ${ev.map(([i, t, d, on]) => `<button class="col" style="font:inherit;color:inherit;text-align:left;border-radius:18px;padding:18px;justify-content:space-between;${on ? 'background:var(--verde-tinte);border:2px solid #2F7A50' : 'background:var(--sup);border:1px solid var(--linea)'}">
+          <span class="row" style="width:100%"><span style="color:${on ? 'var(--verde)' : 'var(--rojo-claro)'}">${ic(i, 32, 1.9)}</span><span style="flex-grow:1"></span>${on ? `<span style="width:28px;height:28px;border-radius:50%;background:var(--verde);color:#0b1f13;display:flex;align-items:center;justify-content:center">${ic('check', 18, 3)}</span>` : ''}</span>
+          <span class="col"><span style="font-size:20px;font-weight:600">${t}</span><span class="muted" style="font-size:14px;min-height:18px">${d}</span></span></button>`).join('')}
+      </div>
+    </section>
+    <aside class="col card" style="flex:1;padding:18px;gap:12px">
+      <div class="row"><span class="sec" style="flex-grow:1">Bitácora de B-2</span><span class="muted" style="font-size:13px">Se escribe sola · solo inserción</span></div>
+      ${log.map(([h, t, p], k) => `<div class="row" style="gap:14px;align-items:flex-start;padding:10px 0;${k ? 'border-top:1px solid var(--linea)' : ''}"><span class="mono muted" style="font-size:15px;padding-top:1px">${h}</span><div class="col"><span style="font-size:16px;font-weight:500">${t}</span><span class="muted" style="font-size:13px">${p}</span></div></div>`).join('')}
+      <button class="btn b-ton" style="margin-top:auto">${ic('mic', 22)}Dictar a la bitácora</button>
+    </aside>
+  </div>`;
+}
+
+function regreso() {
+  const f = (l, v, d, warn) => `<div class="col" style="gap:6px"><label style="font-size:14px;color:var(--texto2)">${l}</label><div class="row" style="height:56px;border-radius:12px;padding:0 16px;background:var(--fondo);border:${warn ? '2px solid var(--ambar)' : '1px solid var(--linea)'};gap:10px"><span class="mono" style="font-size:22px;font-weight:500;flex-grow:1">${v}</span><span class="muted" style="font-size:14px">${d}</span></div></div>`;
+  const comb = ['Reserva', '1/4', '1/2', '3/4', 'Lleno'];
+  return `${sbar('02:31')}${topCarro('Regreso · cierre de bitácora', ['#6FA8FF', 'var(--azul-tinte)'])}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch;padding:20px;gap:20px">
+    <section class="col card" style="flex:1.5;padding:22px;gap:18px">
+      <div class="row" style="gap:12px"><span class="disp" style="font-size:30px;font-weight:700;flex-grow:1">Cierre de la salida · 10-0</span><span class="muted" style="font-size:14px">01:25 → 02:29 · 1 h 04 min</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+        ${f('Kilometraje de salida', '48.212', 'del último cierre')}
+        ${f('Kilometraje de llegada', '48.219', '7 km')}
+        ${f('Horómetro de la bomba', '1.285,1', '+0,5 h')}
+      </div>
+      <div class="col" style="gap:8px"><label style="font-size:14px;color:var(--texto2)">Combustible al llegar</label>
+        <div class="row" style="gap:8px">${comb.map((c, i) => `<span style="flex:1;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:${i === 1 ? 700 : 500};${i === 1 ? 'background:var(--ambar);color:#161616' : 'background:var(--fondo);border:1px solid var(--linea)'}">${c}</span>`).join('')}</div>
+        <span class="row" style="gap:8px;font-size:14px;color:var(--ambar)">${ic('fuel', 18)}Bajo 1/2: se avisará a material mayor para cargar antes de la próxima salida.</span>
+      </div>
+      <div class="col" style="gap:8px"><span class="sec">Material menor</span>
+        ${[['Mangueras de 70 mm × 3', 'Usadas · a lavado', true], ['Pitón de 70 mm', 'OK', true], ['Equipos de respiración × 3', '2 cilindros por recargar', true], ['Escala de 2 cuerpos', 'No se usó', false]].map(([t, d, on], k) => `<div class="row" style="gap:14px;padding:8px 0;${k ? 'border-top:1px solid var(--linea)' : ''}"><span style="width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;${on ? 'background:var(--verde);color:#0b1f13' : 'border:2px solid var(--gris)'}">${on ? ic('check', 16, 3) : ''}</span><span style="font-size:16px;flex-grow:1">${t}</span><span class="muted" style="font-size:14px">${d}</span></div>`).join('')}
+      </div>
+      <div class="col" style="gap:6px"><label style="font-size:14px;color:var(--texto2)">Novedades del carro</label>
+        <div class="row" style="min-height:56px;border-radius:12px;padding:10px 16px;background:var(--fondo);border:1px solid var(--linea);gap:12px"><span style="font-size:16px;flex-grow:1">Baliza trasera derecha intermitente.</span><span class="chip" style="background:var(--azul-tinte);color:var(--azul);font-weight:600">${ic('wrench', 16)}Crea orden de mantención</span></div>
+      </div>
+    </section>
+    <aside class="col" style="flex:1;gap:16px">
+      <div class="col card" style="padding:18px;gap:12px"><span class="sec">Resumen automático</span>
+        ${[['Salida', '01:25 · 5 a bordo'], ['Llegada al lugar', '01:31 · 6 min'], ['Bomba en uso', '42 min'], ['Agua usada', '≈ 4.800 L (G-114)'], ['Retiro', '02:16'], ['En el cuartel', '02:29']].map(([k, v]) => `<div class="row" style="font-size:16px"><span class="muted" style="flex-grow:1">${k}</span><span class="mono">${v}</span></div>`).join('')}
+      </div>
+      <div class="col card" style="padding:18px;gap:14px"><span class="sec">Firmas</span>
+        <div class="row" style="gap:12px"><span style="width:30px;height:30px;border-radius:50%;background:var(--verde);color:#0b1f13;display:flex;align-items:center;justify-content:center">${ic('check', 18, 3)}</span><div class="col"><span style="font-size:16px;font-weight:600">Maquinista</span><span class="muted" style="font-size:14px">Vol. [NOMBRE A] · 02:30</span></div></div>
+        <div class="row" style="gap:12px"><span style="width:30px;height:30px;border-radius:50%;border:2px dashed var(--ambar)"></span><div class="col"><span style="font-size:16px;font-weight:600">Validación del oficial</span><span class="muted" style="font-size:14px">Tte. [NOMBRE] · le llega a su celular</span></div></div>
+      </div>
+      <button class="btn b-rojo" style="margin-top:auto;min-height:72px;font-size:20px">${ic('pen', 24, 2.2)}Cerrar y enviar a validación</button>
+      <span class="muted" style="font-size:13px;text-align:center">Al cerrar, B-2 vuelve a quedar disponible en la central.</span>
+    </aside>
+  </div>`;
+}
+
+function topMando() {
+  return `<header class="row" style="height:72px;flex-shrink:0;padding:0 20px;gap:16px;background:var(--sup);border-bottom:1px solid var(--linea)">
+    ${simbolo(44)}
+    <div class="col"><span class="row" style="gap:10px"><span class="disp" style="font-size:30px;font-weight:800;color:var(--rojo-claro)">10-0</span><span class="disp" style="font-size:26px;font-weight:700">Puesto de comando · Incendio estructural</span></span><span class="muted" style="font-size:13px">Calle [DIRECCIÓN] 1450 · Mando: Tte. [NOMBRE] (2ª Cía) desde 01:24</span></div>
+    <span style="flex-grow:1"></span>
+    <span class="chip" style="background:var(--ambar-tinte);color:var(--ambar);font-size:15px;font-weight:600;padding:8px 14px;border:1px solid #6B5520">${ic('clock', 18)}Reevaluar en 2 min</span>
+    <button class="btn b-ton" style="min-height:48px;font-size:15px">${ic('swap', 20)}Transferir mando</button>
+    <span class="mono" style="font-size:30px;font-weight:500">00:19:02</span>
+  </header>`;
+}
+
+function mando() {
+  const units = [['J-1', 'Mando', 'Puesto de comando · sector A', 1, '#FF6A5C', ''], ['B-1', 'Ataque interior · 1er piso', 'Línea de 45 mm por acceso A', 4, '#FF6A5C', ''], ['B-2', 'Abastecimiento', 'Desde G-114 · bomba en uso', 2, '#FF6A5C', ''], ['Q-1', 'Sin tarea · en ruta', 'Llega en 3 min por [CALLE B]', 0, '#F2A33A', 'Asignar']];
+  const W = 1280 - 330 - 340, H = 800 - 26 - 72;
+  return `${sbar('01:41')}${topMando()}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch">
+    <aside class="col" style="width:330px;flex-shrink:0;padding:16px;gap:12px;border-right:1px solid var(--linea)">
+      <div class="row"><span class="sec" style="flex-grow:1">Unidades y tareas</span><span class="muted" style="font-size:13px">4 unidades</span></div>
+      ${units.map(([c, t, d, n, col, a]) => `<div class="card col" style="padding:12px 14px;gap:6px;${a ? 'border-color:#6B5520' : ''}">
+        <div class="row" style="gap:10px"><span class="dot" style="background:${col}"></span><span class="mono" style="font-size:18px;font-weight:600">${c}</span><span style="flex-grow:1"></span>${n ? `<span class="row muted" style="gap:4px;font-size:14px">${ic('users', 16)}${n}</span>` : ''}</div>
+        <span style="font-size:16px;font-weight:600">${t}</span><span class="muted" style="font-size:13px">${d}</span>
+        ${a ? `<button class="btn b-am" style="min-height:44px;font-size:15px;margin-top:4px">${ic('flag', 18, 2.2)}Asignar tarea a Q-1</button>` : ''}</div>`).join('')}
+      <button class="btn b-ton" style="min-height:48px;font-size:15px;margin-top:auto">${ic('plus', 18)}Pedir otra unidad</button>
+    </aside>
+    <div style="position:relative;width:${W}px;flex-shrink:0">${mapTactico(W, H)}
+      <div class="row" style="position:absolute;left:14px;top:14px;gap:8px;flex-wrap:wrap;right:110px">
+        ${[['Unidades', 1], ['Grifos', 1], ['Sectores A-D', 1], ['Accesos', 0], ['Personas', 1], ['Viento', 1]].map(([t, on]) => `<span class="chip" style="${on ? 'background:#F4F1EA;color:#161616' : 'background:#161616;border:1px solid var(--linea);color:var(--texto2)'}">${t}</span>`).join('')}
+      </div>
+      <div class="row" style="position:absolute;left:14px;bottom:14px;gap:8px">
+        <span class="chip" style="background:#161616;border:1px solid var(--linea);padding:9px 14px;font-size:15px">${ic('pin', 18)}Marcar en el mapa</span>
+      </div>
+    </div>
+    <aside class="col" style="flex:1;padding:16px;gap:12px;border-left:1px solid var(--linea)">
+      <div class="card col" style="padding:14px;gap:6px">
+        <div class="row" style="gap:10px"><span class="sec" style="flex-grow:1">Personal en zona</span><span class="mono" style="font-size:34px;font-weight:600">7</span></div>
+        <span class="row" style="gap:6px;font-size:14px;color:var(--ambar)">${ic('clock', 16)}Último control 01:33 · hace 8 min</span>
+        <button class="btn b-ton" style="min-height:44px;font-size:15px;margin-top:4px">${ic('users', 18)}Control de personal</button>
+      </div>
+      <div class="col" style="gap:8px"><span class="sec">Hitos</span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          ${[['heart', 'Persona rescatada', '01:31', 1], ['shield', 'Controlado', '01:39', 1], ['drop', 'Extinguido', '', 0], ['ret', 'Retiro', '', 0]].map(([i, t, h, d]) => `<div class="col" style="padding:10px;border-radius:12px;gap:6px;${d ? 'background:var(--verde-tinte);border:1px solid #2F7A50' : 'background:var(--sup);border:1px solid var(--linea)'}"><span class="row" style="color:${d ? 'var(--verde)' : 'var(--rojo-claro)'}">${ic(i, 20)}<span style="flex-grow:1"></span>${d ? `<span class="mono" style="font-size:12px">${h}</span>` : ''}</span><span style="font-size:14px;font-weight:600">${t}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="col" style="gap:8px"><span class="sec">Pedir a la central</span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          ${['2ª alarma', 'Otro cuerpo', 'SAMU', 'Carabineros', 'Emp. eléctrica', 'Emp. de gas'].map((t) => `<span style="height:42px;border-radius:10px;background:var(--sup2);border:1px solid var(--linea);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500">${t}</span>`).join('')}
+        </div>
+      </div>
+      <div class="col" style="gap:6px;margin-top:auto"><span class="sec">Bitácora</span>
+        ${[['01:39', 'Controlado. Fuego confinado al 2º piso.'], ['01:35', 'B-2 conectado a G-114.']].map(([h, t]) => `<div class="row" style="gap:10px;font-size:14px;align-items:flex-start"><span class="mono muted">${h}</span><span>${t}</span></div>`).join('')}
+      </div>
+    </aside>
+  </div>`;
+}
+
+function personal() {
+  const U = [
+    ['B-1', 'Ataque interior · 1er piso', '01:31', [['Tte. [NOMBRE]', 'Jefe de binomio', 14, 'ok'], ['Vol. [NOMBRE C]', 'Pitón', 11, 'ok'], ['Vol. [NOMBRE I]', 'Ayudante de pitón', 9, 'warn'], ['Vol. [NOMBRE D]', 'Ayudante', 12, 'lost']]],
+    ['B-2', 'Abastecimiento · exterior', '01:33', [['Vol. [NOMBRE A]', 'Maquinista', null, 'ok'], ['Vol. [NOMBRE B]', 'Línea de abastecimiento', null, 'ok']]],
+    ['J-1', 'Mando · sector A', '01:24', [['Tte. [NOMBRE]', 'Oficial a cargo', null, 'ok']]]
+  ];
+  const st = { ok: ['var(--verde)', 'Confirmado 01:41'], warn: ['var(--ambar)', 'Autonomía baja'], lost: ['var(--rojo-claro)', 'Sin confirmar'] };
+  return `${sbar('01:42')}${topMando()}
+  <div class="col" style="flex-grow:1;min-height:0;padding:18px 20px;gap:14px">
+    <div class="row" style="gap:16px;background:var(--rojo-tinte);border:2px solid var(--rojo-claro);border-radius:16px;padding:14px 18px">
+      <span style="color:var(--rojo-claro)">${ic('warn', 34, 2.2)}</span>
+      <div class="col" style="flex-grow:1"><span style="font-size:20px;font-weight:700">Vol. [NOMBRE D] (B-1) no confirmó en el control de las 01:41</span><span style="font-size:15px;color:#E9CFCB">Último dato: ingresó por acceso A a las 01:31 · equipo de respiración con 12 min de autonomía</span></div>
+      <button class="btn b-ton" style="min-height:52px;font-size:16px">${ic('radio', 20)}Llamar por radio</button>
+      <button class="btn b-rojo" style="min-height:52px;font-size:16px">${ic('siren', 20)}Bombero en peligro</button>
+    </div>
+    <div class="row" style="gap:12px"><span class="disp" style="font-size:28px;font-weight:700;flex-grow:1">Control de personal · 01:41</span><span class="chip" style="background:var(--verde-tinte);color:var(--verde);font-size:15px">6 de 7 confirmados</span><button class="btn b-am" style="min-height:48px;font-size:16px">${ic('users', 20)}Nuevo control</button></div>
+    <div class="row" style="gap:16px;align-items:stretch;flex-grow:1;min-height:0">
+      ${U.map(([c, t, h, P]) => `<section class="card col" style="flex:${P.length > 2 ? 1.5 : 1};padding:16px;gap:10px">
+        <div class="row" style="gap:10px"><span class="mono" style="font-size:22px;font-weight:600">${c}</span><span style="font-size:16px;font-weight:600;flex-grow:1">${t}</span><span class="muted" style="font-size:13px">ingreso ${h}</span></div>
+        ${P.map(([n, r, era, s]) => `<div class="col" style="gap:8px;padding:12px;border-radius:12px;background:var(--fondo);border:1px solid ${s === 'lost' ? 'var(--rojo-claro)' : 'var(--linea)'}">
+          <div class="row" style="gap:10px"><span class="dot" style="background:${st[s][0]};width:12px;height:12px"></span><span style="font-size:17px;font-weight:600;flex-grow:1">${n}</span><span style="font-size:13px;font-weight:600;color:${st[s][0]}">${st[s][1]}</span></div>
+          <span class="muted" style="font-size:14px">${r}</span>
+          ${era !== null ? `<div class="row" style="gap:10px"><span style="color:var(--texto2)">${ic('mask', 18)}</span><span style="flex-grow:1;height:8px;border-radius:4px;background:#2C2A27;overflow:hidden"><span style="display:block;height:8px;width:${Math.round(era / 30 * 100)}%;background:${era < 10 ? 'var(--ambar)' : 'var(--azul)'}"></span></span><span class="mono" style="font-size:14px">${era} min</span></div>` : ''}
+        </div>`).join('')}
+      </section>`).join('')}
+    </div>
+  </div>`;
+}
+
+const SC = { alarma, ruta, lugar, regreso, mando, personal };
+document.getElementById('app').innerHTML = `<div class="dev">${SC[S]()}</div>`;
+</script>
+</body>
+</html>

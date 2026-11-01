@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GERAB móvil</title>
+<style>
+@font-face{font-family:'Big Shoulders';src:url(fonts/BigShoulders-Regular.ttf);font-weight:400}
+@font-face{font-family:'Big Shoulders';src:url(fonts/BigShoulders-Bold.ttf);font-weight:700}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Regular.ttf);font-weight:400}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Bold.ttf);font-weight:700}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Italic.ttf);font-weight:400;font-style:italic}
+@font-face{font-family:'Roboto';src:url(fonts/Roboto.ttf);font-weight:100 900}
+@font-face{font-family:'Plex Mono';src:url(fonts/IBMPlexMono-Regular.ttf);font-weight:400}
+:root{
+  --rojo:#B3161B;--rojo-osc:#8E1116;--rojo-tinte:#F6DEDB;--amarillo:#F2B705;--carbon:#161616;
+  --hueso:#F4F1EA;--crema:#FFF5DC; /* solo llama interior del logo */--plata:#D9D9D9;--sup:#FFFFFF;--linea:#E3DED3;
+  --texto2:#4A4A4A;--verde:#1C7A45;--verde-tinte:#DDEFE3;--azul:#1F5FBF;--azul-tinte:#DDE7F6;
+  --ambar:#9A6400;--ambar-tinte:#FBEBC4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--hueso)}
+body{font-family:'Work Sans',sans-serif;color:var(--carbon);-webkit-font-smoothing:antialiased;font-synthesis:none}
+button{font:inherit;color:inherit;border:none;background:none;padding:0;cursor:pointer}
+.dev{position:relative;overflow:hidden;background:var(--hueso);display:flex;flex-direction:column}
+.ios .sys{font-family:'Inter',sans-serif}
+.android .sys{font-family:'Roboto',sans-serif}
+.disp{font-family:'Big Shoulders',sans-serif}
+.mono{font-family:'Plex Mono',monospace;white-space:nowrap}
+.muted{color:var(--texto2)}
+/* status bars */
+.sb{flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:space-between;z-index:5}
+.ios .sb{height:54px;padding:0 30px 0 50px}
+.ios .sb .t{font-size:17px;font-weight:600;letter-spacing:-.2px;padding-top:4px}
+.ios .island{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000}
+.android .sb{height:40px;padding:0 22px 0 24px}
+.android .sb .t{font-size:14px;font-weight:500;padding-top:2px}
+.android .hole{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:#000}
+.sbi{display:flex;align-items:center;gap:6px}
+/* scroll */
+.body{flex-grow:1;min-height:0;overflow:hidden;position:relative}
+/* tab bars */
+.tabs{flex-shrink:0;display:flex;justify-content:space-around;background:rgba(250,248,243,.97);border-top:1px solid var(--linea)}
+.ios .tabs{height:83px;padding:7px 4px 0;align-items:flex-start}
+.ios .tab{display:flex;flex-direction:column;align-items:center;gap:3px;width:72px;font-size:10px;font-weight:500;color:#77716a}
+.ios .tab.on{color:var(--rojo)}
+.android .tabs{height:80px;align-items:center;background:#F1ECE2;border-top:none}
+.android .tab{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;font-size:12px;font-weight:500;color:#4b463f}
+.android .tab .pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.android .tab.on .pill{background:var(--rojo-tinte);color:var(--rojo-osc)}
+.android .tab.on{color:var(--carbon);font-weight:600}
+.homebar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:139px;height:5px;border-radius:3px;background:#161616}
+.android .homebar{width:108px;height:4px;bottom:9px;background:#3b3833}
+.gest{flex-shrink:0;height:24px;background:#F1ECE2;position:relative}
+/* cards */
+.card{background:var(--sup);border:1px solid var(--linea);padding:16px}
+.ios .card{border-radius:16px}
+.android .card{border-radius:20px;border:none;background:#FBF9F4;box-shadow:0 1px 2px rgba(22,22,22,.08)}
+.sec{font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--texto2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;min-height:48px;padding:0 18px}
+.ios .btn{border-radius:12px}
+.android .btn{border-radius:24px}
+.b-am{background:var(--amarillo);color:var(--carbon)}
+.b-rojo{background:var(--rojo);color:#fff}
+.b-out{border:1.5px solid rgba(255,255,255,.75);color:#fff}
+.b-ton{background:var(--hueso);color:var(--carbon);border:1px solid var(--linea)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.row{display:flex;align-items:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const P = q.get('p') || 'ios';
+const S = q.get('s') || 'home';
+const ios = P === 'ios';
+const DIM = ios ? { w: 393, h: 852 } : { w: 412, h: 915 };
+
+/* ---------- icons ---------- */
+const IC = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  siren: '<path d="M7 17v-5a5 5 0 0 1 10 0v5"/><path d="M5 17h14v4H5z"/><path d="M12 2v2M4.5 5l1.4 1.4M19.5 5l-1.4 1.4"/>',
+  cuartel: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9.5 21v-6h5v6"/>',
+  cal: '<path d="M4 6h16v15H4zM4 10.5h16M8 3v4M16 3v4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  nav: '<path d="M3 11 21 3l-8 18-2-8z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
+  arrowL: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM18 14h2M14 19h2M18 18v2h2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 15.2c2 .7 3.2 2.2 3.7 4.8"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  doc: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  mega: '<path d="M3 10v4h4l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>',
+  aid: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  ret: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l4 5M21 9.5l-4 5"/>',
+  flash: '<path d="M8 3h8v4l-2 3v11h-4V10L8 7z"/>',
+  cam: '<path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  truck: '<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  dots: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.3 3.6-7.8.5 1.8 1.5 2.8 2.6 3.3C11.6 7 12.9 4.6 15 3c-.3 2.9.8 4.8 2.2 6.6 1 1.3 1.8 2.9 1.8 5.1 0 3.7-3 6.3-7 6.3z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.4"/>'
+};
+function ic(n, s = 24, sw = 1.8, extra = '') {
+  return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
+}
+function icFill(n, s = 24) {
+  return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+}
+
+/* ---------- app icon ---------- */
+function appIcon(s, round, dark) {
+  return `<img src="brand/gerab-icono-${dark ? 'carbon' : 'rojo'}.svg" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;flex-shrink:0;display:block;${round ? 'border-radius:50%;' : ''}">`;
+}
+
+/* ---------- marca GERAB v1.0 (archivos originales en brand/) ---------- */
+const simbolo = (h) => `<img src="brand/gerab-simbolo-color.svg" alt="GERAB" style="height:${h}px;width:auto;flex-shrink:0;display:block">`;
+const tablero = (v, h) => `<img src="brand/gerab-tablero-${v}.svg" alt="GERAB · Siempre 0-9" style="height:${h}px;width:auto;flex-shrink:0;display:block">`;
+const logoV = (v, w) => `<img src="brand/gerab-vertical-${v}.svg" alt="GERAB · Siempre 0-9" style="width:${w}px;height:auto;display:block">`;
+const insignia = (s, dark) => `<span aria-label="Insignia del cuerpo" style="width:${s}px;height:${s}px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Work Sans',sans-serif;font-size:${Math.max(7, Math.round(s * .19))}px;font-weight:700;line-height:1.05;letter-spacing:.2px;border:1.5px dashed ${dark ? '#8E877C' : '#9A948A'};color:${dark ? '#B9B2A6' : '#4A4A4A'};background:${dark ? '#201F1D' : '#FFFFFF'}">INSIG-<br>NIA</span>`;
+
+/* ---------- chrome ---------- */
+function statusBar(time, dark) {
+  const c = dark ? '#fff' : '#161616';
+  const sig = `<svg width="18" height="12" viewBox="0 0 18 12" fill="${c}"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>`;
+  const wifi = `<svg width="17" height="12" viewBox="0 0 17 12" fill="${c}"><path d="M8.5 2.5c2.4 0 4.6.9 6.2 2.5l1.3-1.3A10.6 10.6 0 0 0 8.5.7 10.6 10.6 0 0 0 1 3.7L2.3 5A8.8 8.8 0 0 1 8.5 2.5zm0 3.6c1.4 0 2.7.5 3.6 1.4l1.3-1.3a7 7 0 0 0-9.8 0l1.3 1.3a5.2 5.2 0 0 1 3.6-1.4zm0 3.4a1.4 1.4 0 1 0 0 2.5 1.4 1.4 0 0 0 0-2.5z"/></svg>`;
+  if (ios) {
+    const bat = `<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="${c}" stroke-opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="${c}"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="${c}" fill-opacity=".45"/></svg>`;
+    return `<div class="sb sys" style="color:${c}"><span class="t">${time}</span><span class="island"></span><span class="sbi">${sig}${wifi}${bat}</span></div>`;
+  }
+  const bat = `<svg width="10" height="16" viewBox="0 0 10 16"><rect x="3" y="0" width="4" height="2" fill="${c}"/><rect x="0" y="1.5" width="10" height="14.5" rx="1.5" fill="${c}" fill-opacity=".35"/><rect x="0" y="5" width="10" height="11" rx="1.5" fill="${c}"/></svg>`;
+  const sigA = `<svg width="15" height="15" viewBox="0 0 15 15"><path d="M15 0v15H0z" fill="${c}"/></svg>`;
+  return `<div class="sb sys" style="color:${c}"><span class="t">${time}</span><span class="hole"></span><span class="sbi" style="gap:7px">${wifi}${sigA}${bat}</span></div>`;
+}
+function tabBar(active) {
+  const items = [['home', 'Inicio'], ['siren', 'Emergencias'], ['cuartel', 'Cuartel'], ['cal', 'Citaciones'], ['user', 'Perfil']];
+  if (ios) {
+    return `<nav class="tabs sys">${items.map(([i, l]) => `<div class="tab ${i === active ? 'on' : ''}">${i === active ? icFill(i, 26) : ic(i, 26, 1.7)}<span>${l}</span></div>`).join('')}<span class="homebar"></span></nav>`;
+  }
+  return `<nav class="tabs sys">${items.map(([i, l]) => `<div class="tab ${i === active ? 'on' : ''}"><span class="pill">${i === active ? icFill(i, 22) : ic(i, 24, 1.8)}</span><span>${l}</span></div>`).join('')}</nav><div class="gest"><span class="homebar"></span></div>`;
+}
+function topBar(title, back, action) {
+  if (ios) {
+    return `<div class="sys" style="flex-shrink:0;height:44px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px;border-bottom:1px solid var(--linea);background:rgba(250,248,243,.96)">
+      <span class="row" style="color:var(--rojo);font-size:17px;gap:2px">${back ? ic('chevL', 26, 2.4) + back : ''}</span>
+      <span style="font-size:17px;font-weight:600">${title}</span>
+      <span style="justify-self:end;color:var(--rojo);font-size:17px;padding-right:8px">${action || ''}</span></div>`;
+  }
+  return `<div class="sys" style="flex-shrink:0;height:64px;display:flex;align-items:center;gap:6px;padding:0 4px 0 4px;background:var(--hueso)">
+    <span style="width:48px;height:48px;display:flex;align-items:center;justify-content:center">${ic('arrowL', 24, 2)}</span>
+    <span style="font-size:22px;flex-grow:1">${title}</span>
+    <span style="width:48px;height:48px;display:flex;align-items:center;justify-content:center">${action ? ic('dots', 24, 2) : ''}</span></div>`;
+}
+
+/* ---------- shared bits ---------- */
+const RC = ios ? 16 : 20;
+function seg(opts, sel) {
+  if (ios) {
+    return `<div style="display:flex;padding:2px;border-radius:9px;background:#E8E3D8">${opts.map((o, i) => `<div style="flex:1;height:40px;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:${i === sel ? 600 : 500};${i === sel ? 'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)' : 'color:#4b463f'}">${o}</div>`).join('')}</div>`;
+  }
+  return `<div style="display:flex;border:1px solid #8a847a;border-radius:20px;overflow:hidden">${opts.map((o, i) => `<div style="flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;${i ? 'border-left:1px solid #8a847a;' : ''}${i === sel ? 'background:var(--verde-tinte);color:#0f4a2a' : ''}">${i === sel ? ic('check', 18, 2.2) : ''}${o}</div>`).join('')}</div>`;
+}
+function toggle(on) {
+  if (ios) return `<span style="width:51px;height:31px;border-radius:16px;background:${on ? '#2F9E5A' : '#d6d1c7'};position:relative;flex-shrink:0"><span style="position:absolute;top:2px;${on ? 'right' : 'left'}:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)"></span></span>`;
+  return `<span style="width:52px;height:32px;border-radius:16px;background:${on ? 'var(--rojo)' : '#e5dfd4'};border:${on ? 'none' : '2px solid #7d776d'};position:relative;flex-shrink:0;display:inline-block"><span style="position:absolute;top:${on ? 4 : 6}px;${on ? 'right:4px;width:24px;height:24px' : 'left:6px;width:16px;height:16px'};border-radius:50%;background:${on ? '#fff' : '#7d776d'};display:flex;align-items:center;justify-content:center;color:var(--rojo)">${on ? ic('check', 14, 2.6) : ''}</span></span>`;
+}
+function iconBtn(name, badge) {
+  return `<span style="position:relative;width:44px;height:44px;border-radius:22px;background:${ios ? '#fff' : '#ECE6DA'};${ios ? 'border:1px solid var(--linea);' : ''}display:flex;align-items:center;justify-content:center">${ic(name, 22, 1.9)}${badge ? `<span style="position:absolute;top:6px;right:7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rojo);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid ${ios ? '#fff' : '#ECE6DA'}">${badge}</span>` : ''}</span>`;
+}
+
+/* ---------- screens ---------- */
+function home(calm) {
+  const em = calm ? `
+    <div class="card" style="display:flex;align-items:center;gap:12px;border-radius:${RC}px">
+      <span style="width:40px;height:40px;border-radius:12px;background:var(--verde-tinte);color:var(--verde);display:flex;align-items:center;justify-content:center">${ic('shield', 22, 1.9)}</span>
+      <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">Sin emergencias activas</b><span class="muted" style="font-size:13px">Última: 10-4 Rescate vehicular · ayer 17:42</span></div>
+    </div>` : `
+    <section style="background:var(--rojo);color:#fff;border-radius:${RC}px;padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="gap:8px"><span class="dot" style="background:var(--amarillo);width:10px;height:10px;box-shadow:0 0 0 4px rgba(242,183,5,.3)"></span><span style="font-size:12px;font-weight:600;letter-spacing:.8px;flex-grow:1">EN CURSO · TU COMPAÑÍA</span><span class="mono" style="font-size:14px">00:04:12</span></div>
+      <div class="row" style="gap:10px;align-items:baseline"><span class="disp" style="font-size:40px;font-weight:800;line-height:1">10-0</span><span class="disp" style="font-size:26px;font-weight:700;line-height:1">Incendio estructural</span></div>
+      <div style="font-size:15px;display:flex;align-items:center;gap:6px">${ic('pin', 18, 1.9)}Calle [DIRECCIÓN] 1450 · a 1,8 km</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <span class="chip" style="background:rgba(0,0,0,.22)"><span class="dot" style="background:#FFD34D"></span>B-2 en ruta</span>
+        <span class="chip" style="background:rgba(0,0,0,.22)"><span class="dot" style="background:#fff"></span>J-1 en el lugar</span>
+        <span class="chip" style="background:rgba(0,0,0,.22)">4 voluntarios en camino</span>
+      </div>
+      <div class="row" style="gap:8px;margin-top:2px"><button class="btn b-am" style="flex:1">${ic('check', 20, 2.4)}Voy en camino</button><button class="btn b-out" style="width:96px">Ver</button></div>
+    </section>`;
+  const qa = [['qr', 'Marcar en el cuartel'], ['phone', 'Llamar a la central'], ['drop', 'Grifos cercanos'], ['clock', 'Mis horas']];
+  return `${statusBar(calm ? '20:05' : '1:26')}
+  <div class="body"><div style="padding:${ios ? 6 : 10}px 16px 24px;display:flex;flex-direction:column;gap:14px">
+    <div class="row" style="gap:12px">
+      ${simbolo(42)}
+      <div style="flex-grow:1;display:flex;flex-direction:column">
+        <span style="font-size:12px;font-weight:600;letter-spacing:.6px;color:var(--texto2)">2ª COMPAÑÍA · CUARTEL GENERAL</span>
+        <span class="disp" style="font-size:30px;font-weight:800;line-height:1.05">Hola, [NOMBRE]</span>
+      </div>
+      ${iconBtn('bell', calm ? '' : '2')}
+    </div>
+    ${em}
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row"><span class="sec" style="flex-grow:1">Mi disponibilidad</span><span class="muted" style="font-size:12px">Reportado 20:05 · app</span></div>
+      <div class="row" style="gap:14px">
+        <span class="mono" style="font-size:34px;font-weight:600;color:var(--verde);background:var(--verde-tinte);padding:4px 12px;border-radius:10px">0-9</span>
+        <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:18px">Disponible</b><span class="muted" style="font-size:14px">Vigente hasta las 08:00 (cambio de guardia)</span></div>
+      </div>
+      ${seg(['0-9 Disponible', '0-8 No disponible'], 0)}
+    </section>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+      ${qa.map(([i, l]) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center"><span style="width:56px;height:56px;border-radius:${ios ? 16 : 18}px;background:${ios ? '#fff' : '#ECE6DA'};${ios ? 'border:1px solid var(--linea);' : ''}display:flex;align-items:center;justify-content:center;color:var(--rojo)">${ic(i, 26, 1.8)}</span><span style="font-size:12px;line-height:1.25;font-weight:500">${l}</span></div>`).join('')}
+    </div>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row"><span class="sec" style="flex-grow:1">Mi compañía ahora</span><span style="font-size:14px;font-weight:600;color:var(--rojo)">Ver todo</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        ${[['4', 'En el cuartel', 'var(--verde)'], ['3', '0-9 fuera', 'var(--azul)'], ['2', 'Maquinistas <span style="white-space:nowrap">0-9</span>', 'var(--ambar)']].map(([n, l, c]) => `<div style="padding:10px;border-radius:12px;background:var(--hueso);display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-size:24px;font-weight:600;color:${c}">${n}</span><span style="font-size:12px;color:var(--texto2)">${l}</span></div>`).join('')}
+      </div>
+      ${[['B-2', 'Bomba', calm ? 'Disponible en el cuartel' : 'En ruta · salió 01:25', calm ? 'var(--verde)' : '#D98A00'], ['Q-2', 'Portaescala', 'Disponible · 1 maquinista', 'var(--verde)'], ['R-2', 'Rescate', 'Fuera de servicio · en taller', '#9a948a']].map(([c, t, s, col]) => `<div class="row" style="gap:10px;padding-top:10px;border-top:1px solid var(--linea)"><span class="mono" style="font-size:16px;font-weight:600;width:42px">${c}</span><div style="flex-grow:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:500">${t}</span><span class="row muted" style="font-size:13px;gap:6px"><span class="dot" style="background:${col}"></span>${s}</span></div>${ic('chevR', 18, 2)}</div>`).join('')}
+    </section>
+    <section class="card" style="display:flex;gap:12px;align-items:center">
+      <span style="width:44px;height:48px;border-radius:10px;background:var(--hueso);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #E3DED3"><span style="font-size:10px;font-weight:700;color:var(--rojo)">JUE</span><span class="disp" style="font-size:22px;font-weight:800;line-height:1">23</span></span>
+      <div style="flex-grow:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">Reunión ordinaria de compañía</b><span class="muted" style="font-size:13px">20:00 · Sala de sesiones · citación del director</span></div>
+    </section>
+  </div></div>
+  ${tabBar('home')}`;
+}
+
+function lock() {
+  const notifBody = `<b style="font-size:15px">ALARMA 10-0 · Incendio estructural</b><span style="font-size:15px;line-height:1.35">Calle [DIRECCIÓN] 1450. Despacho 2ª Cía: B-2, Q-2. Tu cuartel a 1,8 km.</span>`;
+  if (ios) {
+    return `<div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,#3a2a24 0%,#161616 60%)"></div>
+    <div style="position:relative;display:flex;flex-direction:column;height:100%;color:#fff">
+      ${statusBar('1:22', true)}
+      <div class="sys" style="text-align:center;margin-top:18px;display:flex;flex-direction:column;align-items:center">
+        <span style="font-size:20px;font-weight:600;opacity:.9">jueves 22 de octubre</span>
+        <span style="font-size:104px;font-weight:600;letter-spacing:-3px;line-height:1.02">1:22</span>
+      </div>
+      <div class="sys" style="margin:auto 10px 0;display:flex;flex-direction:column;gap:8px">
+        <div style="background:rgba(242,239,232,.93);color:#161616;border-radius:22px;padding:13px 14px;display:flex;gap:11px">
+          ${appIcon(38)}
+          <div style="flex-grow:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+            <div class="row" style="gap:6px;font-size:13px"><span style="font-weight:600;color:#B3161B;display:flex;align-items:center;gap:4px">${ic('bell', 13, 2.4)}Alerta crítica</span><span style="flex-grow:1"></span><span style="color:#6b665e">ahora</span></div>
+            ${notifBody}
+          </div>
+        </div>
+        <div style="background:rgba(242,239,232,.93);color:#161616;border-radius:14px;overflow:hidden;font-size:17px">
+          ${[['Voy en camino', '#161616', 'check'], ['Voy directo al lugar', '#161616', 'nav'], ['No puedo asistir', '#B3161B', 'x']].map(([t, c, i], k) => `<div class="row" style="height:46px;padding:0 16px;${k ? 'border-top:1px solid rgba(0,0,0,.12);' : ''}color:${c}"><span style="flex-grow:1">${t}</span>${ic(i, 20, 2)}</div>`).join('')}
+        </div>
+        <div style="text-align:center;font-size:13px;color:rgba(255,255,255,.75);padding:4px 20px 0">La alerta crítica suena aunque el iPhone esté en silencio o en modo concentración.</div>
+      </div>
+      <div class="row" style="justify-content:space-between;padding:26px 46px 40px">
+        <span style="width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center">${ic('flash', 22, 1.8)}</span>
+        <span style="width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center">${ic('cam', 22, 1.8)}</span>
+      </div>
+      <span class="homebar" style="background:#fff"></span>
+    </div>`;
+  }
+  return `<div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,#3a2a24 0%,#161616 60%)"></div>
+  <div style="position:relative;display:flex;flex-direction:column;height:100%;color:#fff">
+    ${statusBar('1:22', true)}
+    <div class="sys" style="padding:34px 0 0;text-align:center">
+      <div style="font-size:120px;font-weight:300;line-height:.9;letter-spacing:-2px">01<br>22</div>
+      <div style="font-size:16px;margin-top:14px;opacity:.85">jue, 22 oct</div>
+    </div>
+    <div class="sys" style="margin:auto 12px 0;display:flex;flex-direction:column;gap:10px">
+      <div style="background:#2A2724;border-radius:26px;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div class="row" style="gap:10px">${appIcon(32, true, true)}<span style="font-size:13px;color:#d9d3c8;flex-grow:1">GERAB · Alarma · ahora</span><span style="font-size:12px;font-weight:600;color:#1f1300;background:#F2B705;border-radius:10px;padding:2px 8px">Prioridad alta</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px;color:#fff">${notifBody}</div>
+        <div class="row" style="gap:8px;padding-top:4px">
+          <span class="btn" style="flex:1;min-height:44px;font-size:14px;background:#F2B705;color:#161616;border-radius:22px">Voy en camino</span>
+          <span class="btn" style="flex:1;min-height:44px;font-size:14px;border:1px solid #6e675e;color:#fff;border-radius:22px">Directo al lugar</span>
+        </div>
+        <span style="font-size:14px;color:#ffb4ab;text-align:center;font-weight:500">No puedo asistir</span>
+      </div>
+      <div style="text-align:center;font-size:13px;color:rgba(255,255,255,.75);padding:0 20px">Con la pantalla bloqueada, Android puede abrir la alarma a pantalla completa, como una llamada entrante.</div>
+    </div>
+    <div class="row" style="justify-content:space-between;padding:28px 36px 30px">
+      <span style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center">${ic('flash', 22, 1.8)}</span>
+      <span style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center">${ic('cam', 22, 1.8)}</span>
+    </div>
+    <span class="homebar" style="background:#fff"></span>
+  </div>`;
+}
+
+function alerta() {
+  const info = [['truck', 'Despacho 2ª Cía', 'B-2 y Q-2 · J-1 ya en camino'], ['cuartel', 'Tu cuartel', 'a 1,8 km · 6 min en auto'], ['info', 'Hechos clave', 'Humo visible · posible persona en el interior']];
+  return `<div style="position:absolute;inset:0;background:var(--rojo)"></div>
+  <div style="position:relative;display:flex;flex-direction:column;height:100%;color:#fff">
+    ${statusBar('1:23', true)}
+    <div style="padding:${ios ? 8 : 12}px 20px 0;display:flex;flex-direction:column;gap:16px;flex-grow:1">
+      <div class="row" style="gap:10px">
+        <span class="row" style="gap:8px;background:#F2B705;color:#161616;font-weight:700;font-size:13px;letter-spacing:1px;padding:6px 12px;border-radius:999px"><span class="dot" style="background:#B3161B;width:9px;height:9px"></span>ALARMA</span>
+        <span class="mono" style="font-size:15px;opacity:.9">hace 0:32</span>
+        <span style="flex-grow:1"></span>
+        <span style="width:44px;height:44px;border-radius:22px;background:rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center" aria-label="Silenciar alarma">${ic('mute', 22, 1.9)}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;margin-top:6px">
+        <span class="disp" style="font-size:112px;font-weight:800;line-height:.9;letter-spacing:-1px">10-0</span>
+        <span class="disp" style="font-size:38px;font-weight:700;line-height:1.05">Incendio estructural</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:20px;font-weight:600">Calle [DIRECCIÓN] 1450, [COMUNA]</span>
+        <span style="font-size:15px;opacity:.88">Entre [CALLE A] y [CALLE B] · casa de dos pisos</span>
+      </div>
+      <div style="background:rgba(0,0,0,.2);border-radius:${RC}px;padding:4px 14px">
+        ${info.map(([i, t, d], k) => `<div class="row" style="gap:12px;padding:11px 0;${k ? 'border-top:1px solid rgba(255,255,255,.18)' : ''}">${ic(i, 22, 1.8)}<div style="display:flex;flex-direction:column"><span style="font-size:13px;opacity:.8">${t}</span><span style="font-size:16px;font-weight:500">${d}</span></div></div>`).join('')}
+      </div>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:${ios ? 42 : 40}px">
+        <button class="btn b-am" style="min-height:68px;font-size:22px;font-weight:700;${ios ? 'border-radius:16px' : 'border-radius:34px'}">${ic('check', 26, 2.6)}VOY EN CAMINO</button>
+        <button class="btn b-out" style="min-height:52px">${ic('nav', 20, 2)}Voy directo al lugar</button>
+        <button class="btn" style="min-height:44px;color:#fff;opacity:.92;font-weight:500;text-decoration:underline;text-underline-offset:3px">No puedo asistir</button>
+      </div>
+    </div>
+    <span class="homebar" style="background:#fff"></span>
+  </div>`;
+}
+
+function mapSvg(w, h) {
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="display:block">
+    <rect width="${w}" height="${h}" fill="#ECE7DC"/>
+    <rect x="232" y="196" width="110" height="78" rx="6" fill="#D4E5CF"/>
+    <path d="M-10 ${h - 60} C 120 ${h - 120}, 260 ${h - 40}, ${w + 10} ${h - 95}" stroke="#BFD4E8" stroke-width="22" fill="none"/>
+    ${[40, 130, 220, 300, 380].map(x => `<path d="M${x} -10 L${x + 18} ${h + 10}" stroke="#fff" stroke-width="${x === 220 ? 14 : 9}"/>`).join('')}
+    ${[60, 150, 240, 320].map(y => `<path d="M-10 ${y} L${w + 10} ${y - 14}" stroke="#fff" stroke-width="${y === 150 ? 14 : 9}"/>`).join('')}
+    <path d="M70 290 L82 238 L178 223 L224 146 L282 138" stroke="#1F5FBF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M282 138 L300 70" stroke="#B3161B" stroke-width="4" fill="none" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <circle cx="70" cy="290" r="18" fill="#1F5FBF" fill-opacity=".18"/><circle cx="70" cy="290" r="8" fill="#1F5FBF" stroke="#fff" stroke-width="3"/>
+    <g transform="translate(266 120)"><rect width="34" height="34" rx="8" fill="#161616"/><g transform="translate(5 5)" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">${IC.cuartel}</g></g>
+    <text x="304" y="160" font-family="Work Sans" font-size="12" font-weight="600" fill="#161616">Cuartel 2ª</text>
+    <circle cx="300" cy="66" r="24" fill="#B3161B" fill-opacity=".2"/><circle cx="300" cy="66" r="15" fill="#B3161B" stroke="#fff" stroke-width="3"/>
+    <text x="300" y="71" text-anchor="middle" font-family="Big Shoulders" font-size="15" font-weight="800" fill="#fff">1</text>
+    <text x="322" y="50" font-family="Work Sans" font-size="12" font-weight="600" fill="#161616">10-0</text>
+  </svg>`;
+}
+
+function camino() {
+  const W = DIM.w, MH = 300;
+  const hitos = [['Alarma', '01:22', 'done'], ['Voy en camino', '01:23', 'done'], ['Llegada al cuartel', 'ETA 01:28', 'now'], ['Salida en carro', '—', 'todo']];
+  return `${statusBar('1:25')}
+  ${topBar('10-0 · En camino', 'Inicio', 'Bitácora')}
+  <div class="body">
+    <div style="position:relative">${mapSvg(W, MH)}
+      <div class="row" style="position:absolute;left:12px;top:12px;gap:8px;background:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:14px;font-weight:600"><span class="dot" style="background:var(--azul);width:10px;height:10px"></span>Al cuartel · <span class="mono">4 min</span></div>
+    </div>
+    <div style="position:relative;margin-top:-20px;background:var(--hueso);border-radius:${ios ? 18 : 28}px ${ios ? 18 : 28}px 0 0;padding:16px 16px 20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <div class="row" style="gap:8px"><span class="disp" style="font-size:28px;font-weight:800;color:var(--rojo)">10-0</span><span class="disp" style="font-size:24px;font-weight:700">Incendio estructural</span></div>
+        <span class="muted" style="font-size:14px">Calle [DIRECCIÓN] 1450 · alarma 01:22</span>
+      </div>
+      <div class="row" style="gap:0">
+        ${hitos.map(([t, h, s], k) => `<div style="flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+          <div class="row" style="width:100%"><span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;${s === 'done' ? 'background:var(--verde);color:#fff' : s === 'now' ? 'background:#fff;border:3px solid var(--azul)' : 'background:#fff;border:2px solid #b9b3a8'}">${s === 'done' ? ic('check', 14, 3) : ''}</span>${k < hitos.length - 1 ? `<span style="flex-grow:1;height:2px;background:${s === 'done' ? 'var(--verde)' : '#cfc9bd'}"></span>` : ''}</div>
+          <span style="font-size:12px;font-weight:600;line-height:1.2;padding-right:6px">${t}</span><span class="mono muted" style="font-size:11px">${h}</span></div>`).join('')}
+      </div>
+      <div style="background:var(--ambar-tinte);border:1px solid #E7C66E;border-radius:${ios ? 12 : 16}px;padding:12px;display:flex;gap:10px">
+        <span style="color:var(--ambar)">${ic('truck', 22, 1.9)}</span>
+        <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">Q-2 espera maquinista</b><span style="font-size:13px;color:#4d3a10">Estás habilitado para Q-2. Al llegar, la central te asignará.</span></div>
+      </div>
+      <div class="card" style="padding:4px 14px">
+        ${[['J-1', 'En el lugar · 01:24', 'var(--rojo)'], ['B-2', 'En ruta · 5 a bordo', '#D98A00'], ['Q-2', 'En el cuartel · sin maquinista', '#9a948a']].map(([c, s, col], k) => `<div class="row" style="gap:10px;padding:10px 0;${k ? 'border-top:1px solid var(--linea)' : ''}"><span class="dot" style="background:${col};width:10px;height:10px"></span><span class="mono" style="font-weight:600;width:40px">${c}</span><span style="font-size:14px;flex-grow:1">${s}</span></div>`).join('')}
+      </div>
+      <div class="row" style="gap:8px">
+        <span class="row muted" style="gap:6px;font-size:13px;flex-grow:1">${ic('users', 18, 1.8)}6 voluntarios en camino</span>
+        ${['PA', 'MR', 'JS', '+3'].map((x, k) => `<span style="width:30px;height:30px;margin-left:-14px;border-radius:50%;border:2px solid var(--hueso);background:${['#3B3A37', '#7A5C3E', '#5C6B7A', '#D9D3C7'][k]};color:${k === 3 ? '#161616' : '#fff'};font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">${x}</span>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div style="flex-shrink:0;padding:12px 16px ${ios ? 34 : 12}px;background:#FAF8F3;border-top:1px solid var(--linea);display:flex;gap:10px;position:relative">
+    <button class="btn b-ton" style="flex:1">${ic('nav', 20, 2)}Navegar</button>
+    <button class="btn b-rojo" style="flex:1.4">${ic('cuartel', 20, 2)}Llegué al cuartel</button>
+    ${ios ? '<span class="homebar"></span>' : ''}
+  </div>
+  ${ios ? '' : '<div class="gest" style="background:#FAF8F3"><span class="homebar"></span></div>'}`;
+}
+
+function sheet() {
+  const behind = `<div style="position:absolute;inset:0;display:flex;flex-direction:column">${home(true)}</div>`;
+  const opt = (sel, clave, t, d, col, tint) => `<div style="flex:1;border-radius:${ios ? 14 : 18}px;padding:14px;display:flex;flex-direction:column;gap:6px;${sel ? `background:${tint};border:2px solid ${col}` : 'background:#fff;border:1px solid var(--linea)'}">
+      <div class="row"><span class="mono" style="font-size:30px;font-weight:600;color:${col};flex-grow:1">${clave}</span>${sel ? `<span style="width:24px;height:24px;border-radius:50%;background:${col};color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 15, 3)}</span>` : `<span style="width:24px;height:24px;border-radius:50%;border:2px solid #b9b3a8"></span>`}</div>
+      <b style="font-size:16px">${t}</b><span class="muted" style="font-size:13px;line-height:1.3">${d}</span></div>`;
+  const chips = ['Hasta las 08:00', '4 horas', 'Hasta mañana', 'Elegir…'];
+  const chip = (t, on) => ios
+    ? `<span style="padding:9px 14px;border-radius:999px;font-size:14px;font-weight:500;${on ? 'background:var(--carbon);color:#fff' : 'background:#fff;border:1px solid var(--linea)'}">${t}</span>`
+    : `<span class="row" style="gap:6px;height:36px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:500;${on ? 'background:var(--rojo-tinte);color:var(--rojo-osc)' : 'border:1px solid #8a847a'}">${on ? ic('check', 16, 2.4) : ''}${t}</span>`;
+  const top = ios ? 70 : 150;
+  return `${behind}
+  <div style="position:absolute;inset:0;background:rgba(22,22,22,.42)"></div>
+  ${ios ? `<div style="position:absolute;left:0;right:0;top:0">${statusBar('20:05', true)}</div>` : ''}
+  <div style="position:absolute;left:0;right:0;bottom:0;top:${top}px;background:${ios ? 'var(--hueso)' : '#F7F3EC'};border-radius:${ios ? 12 : 28}px ${ios ? 12 : 28}px 0 0;display:flex;flex-direction:column">
+    ${ios ? `<div style="display:flex;justify-content:center;padding-top:6px"><span style="width:36px;height:5px;border-radius:3px;background:#c9c3b8"></span></div>
+      <div class="sys" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 16px 4px"><span style="color:var(--rojo);font-size:17px">Cancelar</span><span style="font-size:17px;font-weight:600">Disponibilidad</span><span></span></div>`
+      : `<div style="display:flex;justify-content:center;padding:16px 0 6px"><span style="width:32px;height:4px;border-radius:2px;background:#7d776d"></span></div>
+      <div class="sys" style="font-size:22px;padding:6px 24px 2px">Reportar disponibilidad</div>`}
+    <div style="padding:14px ${ios ? 16 : 24}px 0;display:flex;flex-direction:column;gap:18px;flex-grow:1">
+      <div class="row" style="gap:10px;align-items:stretch">
+        ${opt(true, '0-9', 'Disponible', 'Puedes acudir si hay una alarma.', 'var(--verde)', 'var(--verde-tinte)')}
+        ${opt(false, '0-8', 'No disponible', 'No te contamos para las salidas.', '#6E5A55', '#EFE6E3')}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <span class="sec">¿Hasta cuándo?</span>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${chips.map((c, i) => chip(c, i === 0)).join('')}</div>
+        <span class="muted" style="font-size:13px">08:00 es el cambio de guardia: después vuelves a quedar «sin reporte».</span>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:14px;${ios ? '' : 'background:#fff'}">
+        <div class="row" style="gap:12px"><div style="flex-grow:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Compartir mi distancia en alarmas</span><span class="muted" style="font-size:13px">Solo durante una emergencia, para estimar quién llega.</span></div>${toggle(true)}</div>
+        <div class="row" style="gap:12px;padding-top:12px;border-top:1px solid var(--linea)"><div style="flex-grow:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Puedo conducir</span><span class="muted" style="font-size:13px">Habilitado en B-2 y Q-2</span></div>${toggle(true)}</div>
+      </div>
+      <span class="row muted" style="gap:8px;font-size:13px;align-items:flex-start">${ic('info', 18, 1.8)}La central y tu compañía verán tu estado en la pantalla de disponibilidad.</span>
+      <div style="margin-top:auto;padding-bottom:${ios ? 40 : 14}px"><button class="btn" style="width:100%;min-height:54px;background:var(--verde);color:#fff;font-size:17px">Reportar 0-9 hasta las 08:00</button></div>
+    </div>
+    ${ios ? '<span class="homebar"></span>' : '<div class="gest" style="background:#F7F3EC"><span class="homebar"></span></div>'}
+  </div>`;
+}
+
+function oficial() {
+  const hitos = [['shield', 'Controlado', '01:39', true], ['heart', 'Persona rescatada', '01:31', true], ['mega', 'Solicitar apoyo', '', false], ['aid', 'Lesionado', '', false], ['drop', 'Extinguido', '', false], ['ret', 'Retiro de carros', '', false]];
+  const tareas = [['doc', 'Toma de datos', '5 de 9 datos obligatorios', 'Continuar', 55], ['truck', 'Validar bitácora B-2', 'km, combustible y novedades', 'Revisar', -1], ['pen', 'Firmar parte', 'Disponible al cierre operativo', '', -2]];
+  return `${statusBar('1:41')}
+  ${topBar('Oficial a cargo', 'Inicio', ios ? 'Mapa' : true)}
+  <div class="body"><div style="padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px">
+    <section style="background:var(--carbon);color:#fff;border-radius:${RC}px;padding:16px;display:flex;flex-direction:column;gap:8px">
+      <div class="row" style="gap:8px"><span class="disp" style="font-size:30px;font-weight:800;color:#FF6A5C;white-space:nowrap">10-0</span><span class="disp" style="font-size:24px;font-weight:700;flex-grow:1">Incendio estructural</span><span class="mono" style="font-size:16px">00:19:02</span></div>
+      <span style="font-size:14px;color:#cfc9be">Calle [DIRECCIÓN] 1450 · a cargo: Tte. [NOMBRE] (tú)</span>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:2px">
+        ${[['J-1', 'En el lugar'], ['B-1', 'En el lugar'], ['B-2', 'En el lugar'], ['Q-1', 'En ruta']].map(([c, s]) => `<span class="chip" style="background:#2c2a27;color:#fff"><b class="mono" style="font-weight:600">${c}</b><span style="color:#cfc9be">${s}</span></span>`).join('')}
+      </div>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="row"><span class="sec" style="flex-grow:1">Hitos · un toque</span><span class="muted" style="font-size:12px">Van a la bitácora y a la central</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        ${hitos.map(([i, t, h, d]) => `<div style="min-height:92px;border-radius:${ios ? 14 : 18}px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;${d ? 'background:var(--verde-tinte);border:1px solid #9CCBAE;color:#0f4a2a' : 'background:#fff;border:1px solid var(--linea)'}">
+          <div class="row"><span style="${d ? '' : 'color:var(--rojo)'}">${ic(i, 24, 1.9)}</span><span style="flex-grow:1"></span>${d ? `<span class="mono" style="font-size:12px;font-weight:600">${h}</span>` : ''}</div>
+          <span style="font-size:14px;font-weight:600;line-height:1.2">${t}</span></div>`).join('')}
+      </div>
+    </div>
+    <section class="card" style="padding:4px 14px">
+      ${tareas.map(([i, t, d, a, p], k) => `<div class="row" style="gap:12px;padding:12px 0;${k ? 'border-top:1px solid var(--linea);' : ''}${p === -2 ? 'opacity:.55' : ''}">
+        <span style="width:40px;height:40px;border-radius:12px;background:var(--hueso);display:flex;align-items:center;justify-content:center;flex-shrink:0">${ic(i, 22, 1.8)}</span>
+        <div style="flex-grow:1;display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:15px">${t}</b><span class="muted" style="font-size:13px">${d}</span>${p > 0 ? `<span style="height:5px;border-radius:3px;background:#E8E3D8;display:block"><span style="display:block;height:5px;width:${p}%;border-radius:3px;background:#D98A00"></span></span>` : ''}</div>
+        ${a ? `<span style="font-size:14px;font-weight:600;color:var(--rojo);padding:8px 0 8px 6px">${a}</span>` : ic('chevR', 18, 2)}</div>`).join('')}
+    </section>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="sec">Última bitácora</span>
+      <div class="row" style="gap:10px;align-items:flex-start;font-size:14px"><span class="mono muted" style="font-size:13px;padding-top:1px">01:39</span><span><b>Controlado.</b> Fuego confinado al 2º piso. <span class="muted">· Tte. [NOMBRE]</span></span></div>
+    </div>
+  </div></div>
+  <div style="flex-shrink:0;padding:12px 16px ${ios ? 34 : 12}px;background:#FAF8F3;border-top:1px solid var(--linea);display:flex;gap:10px;position:relative">
+    <button class="btn b-ton" style="width:56px;padding:0" aria-label="Tomar foto">${ic('cam', 22, 1.9)}</button>
+    <button class="btn b-rojo" style="flex:1">${ic('mic', 22, 2)}Dictar a la bitácora</button>
+    ${ios ? '<span class="homebar"></span>' : ''}
+  </div>
+  ${ios ? '' : '<div class="gest" style="background:#FAF8F3"><span class="homebar"></span></div>'}`;
+}
+
+/* ---------- ingreso y puesta en marcha ---------- */
+const BR = ios ? 12 : 24;
+function obHeader(step, back) {
+  const dots = step ? `<div class="row" style="gap:6px">${[1, 2, 3].map((i) => `<span style="height:6px;border-radius:3px;width:${i === step ? 26 : 6}px;background:${i <= step ? 'var(--rojo)' : '#D6D0C4'}"></span>`).join('')}</div>` : '';
+  return `<div class="row" style="flex-shrink:0;height:52px;padding:0 12px;gap:8px">
+    <span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:${back ? 'var(--carbon)' : 'transparent'}">${ios ? ic('chevL', 28, 2.4) : ic('arrowL', 24, 2)}</span>
+    <span style="flex-grow:1;display:flex;justify-content:center">${dots}</span>
+    <span style="width:56px;white-space:nowrap;font-size:13px;color:var(--texto2);text-align:right;padding-right:6px">${step ? step + ' de 3' : ''}</span></div>`;
+}
+function bottomBtn(label, color, sub) {
+  return `<div style="flex-shrink:0;padding:12px 20px ${ios ? 40 : 16}px;display:flex;flex-direction:column;gap:10px;position:relative">
+    <button class="btn" style="width:100%;min-height:54px;font-size:17px;background:${color || 'var(--rojo)'};color:#fff;border-radius:${BR}px">${label}</button>
+    ${sub ? `<span style="text-align:center;font-size:15px;font-weight:600;color:var(--rojo)">${sub}</span>` : ''}
+    ${ios ? '<span class="homebar"></span>' : ''}
+  </div>${ios ? '' : '<div class="gest" style="background:var(--hueso)"><span class="homebar"></span></div>'}`;
+}
+function field(label, value, opts = {}) {
+  return `<div style="display:flex;flex-direction:column;gap:6px"><label style="font-size:14px;font-weight:500;color:var(--texto2)">${label}</label>
+    <div class="row" style="height:56px;padding:0 16px;border-radius:${ios ? 12 : 8}px;background:#fff;border:${opts.focus ? '2px solid var(--carbon)' : '1px solid #CFC9BD'};gap:10px">
+      <span class="${opts.mono ? 'mono' : ''}" style="font-size:19px;flex-grow:1;color:${opts.ph ? '#8A847A' : 'var(--carbon)'}">${value}</span>${opts.right || ''}</div></div>`;
+}
+
+function bienvenida() {
+  return `<div style="position:absolute;inset:0;background:var(--rojo)"></div>
+  <div style="position:relative;display:flex;flex-direction:column;height:100%;color:#fff">
+    ${statusBar('20:04', true)}
+    <div style="flex-grow:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:0 32px;text-align:center">
+      ${logoV('blanco', 210)}
+      <span style="font-size:16px;line-height:1.45;opacity:.92;max-width:290px">Alarmas, disponibilidad y bitácora de tu cuerpo de bomberos, en tu bolsillo.</span>
+    </div>
+    <div style="padding:0 20px ${ios ? 40 : 30}px;display:flex;flex-direction:column;gap:12px">
+      <button class="btn" style="min-height:56px;font-size:17px;background:#fff;color:var(--carbon);border-radius:${BR}px">Ingresar</button>
+      <button class="btn b-out" style="min-height:56px;font-size:17px;border-radius:${BR}px">Tengo una invitación de mi cuerpo</button>
+      <span style="text-align:center;font-size:12px;opacity:.85">Gestión de Emergencias, Rescate y Alarmas de Bomberos</span>
+    </div>
+    <span class="homebar" style="background:#fff"></span>
+  </div>`;
+}
+
+function login() {
+  return `${statusBar('20:04')}${obHeader(0, true)}
+  <div class="body"><div style="padding:8px 20px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="disp" style="font-size:38px;font-weight:800;line-height:1">Ingresa con tu RUT</span>
+      <span class="muted" style="font-size:16px;line-height:1.45">Te enviaremos un código al teléfono que tu compañía tiene registrado. No necesitas contraseña.</span></div>
+    ${field('RUT', '[RUT]', { focus: true, mono: true, right: `<span style="color:var(--verde)">${ic('check', 22, 2.4)}</span>` })}
+    <div class="card" style="display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:${RC}px">
+      ${insignia(40)}<div style="display:flex;flex-direction:column;gap:2px;flex-grow:1"><b style="font-size:15px">[NOMBRE DEL CUERPO]</b><span class="muted" style="font-size:13px">Código al +56 9 •••• 4821</span></div>
+      <span style="color:var(--verde)">${ic('check', 20, 2.4)}</span>
+    </div>
+    <div class="row" style="gap:12px"><div style="flex-grow:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Recordar este teléfono</span><span class="muted" style="font-size:13px">Después entras con ${ios ? 'Face ID' : 'tu huella'}</span></div>${toggle(true)}</div>
+  </div></div>
+  ${bottomBtn('Enviar código por SMS', null, 'Prefiero recibirlo por WhatsApp')}`;
+}
+
+function codigo() {
+  const d = ['4', '8', '2', '9', '1', ''];
+  return `${statusBar('20:05')}${obHeader(0, true)}
+  <div class="body"><div style="padding:8px 20px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="disp" style="font-size:38px;font-weight:800;line-height:1">Escribe el código</span>
+      <span class="muted" style="font-size:16px;line-height:1.45">Lo enviamos por SMS al +56 9 •••• 4821. Vence en 10 minutos.</span></div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+      ${d.map((x, i) => `<div style="height:64px;border-radius:${ios ? 12 : 10}px;background:#fff;border:${i === 5 ? '2px solid var(--carbon)' : '1px solid #CFC9BD'};display:flex;align-items:center;justify-content:center"><span class="mono" style="font-size:30px;font-weight:600">${x}</span>${i === 5 ? '<span style="width:2px;height:30px;background:var(--rojo)"></span>' : ''}</div>`).join('')}
+    </div>
+    <div class="row" style="gap:8px;font-size:15px"><span class="muted" style="flex-grow:1">¿No te llegó?</span><span class="mono muted">Reenviar en 0:42</span></div>
+  </div></div>
+  <div style="flex-shrink:0;padding:0 20px 10px"><div class="row" style="justify-content:center;gap:8px;padding:10px;border-radius:12px;background:${ios ? '#E8E3D8' : '#ECE6DA'};font-size:15px">${ic('doc', 18)}${ios ? 'Desde Mensajes' : 'Autocompletar'} <b class="mono">482 913</b></div></div>
+  ${bottomBtn('Verificar')}`;
+}
+
+function perfil() {
+  const rows = [['Cuerpo', '[NOMBRE DEL CUERPO]'], ['Compañía', '2ª Compañía · Cuartel general'], ['Calidad', 'Voluntario activo · desde 2019'], ['Cargo', 'Maquinista'], ['Teléfono', '+56 9 •••• 4821']];
+  return `${statusBar('20:05')}${obHeader(1, true)}
+  <div class="body"><div style="padding:8px 20px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="disp" style="font-size:38px;font-weight:800;line-height:1">¿Eres tú?</span>
+      <span class="muted" style="font-size:16px;line-height:1.45">Estos datos vienen del registro de tu compañía.</span></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden">
+      <div class="row" style="gap:14px;padding:16px;background:var(--hueso);border-bottom:1px solid #E3DED3">
+        <span style="width:56px;height:56px;border-radius:50%;background:var(--carbon);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700">PA</span>
+        <div style="display:flex;flex-direction:column;gap:2px"><span class="disp" style="font-size:26px;font-weight:800;line-height:1">Vol. [NOMBRE]</span><span class="mono muted" style="font-size:14px">[RUT]</span></div>
+      </div>
+      ${rows.map(([k, v]) => `<div class="row" style="padding:12px 16px;border-top:1px solid var(--linea);font-size:15px"><span class="muted" style="width:96px">${k}</span><span style="font-weight:500">${v}</span></div>`).join('')}
+      <div style="padding:12px 16px;border-top:1px solid var(--linea);display:flex;flex-direction:column;gap:8px"><span class="muted" style="font-size:15px">Habilitado para conducir</span>
+        <div class="row" style="gap:6px">${['B-2', 'Q-2', 'B-6 (1ª)'].map((c) => `<span class="chip mono" style="background:var(--verde-tinte);color:#0f4a2a;font-weight:600">${c}</span>`).join('')}</div></div>
+    </div>
+    <span class="row muted" style="gap:8px;font-size:13px;align-items:flex-start">${ic('info', 18, 1.8)}Si algo no corresponde, avisa al secretario de tu compañía. Puedes seguir igual.</span>
+  </div></div>
+  ${bottomBtn('Sí, soy yo', null, 'Hay un error en mis datos')}`;
+}
+
+function permisos() {
+  const P = [['bell', 'Alarmas críticas', ios ? 'Suenan aunque el iPhone esté en silencio o en modo concentración.' : 'Suenan aunque el teléfono esté en silencio y abren la alarma a pantalla completa.', 'Necesario', true], ['pin', 'Ubicación solo durante alarmas', 'Para saber quién llega primero y mostrar tu ruta. No te seguimos fuera de una emergencia.', 'Recomendado', true], [ios ? 'user' : 'shield', ios ? 'Face ID' : 'Huella o desbloqueo', 'Para entrar rápido sin pedir un código cada vez.', '', true], ['cam', 'Cámara', 'Para marcar con QR en el cuartel y tomar fotos en terreno.', 'Puedes darlo después', false]];
+  return `${statusBar('20:06')}${obHeader(2, true)}
+  <div class="body"><div style="padding:8px 20px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="disp" style="font-size:38px;font-weight:800;line-height:1">Para que no te pierdas una alarma</span>
+      <span class="muted" style="font-size:16px;line-height:1.45">Te pediremos estos permisos uno por uno. Puedes cambiarlos cuando quieras.</span></div>
+    ${P.map(([i, t, d, tag, on]) => `<div class="card" style="display:flex;gap:12px;align-items:flex-start;padding:14px">
+      <span style="width:40px;height:40px;border-radius:12px;background:${on ? 'var(--rojo-tinte)' : 'var(--hueso)'};color:${on ? 'var(--rojo-osc)' : 'var(--texto2)'};display:flex;align-items:center;justify-content:center;flex-shrink:0">${ic(i, 22, 1.9)}</span>
+      <div style="flex-grow:1;display:flex;flex-direction:column;gap:3px"><div class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:16px">${t}</b>${tag ? `<span style="font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:5px;${tag === 'Necesario' ? 'background:var(--rojo);color:#fff' : 'background:#E8E3D8;color:#3B3833'}">${tag}</span>` : ''}</div><span class="muted" style="font-size:13px;line-height:1.4">${d}</span></div>
+      <span style="padding-top:4px;flex-shrink:0;display:flex">${toggle(on)}</span></div>`).join('')}
+  </div></div>
+  ${bottomBtn('Continuar')}`;
+}
+
+function prueba() {
+  return `${statusBar('20:07')}${obHeader(3, true)}
+  <div class="body"><div style="padding:8px 20px;display:flex;flex-direction:column;gap:20px;align-items:stretch">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="disp" style="font-size:38px;font-weight:800;line-height:1">Probemos tu alarma</span>
+      <span class="muted" style="font-size:16px;line-height:1.45">Así sonará cuando despachen a tu compañía.</span></div>
+    <div style="display:flex;justify-content:center;padding:6px 0">
+      <div style="width:150px;height:150px;border-radius:50%;background:rgba(179,22,27,.08);display:flex;align-items:center;justify-content:center"><div style="width:112px;height:112px;border-radius:50%;background:rgba(179,22,27,.16);display:flex;align-items:center;justify-content:center"><div style="width:76px;height:76px;border-radius:50%;background:var(--rojo);color:#fff;display:flex;align-items:center;justify-content:center">${ic('siren', 36, 2)}</div></div></div>
+    </div>
+    <div class="card" style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--verde-tinte);border-color:#9CCBAE;color:#0f4a2a"><span style="width:28px;height:28px;border-radius:50%;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 16, 3)}</span><div style="display:flex;flex-direction:column"><b style="font-size:15px">Sonó con el teléfono en silencio</b><span style="font-size:13px">Prueba de las 20:07 · volumen al máximo</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px"><span class="sec">Tu primer reporte de hoy</span>${seg(['0-9 Disponible', '0-8 No disponible'], 0)}<span class="muted" style="font-size:13px">Vale hasta las 08:00. Después te lo recordaremos cada día.</span></div>
+  </div></div>
+  ${bottomBtn('Entrar a GERAB')}`;
+}
+
+const SCREENS = { home: () => home(false), lock, alerta, camino, sheet, oficial, bienvenida, login, codigo, perfil, permisos, prueba };
+const app = document.getElementById('app');
+app.innerHTML = `<div class="dev ${P}" style="width:${DIM.w}px;height:${DIM.h}px">${SCREENS[S]()}</div>`;
+</script>
+</body>
+</html>

@@ -1,1 +1,34 @@
-<app-header-dashboard title="Inicio" subtitle="Bienvenido a Gerab" />
+<!--
+  Según el ancho del contenido (container queries): una columna en el orden del mockup; @2xl (672 px): dos columnas.
+  @6xl (1152 px): emergencia y mi compañía a la izquierda (2/3); disponibilidad, accesos y citación apilados a la derecha.
+  La columna derecha es `contents` bajo @6xl (sus piezas entran a la grilla) y una pila desde @6xl.
+-->
+<app-home-header class="col-span-full" [company]="$company()" [firstName]="$firstName()" />
+
+@if (store.$emergency(); as emergency) {
+  <app-emergency-card
+    class="@2xl:col-span-2"
+    [emergency]="emergency"
+    [elapsed]="store.$elapsed()"
+    [enRoute]="store.$enRoute()"
+    (going)="goingToEmergency()"
+    (view)="comingSoon()" />
+} @else {
+  <app-emergency-status-card class="@2xl:col-span-2" />
+}
+
+<div class="contents @6xl:col-start-3 @6xl:row-span-2 @6xl:row-start-2 @6xl:flex @6xl:flex-col @6xl:gap-3.5">
+  <app-availability-card [value]="store.$availability()" [reportedAt]="store.$reportedAt()" (changed)="reportAvailability($event)" />
+
+  <nav class="grid grid-cols-4 content-start gap-2" aria-label="Accesos rápidos">
+    @for (action of quickActions; track action.icon) {
+      <button app-quick-action type="button" [icon]="action.icon" [label]="action.label" (click)="comingSoon()"></button>
+    }
+  </nav>
+
+  @if (store.$citation(); as citation) {
+    <app-citation-card class="order-last @2xl:col-span-2 @6xl:order-none" [citation]="citation" />
+  }
+</div>
+
+<app-company-card class="@2xl:col-span-2" [company]="store.$company()" (viewAll)="comingSoon()" (openVehicle)="comingSoon()" />

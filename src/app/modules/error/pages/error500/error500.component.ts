@@ -1,18 +1,11 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { Router } from '@angular/router';
-import { AngularSvgIconModule } from 'angular-svg-icon';
-import { ButtonComponent } from 'src/ui';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BrandComponent, ButtonComponent, CodeComponent, HeadingComponent } from 'src/ui';
 
 @Component({
   selector: 'app-error500',
-  imports: [AngularSvgIconModule, ButtonComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [BrandComponent, CodeComponent, HeadingComponent, ButtonComponent, RouterLink],
   templateUrl: './error500.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Error500Component {
-  constructor(private router: Router) {}
-
-  goToHomePage() {
-    this.router.navigate(['/']);
-  }
-}
+export class Error500Component {}

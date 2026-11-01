@@ -1,55 +1,46 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { PaginationMeta } from 'src/app/core/standarized-response/standardized-pagination/pagination-meta.dto';
-import { IconComponent } from 'src/ui/atoms';
+import { IconComponent } from '../../atoms';
 
+/** Paginación compacta bajo una tabla: «1–10 de 37» + página anterior / siguiente. */
 @Component({
   selector: 'app-pagination-table',
   imports: [IconComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  templateUrl: './pagination-table.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'text-caption text-muted-foreground flex items-center gap-2 px-1 pt-3' },
+  template: `
+    @let p = $pagination();
+    <span class="grow font-mono">{{ $from() }}–{{ $to() }} de {{ p.totalItems }}</span>
+    <span class="hidden @md:inline">Página {{ p.page }} de {{ $totalPages() }}</span>
+    <button
+      type="button"
+      class="text-foreground flex size-touch items-center justify-center rounded-full active:bg-muted disabled:opacity-40"
+      aria-label="Página anterior"
+      [disabled]="p.page <= 1"
+      (click)="$pageChange.emit(p.page - 1)">
+      <app-icon name="chevron-left" />
+    </button>
+    <button
+      type="button"
+      class="text-foreground flex size-touch items-center justify-center rounded-full active:bg-muted disabled:opacity-40"
+      aria-label="Página siguiente"
+      [disabled]="p.page >= $totalPages()"
+      (click)="$pageChange.emit(p.page + 1)">
+      <app-icon name="chevron-right" />
+    </button>
+  `,
 })
 export class PaginationTableComponent {
-  $pagination = input.required<PaginationMeta>({ alias: 'pagination' });
+  readonly $pagination = input.required<PaginationMeta>({ alias: 'pagination' });
+  readonly $pageChange = output<number>({ alias: 'pageChange' });
 
-  pageChange = output<number>({ alias: 'pageChange' });
-
-  get fromItem(): number {
-    const { page, perPage } = this.$pagination();
-    return (page - 1) * perPage + 1;
-  }
-
-  get toItem(): number {
+  protected readonly $totalPages = computed(() => Math.max(1, this.$pagination().totalPages));
+  protected readonly $from = computed(() => {
+    const { page, perPage, totalItems } = this.$pagination();
+    return totalItems ? (page - 1) * perPage + 1 : 0;
+  });
+  protected readonly $to = computed(() => {
     const { page, perPage, totalItems } = this.$pagination();
     return Math.min(page * perPage, totalItems);
-  }
-
-  get totalPages(): number {
-    const pagination = this.$pagination();
-    return pagination.totalPages ?? Math.ceil(pagination.totalItems / pagination.perPage);
-  }
-
-  get pages(): number[] {
-    const total = this.totalPages;
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-
-  goToPage(page: number) {
-    if (page !== this.$pagination().page && page >= 1 && page <= this.totalPages) {
-      this.pageChange.emit(page);
-    }
-  }
-
-  previousPage() {
-    const currentPage = this.$pagination().page;
-    if (currentPage > 1) {
-      this.pageChange.emit(currentPage - 1);
-    }
-  }
-
-  nextPage() {
-    const currentPage = this.$pagination().page;
-    if (currentPage < this.totalPages) {
-      this.pageChange.emit(currentPage + 1);
-    }
-  }
+  });
 }

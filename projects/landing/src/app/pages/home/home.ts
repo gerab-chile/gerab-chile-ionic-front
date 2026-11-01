@@ -9,7 +9,7 @@ import { SiteHeader } from '../../sections/site-header';
   imports: [SiteHeader, Hero, SiteFooter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a href="#inicio" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-black">Saltar al contenido</a>
+    <a href="#inicio" class="sr-only focus:not-sr-only focus:bg-card focus:text-card-foreground focus:fixed focus:top-4 focus:left-4 focus:z-60 focus:rounded-lg focus:px-4 focus:py-2">Saltar al contenido</a>
     <lnd-site-header />
     <main>
       <lnd-hero />

@@ -1,19 +1,11 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { Router } from '@angular/router';
-import { AngularSvgIconModule } from 'angular-svg-icon';
-import { ButtonComponent } from 'src/ui';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BrandComponent, ButtonComponent, CodeComponent, HeadingComponent } from 'src/ui';
 
 @Component({
   selector: 'app-error404',
-  imports: [AngularSvgIconModule, ButtonComponent],
+  imports: [BrandComponent, CodeComponent, HeadingComponent, ButtonComponent, RouterLink],
   templateUrl: './error404.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './error404.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Error404Component {
-  constructor(private router: Router) {}
-
-  goToHomePage() {
-    this.router.navigate(['/']);
-  }
-}
+export class Error404Component {}

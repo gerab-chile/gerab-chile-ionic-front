@@ -1,6 +1,12 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core';
 
 export const routes: Routes = [
+  {
+    path: 'configurar-cuerpo',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/tenant-setup/tenant-setup.routes'),
+  },
   {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),

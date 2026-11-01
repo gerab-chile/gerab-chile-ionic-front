@@ -19,9 +19,9 @@ export class ToastService {
 
   private resolveIcon(type: ToastTypeEnum): string {
     switch (type) {
-      case 'success': return 'check';
-      case 'error': return 'close';
-      case 'warning': return 'alert-triangle';
+      case 'success': return 'circle-check';
+      case 'error': return 'circle-alert';
+      case 'warning': return 'triangle-alert';
       default: return 'info';
     }
   }

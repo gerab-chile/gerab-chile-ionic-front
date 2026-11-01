@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GERAB escritorio</title>
+<style>
+@font-face{font-family:'Big Shoulders';src:url(fonts/BigShoulders-Regular.ttf);font-weight:400}
+@font-face{font-family:'Big Shoulders';src:url(fonts/BigShoulders-Bold.ttf);font-weight:700}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Regular.ttf);font-weight:400}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Bold.ttf);font-weight:700}
+@font-face{font-family:'Work Sans';src:url(fonts/WorkSans-Italic.ttf);font-weight:400;font-style:italic}
+@font-face{font-family:'Roboto';src:url(fonts/Roboto.ttf);font-weight:100 900}
+@font-face{font-family:'Plex Mono';src:url(fonts/IBMPlexMono-Regular.ttf);font-weight:400}
+:root{
+  --rojo:#B3161B;--rojo-claro:#FF6A5C;--rojo-tinte:#3A1A18;--amarillo:#F2B705;
+  --fondo:#161616;--sup:#201F1D;--sup2:#2A2826;--linea:#3A3733;--texto:#F4F1EA;--texto2:#B9B2A6;
+  --verde:#4CC27E;--verde-tinte:#173226;--ambar:#F2A33A;--ambar-tinte:#33270F;--azul:#6FA8FF;--azul-tinte:#16253A;--gris:#8E877C;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo)}
+body{font-family:'Work Sans',sans-serif;color:var(--texto);-webkit-font-smoothing:antialiased;font-synthesis:none}
+.dev{width:1280px;height:800px;overflow:hidden;display:flex;flex-direction:column;background:var(--fondo);position:relative}
+.disp{font-family:'Big Shoulders',sans-serif}
+.mono{font-family:'Plex Mono',monospace;white-space:nowrap}
+.sys{font-family:'Roboto',sans-serif}
+.muted{color:var(--texto2)}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.card{background:var(--sup);border:1px solid var(--linea);border-radius:16px}
+.sec{font-size:13px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--texto2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;border-radius:14px;min-height:56px;padding:0 20px;font-size:18px;border:none;font-family:inherit;color:inherit}
+.b-am{background:var(--amarillo);color:#161616}
+.b-rojo{background:var(--rojo);color:#fff}
+.b-ton{background:var(--sup2);border:1px solid var(--linea);color:var(--texto)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;display:inline-block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+
+const IC = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  nav: '<path d="M3 11 21 3l-8 18-2-8z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 15.2c2 .7 3.2 2.2 3.7 4.8"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  hydrant: '<path d="M8 21h8M9 21V9h6v12M8 9h8M10 9V6a2 2 0 0 1 4 0v3M6 13h3M15 13h3"/>',
+  pump: '<circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="2"/>',
+  truck: '<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  ret: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.4"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.4"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  mega: '<path d="M3 10v4h4l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>',
+  layers: '<path d="M12 3 2 8l10 5 10-5z"/><path d="M2 13l10 5 10-5"/>', wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>',
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>', fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M4 10h11M15 8l3 3v7a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+  gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>', radio: '<rect x="5" y="8" width="14" height="13" rx="2"/><path d="M8 8 17 3M9 13h6M9 17h6"/>',
+  doc: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', mask: '<path d="M6 5h12v7a6 6 0 0 1-12 0z"/><circle cx="12" cy="11" r="2.5"/><path d="M9 18l-2 3M15 18l2 3"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', siren: '<path d="M7 17v-5a5 5 0 0 1 10 0v5"/><path d="M5 17h14v4H5z"/><path d="M12 2v2M4.5 5l1.4 1.4M19.5 5l-1.4 1.4"/>'
+};
+const ic = (n, s = 22, sw = 1.9) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const appIcon = (s, dark = true) => `<img src="brand/gerab-icono-${dark ? 'carbon' : 'rojo'}.svg" alt="" style="width:${s}px;height:${s}px;flex-shrink:0;display:block">`;
+/* ---------- marca GERAB v1.0 (archivos originales en brand/) ---------- */
+const simbolo = (h) => `<img src="brand/gerab-simbolo-color.svg" alt="GERAB" style="height:${h}px;width:auto;flex-shrink:0;display:block">`;
+const tablero = (v, h) => `<img src="brand/gerab-tablero-${v}.svg" alt="GERAB · Siempre 0-9" style="height:${h}px;width:auto;flex-shrink:0;display:block">`;
+const logoV = (v, w) => `<img src="brand/gerab-vertical-${v}.svg" alt="GERAB · Siempre 0-9" style="width:${w}px;height:auto;display:block">`;
+const insignia = (s, dark) => `<span aria-label="Insignia del cuerpo" style="width:${s}px;height:${s}px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Work Sans',sans-serif;font-size:${Math.max(7, Math.round(s * .19))}px;font-weight:700;line-height:1.05;letter-spacing:.2px;border:1.5px dashed ${dark ? '#8E877C' : '#9A948A'};color:${dark ? '#B9B2A6' : '#4A4A4A'};background:${dark ? '#201F1D' : '#FFFFFF'}">INSIG-<br>NIA</span>`;
+
+
+Object.assign(IC,{cuartel:'<path d="M3 21h18M5 21V9l7-5 7 5v12M9.5 21v-6h5v6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',chevR:'<path d="M9 5l7 7-7 7"/>'});
+/* Desktop (central) screens — 1440 × 900. Uses IC, ic, appIcon from tablet.html */
+const D = new URLSearchParams(location.search).get('s') || 'central';
+const W0 = 1440, H0 = 900;
+
+function topCentral(light) {
+  return `<header class="row" style="height:64px;flex-shrink:0;padding:0 20px;gap:16px;background:var(--sup);border-bottom:1px solid var(--linea)">
+    ${insignia(40, true)}
+    <div class="col" style="white-space:nowrap;flex-shrink:0"><span class="disp" style="font-size:22px;font-weight:700;line-height:1">[NOMBRE DEL CUERPO]</span><span class="muted" style="font-size:13px">Central de alarmas · Op. [NOMBRE]</span></div>
+    <nav class="row" style="gap:2px;margin-left:8px">
+      ${['Operación', 'Disponibilidad', 'Material mayor', 'Informes'].map((t, i) => `<span style="white-space:nowrap;padding:8px 11px;border-radius:10px;font-size:15px;font-weight:${(light ? i === 2 : i === 0) ? 600 : 500};${(light ? i === 2 : i === 0) ? 'background:var(--sup2);color:var(--texto)' : 'color:var(--texto2)'}">${t}</span>`).join('')}
+    </nav>
+    <span style="flex-grow:1"></span>
+    ${light ? '' : `${D === 'reposo' ? '<span class="chip" style="background:var(--sup2);color:var(--texto);font-weight:600;border:1px solid var(--linea)">Sin emergencias</span>' : '<span class="chip" style="background:var(--rojo-tinte);color:var(--rojo-claro);font-weight:600;border:1px solid #7A2A24"><span class="dot" style="background:var(--rojo-claro)"></span>2 activas</span>'}
+    <span class="chip" style="background:var(--verde-tinte);color:var(--verde);font-weight:600"><span class="dot" style="background:var(--verde)"></span>${D === 'reposo' ? '9 de 11 carros' : '5 de 11 carros'}</span>`}
+    ${tablero('oscuro', 36)}
+    <span class="mono" style="font-size:24px;font-weight:500">${D === 'reposo' ? '04:12:30' : D === 'material' ? '10:42' : '01:41:07'}</span>
+  </header>`;
+}
+
+function mapCentral(w, h) {
+  const st = (x1, y1, x2, y2, sw) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#2C2E31" stroke-width="${sw}"/>`;
+  const car = (t, x, y, c, txt) => `<g transform="translate(${x} ${y})"><rect x="-24" y="-14" width="48" height="28" rx="6" fill="${c}"/><text y="5" text-anchor="middle" font-family="Plex Mono" font-size="13" font-weight="600" fill="${txt || '#161616'}">${t}</text></g>`;
+  const cuartel = (t, x, y) => `<g transform="translate(${x} ${y})"><rect x="-13" y="-13" width="26" height="26" rx="6" fill="#F4F1EA"/><g transform="translate(-9 -9) scale(.75)" stroke="#161616" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">${IC.cuartel || '<path d="M3 21h18M5 21V9l7-5 7 5v12M9.5 21v-6h5v6"/>'}</g></g><text x="${x + 20}" y="${y + 5}" font-family="Work Sans" font-size="13" font-weight="600" fill="#F4F1EA">${t}</text>`;
+  const em = (n, x, y, c) => `<circle cx="${x}" cy="${y}" r="34" fill="${c}" fill-opacity=".18"/><circle cx="${x}" cy="${y}" r="20" fill="${c}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-family="Big Shoulders" font-size="21" font-weight="800" fill="#161616">${n}</text>`;
+  const gr = (x, y, ok) => `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="3" fill="${ok ? '#2A5D9F' : '#3A3733'}" stroke="${ok ? 'none' : '#F2A33A'}" stroke-width="2"/>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="display:block">
+    <rect width="${w}" height="${h}" fill="#1C1D1F"/>
+    <path d="M-10 ${h - 90} C ${w * .3} ${h - 170}, ${w * .6} ${h - 30}, ${w + 10} ${h - 120}" stroke="#1E3550" stroke-width="40" fill="none"/>
+    <rect x="${w * .55}" y="${h * .42}" width="120" height="90" rx="8" fill="#1E2B22"/>
+    ${[60, 170, 290, 400, 520, 640].map((x, i) => st(x, -10, x + 30, h + 10, i === 3 ? 18 : 10)).join('')}
+    ${[70, 180, 300, 420, 530].map((y, i) => st(-10, y, w + 10, y - 26, i === 2 ? 18 : 10)).join('')}
+    <path d="M300 640 L330 300 L418 288 L440 196" stroke="#F2A33A" stroke-width="5" fill="none" stroke-dasharray="1 9" stroke-linecap="round"/>
+    ${gr(470, 190, 1)}${gr(380, 150, 0)}${gr(250, 420, 1)}${gr(560, 310, 1)}${gr(150, 250, 1)}
+    ${em('1', 440, 196, '#FF6A5C')}${em('2', 190, 560, '#F2A33A')}
+    ${cuartel('1ª y 2ª · Cuartel general', 300, 360)}${cuartel('3ª', 610, 130)}${cuartel('4ª', 110, 470)}${cuartel('5ª', 600, 520)}
+    ${car('J-1', 480, 240, '#FF6A5C')}${car('B-1', 400, 240, '#FF6A5C')}${car('B-2', 360, 300, '#F2A33A')}
+    ${car('R-3', 150, 600, '#FF6A5C')}${car('BX-5', 250, 520, '#F2A33A')}
+    ${car('Q-1', 640, 165, '#4CC27E')}${car('B-6', 660, 95, '#4CC27E')}${car('B-4', 110, 510, '#8E877C', '#F4F1EA')}
+  </svg>`;
+}
+
+function central() {
+  const W = 1440 - 340 - 460, H = 900 - 64 - 112;
+  const ems = [
+    ['1', '10-0', 'Incendio estructural', 'Calle [DIRECCIÓN] 1450', '00:19:02', ['J-1', 'B-1', 'B-2'], 'Falta: escala · Q-1 en ruta', '#FF6A5C', true],
+    ['2', '10-4', 'Rescate vehicular', 'Ruta [N°] km 12', '00:06:40', ['R-3', 'BX-5'], 'Cubierta', '#F2A33A', false]
+  ];
+  const bit = [
+    ['01:24', 'CRÍTICO · Vecinos indican adulta mayor postrada posiblemente en el 2º piso.', 'informa J-1 · registra Op. [NOMBRE]', 'crit'],
+    ['01:39', 'Controlado. Fuego confinado al 2º piso.', 'Hito · Tte. [NOMBRE] desde el puesto de comando', 'ok'],
+    ['01:35', 'B-2 conectado a grifo G-114.', 'Automático · tablet de B-2', ''],
+    ['01:31', 'Persona rescatada, trasladada por SAMU.', 'Hito · Tte. [NOMBRE]', 'ok']
+  ];
+  const carros = [['J-1', 'En el lugar · 01:24', 'Mando', '#FF6A5C'], ['B-1', 'En el lugar · 01:29', 'Ataque interior', '#FF6A5C'], ['B-2', 'En el lugar · 01:31', 'Abastecimiento', '#FF6A5C'], ['Q-1', 'En ruta · ETA 01:44', 'Rescate y ventilación', '#F2A33A']];
+  const flota = [['J-1', 'En el lugar', '#FF6A5C'], ['B-1', 'En el lugar', '#FF6A5C'], ['B-2', 'En el lugar', '#FF6A5C'], ['Q-1', 'En ruta', '#F2A33A'], ['R-3', 'En el lugar', '#FF6A5C'], ['BX-5', 'En ruta', '#F2A33A'], ['B-6', 'Disponible', '#4CC27E'], ['Q-3', 'Disponible', '#4CC27E'], ['B-3', 'Disponible', '#4CC27E'], ['R-2', 'Disponible', '#4CC27E'], ['B-4', 'En taller', '#8E877C']];
+  return `${topCentral()}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch">
+    <aside class="col" style="width:340px;flex-shrink:0;padding:16px;gap:12px;border-right:1px solid var(--linea)">
+      <button class="btn b-rojo" style="min-height:56px;font-size:18px">${ic('plus', 22, 2.4)}Nueva emergencia<span class="mono" style="font-size:13px;opacity:.85;margin-left:6px">F2</span></button>
+      <span class="sec" style="margin-top:6px">Emergencias activas</span>
+      ${ems.map(([n, k, t, a, tm, cs, est, col, sel]) => `<div class="card col" style="padding:14px;gap:8px;${sel ? `border:2px solid ${col};background:#26211F` : ''}">
+        <div class="row" style="gap:10px"><span style="width:28px;height:28px;border-radius:7px;background:${col};color:#161616;display:flex;align-items:center;justify-content:center" class="disp"><b style="font-size:18px">${n}</b></span><span class="mono" style="font-size:18px;font-weight:600">${k}</span><span style="flex-grow:1"></span><span class="mono muted" style="font-size:15px">${tm}</span></div>
+        <span style="font-size:17px;font-weight:600">${t}</span><span class="muted" style="font-size:14px">${a}</span>
+        <div class="row" style="gap:6px">${cs.map((c) => `<span class="mono" style="font-size:13px;padding:2px 8px;border-radius:6px;background:var(--sup2);border:1px solid var(--linea)">${c}</span>`).join('')}</div>
+        <span style="font-size:14px;font-weight:600;color:${est === 'Cubierta' ? 'var(--verde)' : 'var(--ambar)'}">${est}</span></div>`).join('')}
+      <div class="card col" style="padding:14px;gap:8px;margin-top:auto">
+        <span class="sec">Modo de despacho</span>
+        <div class="row" style="padding:3px;border-radius:12px;background:var(--fondo);border:1px solid var(--linea)">
+          <span style="flex:1;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;background:#F4F1EA;color:#161616">Por central</span>
+          <span style="flex:1;height:40px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--texto2)">Salida libre</span>
+        </div>
+        <span class="muted" style="font-size:13px;line-height:1.4">La central asigna cada carro. Con salida libre, el carro queda asignado al salir.</span>
+      </div>
+    </aside>
+    <section class="col" style="width:${W}px;flex-shrink:0;min-width:0">
+      <div style="position:relative;height:${H}px">${mapCentral(W, H)}
+        <div class="row" style="position:absolute;left:14px;top:14px;gap:8px">${['Carros', 'Grifos', 'Cuarteles', 'Sectores', 'Cortes de tránsito'].map((t, i) => `<span class="chip" style="${i < 3 ? 'background:#F4F1EA;color:#161616' : 'background:#161616;border:1px solid var(--linea);color:var(--texto2)'}">${t}</span>`).join('')}</div>
+        <div class="row" style="position:absolute;left:14px;bottom:14px;gap:14px;background:#161616;border:1px solid var(--linea);border-radius:12px;padding:8px 14px;font-size:13px">
+          ${[['En el lugar', '#FF6A5C'], ['En ruta', '#F2A33A'], ['Disponible', '#4CC27E'], ['Fuera de servicio', '#8E877C'], ['Grifo', '#2A5D9F']].map(([t, c]) => `<span class="row" style="gap:6px"><span class="dot" style="background:${c}"></span>${t}</span>`).join('')}
+        </div>
+      </div>
+      <div class="col" style="height:112px;padding:12px 14px;gap:8px;border-top:1px solid var(--linea);background:var(--sup)">
+        <span class="sec">Material mayor · 11 carros</span>
+        <div style="display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px">
+          ${flota.map(([c, s, col]) => `<div class="col" style="padding:7px 8px;border-radius:10px;background:var(--fondo);border:1px solid var(--linea);gap:2px"><span class="row" style="gap:5px"><span class="dot" style="background:${col};width:8px;height:8px"></span><span class="mono" style="font-size:13px;font-weight:600">${c}</span></span><span class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s}</span></div>`).join('')}
+        </div>
+      </div>
+    </section>
+    <aside class="col" style="flex:1;min-width:0;border-left:1px solid var(--linea)">
+      <div class="col" style="padding:16px 18px;gap:8px;border-top:4px solid var(--rojo-claro);border-bottom:1px solid var(--linea)">
+        <div class="row" style="gap:10px"><span class="disp" style="font-size:32px;font-weight:800;color:var(--rojo-claro)">10-0</span><span class="disp" style="font-size:26px;font-weight:700;flex-grow:1">Incendio estructural</span><span class="mono" style="font-size:20px">00:19:02</span></div>
+        <span class="muted" style="font-size:14px">Calle [DIRECCIÓN] 1450 · a cargo: Tte. [NOMBRE] · alarma → 1ª salida 1:35</span>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          ${[['Jefatura 1/1', 1], ['Bomba 2/2', 1], ['Escala 0/1 · Q-1 en ruta', 0]].map(([t, ok]) => `<span class="chip" style="${ok ? 'background:var(--verde-tinte);color:var(--verde)' : 'background:var(--ambar-tinte);color:var(--ambar);border:1px solid #6B5520'}">${ok ? ic('check', 14, 2.6) : ic('clock', 14, 2.2)}${t}</span>`).join('')}
+        </div>
+      </div>
+      <div class="col" style="padding:12px 18px;gap:4px;border-bottom:1px solid var(--linea)">
+        <span class="sec" style="margin-bottom:4px">Carros en esta emergencia</span>
+        ${carros.map(([c, s, t, col]) => `<div class="row" style="gap:10px;padding:5px 0;font-size:14px"><span class="dot" style="background:${col}"></span><span class="mono" style="font-weight:600;width:38px;font-size:15px">${c}</span><span style="flex-grow:1">${s}</span><span class="muted">${t}</span></div>`).join('')}
+      </div>
+      <div class="col" style="padding:12px 18px;gap:8px;border-bottom:1px solid var(--linea)">
+        <span class="sec">Avisos a instituciones</span>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${[['Carabineros 01:25', 1], ['SAMU 01:26', 1], ['Emp. eléctrica 01:30', 1], ['Emp. de gas', 0]].map(([t, ok]) => `<span class="chip" style="${ok ? 'background:var(--verde-tinte);color:var(--verde)' : 'border:1px dashed var(--gris);color:var(--texto)'}">${ok ? ic('check', 14, 2.6) : ic('phone', 14) || ''}${t}</span>`).join('')}</div>
+      </div>
+      <div class="col" style="padding:12px 18px;gap:8px;flex-grow:1;min-height:0;overflow:hidden">
+        <div class="row" style="gap:18px;font-size:15px;border-bottom:1px solid var(--linea)"><span style="padding-bottom:8px;border-bottom:2px solid var(--rojo-claro);font-weight:600">Bitácora</span><span class="muted" style="padding-bottom:8px">Toma de datos · 5/9</span><span class="muted" style="padding-bottom:8px">Radio</span></div>
+        ${bit.map(([h, t, m, k]) => `<div class="row" style="gap:12px;align-items:flex-start;padding:9px 12px;border-radius:10px;${k === 'crit' ? 'background:#3A2A12;border:1px solid #8A6A2A' : 'background:var(--sup);border:1px solid var(--linea)'}"><span class="mono muted" style="font-size:14px;padding-top:1px">${h}</span><div class="col" style="gap:2px"><span style="font-size:14px;line-height:1.35;${k === 'crit' ? 'font-weight:600' : ''}">${t}</span><span class="muted" style="font-size:12px">${m}</span></div></div>`).join('')}
+      </div>
+      <div class="col" style="padding:12px 18px 14px;gap:8px;border-top:1px solid var(--linea);background:var(--sup)">
+        <div class="row" style="height:46px;border-radius:10px;border:2px solid var(--rojo-claro);padding:0 14px;color:var(--texto2);font-size:15px">Registrar lo informado por radio en emergencia 1…</div>
+        <div class="row" style="gap:10px;font-size:14px"><span class="muted">Informa</span><span class="row" style="height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--linea);gap:20px">J-1<span class="muted">▾</span></span><span class="row" style="gap:6px"><span style="width:18px;height:18px;border-radius:4px;border:2px solid var(--ambar)"></span><span style="color:var(--ambar)">Dato crítico</span></span><span style="flex-grow:1"></span><span class="btn" style="min-height:40px;font-size:15px;background:#F4F1EA;color:#161616;border-radius:10px">Registrar</span></div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+function nueva() {
+  const hechos = [['Humo visible', 1], ['Llamas visibles', 0], ['Personas atrapadas (posible)', 1], ['Vivienda', 1], ['Comercio o industria', 0], ['Vehículos involucrados', 0], ['Gas o químicos', 0], ['Lesionados', 0]];
+  return `${topCentral()}
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch;padding:20px;gap:20px">
+    <section class="col" style="flex:1.25;gap:16px;min-width:0">
+      <div class="row" style="gap:14px"><span class="disp" style="font-size:36px;font-weight:800;flex-grow:1">Nueva emergencia</span><span class="row muted" style="gap:8px;font-size:15px">${ic('clock', 18)}Llamado recibido 01:40:12 · <span class="mono">0:55</span></span></div>
+      <div class="row" style="gap:14px;background:var(--ambar-tinte);border:2px solid var(--ambar);border-radius:14px;padding:12px 16px">
+        <span style="color:var(--ambar)">${ic('warn', 28, 2.2)}</span>
+        <div class="col" style="flex-grow:1"><span style="font-size:17px;font-weight:700">Posible llamado duplicado</span><span style="font-size:14px;color:#E9DCC0">Emergencia 1 · 10-0 Incendio estructural activa a 80 m (Calle [DIRECCIÓN] 1450), hace 19 min.</span></div>
+        <span class="btn b-am" style="min-height:44px;font-size:15px;white-space:nowrap">Unir a la emergencia 1</span><span class="btn b-ton" style="min-height:44px;font-size:15px;white-space:nowrap">Es otra</span>
+      </div>
+      <div class="card col" style="padding:18px;gap:14px">
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+          <div class="col" style="gap:6px"><label class="muted" style="font-size:14px">Teléfono del llamante</label><div class="row" style="height:52px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);padding:0 14px;gap:10px"><span class="mono" style="font-size:18px;flex-grow:1">+56 9 [NÚMERO]</span><span class="chip" style="background:var(--azul-tinte);color:var(--azul)">Desde la llamada</span></div></div>
+          <div class="col" style="gap:6px"><label class="muted" style="font-size:14px">Nombre (opcional)</label><div class="row" style="height:52px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);padding:0 14px;font-size:17px">[NOMBRE LLAMANTE]</div></div>
+        </div>
+        <div class="col" style="gap:6px"><label class="muted" style="font-size:14px">Dirección <span style="color:var(--rojo-claro)">*</span> · lo único obligatorio para despachar</label>
+          <div class="row" style="height:56px;border-radius:10px;border:2px solid #F4F1EA;background:var(--fondo);padding:0 14px;gap:10px">${ic('pin', 22)}<span style="font-size:19px;font-weight:500;flex-grow:1">Pasaje [NOMBRE] 1452, [COMUNA]</span><span class="btn b-ton" style="min-height:40px;font-size:14px">${ic('phone', 16)}Pedir ubicación por SMS</span></div>
+          <span class="muted" style="font-size:13px">Referencia: casa interior detrás del N° 1450 · sector 3 · cuartel más cercano: 2ª Cía (1,9 km)</span>
+        </div>
+        <div class="col" style="gap:8px"><label class="muted" style="font-size:14px">Hechos clave · un toque</label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">${hechos.map(([t, on]) => `<span class="chip" style="font-size:15px;padding:9px 14px;${on ? 'background:#F4F1EA;color:#161616;font-weight:600' : 'border:1px solid var(--linea);color:var(--texto)'}">${on ? ic('check', 16, 2.6) : ''}${t}</span>`).join('')}</div>
+        </div>
+        <div class="col" style="gap:6px"><label class="muted" style="font-size:14px">Lo que dice el llamante</label><div style="min-height:52px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);padding:12px 14px;font-size:16px;line-height:1.4">Sale humo por la ventana de la casa de atrás, la vecina no contesta.</div></div>
+      </div>
+    </section>
+    <aside class="col" style="flex:1;gap:14px;min-width:0">
+      <div class="card col" style="padding:16px;gap:10px">
+        <span class="sec">Clasificación sugerida</span>
+        <div class="row" style="gap:12px"><span class="disp" style="font-size:40px;font-weight:800;color:var(--rojo-claro)">10-0</span><div class="col" style="flex-grow:1"><span class="disp" style="font-size:26px;font-weight:700">Incendio estructural</span><span class="muted" style="font-size:13px">Por: humo visible + vivienda + personas atrapadas</span></div><span class="chip" style="background:var(--rojo);color:#fff;font-weight:700;font-size:14px">Prioridad alta</span></div>
+        <div class="row" style="gap:6px">${['10-1 Incendio de pastizal', '10-3 Otro', 'Cambiar…'].map((t) => `<span class="chip" style="border:1px solid var(--linea);color:var(--texto2)">${t}</span>`).join('')}</div>
+      </div>
+      <div class="card col" style="padding:16px;gap:8px">
+        <div class="row"><span class="sec" style="flex-grow:1">Recursos sugeridos</span><span class="muted" style="font-size:13px">Regla del tipo 10-0</span></div>
+        ${[['J-3', 'Jefatura · 3ª Cía', '4 min', 1], ['B-3', 'Bomba · 3ª Cía', '4 min', 1], ['B-6', 'Bomba · 1ª Cía', '6 min', 1], ['Q-3', 'Escala · 3ª Cía', '5 min · 1 maquinista', 1]].map(([c, t, e, on], k) => `<div class="row" style="gap:12px;padding:8px 0;${k ? 'border-top:1px solid var(--linea)' : ''}"><span style="width:24px;height:24px;border-radius:6px;background:var(--verde);color:#0b1f13;display:flex;align-items:center;justify-content:center">${ic('check', 15, 3)}</span><span class="mono" style="font-size:16px;font-weight:600;width:44px">${c}</span><span style="font-size:15px;flex-grow:1">${t}</span><span class="mono muted" style="font-size:14px">${e}</span></div>`).join('')}
+      </div>
+      <div class="card col" style="padding:16px;gap:8px">
+        <span class="sec">Instrucciones para el llamante</span>
+        <ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.55">
+          <li>Salga de la casa y no vuelva a entrar.</li><li>Si puede, corte la luz desde el medidor.</li><li>Espere a los bomberos en la calle y haga señas.</li>
+        </ol>
+      </div>
+      <div class="col" style="gap:10px;margin-top:auto">
+        <button class="btn b-rojo" style="min-height:68px;font-size:22px;font-weight:700">${ic('siren', 26, 2.2)}DAR LA ALARMA · 4 carros</button>
+        <div class="row" style="gap:10px"><span class="btn b-ton" style="flex:1;min-height:46px;font-size:15px">Guardar sin despachar</span><span class="btn b-ton" style="flex:1;min-height:46px;font-size:15px">Llamado sin emergencia</span></div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+function reposo() {
+  const cias = [
+    ['1ª Cía', 'Cuartel general', [['B-6', 'Sale de inmediato', 'ok'], ['R-1', 'Sale de inmediato', 'ok']], '4 en cuartel · 3 maquinistas'],
+    ['2ª Cía', 'Cuartel general', [['B-2', 'Sale de inmediato', 'ok'], ['Q-2', 'Con demora · maquinista fuera', 'warn'], ['J-2', 'Sale de inmediato', 'ok']], '3 en cuartel · 2 maquinistas'],
+    ['3ª Cía', 'Cuartel propio', [['B-3', 'Sin maquinista', 'bad'], ['Q-3', 'Con demora · maquinista fuera', 'warn']], '1 en cuartel · 0 maquinistas'],
+    ['4ª Cía', 'Cuartel propio', [['B-4', 'En taller', 'off']], '2 en cuartel · 1 maquinista'],
+    ['5ª Cía', 'Cuartel propio', [['BX-5', 'Sale de inmediato', 'ok'], ['R-5', 'Sale de inmediato', 'ok']], '3 en cuartel · 2 maquinistas']
+  ];
+  const C = { ok: ['var(--verde)', 'var(--verde-tinte)'], warn: ['var(--ambar)', 'var(--ambar-tinte)'], bad: ['var(--rojo-claro)', 'var(--rojo-tinte)'], off: ['var(--gris)', 'var(--sup2)'] };
+  return `${topCentral()}
+  <div class="col" style="flex-grow:1;min-height:0;padding:20px;gap:16px">
+    <div class="row" style="gap:14px"><span class="disp" style="font-size:34px;font-weight:800;flex-grow:1">Capacidad de respuesta ahora</span><span class="muted" style="font-size:15px">Carros × maquinistas disponibles · se actualiza con los marcadores y los reportes 0-9</span><button class="btn b-rojo" style="min-height:48px;font-size:16px">${ic('plus', 20, 2.4)}Nueva emergencia <span class="mono" style="font-size:13px;opacity:.85">F2</span></button></div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+      ${cias.map(([n, q, cs, p]) => `<div class="card col" style="padding:14px;gap:8px">
+        <div class="row"><span class="disp" style="font-size:24px;font-weight:700;flex-grow:1">${n}</span><span class="muted" style="font-size:12px">${q}</span></div>
+        ${cs.map(([c, s, k]) => `<div class="row" style="gap:10px;padding:8px 10px;border-radius:10px;background:${C[k][1]}"><span class="mono" style="font-size:15px;font-weight:600;width:40px">${c}</span><span style="font-size:13px;font-weight:600;color:${C[k][0]}">${s}</span></div>`).join('')}
+        <span class="muted" style="font-size:13px;margin-top:auto">${p}</span></div>`).join('')}
+    </div>
+    <div class="row" style="gap:16px;align-items:stretch;flex-grow:1;min-height:0">
+      <div class="card col" style="flex:1;padding:16px;gap:10px"><span class="sec">Restricciones que afectan el despacho</span>
+        ${[['hydrant', 'Grifo G-117 sin presión', 'Desde 03/10 · sector 3', 'var(--ambar)'], ['warn', 'Calle [NOMBRE] cortada por obras', 'Hasta 30/10 · desvío por [CALLE B]', 'var(--ambar)'], ['wrench', 'B-4 en taller', 'Cambio de embrague · vuelve el 25/10', 'var(--gris)'], ['users', '3ª Cía sin maquinista en cuartel', 'B-3 no sale de inmediato', 'var(--rojo-claro)']].map(([i, t, d, c]) => `<div class="row" style="gap:12px;align-items:flex-start"><span style="color:${c}">${ic(i, 22)}</span><div class="col"><span style="font-size:15px;font-weight:600">${t}</span><span class="muted" style="font-size:13px">${d}</span></div></div>`).join('')}
+      </div>
+      <div class="card col" style="flex:1;padding:16px;gap:10px"><span class="sec">Pendientes del turno</span>
+        ${[['Partes por cerrar', '2', 'Emergencias 1 y 2 de esta noche'], ['Bitácoras por validar', '3', 'B-2, R-3 y BX-5'], ['Tomas de datos incompletas', '1', 'Emergencia 1 · faltan 4 datos'], ['Órdenes de mantención nuevas', '1', 'B-2 · baliza trasera']].map(([t, n, d]) => `<div class="row" style="gap:12px"><span class="mono" style="font-size:24px;font-weight:600;width:34px;color:var(--ambar)">${n}</span><div class="col" style="flex-grow:1"><span style="font-size:15px;font-weight:600">${t}</span><span class="muted" style="font-size:13px">${d}</span></div><span style="color:var(--texto2)">${ic('chevR', 18, 2)}</span></div>`).join('')}
+      </div>
+      <div class="card col" style="flex:1.1;padding:16px;gap:10px"><div class="row"><span class="sec" style="flex-grow:1">Libro de novedades</span><span style="font-size:14px;font-weight:600;color:var(--rojo-claro)">Entregar turno a las 08:00</span></div>
+        ${[['03:55', 'Simulacro de la 5ª Cía confirmado para el jueves 20:00.'], ['02:40', 'Emergencia 1 cerrada operativamente. Parte pendiente del Tte. [NOMBRE].'], ['00:05', 'Recibo turno de Op. [NOMBRE]. Sin novedades en radio.']].map(([h, t]) => `<div class="row" style="gap:12px;align-items:flex-start"><span class="mono muted" style="font-size:14px">${h}</span><span style="font-size:14px;line-height:1.4">${t}</span></div>`).join('')}
+        <div class="row" style="margin-top:auto;height:44px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);padding:0 12px;color:var(--texto2);font-size:14px">Escribir una novedad…</div>
+      </div>
+      <div class="card col" style="width:250px;flex-shrink:0;padding:16px;gap:10px"><span class="sec">Estado de sistemas</span>
+        ${[['Radio · canal 2', 'OK'], ['Internet principal', 'OK'], ['Internet de respaldo 4G', 'OK'], ['SMS de alerta', 'OK'], ['Tablets de carros', '10 de 11'], ['Respaldo en papel', 'En el mesón']].map(([t, s], k) => `<div class="row" style="gap:10px;font-size:14px"><span class="dot" style="background:${k === 4 ? 'var(--ambar)' : 'var(--verde)'}"></span><span style="flex-grow:1">${t}</span><span class="muted">${s}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function material() {
+  const rows = [
+    ['B-2', 'Bomba', '2ª', 'Disponible', 'ok', '48.219', '1.285 h', 'Revisión técnica 14/11', 'warn', 'Baliza trasera'],
+    ['Q-1', 'Portaescala', '1ª', 'Disponible', 'ok', '61.004', '903 h', 'Al día', '', ''],
+    ['B-4', 'Bomba', '4ª', 'En taller', 'off', '112.530', '2.410 h', 'Permiso de circulación 31/10', 'warn', 'Embrague'],
+    ['R-3', 'Rescate', '3ª', 'Disponible', 'ok', '39.880', '—', 'Al día', '', ''],
+    ['BX-5', 'Bomba forestal', '5ª', 'Disponible', 'ok', '27.312', '640 h', 'Al día', '', 'Consumo +18 %'],
+    ['J-1', 'Jefatura', 'Cuerpo', 'Disponible', 'ok', '84.120', '—', 'SOAP 30/11', '', ''],
+    ['B-6', 'Bomba', '1ª', 'Disponible', 'ok', '55.731', '1.102 h', 'Al día', '', ''],
+    ['Q-3', 'Portaescala', '3ª', 'Disponible', 'ok', '70.418', '812 h', 'Al día', '', ''],
+    ['B-3', 'Bomba', '3ª', 'Disponible', 'ok', '91.006', '1.977 h', 'Al día', '', ''],
+    ['R-2', 'Rescate', '2ª', 'Disponible', 'ok', '33.250', '—', 'Al día', '', ''],
+    ['R-5', 'Rescate', '5ª', 'Disponible', 'ok', '18.904', '—', 'Al día', '', '']
+  ];
+  return `<div class="col" style="height:100%;background:#F4F1EA;color:#161616">
+  <header class="row" style="height:64px;flex-shrink:0;padding:0 20px;gap:16px;background:#fff;border-bottom:1px solid #E3DED3">
+    ${insignia(40)}
+    <div class="col" style="white-space:nowrap;flex-shrink:0"><span class="disp" style="font-size:22px;font-weight:700;line-height:1">[NOMBRE DEL CUERPO]</span><span style="font-size:13px;color:#4A4A4A">Cap. [NOMBRE] · material mayor</span></div>
+    <nav class="row" style="gap:4px;margin-left:16px">${['Operación', 'Disponibilidad', 'Material mayor', 'Voluntarios', 'Cargos', 'Informes'].map((t, i) => `<span style="white-space:nowrap;padding:8px 10px;border-radius:10px;font-size:15px;${i === 2 ? 'background:#F6DEDB;color:#8E1116;font-weight:600' : 'color:#4A4A4A'}">${t}</span>`).join('')}</nav>
+    <span style="flex-grow:1"></span>${tablero('claro', 36)}
+  </header>
+  <div class="row" style="flex-grow:1;min-height:0;align-items:stretch;padding:20px;gap:20px">
+    <section class="col" style="flex:1.8;gap:14px;min-width:0">
+      <div class="row" style="gap:12px"><span class="disp" style="font-size:34px;font-weight:800;flex-grow:1">Flota · 11 carros</span>
+        ${[['9 disponibles', '#DDEFE3', '#0f4a2a'], ['1 en taller', '#E8E3D8', '#3B3833'], ['3 documentos por vencer', '#FBEBC4', '#7A4F00']].map(([t, b, c]) => `<span class="chip" style="background:${b};color:${c};font-weight:600">${t}</span>`).join('')}
+      </div>
+      <div style="background:#fff;border:1px solid #E3DED3;border-radius:16px;overflow:hidden">
+        <div style="display:grid;grid-template-columns:56px 140px 70px 118px 84px 80px 1fr 124px;gap:0;font-size:13px;font-weight:600;color:#4A4A4A;padding:12px 16px;border-bottom:1px solid #E3DED3;text-transform:uppercase;letter-spacing:.5px"><span>Carro</span><span>Tipo</span><span>Cía</span><span>Estado</span><span>Km</span><span>Bomba</span><span>Documentos</span><span>Alerta</span></div>
+        ${rows.map(([c, t, q, e, k, km, hb, doc, dk, al], i) => `<div style="display:grid;grid-template-columns:56px 140px 70px 118px 84px 80px 1fr 124px;align-items:center;padding:9px 16px;font-size:15px;${i ? 'border-top:1px solid #EEE9DF;' : ''}${i === 0 ? 'background:#F4F1EA' : ''}">
+          <span class="mono" style="font-weight:600">${c}</span><span>${t}</span><span>${q}</span>
+          <span class="row" style="gap:6px"><span class="dot" style="background:${k === 'ok' ? '#1C7A45' : '#9A948A'};width:9px;height:9px"></span>${e}</span>
+          <span class="mono">${km}</span><span class="mono">${hb}</span>
+          <span style="color:${dk ? '#7A4F00' : '#4A4A4A'};font-weight:${dk ? 600 : 400}">${doc}</span>
+          <span>${al ? `<span class="chip" style="font-size:13px;background:${al.includes('%') ? '#FBEBC4' : '#F6DEDB'};color:${al.includes('%') ? '#7A4F00' : '#8E1116'}">${al}</span>` : ''}</span></div>`).join('')}
+      </div>
+    </section>
+    <aside class="col" style="flex:1;gap:14px;min-width:0;background:#fff;border:1px solid #E3DED3;border-radius:16px;padding:20px">
+      <div class="row" style="gap:12px"><span class="mono" style="font-size:30px;font-weight:600">B-2</span><div class="col" style="flex-grow:1"><span class="disp" style="font-size:24px;font-weight:700">Hoja de vida · Bomba</span><span style="font-size:13px;color:#4A4A4A">2ª Compañía · [MARCA MODELO] 2016 · patente [PATENTE]</span></div></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+        ${[['Salidas en octubre', '14'], ['Km en octubre', '212'], ['Horas de bomba', '9,4 h']].map(([k, v]) => `<div class="col" style="padding:12px;border-radius:12px;background:#F4F1EA;gap:2px"><span class="mono" style="font-size:24px;font-weight:600">${v}</span><span style="font-size:13px;color:#4A4A4A">${k}</span></div>`).join('')}
+      </div>
+      <div class="col" style="gap:8px"><span class="sec" style="color:#4A4A4A">Combustible · litros cada 100 km</span>
+        <svg width="100%" height="110" viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="60" x2="520" y2="60" stroke="#E3DED3" stroke-dasharray="4 4"/>
+          <polyline points="10,64 95,60 180,66 265,58 350,62 435,61 510,40" fill="none" stroke="#161616" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="510" cy="40" r="6" fill="#B3161B"/>
+          <text x="500" y="24" text-anchor="end" font-family="Work Sans" font-size="13" font-weight="600" fill="#B3161B">Oct · 38 L (+12 %)</text>
+          <text x="10" y="100" font-family="Work Sans" font-size="12" fill="#4A4A4A">May</text><text x="505" y="100" text-anchor="end" font-family="Work Sans" font-size="12" fill="#4A4A4A">Oct</text>
+        </svg>
+      </div>
+      <div class="col" style="gap:8px"><span class="sec" style="color:#4A4A4A">Órdenes de mantención</span>
+        ${[['Baliza trasera derecha intermitente', 'Creada desde la bitácora · 23/10 02:31', 'Nueva', '#F6DEDB', '#8E1116'], ['Cambio de aceite y filtros', 'Programada a los 48.500 km', 'Programada', '#DDE7F6', '#1F4F9F'], ['Revisión de bomba anual', 'Taller [NOMBRE] · 02/09', 'Cerrada', '#DDEFE3', '#0f4a2a']].map(([t, d, s, b, c], k) => `<div class="row" style="gap:12px;padding:10px 0;${k ? 'border-top:1px solid #EEE9DF' : ''}"><div class="col" style="flex-grow:1"><span style="font-size:15px;font-weight:600">${t}</span><span style="font-size:13px;color:#4A4A4A">${d}</span></div><span class="chip" style="background:${b};color:${c};font-weight:600;font-size:13px">${s}</span></div>`).join('')}
+      </div>
+      <div class="col" style="gap:8px;margin-top:auto"><span class="sec" style="color:#4A4A4A">Documentos</span>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${[['Revisión técnica · vence 14/11', 1], ['Permiso de circulación · al día', 0], ['SOAP · al día', 0]].map(([t, w]) => `<span class="chip" style="${w ? 'background:#FBEBC4;color:#7A4F00;font-weight:600' : 'background:#F4F1EA;color:#3B3833'}">${t}</span>`).join('')}</div>
+      </div>
+    </aside>
+  </div></div>`;
+}
+
+const DS = { central, nueva, reposo, material };
+document.getElementById('app').innerHTML = `<div class="dev" style="width:${W0}px;height:${H0}px">${DS[D]()}</div>`;
+
+</script>
+</body>
+</html>

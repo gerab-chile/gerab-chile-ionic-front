@@ -18,11 +18,13 @@ Workspace Angular + Tailwind CSS con dos aplicaciones:
 | `npm run lint`            | ESLint                                         |
 | `npm run prettier`        | Formatea `src` y `projects/landing/src`        |
 | `npm run test:e2e`        | Playwright (UI)                                |
-| `npm run build:mobile`    | Build de la app + `cap sync` (copia a android/ios) |
-| `npm run cap:android`     | Build + abre Android Studio                    |
-| `npm run cap:ios`         | Build + abre Xcode                             |
-| `npm run run:android`     | Build + instala en emulador/dispositivo Android |
-| `npm run run:ios`         | Build + instala en simulador/dispositivo iOS   |
+| `npm run start:android`      | Build + instala y abre la app en el emulador/dispositivo Android |
+| `npm run start:ios`          | Build + instala y abre la app en el simulador/dispositivo iOS    |
+| `npm run start:android:live` | Live reload en Android: sin rebuild, se recarga al guardar       |
+| `npm run start:ios:live`     | Live reload en el simulador de iOS                               |
+| `npm run open:android`       | Build + abre el proyecto en Android Studio                       |
+| `npm run open:ios`           | Build + abre el proyecto en Xcode                                |
+| `npm run build:mobile`       | Build + `cap sync` (copia la web a android/ios)                  |
 
 ## Estructura
 
@@ -52,7 +54,7 @@ projects/landing/
 ├── src/app/
 │   ├── pages/             # Páginas (home)
 │   ├── sections/          # Secciones de la página (organisms de la landing)
-│   └── ui/                # Piezas propias de la landing (icon, theme, links)
+│   └── ui/                # Piezas propias de la landing (theme, links)
 ├── _redirects.*           # Redirects de Netlify por ambiente
 └── netlify.toml
 ```
@@ -63,7 +65,7 @@ La landing puede importar la librería compartida con `import { … } from 'src/
 ## App móvil (Ionic + Capacitor)
 
 - **Ionic 9** (`@ionic/angular`, standalone): `provideIonicAngular()` en `src/main.ts`, `<ion-app>` + `<ion-router-outlet>` en `AppComponent`.
-  Sus variables (`--ion-color-primary`, etc.) están enlazadas a los tokens de Gerab en `src/styles.css`.
+  Sus variables (`--ion-color-primary`, etc.) están enlazadas a los tokens de GERAB en `src/styles.css`.
 - **Capacitor 8**: `capacitor.config.ts` (`appId: cl.gerab.app`, `webDir: dist/main/browser`).
   - `android/`: proyecto Gradle (requiere Android Studio + SDK).
   - `ios/`: proyecto Xcode con Swift Package Manager (requiere Xcode, no CocoaPods).
@@ -75,15 +77,39 @@ La landing puede importar la librería compartida con `import { … } from 'src/
 - **CORS**: en el dispositivo la app corre en `https://localhost` (Android) y `capacitor://localhost` (iOS);
   el backend debe aceptar esos orígenes.
 
-Flujo: cambiar código → `npm run build:mobile` → ejecutar desde Android Studio / Xcode.
+Flujo diario: `npm run start:android:live` (o `:ios:live`) y editar; los cambios se ven al guardar.
+Para probar la app tal como se publica: `npm run start:android` / `start:ios` (con build).
+Si hay varios emuladores/dispositivos, Capacitor pregunta en cuál abrirla.
+El live reload usa `localhost` (emulador y simulador); en un teléfono físico hay que pasar la IP de la Mac con `--host`.
 
 ## Despliegue (Netlify)
 
 - **app.gerab.cl** → `netlify.toml` de la raíz (publica `dist/main/browser`).
 - **gerab.cl** → `projects/landing/netlify.toml` (publica `dist/landing/browser`).
 
+## Backend (gerab-chile-backend)
+
+La app usa la API de auth de `gerab-chile-backend` en `environment.authApiUrl` (local: `http://localhost:3000/auth/api`).
+El backend debe tener `URL_CORS=http://localhost:4200` para el front local.
+
+| Área | Pantallas | Endpoints |
+| --- | --- | --- |
+| Ingreso | `/auth/sign-in`, `register`, `verify-email`, `forgot-password`, `temporary-password` | `/login/*`, `/auth/forgot-password`, `/auth/refresh-token` |
+| Configura el cuerpo | `/configurar-cuerpo` (paso 1, alta; una cuenta sin cuerpo pasa aquí antes de entrar a la app, `tenantGuard`), `/configurar-cuerpo/cargos` (paso 5), `/configurar-cuerpo/invitar` (paso 7). El dueño vuelve desde el menú de la cuenta | `POST /tenants` (contrato `01-create-tenant`; la respuesta trae una sesión nueva), `/roles-and-permissions/roles`, `POST /internal-user` |
+| Sesión y permisos | menú, rutas y botones según `GET /users/whoami` | `core/permissions` (`AccessService`, `permissionGuard`) |
+| Perfil | `/perfil` | `GET /profile/:code/user`, `PATCH /users/:code`, `PATCH /auth/change-password/:code`, `PUT /profile/image` |
+| Administración | `/administracion/usuarios`, `roles`, `permisos`, `modulos` | `/users`, `/internal-user`, `/roles-and-permissions/*`, `/login/deactivate-user-for-password` |
+
+Límites del backend actual (no se pueden resolver desde el front):
+
+- `POST /auth/refresh-token` entrega un token que el guard rechaza (no lo guarda en Redis): al vencer la sesión (2 h) hay que volver a ingresar.
+- Subir foto de perfil requiere `files/upload-url`, que no existe en este backend: solo se puede quitar la foto.
+- Contactos y direcciones: no hay listado ni relación con el usuario, y `POST /contacts` rechaza `phone`/`email`.
+- `POST /login/google-authenticate` no está montado en `AppModule`.
+- El SUPERADMIN sembrado (`gerabchile@gmail.com`) no puede ingresar tal cual: usar «¿Olvidaste tu contraseña?».
+- «Configura el cuerpo»: los pasos 2 (compañías y cuarteles), 3 (carros), 4 (voluntarios) y 6 (claves) no existen en el backend; se muestran como «Próximamente» con «Saltar por ahora». Solicitud: `docs/contracts/02-tenant-setup.md` del backend (SOLICITADO). El avance de los pasos se guarda en el equipo hasta que el backend lo guarde.
+
 ## Pendientes
 
 - URLs reales del backend en `src/environments/*` y `projects/landing/_redirects.*` (marcadas con `TODO`).
-- Contrato de auth (`src/app/modules/auth/pages/data-access/auth.service.ts`).
-- Diseño: tokens en `src/styles.css` y `projects/landing/src/styles.css`, logo en `src/ui/atoms/gerab-logo`.
+- Diseño: pantallas que faltan según `docs/diseno/pantallas.md` (inicio completo, alarma, disponibilidad, panel del oficial, tablets y central); íconos y splash nativos desde `src/assets/brand`.

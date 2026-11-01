@@ -1,26 +1,100 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
-import { BottomNavbarComponent } from 'src/ui';
-import { FooterComponent } from './components/footer/footer.component';
-import { NavbarComponent } from './components/navbar/navbar.component';
-import { SidebarComponent } from './components/sidebar/sidebar.component';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { finalize } from 'rxjs';
+import { MAIN_TABS, MENU_GROUPS } from 'src/app/core/constants/menu';
+import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import {
+  AccountMenuComponent,
+  AccountMenuItem,
+  AppHeaderComponent,
+  SideNavComponent,
+  SideNavGroup,
+  TabBarComponent,
+  TplAppShellComponent,
+} from 'src/ui';
+import { MenuService } from './services/menu.service';
 
+/** Marco con sesión: navbar (cuerpo + GERAB), menú lateral de módulos (filtrado por permisos) y pestañas en el celular. */
 @Component({
   selector: 'app-layout',
-  templateUrl: './layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SidebarComponent, NavbarComponent, RouterOutlet, FooterComponent, BottomNavbarComponent],
+  imports: [TplAppShellComponent, AppHeaderComponent, AccountMenuComponent, SideNavComponent, TabBarComponent, RouterOutlet],
+  template: `
+    <app-tpl-app-shell [collapsed]="menu.$collapsed()" [drawerOpen]="menu.$drawerOpen()" (closeDrawer)="menu.closeDrawer()">
+      <app-app-header
+        tplHeader
+        [bodyName]="$bodyName()"
+        [crestUrl]="$crestUrl()"
+        [subtitle]="$roles()"
+        [menuExpanded]="menu.$drawerOpen() || !menu.$collapsed()"
+        menuLabel="Menú de módulos"
+        (menu)="menu.toggle()">
+        <app-account-menu actions [name]="$fullName()" [email]="$email()" [subtitle]="$roles()" [items]="$accountItems()" (signOut)="signOut()" />
+      </app-app-header>
+
+      <app-side-nav tplSideNav [groups]="$groups()" [collapsed]="menu.$collapsed()" (toggleCollapse)="menu.toggle()" />
+      <app-side-nav tplDrawer showBrand [groups]="$groups()" [showCollapse]="false" (navigate)="menu.closeDrawer()" />
+
+      <router-outlet />
+
+      <app-tab-bar tplTabBar [items]="tabs" />
+    </app-tpl-app-shell>
+  `,
 })
 export class LayoutComponent {
+  readonly menu = inject(MenuService);
+  readonly #access = inject(AccessService);
+  readonly #whoami = inject(WhoamiService);
+  readonly #auth = inject(AuthService);
+  readonly #router = inject(Router);
+  readonly #user = this.#auth.$user;
+  readonly tabs = MAIN_TABS;
+
+  readonly $accountItems = computed<AccountMenuItem[]>(() => {
+    this.#whoami.$whoami();
+    return [
+      { label: 'Mi perfil', icon: 'user', link: '/perfil' },
+      { label: 'Cambiar contraseña', icon: 'key-round', link: '/perfil', fragment: 'cambiar-contrasena' },
+      // Quien administra el cuerpo puede retomar «Configura el cuerpo» cuando quiera.
+      ...(this.#access.can(PERMISSIONS.USERS.CREATE) ? [{ label: 'Configurar el cuerpo', icon: 'settings', link: '/configurar-cuerpo/companias' }] : []),
+    ];
+  });
+
   constructor() {
-    // Al navegar, el contenido vuelve arriba.
-    inject(Router)
-      .events.pipe(
-        filter((event) => event instanceof NavigationEnd),
-        takeUntilDestroyed(inject(DestroyRef)),
-      )
-      .subscribe(() => document.getElementById('main-content')?.scrollTo({ top: 0 }));
+    // Datos, roles y permisos frescos al abrir la app.
+    this.#whoami.refetch().subscribe();
+  }
+
+  /** Grupos con las entradas que el usuario puede ver (los grupos vacíos no se muestran). */
+  readonly $groups = computed<SideNavGroup[]>(() => {
+    this.#whoami.$whoami();
+    return MENU_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || this.#access.can(item.permission)),
+    })).filter((group) => group.items.length > 0);
+  });
+
+  readonly $fullName = computed(() => {
+    const user = this.#whoami.$whoami()?.user ?? this.#user();
+    return user ? `${user.name} ${user.fatherLastName}`.trim() : '';
+  });
+
+  // Insignia del cuerpo: URL firmada que viene en whoami (no se guarda).
+  readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
+
+  readonly $bodyName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#user()?.tenantName ?? 'Sin cuerpo asignado');
+
+  readonly $email = computed(() => this.#whoami.$whoami()?.user.email ?? this.#user()?.email ?? null);
+
+  readonly $roles = computed(() => this.#whoami.$roles().map((role) => role.name).join(' · ') || null);
+
+  signOut() {
+    // La sesión local se borra al terminar la llamada, responda o no el backend.
+    this.#auth
+      .logout()
+      .pipe(finalize(() => this.#router.navigate(['/auth/sign-in'], { replaceUrl: true })))
+      .subscribe({ error: () => undefined });
   }
 }

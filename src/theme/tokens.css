@@ -1,0 +1,139 @@
+/*
+ * Tokens de diseño de GERAB (marca v1.0). Fuente: docs/diseno/tokens.md.
+ * Única fuente de valores visuales: la app (src/styles.css) y la landing (projects/landing/src/styles.css)
+ * importan este archivo. No uses la paleta por defecto de Tailwind ni valores arbitrarios: si falta algo, agrégalo aquí.
+ */
+
+@font-face { font-family: 'Big Shoulders'; src: url('/assets/fonts/BigShoulders-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Big Shoulders'; src: url('/assets/fonts/BigShoulders-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('/assets/fonts/WorkSans-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('/assets/fonts/WorkSans-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Work Sans'; src: url('/assets/fonts/WorkSans-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/assets/fonts/IBMPlexMono-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+
+/* Modo noche = .dark (central de alarmas y tablets). Plataforma = clases de Ionic .ios / .md en <html> (variantes ios: y material:). */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant ios (&:where(.ios, .ios *));
+/* `material:` = .md de Ionic (Android y web). No se llama `md:` para no pisar el breakpoint de Tailwind. */
+@custom-variant material (&:where(.md, .md *));
+
+@theme {
+  --font-sans: 'Work Sans', system-ui, sans-serif;
+  --font-display: 'Big Shoulders', 'Arial Narrow', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-field-border: var(--field-border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-muted: var(--primary-muted);
+  --color-primary-muted-foreground: var(--primary-muted-foreground);
+  --color-primary-line: var(--primary-line);
+  --color-primary-line-strong: var(--primary-line-strong);
+  --color-accent: var(--accent);
+  --color-alarm: var(--alarm);
+  --color-alarm-foreground: var(--alarm-foreground);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-success-muted-foreground: var(--success-muted-foreground);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-info: var(--info);
+  --color-info-muted: var(--info-muted);
+  --color-inactive: var(--inactive);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-scrim: var(--scrim);
+
+  --text-alarm-code: 112px;   --text-alarm-code--line-height: 100px;
+  --text-alarm-title: 38px;   --text-alarm-title--line-height: 40px;
+  --text-screen-title: 30px;  --text-screen-title--line-height: 32px;
+  --text-card-title: 24px;    --text-card-title--line-height: 28px;
+  --text-status-code: 30px;   --text-status-code--line-height: 34px;
+  --text-body-lg: 17px;       --text-body-lg--line-height: 24px;
+  --text-body: 15px;          --text-body--line-height: 21px;
+  --text-caption: 13px;       --text-caption--line-height: 18px;
+  --text-label: 13px;         --text-label--line-height: 16px;
+  --text-label--letter-spacing: 0.6px; --text-label--font-weight: 700;
+  --text-micro: 12px;         --text-micro--line-height: 16px;
+
+  --radius-card: var(--radius-card-value);
+  --radius-button: var(--radius-button-value);
+  --radius-tile: var(--radius-tile-value);
+  --radius-sheet: var(--radius-sheet-value);
+  --radius-field: var(--radius-field-value);
+  --spacing-touch: var(--touch-value);
+}
+
+@layer base {
+  :root {
+    --background: #F4F1EA; --foreground: #161616;
+    --card: #FFFFFF; --card-foreground: #161616;
+    --muted: #ECE6DA; --muted-foreground: #4A4A4A;
+    --border: #E3DED3;
+    /* Borde de campos de formulario (mockups: #CFC9BD). Token agregado. */
+    --field-border: #CFC9BD;
+    --primary: #B3161B; --primary-foreground: #FFFFFF;
+    --primary-muted: #F6DEDB; --primary-muted-foreground: #8E1116;
+    /* Mapa de despacho sobre el panel rojo: calles (apenas más claras que primary) y rutas/cuarteles. Tokens agregados. */
+    --primary-line: #C42A2C; --primary-line-strong: #DE5A55;
+    --accent: #B3161B;
+    --alarm: #F2B705; --alarm-foreground: #161616;
+    /* Texto sobre success-muted (mockups: #0F4A2A). Token agregado. */
+    --success: #1C7A45; --success-muted: #DDEFE3; --success-muted-foreground: #0F4A2A;
+    --warning: #7A4F00; --warning-muted: #FBEBC4;
+    --info: #1F5FBF; --info-muted: #DDE7F6;
+    --inactive: #9A948A;
+    --destructive: #B3161B; --destructive-foreground: #FFFFFF;
+    /* Velo bajo hojas y modales (sólido semitransparente, sin desenfoque). Token agregado. */
+    --scrim: rgb(22 22 22 / 0.5);
+
+    /* Plataforma: Android y web por defecto */
+    --radius-card-value: 20px; --radius-button-value: 9999px; --radius-tile-value: 18px;
+    --radius-sheet-value: 28px; --radius-field-value: 8px; --touch-value: 48px;
+  }
+
+  .ios {
+    --radius-card-value: 16px; --radius-button-value: 12px; --radius-tile-value: 14px;
+    --radius-sheet-value: 12px; --radius-field-value: 12px; --touch-value: 44px;
+  }
+
+  /* Modo noche: central de alarmas y tablets */
+  .dark {
+    --background: #161616; --foreground: #F4F1EA;
+    --card: #201F1D; --card-foreground: #F4F1EA;
+    --muted: #2A2826; --muted-foreground: #B9B2A6;
+    --border: #3A3733;
+    --field-border: #3A3733;
+    --primary-muted: #3A1A18; --primary-muted-foreground: #FF6A5C;
+    --accent: #FF6A5C;
+    --success: #4CC27E; --success-muted: #173226; --success-muted-foreground: #4CC27E;
+    --warning: #F2A33A; --warning-muted: #33270F;
+    --info: #6FA8FF; --info-muted: #16253A;
+    --inactive: #8E877C;
+    --destructive: #FF6A5C; --destructive-foreground: #161616;
+    --scrim: rgb(0 0 0 / 0.6);
+  }
+
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+}

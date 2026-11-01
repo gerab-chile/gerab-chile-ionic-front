@@ -2,29 +2,35 @@
 <html lang="es" data-theme="base" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <title>Gerab</title>
+    <title>GERAB</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#B3161B" />
+    <link rel="icon" type="image/x-icon" href="assets/brand/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="assets/brand/gerab-icono-rojo.svg" />
+    <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
     <!-- Aplica modo y color antes de que cargue Angular (evita el parpadeo claro/oscuro). -->
     <script>
       (function () {
         try {
           var t = JSON.parse(localStorage.getItem('theme') || 'null') || {};
-          var mode = t.v === 2 ? t.mode : 'system';
-          var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          // Celular y administración: claro por defecto (docs/diseno/tokens.md).
+          var mode = t.v === 2 ? t.mode : 'light';
+          var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var html = document.documentElement;
-          html.className = dark ? 'dark' : 'light';
+          html.classList.add(dark ? 'dark' : 'light');
           html.setAttribute('data-theme', localStorage.getItem('gerab.brand-color') || 'base');
           if (t.direction === 'rtl') html.setAttribute('dir', 'rtl');
         } catch (e) {}
       })();
     </script>
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+    <link rel="preload" href="assets/fonts/WorkSans-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="assets/fonts/BigShoulders-Bold.ttf" as="font" type="font/ttf" crossorigin />
   </head>
 
-  <body class="bg-background font-sans selection:bg-primary selection:text-primary-foreground">
+  <body class="bg-background font-sans selection:bg-primary-muted selection:text-primary-muted-foreground">
     <app-root></app-root>
   </body>
 </html>

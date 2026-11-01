@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-export const BRAND_COLORS = [{ name: 'base', label: 'Gerab', hex: '#2563eb' }] as const;
+export const BRAND_COLORS = [{ name: 'base', label: 'GERAB', hex: '#B3161B' }] as const;
 
 export type BrandColor = (typeof BRAND_COLORS)[number]['name'];
 

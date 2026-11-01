@@ -1,10 +1,10 @@
 @let slots = $slots() | asRecord;
 
 <!-- Nunca más alto que la pantalla: título y pie fijos, el contenido se desplaza. -->
-<div class="glass gerab-modal-card flex w-full flex-col overflow-hidden rounded-[1rem]">
+<div class="bg-card text-card-foreground gerab-modal-card rounded-card flex w-full flex-col overflow-hidden">
   <div class="flex min-h-0 flex-1 flex-col p-2">
     @if (slots['header']; as header) {
-    <div class="mb-2 shrink-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+    <div class="font-display text-card-title mb-2 shrink-0 font-bold">
       <ng-container [ngTemplateOutlet]="header" />
       <app-divider />
     </div>
@@ -25,6 +25,6 @@
   </div>
 
   @if($addBottomLine()){
-  <div class="bg-linear-to-r bg-primary to-50% mb-0 h-1 w-full shrink-0 from-gray-400"></div>
+  <div class="bg-primary mb-0 h-1 w-full shrink-0"></div>
   }
 </div>

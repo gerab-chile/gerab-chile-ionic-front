@@ -3,16 +3,21 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { readApiError } from 'src/app/core/utils';
 import { ApiPathEnum } from 'src/environments';
 import { ToastService } from 'src/ui';
 
-// Endpoints públicos: su 401 significa "credenciales inválidas", no "token vencido" (logout sí lleva token).
+// Endpoints públicos (@Public en el backend): van sin token y su 401 significa "credenciales inválidas", no "token vencido".
+// Ojo: logout y deactivate-user-for-password están bajo /login/ pero sí requieren token.
+const PROTECTED_UNDER_LOGIN = ['/login/logout', '/login/deactivate-user-for-password'];
 const PUBLIC_PATHS = [
   `${ApiPathEnum.AUTH}/login/`,
   `${ApiPathEnum.AUTH}/auth/refresh-token`,
   `${ApiPathEnum.AUTH}/auth/forgot-password`,
 ];
-const isPublic = (url: string) => PUBLIC_PATHS.some((path) => url.startsWith(path)) && !url.endsWith('/login/logout');
+const isPublic = (url: string) =>
+  PUBLIC_PATHS.some((path) => url.startsWith(path)) && !PROTECTED_UNDER_LOGIN.some((path) => url.endsWith(path));
 
 let lastSessionEnd = 0;
 
@@ -23,6 +28,7 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const toast = inject(ToastService);
+  const whoami = inject(WhoamiService);
   const token = authService.getToken();
 
   if (!token || isPublic(req.url)) return next(req);
@@ -38,6 +44,8 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(withToken(req, token)).pipe(
     catchError((error: HttpErrorResponse) => {
+      // Permiso quitado mientras se usaba la app: se refrescan los permisos (el menú se actualiza solo).
+      if (error.status === 403 && readApiError(error).code === 'PERMISSION_DENIED') whoami.refetch().subscribe();
       if (error.status !== 401) return throwError(() => error);
       // Refresh con cola: si ya hay uno en curso, se espera ese mismo.
       return authService.refreshAccessToken().pipe(

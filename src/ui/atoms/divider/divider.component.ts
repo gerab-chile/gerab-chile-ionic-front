@@ -1,10 +1,10 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { MatDividerModule } from '@angular/material/divider';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
+/** Separador de 1 px con el color de borde. */
 @Component({
   selector: 'app-divider',
-  imports: [MatDividerModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  templateUrl: './divider.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block h-px w-full bg-border', role: 'separator' },
+  template: ``,
 })
 export class DividerComponent {}

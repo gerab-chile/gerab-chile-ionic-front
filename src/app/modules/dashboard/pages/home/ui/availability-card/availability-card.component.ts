@@ -1,0 +1,41 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { CodeComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption } from 'src/ui';
+import { Availability } from '../../data-access';
+
+/** Mi disponibilidad: 0-9 (disponible) o 0-8 (no disponible), vigente hasta el cambio de guardia. */
+@Component({
+  selector: 'app-availability-card',
+  imports: [SectionLabelComponent, CodeComponent, SegmentedComponent, DatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs' },
+  template: `
+    <div class="flex items-center gap-2">
+      <app-section-label class="grow">Mi disponibilidad</app-section-label>
+      <span class="text-micro text-muted-foreground">Reportado {{ $reportedAt() | date: 'HH:mm' }} · app</span>
+    </div>
+
+    <div class="flex items-center gap-3.5">
+      <span class="rounded-lg px-3 py-1" [class]="$available() ? 'bg-success-muted' : 'bg-muted'">
+        <app-code size="xl" [tone]="$available() ? 'success' : 'muted'">{{ $value() }}</app-code>
+      </span>
+      <div class="flex flex-col gap-0.5">
+        <b class="text-body-lg">{{ $available() ? 'Disponible' : 'No disponible' }}</b>
+        <span class="text-caption text-muted-foreground">Vigente hasta las 08:00 (cambio de guardia)</span>
+      </div>
+    </div>
+
+    <app-segmented label="Reportar disponibilidad" [options]="options" [value]="$value()" (valueChange)="$changed.emit($event)" />
+  `,
+})
+export class AvailabilityCardComponent {
+  readonly $value = input.required<Availability>({ alias: 'value' });
+  readonly $reportedAt = input.required<Date>({ alias: 'reportedAt' });
+  readonly $changed = output<Availability>({ alias: 'changed' });
+
+  protected readonly $available = computed(() => this.$value() === '0-9');
+  protected readonly options: SegmentedOption<Availability>[] = [
+    { value: '0-9', label: '0-9 Disponible', tone: 'success' },
+    { value: '0-8', label: '0-8 No disponible' },
+  ];
+}

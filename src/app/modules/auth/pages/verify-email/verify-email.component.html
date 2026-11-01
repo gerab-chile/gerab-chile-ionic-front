@@ -1,0 +1,24 @@
+<app-tpl-split-auth [brandText]="brandText">
+  <a class="text-body text-accent flex min-h-touch items-center font-bold" routerLink="/auth/register">← Volver</a>
+  <div class="flex flex-col gap-2">
+    <h1 app-heading level="alarm-title">Confirma tu correo</h1>
+    <p class="text-body-lg text-muted-foreground">Escribe el código de 6 dígitos que enviamos a {{ email }}. Vence en 15 minutos.</p>
+  </div>
+
+  <app-otp-input label="Código de 6 dígitos" [value]="$code()" [invalid]="!!$error()" (valueChange)="onCodeChange($event)" (completed)="verify()" />
+
+  @if ($error()) {
+    <p class="text-body text-destructive -mt-3" role="alert">{{ $error() }}</p>
+  }
+
+  <div class="text-body flex items-center gap-2">
+    <span class="text-muted-foreground grow">¿No te llegó? Revisa también el correo no deseado.</span>
+    @if ($resendIn() > 0) {
+      <app-code tone="muted">Reenviar en {{ $resendLabel() }}</app-code>
+    } @else {
+      <button app-button variant="text" type="button" (click)="resend()">Reenviar código</button>
+    }
+  </div>
+
+  <button app-button size="lg" type="button" [loading]="$isLoading()" [disabled]="$code().length !== 6" (click)="verify()">Confirmar</button>
+</app-tpl-split-auth>

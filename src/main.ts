@@ -1,4 +1,4 @@
-import { enableProdMode, importProvidersFrom, provideZoneChangeDetection } from '@angular/core';
+import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 
 import { environment } from './environments/environment';
 import { AppComponent } from './app/app.component';
@@ -6,9 +6,9 @@ import { routes } from './app/app.routes';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideAppIcons } from './ui/atoms/icon/icons';
 import { AuthInterceptor } from './app/core/interceptor';
-import { AngularSvgIconModule } from 'angular-svg-icon';
 import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { RouteReuseStrategy } from '@angular/router';
@@ -23,13 +23,14 @@ if (environment.production) {
 bootstrapApplication(AppComponent, {
   providers: [
     provideZoneChangeDetection(),
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()),
     // Ionic: componentes, transiciones entre páginas y estilo por plataforma (Material en Android, iOS en iPhone).
     provideIonicAngular(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideAnimations(),
     provideHttpClient(withXhr(), withInterceptors([AuthInterceptor])),
-    importProvidersFrom(AngularSvgIconModule.forRoot()),
+    // Íconos Lucide empaquetados (src/ui/atoms/icon/icons.ts).
+    provideAppIcons(),
     // Los overlays del CDK usan la top layer nativa (popover) por defecto, que queda sobre cualquier z-index.
     // Se desactiva para que el toast global (z-[9999]) se muestre encima de los modales.
     { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },

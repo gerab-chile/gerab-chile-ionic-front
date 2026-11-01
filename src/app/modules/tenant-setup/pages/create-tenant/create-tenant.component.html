@@ -1,0 +1,54 @@
+<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+  <div class="flex flex-col gap-1.5">
+    <h2 app-heading level="alarm-title">Datos del cuerpo</h2>
+    <p class="text-body-lg text-muted-foreground max-w-2xl">Así aparecerá el cuerpo en la central, en los partes y en los correos a los voluntarios.</p>
+  </div>
+
+  <form id="tenant-form" class="flex max-w-2xl flex-col gap-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <app-field label="Nombre del cuerpo" for="tenant-name" hint="Por ejemplo: Cuerpo de Bomberos de Ñuñoa." [error]="nameError()">
+      <input app-input id="tenant-name" formControlName="name" autocomplete="organization" [attr.maxlength]="nameMax" [invalid]="!!nameError()" />
+    </app-field>
+
+    <fieldset class="flex flex-col gap-3">
+      <legend class="text-body text-muted-foreground mb-1.5">¿Quién asigna los carros a una emergencia?</legend>
+      <label app-option-card heading="La central de alarmas" description="El operador elige qué carros salen. Es lo habitual en cuerpos con central.">
+        <input app-radio type="radio" formControlName="dispatchMode" value="CENTRAL_DISPATCH" />
+      </label>
+      <label app-option-card heading="El carro al salir" description="Cada carro se asigna solo cuando sale del cuartel. Para cuerpos sin central permanente.">
+        <input app-radio type="radio" formControlName="dispatchMode" value="SELF_DISPATCH" />
+      </label>
+    </fieldset>
+
+    <app-field label="Zona horaria" for="tenant-timezone" hint="Define la hora de las alarmas y de los partes.">
+      <select app-select id="tenant-timezone" formControlName="timeZone">
+        @for (zone of timeZones; track zone.value) {
+          <option [value]="zone.value">{{ zone.label }}</option>
+        }
+      </select>
+    </app-field>
+
+    @if ($error()) {
+      <app-notice variant="critical">
+        {{ $error() }}
+        @if ($needsSignIn()) {
+          <button app-button actions type="button" variant="primary" (click)="signOut()">Volver a ingresar</button>
+        }
+      </app-notice>
+    }
+  </form>
+
+  <ng-container tplFooter>
+    <button app-button type="button" variant="outline" (click)="signOut()">Cerrar sesión</button>
+    <p class="text-body text-muted-foreground grow">Podrás cambiar estos datos después.</p>
+    <button app-button type="submit" form="tenant-form" size="lg" [loading]="$isLoading()">Crear cuerpo</button>
+  </ng-container>
+
+  <ng-container tplAside>
+    <app-section-label>Así se usa</app-section-label>
+    <p class="text-body">Al crear el cuerpo quedas como su administrador. Después invitas a los voluntarios y les asignas sus cargos.</p>
+    <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
+      <p class="text-body font-bold">Cargos listos para usar</p>
+      <p class="text-body text-muted-foreground">El cuerpo parte con los cargos de siempre: Superintendente, Comandante, Capitán, Teniente y Voluntario. Puedes ajustarlos en Roles.</p>
+    </div>
+  </ng-container>
+</app-tpl-setup-wizard>

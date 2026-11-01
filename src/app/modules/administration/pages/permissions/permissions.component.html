@@ -1,0 +1,110 @@
+@let selected = $selected();
+@let mode = $mode();
+@let can = $can();
+
+<app-tpl-admin-master-detail [detailOpen]="!!mode" (back)="close()">
+  <h1 app-heading tplTitle>Permisos @if ($modules()) {<span class="text-muted-foreground">· {{ $total() }}</span>}</h1>
+  @if ($modules(); as modules) {
+    <app-chip tplSummary>{{ modules.length }} módulos</app-chip>
+  }
+  @if (can.create) {
+    <button app-button tplActions type="button" (click)="startCreate()">
+      <app-icon name="plus" [size]="20" />
+      Nuevo permiso
+    </button>
+  }
+
+  <div tplMaster class="flex flex-col gap-3">
+    <app-field label="Buscar por nombre o código" for="perm-search">
+      <input app-input id="perm-search" type="search" [formControl]="search" autocomplete="off" />
+      <app-icon suffix class="text-muted-foreground" name="search" [size]="20" />
+    </app-field>
+
+    @if ($listError()) {
+      <app-notice variant="critical">
+        {{ $listError() }}
+        <button app-button actions variant="tonal" type="button" (click)="load()">Reintentar</button>
+      </app-notice>
+    } @else if (!$modules()) {
+      <app-skeleton size="2xl" />
+    } @else {
+      @for (module of $filtered(); track module.moduleId) {
+        <section class="bg-card border-border rounded-card border" [attr.aria-label]="module.moduleName">
+          <header class="border-border flex flex-wrap items-center gap-2 border-b px-5 py-3">
+            <b class="text-body-lg grow">{{ module.moduleName }}</b>
+            <app-code size="s" tone="muted">{{ module.moduleCode }}</app-code>
+            <app-chip [variant]="module.moduleScope === 'platform' ? 'info' : 'neutral'">{{ module.moduleScope === 'platform' ? 'Plataforma' : 'Cuerpo' }}</app-chip>
+          </header>
+          <ul>
+            @for (permission of module.permissions; track permission.id) {
+              <li class="border-border border-b last:border-b-0">
+                <button
+                  type="button"
+                  class="flex min-h-touch w-full flex-col items-start px-5 py-2.5 text-left active:bg-muted"
+                  [class.bg-muted]="selected?.permission?.id === permission.id"
+                  (click)="open(module, permission)">
+                  <span class="text-body">{{ permission.name }}</span>
+                  <span class="text-caption text-muted-foreground font-mono">{{ permission.code }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <app-empty-state icon="key-round" title="Sin resultados" description="Ningún permiso coincide con la búsqueda." />
+      }
+    }
+  </div>
+
+  <div tplDetail class="flex flex-col gap-4">
+    @if (mode === 'create') {
+      <h2 app-heading level="card-title">Nuevo permiso</h2>
+      <form class="flex flex-col gap-4" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+        <app-field label="Módulo" for="perm-module" [error]="createError('moduleId')">
+          <select app-select id="perm-module" formControlName="moduleId" [invalid]="!!createError('moduleId')">
+            <option value="" disabled>Elige un módulo</option>
+            @for (module of $modules() ?? []; track module.moduleId) {
+              <option [value]="module.moduleId">{{ module.moduleName }}</option>
+            }
+          </select>
+        </app-field>
+        <app-field label="Código" for="perm-code" [error]="createError('code')" [hint]="$codePreview() ? 'Quedará como ' + $codePreview() : null">
+          <input app-input mono id="perm-code" formControlName="code" autocapitalize="off" [invalid]="!!createError('code')" />
+        </app-field>
+        <app-field label="Nombre" for="perm-name" [error]="createError('name')">
+          <input app-input id="perm-name" formControlName="name" [invalid]="!!createError('name')" />
+        </app-field>
+        @if ($formError()) {
+          <app-notice variant="critical">{{ $formError() }}</app-notice>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <button app-button variant="tonal" type="button" (click)="close()">Cancelar</button>
+          <button app-button type="submit" [loading]="$saving()">Crear permiso</button>
+        </div>
+      </form>
+    } @else if (selected) {
+      <div class="flex flex-col gap-1">
+        <h2 app-heading level="card-title">{{ selected.permission.name }}</h2>
+        <app-code tone="muted">{{ selected.permission.code }}</app-code>
+        <span class="text-body text-muted-foreground">Módulo: {{ selected.module.moduleName }}</span>
+      </div>
+      @if (can.update) {
+        <form class="flex flex-col gap-2" (submit)="$event.preventDefault(); rename()" novalidate>
+          <app-field label="Nombre" for="perm-rename" [error]="nameControl.touched && nameControl.invalid ? 'Escribe un nombre.' : null">
+            <input app-input id="perm-rename" [formControl]="nameControl" />
+          </app-field>
+          <button app-button variant="tonal" type="submit" [loading]="$saving()">Guardar nombre</button>
+        </form>
+      }
+      @if ($formError()) {
+        <app-notice variant="critical">{{ $formError() }}</app-notice>
+      }
+      @if (can.delete) {
+        <button app-button variant="text" type="button" (click)="remove()">
+          <app-icon name="trash-2" [size]="18" />
+          Eliminar permiso
+        </button>
+      }
+    }
+  </div>
+</app-tpl-admin-master-detail>

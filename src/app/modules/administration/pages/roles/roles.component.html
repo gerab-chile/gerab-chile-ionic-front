@@ -1,0 +1,155 @@
+@let selected = $selected();
+@let mode = $mode();
+@let can = $can();
+
+<app-tpl-admin-master-detail [detailOpen]="!!mode" (back)="close()">
+  <h1 app-heading tplTitle>Roles @if ($pagination(); as p) {<span class="text-muted-foreground">· {{ p.totalItems }}</span>}</h1>
+
+  @if (can.create) {
+    <button app-button tplActions type="button" (click)="startCreate()">
+      <app-icon name="plus" [size]="20" />
+      Nuevo rol
+    </button>
+  }
+
+  <div tplMaster class="flex flex-col gap-3">
+    @if ($listError()) {
+      <app-notice variant="critical">
+        {{ $listError() }}
+        <button app-button actions variant="tonal" type="button" (click)="load()">Reintentar</button>
+      </app-notice>
+    } @else if ($loading() && !$list().length) {
+      <app-skeleton size="2xl" />
+    } @else if (!$list().length) {
+      <app-empty-state icon="shield-check" title="Sin roles" description="Todavía no hay roles en tu cuerpo." />
+    } @else {
+      <div app-table-card>
+        <table app-table>
+          <thead>
+            <tr>
+              <th app-th>Código</th>
+              <th app-th>Nombre</th>
+              <th app-th class="hidden @2xl:table-cell">Tipo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (role of $list(); track role.id) {
+              <tr app-tr selectable [selected]="selected?.id === role.id" (click)="open(role)">
+                <td app-td><app-code class="font-bold">{{ role.code }}</app-code></td>
+                <td app-td>{{ role.name }}</td>
+                <td app-td class="hidden @2xl:table-cell">
+                  @if (role.isGlobal) {
+                    <app-chip variant="info">Plataforma</app-chip>
+                  } @else {
+                    <app-chip>Del cuerpo</app-chip>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if ($pagination(); as pagination) {
+        <app-pagination-table [pagination]="pagination" (pageChange)="goToPage($event)" />
+      }
+    }
+  </div>
+
+  <div tplDetail class="flex flex-col gap-5">
+    @if (mode === 'create' || mode === 'edit') {
+      <h2 app-heading level="card-title">{{ mode === 'edit' ? 'Editar rol' : 'Nuevo rol' }}</h2>
+      <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <app-field label="Código" for="role-code" [error]="error('code')" hint="En mayúsculas, sin espacios. Ejemplo: MAQUINISTA.">
+          <input app-input mono id="role-code" formControlName="code" autocapitalize="characters" [invalid]="!!error('code')" />
+        </app-field>
+        <app-field label="Nombre" for="role-name" [error]="error('name')">
+          <input app-input id="role-name" formControlName="name" [invalid]="!!error('name')" />
+        </app-field>
+        @if (mode === 'create') {
+          <app-field label="Copiar permisos de (opcional)" for="role-copy">
+            <select app-select id="role-copy" formControlName="copyFromRoleId">
+              <option value="">Empezar sin permisos</option>
+              @for (role of $allRoles(); track role.id) {
+                <option [value]="role.id">{{ role.name }} ({{ role.code }})</option>
+              }
+            </select>
+          </app-field>
+        }
+        @if ($formError()) {
+          <app-notice variant="critical">{{ $formError() }}</app-notice>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <button app-button variant="tonal" type="button" (click)="mode === 'edit' ? $mode.set('view') : close()">Cancelar</button>
+          <button app-button type="submit" [loading]="$saving()">{{ mode === 'edit' ? 'Guardar' : 'Crear rol' }}</button>
+        </div>
+      </form>
+    } @else if (selected) {
+      <div class="flex items-baseline gap-3">
+        <app-code size="l">{{ selected.code }}</app-code>
+        <h2 app-heading level="card-title" class="min-w-0 truncate">{{ selected.name }}</h2>
+      </div>
+      @if (selected.isGlobal && !$editable()) {
+        <app-notice variant="info">Es un rol de la plataforma: puedes verlo y copiar sus permisos al crear uno, pero no cambiarlo.</app-notice>
+      }
+
+      @if (can.seePermissions) {
+        <section class="flex flex-col gap-3" aria-labelledby="perm-title">
+          <app-section-label id="perm-title">Permisos</app-section-label>
+          @if ($permissionIds(); as ids) {
+            @for (module of $catalog() ?? []; track module.moduleId) {
+              @let state = moduleState(module, ids);
+              <div class="border-border rounded-tile border p-3">
+                <div class="flex items-center gap-2">
+                  @if (can.assign && $editable()) {
+                    <app-checkbox class="grow" [checked]="state.checked === state.total" (checkedChange)="toggleModule(module, $event)">
+                      <b>{{ module.moduleName }}</b>
+                    </app-checkbox>
+                  } @else {
+                    <b class="text-body grow">{{ module.moduleName }}</b>
+                  }
+                  <app-code size="s" tone="muted">{{ state.checked }}/{{ state.total }}</app-code>
+                </div>
+                <div class="flex flex-col pl-2">
+                  @for (permission of module.permissions; track permission.id) {
+                    @if (can.assign && $editable()) {
+                      <app-checkbox [checked]="ids.has(permission.id)" (checkedChange)="togglePermission(permission.id, $event)">
+                        {{ permission.name }}
+                        <span class="text-caption text-muted-foreground block font-mono">{{ permission.code }}</span>
+                      </app-checkbox>
+                    } @else if (ids.has(permission.id)) {
+                      <span class="text-body py-1">{{ permission.name }}</span>
+                    }
+                  }
+                </div>
+              </div>
+            } @empty {
+              <span class="text-body text-muted-foreground">No hay permisos disponibles.</span>
+            }
+            @if ($permissionsDirty()) {
+              <button app-button class="sticky bottom-0" type="button" [loading]="$saving()" (click)="savePermissions()">Guardar permisos</button>
+            }
+          } @else {
+            <app-skeleton size="lg" />
+          }
+        </section>
+      }
+
+      @if ($editable() && (can.update || can.delete)) {
+        <div class="border-border flex flex-col gap-2 border-t pt-4">
+          @if (can.update) {
+            <button app-button variant="tonal" type="button" (click)="startEdit()">
+              <app-icon name="pencil" [size]="18" />
+              Editar rol
+            </button>
+          }
+          @if (can.delete) {
+            <button app-button variant="text" type="button" (click)="remove()">
+              <app-icon name="trash-2" [size]="18" />
+              Eliminar rol
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+</app-tpl-admin-master-detail>

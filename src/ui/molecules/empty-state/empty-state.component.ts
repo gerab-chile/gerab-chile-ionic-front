@@ -8,7 +8,7 @@ import { IconComponent } from '../../atoms';
   templateUrl: './empty-state.component.html',
 })
 export class EmptyStateComponent {
-  readonly $icon = input<string>('inbox', { alias: 'icon' });
+  readonly $icon = input<string>('info', { alias: 'icon' });
 
   readonly $title = input.required<string>({ alias: 'title' });
 

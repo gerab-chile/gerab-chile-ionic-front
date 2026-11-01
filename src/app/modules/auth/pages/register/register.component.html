@@ -1,0 +1,36 @@
+<app-tpl-split-auth [brandText]="brandText">
+  <div class="flex flex-col gap-2">
+    <h1 app-heading level="alarm-title">Crea tu cuenta</h1>
+    <p class="text-body-lg text-muted-foreground">Te enviaremos un código a tu correo para confirmarlo.</p>
+  </div>
+
+  <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <app-field label="Nombre" for="reg-name" [error]="error('name')">
+      <input app-input id="reg-name" formControlName="name" autocomplete="given-name" [invalid]="!!error('name')" />
+    </app-field>
+    <div class="grid gap-4 @md:grid-cols-2">
+      <app-field label="Apellido paterno" for="reg-father" [error]="error('fatherLastName')">
+        <input app-input id="reg-father" formControlName="fatherLastName" autocomplete="family-name" [invalid]="!!error('fatherLastName')" />
+      </app-field>
+      <app-field label="Apellido materno (opcional)" for="reg-mother" [error]="error('motherLastName')">
+        <input app-input id="reg-mother" formControlName="motherLastName" [invalid]="!!error('motherLastName')" />
+      </app-field>
+    </div>
+    <app-field label="RUT (opcional)" for="reg-rut" [error]="error('rut')">
+      <input app-input mono id="reg-rut" appRut formControlName="rut" placeholder="12.345.678-9" autocapitalize="characters" [invalid]="!!error('rut')" />
+    </app-field>
+    <app-field label="Correo" for="reg-email" [error]="error('email')">
+      <input app-input id="reg-email" type="email" formControlName="email" autocomplete="email" inputmode="email" [invalid]="!!error('email')" />
+    </app-field>
+    <app-password-field inputId="reg-password" [control]="form.controls.password" autocomplete="new-password" [error]="error('password')" hint="Entre 8 y 72 caracteres." />
+    <app-password-field inputId="reg-confirm" label="Repite la contraseña" [control]="form.controls.confirmPassword" autocomplete="new-password" [error]="error('confirmPassword')" />
+
+    @if ($error()) {
+      <app-notice variant="critical">{{ $error() }}</app-notice>
+    }
+
+    <button app-button size="lg" type="submit" [loading]="$isLoading()">Crear cuenta</button>
+  </form>
+
+  <a app-button variant="text" routerLink="/auth/sign-in">Ya tengo cuenta</a>
+</app-tpl-split-auth>

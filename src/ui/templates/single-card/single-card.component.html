@@ -1,9 +1,9 @@
 @let slots = $slots() | asRecord;
 
-<div class="glass-card flex w-full flex-col content-between overflow-hidden rounded-lg">
+<div class="bg-card text-card-foreground border-border rounded-card flex w-full flex-col content-between overflow-hidden border">
   <div class="h-full content-between p-2">
     @if (slots['header']; as header) {
-    <div class="mb-2 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+    <div class="font-display text-card-title mb-2 font-bold">
       <ng-container [ngTemplateOutlet]="header" />
       <app-divider />
     </div>
@@ -24,6 +24,6 @@
   </div>
 
   @if($addBottomLine()){
-  <div class="bg-linear-to-r bg-primary to-50% mb-0 h-1 w-full from-gray-400"></div>
+  <div class="bg-primary mb-0 h-1 w-full"></div>
   }
 </div>

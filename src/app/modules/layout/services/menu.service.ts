@@ -1,18 +1,38 @@
-import { Injectable, signal } from '@angular/core';
-import { Menu } from 'src/app/core/constants/menu';
-import { MenuItem } from 'src/app/core/models/menu.model';
+import { effect, Injectable, signal } from '@angular/core';
 
+const COLLAPSED_KEY = 'gerab.side-nav-collapsed';
+
+/** Estado del menú lateral: contraído (pantallas anchas, se recuerda) y cajón abierto (celular). */
 @Injectable({ providedIn: 'root' })
 export class MenuService {
-  readonly $showSidebar = signal(true);
-  readonly $showMobileMenu = signal(false);
-  readonly $pagesMenu = signal<MenuItem[]>(Menu.pages);
+  readonly $collapsed = signal(this.#load());
+  readonly $drawerOpen = signal(false);
 
-  toggleSidebar() {
-    this.$showSidebar.update((show) => !show);
+  constructor() {
+    effect(() => {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, String(this.$collapsed()));
+      } catch {
+        /* sin almacenamiento: no se recuerda */
+      }
+    });
   }
 
-  toggleMobileMenu() {
-    this.$showMobileMenu.update((show) => !show);
+  /** Botón de menú del navbar: en pantallas anchas contrae o expande; en el celular abre el cajón. */
+  toggle() {
+    if (window.matchMedia('(min-width: 64rem)').matches) this.$collapsed.update((collapsed) => !collapsed);
+    else this.$drawerOpen.update((open) => !open);
+  }
+
+  closeDrawer() {
+    this.$drawerOpen.set(false);
+  }
+
+  #load(): boolean {
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
   }
 }
