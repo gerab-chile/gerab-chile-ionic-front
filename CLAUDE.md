@@ -31,3 +31,10 @@ Orden de prioridad cuando haya contradicción: **manual de marca > `docs/diseno/
 - **Accesibilidad:** contraste mínimo 4,5:1 (3:1 en texto de 24 px o más), áreas táctiles de 44 px (iOS) y 48 px (Android/web), botones reales con etiqueta, estados nunca solo por color.
 
 Al terminar un cambio de interfaz, compara tu resultado con el mockup correspondiente y menciona cualquier diferencia que hayas dejado a propósito.
+
+## Ramas
+
+- Una rama por tarea, creada desde `develop`: `feat/T-###-<tema>` (por ejemplo `feat/T-101-tenant-setup`; `fix/` para correcciones).
+- La rama se une a `develop` para probar (despliega el ambiente develop). A `master` solo llega lo que ya se probó en `develop`.
+- Nunca se trabaja ni se hace push directo a `master` (despliega production).
+- Nada se sube sin haberlo probado antes en local.
