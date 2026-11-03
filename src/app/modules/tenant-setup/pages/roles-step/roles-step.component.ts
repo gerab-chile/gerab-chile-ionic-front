@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { RolesService } from 'src/app/modules/administration/data-access';
-import { adminErrorMessage } from 'src/app/modules/administration/shared/admin-error-message';
+import { RolesService } from 'src/app/modules/admin/data-access';
+import { adminErrorMessage } from 'src/app/modules/admin/shared/admin-error-message';
 import {
   ButtonComponent,
   CodeComponent,
@@ -27,7 +27,7 @@ import { nextSetupStep, SetupProgressService, setupStepLink } from '../../data-a
           <h2 app-heading level="alarm-title">Cargos y permisos</h2>
           <p class="text-body-lg text-muted-foreground max-w-2xl">El cuerpo partió con estos cargos. Cada cargo trae sus permisos; quien tenga varios cargos suma los permisos de todos.</p>
         </div>
-        <a app-button variant="outline" routerLink="/administracion/roles">
+        <a app-button variant="outline" routerLink="/admin/roles">
           <app-icon name="pencil" [size]="18" />
           Ajustar en Roles
         </a>
@@ -55,7 +55,7 @@ import { nextSetupStep, SetupProgressService, setupStepLink } from '../../data-a
       }
 
       <ng-container tplFooter>
-        <a app-button variant="outline" routerLink="/configurar-cuerpo/voluntarios">Atrás</a>
+        <a app-button variant="outline" routerLink="/tenant-setup/firefighters">Atrás</a>
         <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
         <button app-button type="button" size="lg" (click)="continue()">
           Guardar y seguir
@@ -81,7 +81,7 @@ export class RolesStepComponent {
   readonly #roles = inject(RolesService);
   readonly roles = rxResource({ stream: () => this.#roles.options() });
 
-  readonly $steps = computed(() => this.#progress.steps('cargos'));
+  readonly $steps = computed(() => this.#progress.steps('roles'));
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
   readonly $error = computed(() => adminErrorMessage(this.roles.error(), 'No pudimos cargar los cargos. Inténtalo de nuevo.'));
   readonly $summary = computed(() => {
@@ -90,7 +90,7 @@ export class RolesStepComponent {
   });
 
   continue() {
-    this.#progress.markDone('cargos');
-    this.#router.navigateByUrl(setupStepLink(nextSetupStep('cargos')!));
+    this.#progress.markDone('roles');
+    this.#router.navigateByUrl(setupStepLink(nextSetupStep('roles')!));
   }
 }

@@ -1,16 +1,17 @@
-import { AfterViewInit, Directive, DOCUMENT, ElementRef, EventEmitter, Inject, OnDestroy, Output } from '@angular/core';
+import { AfterViewInit, Directive, DOCUMENT, ElementRef, EventEmitter, inject, OnDestroy, Output } from '@angular/core';
 import { filter, fromEvent, Subscription } from 'rxjs';
 
+/** Avisa cuando se hace clic fuera del elemento: <div (appClickOutside)="close()">. */
 @Directive({
-  selector: '[clickOutside]',
+  selector: '[appClickOutside]',
   standalone: true,
 })
 export class ClickOutsideDirective implements AfterViewInit, OnDestroy {
-  @Output() clickOutside = new EventEmitter<void>();
+  @Output() appClickOutside = new EventEmitter<void>();
 
+  private readonly element = inject(ElementRef);
+  private readonly document = inject(DOCUMENT);
   documentClickSubscription: Subscription | undefined;
-
-  constructor(private element: ElementRef, @Inject(DOCUMENT) private document: Document) {}
 
   ngAfterViewInit(): void {
     this.documentClickSubscription = fromEvent(this.document, 'click')
@@ -20,7 +21,7 @@ export class ClickOutsideDirective implements AfterViewInit, OnDestroy {
         }),
       )
       .subscribe(() => {
-        this.clickOutside.emit();
+        this.appClickOutside.emit();
       });
   }
 

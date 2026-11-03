@@ -24,9 +24,9 @@ import { BrandComponent, CrestComponent, IconComponent } from '../../atoms';
       </button>
 
       <div class="flex min-w-0 items-center gap-2.5">
-        <app-crest [src]="$crestUrl()" [name]="$bodyName()" [size]="36" />
+        <app-crest [src]="$crestUrl()" [name]="$tenantName()" [size]="36" />
         <div class="flex min-w-0 flex-col">
-          <span class="text-body truncate font-bold">{{ $bodyName() }}</span>
+          <span class="text-body truncate font-bold">{{ $tenantName() }}</span>
           @if ($subtitle()) {
             <span class="text-micro text-muted-foreground truncate">{{ $subtitle() }}</span>
           }
@@ -45,7 +45,7 @@ import { BrandComponent, CrestComponent, IconComponent } from '../../atoms';
   `,
 })
 export class AppHeaderComponent {
-  readonly $bodyName = input.required<string>({ alias: 'bodyName' });
+  readonly $tenantName = input.required<string>({ alias: 'tenantName' });
   readonly $crestUrl = input<string | null>(null, { alias: 'crestUrl' });
   /** «2ª Compañía · Cuartel general». */
   readonly $subtitle = input<string | null>(null, { alias: 'subtitle' });

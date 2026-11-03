@@ -6,14 +6,14 @@ import { SLOT, SlotAsRecordPipe } from 'src/ui/utils';
 @Component({
   selector: 'app-modal',
   imports: [SlotAsRecordPipe, NgTemplateOutlet, DividerComponent, IconComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './modal.component.html',
 })
 export class ModalComponent {
   readonly $slots = contentChildren(SLOT);
-  @Output() close = new EventEmitter<void>();
+  @Output() dismiss = new EventEmitter<void>();
 
   emitClose() {
-    this.close.emit();
+    this.dismiss.emit();
   }
 }

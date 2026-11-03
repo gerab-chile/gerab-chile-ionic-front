@@ -89,20 +89,21 @@ El live reload usa `localhost` (emulador y simulador); en un teléfono físico h
 
 ## Backend (gerab-chile-backend)
 
+Nombres de código en inglés según el glosario del track (T-013); rutas de la API según el contrato `03-auth-api-naming`.
 La app usa la API de auth de `gerab-chile-backend` en `environment.authApiUrl` (local: `http://localhost:3000/auth/api`).
 El backend debe tener `URL_CORS=http://localhost:4200` para el front local.
 
 | Área | Pantallas | Endpoints |
 | --- | --- | --- |
-| Ingreso | `/auth/sign-in`, `register`, `verify-email`, `forgot-password`, `temporary-password` | `/login/*`, `/auth/forgot-password`, `/auth/refresh-token` |
-| Configura el cuerpo | `/configurar-cuerpo` (paso 1, alta; una cuenta sin cuerpo pasa aquí antes de entrar a la app, `tenantGuard`), `/configurar-cuerpo/cargos` (paso 5), `/configurar-cuerpo/invitar` (paso 7). El dueño vuelve desde el menú de la cuenta | `POST /tenants` (contrato `01-create-tenant`; la respuesta trae una sesión nueva), `/roles-and-permissions/roles`, `POST /internal-user` |
+| Ingreso | `/auth/sign-in`, `register`, `verify-email`, `forgot-password`, `temporary-password` | `/login/*` (incluye `forgot-password`, `validate-temporary-password`, `reset-password` y `refresh-token`) |
+| Configura el cuerpo | `/tenant-setup` (paso 1, alta; una cuenta sin cuerpo pasa aquí antes de entrar a la app, `tenantGuard`), `/tenant-setup/roles` (paso 5), `/tenant-setup/invite` (paso 7); pasos sin backend: `companies`, `vehicles`, `firefighters`, `codes`. El dueño vuelve desde el menú de la cuenta | `POST /tenants` (contrato `01-create-tenant`; la respuesta trae una sesión nueva), `/roles-and-permissions/roles`, `POST /users` |
 | Sesión y permisos | menú, rutas y botones según `GET /users/whoami` | `core/permissions` (`AccessService`, `permissionGuard`) |
-| Perfil | `/perfil` | `GET /profile/:code/user`, `PATCH /users/:code`, `PATCH /auth/change-password/:code`, `PUT /profile/image` |
-| Administración | `/administracion/usuarios`, `roles`, `permisos`, `modulos` | `/users`, `/internal-user`, `/roles-and-permissions/*`, `/login/deactivate-user-for-password` |
+| Perfil | `/profile` | `GET /users/:code/profile`, `PATCH /users/:code`, `PATCH /profile/password`, `PUT /profile/image` |
+| Administración | `/admin/users`, `roles`, `permissions`, `modules` | `/users` (crear, cargos con `PUT`, `POST /users/:code/password-reset`), `/roles-and-permissions/*` (permisos de un cargo con `PUT`, módulos con `PATCH`/`DELETE`) |
 
 Límites del backend actual (no se pueden resolver desde el front):
 
-- `POST /auth/refresh-token` entrega un token que el guard rechaza (no lo guarda en Redis): al vencer la sesión (2 h) hay que volver a ingresar.
+- `POST /login/refresh-token` entrega un token que el guard rechaza (no lo guarda en Redis): al vencer la sesión (2 h) hay que volver a ingresar.
 - Subir foto de perfil requiere `files/upload-url`, que no existe en este backend: solo se puede quitar la foto.
 - Contactos y direcciones: no hay listado ni relación con el usuario, y `POST /contacts` rechaza `phone`/`email`.
 - `POST /login/google-authenticate` no está montado en `AppModule`.

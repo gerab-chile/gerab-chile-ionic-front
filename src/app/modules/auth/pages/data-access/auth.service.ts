@@ -57,27 +57,27 @@ export class AuthService {
 
   /** Envía un código temporal al correo (responde lo mismo exista o no la cuenta). */
   forgotPassword(email: string): Observable<unknown> {
-    return this.#loading(this.#http.post(`${AUTH}/auth/forgot-password`, { email: email.trim().toLowerCase() }));
+    return this.#loading(this.#http.post(`${AUTH}/login/forgot-password`, { email: email.trim().toLowerCase() }));
   }
 
   /** Revisa el código temporal sin cambiar nada. */
   validateTemporaryPassword(email: string, password: string): Observable<unknown> {
-    return this.#loading(this.#http.post(`${AUTH}/login/new-password-validate`, { email, password }));
+    return this.#loading(this.#http.post(`${AUTH}/login/validate-temporary-password`, { email, password }));
   }
 
   /** Crea la contraseña nueva con el código temporal y entra con ella. */
   resetPasswordAndLogin(input: ResetPasswordInputDto): Observable<SessionDto> {
     return this.#loading(
       this.#http
-        .put(`${AUTH}/login/reset-password`, input)
+        .post(`${AUTH}/login/reset-password`, input)
         .pipe(switchMap(() => this.login(input.email, input.newPassword))),
     );
   }
 
   /** Cambia la contraseña: el backend revoca todas las sesiones, así que se cierra la local. */
-  changePassword(code: string, input: ChangePasswordInputDto): Observable<void> {
+  changePassword(input: ChangePasswordInputDto): Observable<void> {
     return this.#loading(
-      this.#http.patch<void>(`${AUTH}/auth/change-password/${code}`, input).pipe(tap(() => this.clearSession())),
+      this.#http.patch<void>(`${AUTH}/profile/password`, input).pipe(tap(() => this.clearSession())),
     );
   }
 
@@ -96,11 +96,11 @@ export class AuthService {
     if (this.#refreshInFlight$) return this.#refreshInFlight$;
 
     this.#refreshInFlight$ = this.#http
-      .post<{ accessToken: string; refreshToken: string }>(`${AUTH}/auth/refresh-token`, { refreshToken: this.#refreshToken })
+      .post<{ token: string; refreshToken: string }>(`${AUTH}/login/refresh-token`, { refreshToken: this.#refreshToken })
       .pipe(
         // El refresh token rota: se reemplazan ambos.
-        tap((response) => this.#saveTokens(response.accessToken, response.refreshToken)),
-        map((response) => response.accessToken),
+        tap((response) => this.#saveTokens(response.token, response.refreshToken)),
+        map((response) => response.token),
         catchError((error: HttpErrorResponse) => {
           this.clearSession();
           return throwError(() => error);

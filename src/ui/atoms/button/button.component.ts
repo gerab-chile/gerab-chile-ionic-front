@@ -1,5 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { cx } from 'src/app/shared/utils/ckassnames';
+import { cx } from 'src/app/shared/utils/classnames';
 
 export type ButtonVariant = 'primary' | 'alarm' | 'tonal' | 'outline' | 'text' | 'inverse' | 'outline-inverse' | 'destructive';
 export type ButtonSize = 'md' | 'lg' | 'xl';

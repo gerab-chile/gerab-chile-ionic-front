@@ -1,16 +1,13 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { environment } from 'src/environments/environment';
 
+/** Muestra el breakpoint actual (sm, md, lg…) en desarrollo. */
 @Component({
   selector: 'app-responsive-helper',
   templateUrl: './responsive-helper.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./responsive-helper.component.css'],
 })
-export class ResponsiveHelperComponent implements OnInit {
-  public env: any = environment;
-
-  constructor() {}
-
-  ngOnInit(): void {}
+export class ResponsiveHelperComponent {
+  readonly env = environment;
 }

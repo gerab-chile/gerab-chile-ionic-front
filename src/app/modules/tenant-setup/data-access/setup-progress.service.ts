@@ -30,7 +30,7 @@ export class SetupProgressService {
     const hasTenant = !!this.$tenantId();
     return SETUP_STEPS.map((step) => {
       if (step.slug === current) return { label: step.label, state: 'now' };
-      if (step.slug === 'datos') return { label: step.label, state: hasTenant ? 'done' : 'pending', link: hasTenant ? undefined : setupStepLink('datos') };
+      if (step.slug === 'details') return { label: step.label, state: hasTenant ? 'done' : 'pending', link: hasTenant ? undefined : setupStepLink('details') };
       // Sin cuerpo creado, los demás pasos todavía no se abren.
       const link = hasTenant ? setupStepLink(step.slug) : undefined;
       if (!step.available) return { label: step.label, state: 'soon', link };

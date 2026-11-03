@@ -15,7 +15,7 @@ export type ResetPasswordInputDto = Readonly<{
   newPassword: string;
 }>;
 
-/** PATCH /auth/change-password/:code */
+/** PATCH /profile/password (usuario del token) */
 export type ChangePasswordInputDto = Readonly<{
   currentPassword: string;
   newPassword: string;

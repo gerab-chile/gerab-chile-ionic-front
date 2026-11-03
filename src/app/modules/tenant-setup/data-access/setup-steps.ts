@@ -1,5 +1,5 @@
 /** Pasos de «Configura el cuerpo» (docs/diseno/pantallas/ingreso/escritorio-03). */
-export type SetupStepSlug = 'datos' | 'companias' | 'carros' | 'voluntarios' | 'cargos' | 'claves' | 'invitar';
+export type SetupStepSlug = 'details' | 'companies' | 'vehicles' | 'firefighters' | 'roles' | 'codes' | 'invite';
 
 export interface SetupStepDefinition {
   slug: SetupStepSlug;
@@ -10,12 +10,12 @@ export interface SetupStepDefinition {
   upcoming?: { intro: string; items: string[]; aside: string };
 }
 
-export const SETUP_BASE = '/configurar-cuerpo';
+export const SETUP_BASE = '/tenant-setup';
 
 export const SETUP_STEPS: SetupStepDefinition[] = [
-  { slug: 'datos', label: 'Datos del cuerpo', available: true },
+  { slug: 'details', label: 'Datos del cuerpo', available: true },
   {
-    slug: 'companias',
+    slug: 'companies',
     label: 'Compañías y cuarteles',
     available: false,
     upcoming: {
@@ -25,7 +25,7 @@ export const SETUP_STEPS: SetupStepDefinition[] = [
     },
   },
   {
-    slug: 'carros',
+    slug: 'vehicles',
     label: 'Carros',
     available: false,
     upcoming: {
@@ -35,7 +35,7 @@ export const SETUP_STEPS: SetupStepDefinition[] = [
     },
   },
   {
-    slug: 'voluntarios',
+    slug: 'firefighters',
     label: 'Voluntarios',
     available: false,
     upcoming: {
@@ -44,9 +44,9 @@ export const SETUP_STEPS: SetupStepDefinition[] = [
       aside: 'Mientras tanto, puedes invitar a los voluntarios por correo en el paso 7.',
     },
   },
-  { slug: 'cargos', label: 'Cargos y permisos', available: true },
+  { slug: 'roles', label: 'Cargos y permisos', available: true },
   {
-    slug: 'claves',
+    slug: 'codes',
     label: 'Claves y tipos de emergencia',
     available: false,
     upcoming: {
@@ -55,11 +55,11 @@ export const SETUP_STEPS: SetupStepDefinition[] = [
       aside: 'Un cambio en una clave se aplica en la siguiente emergencia, sin reiniciar nada.',
     },
   },
-  { slug: 'invitar', label: 'Invitar a los voluntarios', available: true },
+  { slug: 'invite', label: 'Invitar a los voluntarios', available: true },
 ];
 
 export function setupStepLink(slug: SetupStepSlug): string {
-  return slug === 'datos' ? SETUP_BASE : `${SETUP_BASE}/${slug}`;
+  return slug === 'details' ? SETUP_BASE : `${SETUP_BASE}/${slug}`;
 }
 
 /** Paso siguiente, o `null` si es el último. */

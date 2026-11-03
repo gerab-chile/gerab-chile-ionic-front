@@ -20,8 +20,8 @@ import { PASSWORD_MAX, PASSWORD_MIN, passwordMatchValidator } from '../shared/pa
 
 /**
  * Crear contraseña con el código temporal del correo. Sirve para la invitación de un administrador
- * (POST /internal-user), para el restablecimiento que pide un administrador y para «¿Olvidaste tu contraseña?».
- * Revisa el código (new-password-validate), guarda la contraseña (reset-password) e inicia sesión.
+ * (POST /users), para el restablecimiento que pide un administrador y para «¿Olvidaste tu contraseña?».
+ * Revisa el código (validate-temporary-password), guarda la contraseña (reset-password) e inicia sesión.
  */
 @Component({
   selector: 'app-temporary-password',
@@ -76,9 +76,8 @@ export class TemporaryPasswordComponent {
           this.#router.navigate(['/'], { replaceUrl: true });
         },
         error: (error) => {
-          const { status, message } = readApiError(error);
-          if (status === 401) return this.$error.set('El código no coincide. Revísalo en el correo o pide uno nuevo.');
-          if (status === 409 && /not found/i.test(message)) return this.$error.set('No hay un código vigente para ese correo. Pide uno nuevo.');
+          // 401: el correo no existe, no tiene código vigente o el código no coincide (el backend no distingue).
+          if (readApiError(error).status === 401) return this.$error.set('El correo o el código no coinciden. Revísalos en el correo o pide un código nuevo.');
           this.$error.set(authErrorMessage(error));
         },
       });

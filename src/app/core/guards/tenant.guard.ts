@@ -17,7 +17,7 @@ export const tenantGuard: CanActivateFn = async () => {
   const whoami = inject(WhoamiService);
   const router = inject(Router);
   if (!auth.isLogin()) return router.parseUrl('/auth/sign-in');
-  return (await hasTenant(auth, whoami)) || router.parseUrl('/configurar-cuerpo');
+  return (await hasTenant(auth, whoami)) || router.parseUrl('/tenant-setup');
 };
 
 /** «Configura tu cuerpo» solo para cuentas que todavía no tienen uno. */
@@ -26,5 +26,5 @@ export const withoutTenantGuard: CanActivateFn = async () => {
   const whoami = inject(WhoamiService);
   const router = inject(Router);
   if (!auth.isLogin()) return router.parseUrl('/auth/sign-in');
-  return (await hasTenant(auth, whoami)) ? router.parseUrl('/inicio') : true;
+  return (await hasTenant(auth, whoami)) ? router.parseUrl('/home') : true;
 };

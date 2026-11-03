@@ -8,14 +8,10 @@ import { readApiError } from 'src/app/core/utils';
 import { ApiPathEnum } from 'src/environments';
 import { ToastService } from 'src/ui';
 
-// Endpoints públicos (@Public en el backend): van sin token y su 401 significa "credenciales inválidas", no "token vencido".
-// Ojo: logout y deactivate-user-for-password están bajo /login/ pero sí requieren token.
-const PROTECTED_UNDER_LOGIN = ['/login/logout', '/login/deactivate-user-for-password'];
-const PUBLIC_PATHS = [
-  `${ApiPathEnum.AUTH}/login/`,
-  `${ApiPathEnum.AUTH}/auth/refresh-token`,
-  `${ApiPathEnum.AUTH}/auth/forgot-password`,
-];
+// Endpoints públicos (@Public en el backend, todos bajo /login/): van sin token y su 401 significa "credenciales inválidas", no "token vencido".
+// Ojo: logout está bajo /login/ pero sí requiere token.
+const PROTECTED_UNDER_LOGIN = ['/login/logout'];
+const PUBLIC_PATHS = [`${ApiPathEnum.AUTH}/login/`];
 const isPublic = (url: string) =>
   PUBLIC_PATHS.some((path) => url.startsWith(path)) && !PROTECTED_UNDER_LOGIN.some((path) => url.endsWith(path));
 

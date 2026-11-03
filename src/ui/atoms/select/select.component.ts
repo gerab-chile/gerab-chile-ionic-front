@@ -1,5 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { cx } from 'src/app/shared/utils/ckassnames';
+import { cx } from 'src/app/shared/utils/classnames';
 
 /**
  * Lista desplegable de la marca sobre el <select> nativo (selector del sistema en iOS y Android):

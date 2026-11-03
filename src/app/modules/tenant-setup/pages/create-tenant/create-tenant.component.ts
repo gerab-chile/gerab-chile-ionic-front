@@ -73,7 +73,7 @@ export class CreateTenantComponent {
   readonly #name = toSignal(this.form.controls.name.valueChanges, { initialValue: '' });
   readonly $title = computed(() => `Configura ${this.#name().trim() || 'tu cuerpo'}`);
 
-  readonly $steps = computed(() => this.#progress.steps('datos'));
+  readonly $steps = computed(() => this.#progress.steps('details'));
 
   submit() {
     if (this.form.invalid) return this.form.markAllAsTouched();
@@ -84,7 +84,7 @@ export class CreateTenantComponent {
       next: ({ tenant }) => {
         this.#toast.show(`${tenant.name} quedó creado. Eres su administrador.`);
         // Sigue la configuración; los pasos que el backend aún no tiene se pueden saltar.
-        this.#router.navigateByUrl(setupStepLink(nextSetupStep('datos')!), { replaceUrl: true });
+        this.#router.navigateByUrl(setupStepLink(nextSetupStep('details')!), { replaceUrl: true });
       },
       error: (error) => {
         const kind = tenantErrorKind(error);

@@ -25,7 +25,7 @@ import { MenuService } from './services/menu.service';
     <app-tpl-app-shell [collapsed]="menu.$collapsed()" [drawerOpen]="menu.$drawerOpen()" (closeDrawer)="menu.closeDrawer()">
       <app-app-header
         tplHeader
-        [bodyName]="$bodyName()"
+        [tenantName]="$tenantName()"
         [crestUrl]="$crestUrl()"
         [subtitle]="$roles()"
         [menuExpanded]="menu.$drawerOpen() || !menu.$collapsed()"
@@ -55,10 +55,10 @@ export class LayoutComponent {
   readonly $accountItems = computed<AccountMenuItem[]>(() => {
     this.#whoami.$whoami();
     return [
-      { label: 'Mi perfil', icon: 'user', link: '/perfil' },
-      { label: 'Cambiar contraseña', icon: 'key-round', link: '/perfil', fragment: 'cambiar-contrasena' },
+      { label: 'Mi perfil', icon: 'user', link: '/profile' },
+      { label: 'Cambiar contraseña', icon: 'key-round', link: '/profile', fragment: 'change-password' },
       // Quien administra el cuerpo puede retomar «Configura el cuerpo» cuando quiera.
-      ...(this.#access.can(PERMISSIONS.USERS.CREATE) ? [{ label: 'Configurar el cuerpo', icon: 'settings', link: '/configurar-cuerpo/companias' }] : []),
+      ...(this.#access.can(PERMISSIONS.USERS.CREATE) ? [{ label: 'Configurar el cuerpo', icon: 'settings', link: '/tenant-setup/companies' }] : []),
     ];
   });
 
@@ -84,7 +84,7 @@ export class LayoutComponent {
   // Insignia del cuerpo: URL firmada que viene en whoami (no se guarda).
   readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
 
-  readonly $bodyName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#user()?.tenantName ?? 'Sin cuerpo asignado');
+  readonly $tenantName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#user()?.tenantName ?? 'Sin cuerpo asignado');
 
   readonly $email = computed(() => this.#whoami.$whoami()?.user.email ?? this.#user()?.email ?? null);
 

@@ -5,7 +5,7 @@ import { FilterTableDto } from './dtos';
   selector: 'app-filters-table',
   imports: [],
   templateUrl: './filters-table.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './filters-table.component.css',
 })
 export class FiltersTableComponent {

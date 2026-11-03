@@ -5,7 +5,7 @@ import { ButtonComponent, FieldComponent, HeadingComponent, InputComponent, Noti
 import { AuthService, authErrorMessage } from '../data-access';
 import { AUTH_BRAND_TEXT } from '../shared/auth-brand-text';
 
-/** Recuperar la contraseña: se envía un código temporal al correo (POST /auth/forgot-password). */
+/** Recuperar la contraseña: se envía un código temporal al correo (POST /login/forgot-password). */
 @Component({
   selector: 'app-forgot-password',
   templateUrl: './forgot-password.component.html',

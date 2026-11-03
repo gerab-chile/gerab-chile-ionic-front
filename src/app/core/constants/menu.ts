@@ -9,24 +9,24 @@ export const MENU_GROUPS: SideNavGroup[] = [
   {
     label: 'Operación',
     items: [
-      { label: 'Inicio', icon: 'house', route: '/inicio' },
-      { label: 'Emergencias', icon: 'siren', route: '/emergencias' },
-      { label: 'Cuartel', icon: 'landmark', route: '/cuartel' },
-      { label: 'Citaciones', icon: 'calendar', route: '/citaciones' },
+      { label: 'Inicio', icon: 'house', route: '/home' },
+      { label: 'Emergencias', icon: 'siren', route: '/incidents' },
+      { label: 'Cuartel', icon: 'landmark', route: '/station' },
+      { label: 'Citaciones', icon: 'calendar', route: '/meetings' },
     ],
   },
   {
     label: 'Administración',
     items: [
-      { label: 'Usuarios', icon: 'users', route: '/administracion/usuarios', permission: [PERMISSIONS.USERS.SEE, PERMISSIONS.USERS.GET_ALL] },
-      { label: 'Roles', icon: 'shield-check', route: '/administracion/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
-      { label: 'Permisos', icon: 'key-round', route: '/administracion/permisos', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
-      { label: 'Módulos', icon: 'layout-grid', route: '/administracion/modulos', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
+      { label: 'Usuarios', icon: 'users', route: '/admin/users', permission: [PERMISSIONS.USERS.SEE, PERMISSIONS.USERS.GET_ALL] },
+      { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
+      { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
+      { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
     ],
   },
   {
     label: 'Mi cuenta',
-    items: [{ label: 'Perfil', icon: 'user', route: '/perfil' }],
+    items: [{ label: 'Perfil', icon: 'user', route: '/profile' }],
   },
 ];
 

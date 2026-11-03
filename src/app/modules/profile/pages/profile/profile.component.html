@@ -90,7 +90,7 @@
 </section>
 
 <!-- Seguridad -->
-<section id="cambiar-contrasena" class="bg-card border-border rounded-card flex scroll-mt-4 flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="security-title">
+<section id="change-password" class="bg-card border-border rounded-card flex scroll-mt-4 flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="security-title">
   <app-section-label id="security-title">Cambiar contraseña</app-section-label>
   <form class="flex flex-col gap-4" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
     <app-password-field inputId="profile-current" label="Contraseña actual" [control]="passwordForm.controls.currentPassword" [error]="passwordFieldError('currentPassword')" />

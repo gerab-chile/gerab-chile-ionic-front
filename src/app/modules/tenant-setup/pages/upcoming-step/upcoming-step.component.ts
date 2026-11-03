@@ -60,10 +60,10 @@ export class UpcomingStepComponent {
   readonly $previous = computed(() => {
     const previous = previousSetupStep(this.$slug());
     // El paso 1 ya quedó cerrado: «Atrás» no vuelve a él.
-    return previous && previous !== 'datos' ? setupStepLink(previous) : null;
+    return previous && previous !== 'details' ? setupStepLink(previous) : null;
   });
   readonly $next = computed(() => {
     const next = nextSetupStep(this.$slug());
-    return next ? setupStepLink(next) : '/inicio';
+    return next ? setupStepLink(next) : '/home';
   });
 }

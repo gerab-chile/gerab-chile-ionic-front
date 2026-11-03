@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { RolesService, UsersService } from 'src/app/modules/administration/data-access';
-import { adminErrorMessage } from 'src/app/modules/administration/shared/admin-error-message';
+import { RolesService, UsersService } from 'src/app/modules/admin/data-access';
+import { adminErrorMessage } from 'src/app/modules/admin/shared/admin-error-message';
 import {
   ButtonComponent,
   FieldComponent,
@@ -24,7 +24,7 @@ interface Invitation {
   role: string;
 }
 
-/** Paso 7 · Invitar a los voluntarios (POST /internal-user): cada persona recibe un correo con un código para crear su contraseña. */
+/** Paso 7 · Invitar a los voluntarios (POST /users): cada persona recibe un correo con un código para crear su contraseña. */
 @Component({
   selector: 'app-invite-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,7 +98,7 @@ interface Invitation {
       }
 
       <ng-container tplFooter>
-        <a app-button variant="outline" routerLink="/configurar-cuerpo/claves">Atrás</a>
+        <a app-button variant="outline" routerLink="/tenant-setup/codes">Atrás</a>
         <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
         <button app-button type="button" size="lg" (click)="finish()">Terminar</button>
       </ng-container>
@@ -125,7 +125,7 @@ export class InviteStepComponent {
   // OWNER es del administrador del cuerpo: el backend no deja asignarlo.
   readonly $assignableRoles = computed(() => (this.roles.value() ?? []).filter((role) => role.code !== 'OWNER'));
 
-  readonly $steps = computed(() => this.#progress.steps('invitar'));
+  readonly $steps = computed(() => this.#progress.steps('invite'));
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
   readonly $sending = signal(false);
   readonly $error = signal<string | null>(null);
@@ -165,9 +165,9 @@ export class InviteStepComponent {
   }
 
   finish() {
-    this.#progress.markDone('invitar');
+    this.#progress.markDone('invite');
     this.#toast.show('Configuración guardada. Puedes volver a ella desde el menú de tu cuenta.');
-    this.#router.navigate(['/inicio'], { replaceUrl: true });
+    this.#router.navigate(['/home'], { replaceUrl: true });
   }
 
   error(name: keyof typeof this.form.controls): string | null {

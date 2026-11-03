@@ -24,9 +24,7 @@
               "base": "dist/main"
             },
             "index": "src/index.html",
-            "polyfills": [
-              "src/polyfills.ts"
-            ],
+            "polyfills": ["src/polyfills.ts"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "css",
             "assets": [
@@ -115,15 +113,19 @@
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "inlineStyleLanguage": "css",
-            "assets": [
-              "src/assets"
-            ],
+            "assets": ["src/assets"],
             "styles": [
               "node_modules/@ionic/angular/css/core.css",
               "node_modules/@ionic/angular/css/structure.css",
               "src/styles.css"
             ],
             "scripts": []
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
         }
       }
@@ -171,9 +173,7 @@
                 "input": "projects/landing/public"
               }
             ],
-            "styles": [
-              "projects/landing/src/styles.css"
-            ],
+            "styles": ["projects/landing/src/styles.css"],
             "server": "projects/landing/src/main.server.ts",
             "outputMode": "static"
           },
@@ -222,14 +222,19 @@
             "port": 4300,
             "proxyConfig": "projects/landing/proxy.conf.json"
           }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/landing/**/*.ts", "projects/landing/**/*.html"],
+            "eslintConfig": "projects/landing/eslint.config.js"
+          }
         }
       }
     }
   },
   "cli": {
     "analytics": false,
-    "schematicCollections": [
-      "@ionic/angular-toolkit"
-    ]
+    "schematicCollections": ["@ionic/angular-toolkit"]
   }
 }

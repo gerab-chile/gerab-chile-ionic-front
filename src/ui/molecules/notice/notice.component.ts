@@ -1,5 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { cx } from 'src/app/shared/utils/ckassnames';
+import { cx } from 'src/app/shared/utils/classnames';
 import { IconComponent } from '../../atoms';
 
 export type NoticeVariant = 'warning' | 'critical' | 'success' | 'info';

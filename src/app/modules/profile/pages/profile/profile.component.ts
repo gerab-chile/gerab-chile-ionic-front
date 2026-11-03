@@ -24,10 +24,10 @@ import {
   ToastService,
 } from 'src/ui';
 import { ProfileDto, ProfileService } from './data-access';
-import { userStatusLabel } from 'src/app/modules/administration/shared/user-status';
+import { userStatusLabel } from 'src/app/modules/admin/shared/user-status';
 
 /** Ancla de la sección de contraseña (la usa el menú de la cuenta). */
-const PASSWORD_SECTION = 'cambiar-contrasena';
+const PASSWORD_SECTION = 'change-password';
 
 /** Perfil: datos de la cuenta (GET /profile), nombre, contraseña, foto y cerrar sesión. */
 @Component({
@@ -160,11 +160,10 @@ export class ProfileComponent {
   }
 
   changePassword() {
-    const code = this.$whoami()?.user.code ?? this.#auth.$user()?.code;
-    if (this.passwordForm.invalid || !code) return this.passwordForm.markAllAsTouched();
+    if (this.passwordForm.invalid) return this.passwordForm.markAllAsTouched();
     const { currentPassword, password } = this.passwordForm.getRawValue();
     this.$passwordError.set(null);
-    this.#auth.changePassword(code, { currentPassword, newPassword: password }).subscribe({
+    this.#auth.changePassword({ currentPassword, newPassword: password }).subscribe({
       next: () => {
         this.#toast.show('Contraseña cambiada. Ingresa de nuevo con la contraseña nueva.', 'success');
         this.#router.navigate(['/auth/sign-in'], { replaceUrl: true });

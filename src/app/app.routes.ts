@@ -3,7 +3,7 @@ import { authGuard } from './core';
 
 export const routes: Routes = [
   {
-    path: 'configurar-cuerpo',
+    path: 'tenant-setup',
     canActivate: [authGuard],
     loadChildren: () => import('./modules/tenant-setup/tenant-setup.routes'),
   },

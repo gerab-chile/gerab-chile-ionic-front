@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { cx } from 'src/app/shared/utils/ckassnames';
+import { cx } from 'src/app/shared/utils/classnames';
 
 export type CodeSize = 's' | 'm' | 'l' | 'xl';
 export type CodeTone = 'default' | 'success' | 'warning' | 'info' | 'accent' | 'muted';

@@ -23,5 +23,5 @@ export const permissionGuard: CanActivateFn = async (route) => {
     toast.show('No tienes permiso para ver esta pantalla.', 'warning');
     return false;
   }
-  return router.parseUrl('/inicio');
+  return router.parseUrl('/home');
 };

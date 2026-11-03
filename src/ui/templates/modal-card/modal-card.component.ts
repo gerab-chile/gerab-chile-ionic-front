@@ -9,7 +9,7 @@ import { SLOT, SlotAsRecordPipe } from 'src/ui/utils';
   imports: [SlotAsRecordPipe, NgTemplateOutlet, DividerComponent],
   templateUrl: './modal-card.component.html',
   styleUrl: './modal-card.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
 export class ModalCardComponent {

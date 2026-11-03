@@ -11,14 +11,14 @@ const routes: Routes = [
     canActivate: [authGuard, tenantGuard],
     canActivateChild: [authGuard],
     children: [
-      { path: '', redirectTo: 'inicio', pathMatch: 'full' },
-      { path: 'inicio', loadChildren: () => import('../dashboard/dashboard.routes') },
-      { path: 'perfil', loadChildren: () => import('../profile/profile.routes') },
-      { path: 'administracion', loadChildren: () => import('../administration/administration.routes') },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      { path: 'home', loadChildren: () => import('../home/home.routes') },
+      { path: 'profile', loadChildren: () => import('../profile/profile.routes') },
+      { path: 'admin', loadChildren: () => import('../admin/admin.routes') },
       // TODO: pantallas de emergencias, cuartel y citaciones.
-      { path: 'emergencias', component: ComingSoonComponent, data: { title: 'Emergencias', icon: 'siren' } },
-      { path: 'cuartel', component: ComingSoonComponent, data: { title: 'Cuartel', icon: 'landmark' } },
-      { path: 'citaciones', component: ComingSoonComponent, data: { title: 'Citaciones', icon: 'calendar' } },
+      { path: 'incidents', component: ComingSoonComponent, data: { title: 'Emergencias', icon: 'siren' } },
+      { path: 'station', component: ComingSoonComponent, data: { title: 'Cuartel', icon: 'landmark' } },
+      { path: 'meetings', component: ComingSoonComponent, data: { title: 'Citaciones', icon: 'calendar' } },
     ],
   },
 ];

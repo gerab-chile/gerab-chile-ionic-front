@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { cx } from 'src/app/shared/utils/ckassnames';
+import { cx } from 'src/app/shared/utils/classnames';
 import { IconComponent } from '../icon';
 
 export type IconButtonVariant = 'tonal' | 'on-primary' | 'ghost';

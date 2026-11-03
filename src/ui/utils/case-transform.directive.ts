@@ -1,4 +1,4 @@
-import { Directive, HostListener, Input } from '@angular/core';
+import { Directive, HostListener, inject, Input } from '@angular/core';
 import { NgControl } from '@angular/forms';
 
 @Directive({
@@ -8,7 +8,7 @@ import { NgControl } from '@angular/forms';
 export class CaseTransformDirective {
   @Input('appCase') caseType: 'upper' | 'lower' | 'capitalize' = 'upper';
 
-  constructor(private control: NgControl) {}
+  private readonly control = inject(NgControl);
 
   @HostListener('input', ['$event'])
   onInput(event: Event) {

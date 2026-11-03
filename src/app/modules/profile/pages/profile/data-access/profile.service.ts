@@ -10,7 +10,7 @@ export type ProfileDto = Readonly<{
   fatherLastName: string;
   motherLastName: string | null;
   email: string;
-  emailVerifyAt?: string;
+  emailVerifiedAt?: string;
   profileImageFileId: string | null;
   profileImageUrl: string | null;
   statusCode: string;
@@ -34,7 +34,7 @@ export class ProfileService {
   readonly #http = inject(HttpClient);
 
   get(userCode: string): Observable<ProfileDto> {
-    return this.#http.get<ProfileDto>(`${AUTH}/profile/${userCode}/user`);
+    return this.#http.get<ProfileDto>(`${AUTH}/users/${userCode}/profile`);
   }
 
   /** PATCH /users/:userId (requiere users:update-user). */

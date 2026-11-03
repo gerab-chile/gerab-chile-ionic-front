@@ -20,7 +20,7 @@ export interface AccountMenuItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block', '(keydown)': 'onKeydown($event)' },
   template: `
-    <div (clickOutside)="close(false)">
+    <div (appClickOutside)="close(false)">
       <button
         #trigger
         type="button"

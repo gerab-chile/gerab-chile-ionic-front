@@ -5,7 +5,7 @@ interface Point {
   y: number;
 }
 
-interface Unit {
+interface Vehicle {
   path: Point[];
   lengths: number[];
   total: number;
@@ -15,7 +15,7 @@ interface Unit {
 interface Incident {
   at: Point;
   born: number;
-  units: Unit[];
+  vehicles: Vehicle[];
   ends: number;
 }
 
@@ -25,7 +25,7 @@ const STATIONS = 4;
 const MAX_INCIDENTS = 3;
 const SPAWN_EVERY_S = 3.2;
 const DISPATCH_DELAY_S = 0.8;
-const UNIT_SPEED = 70;
+const VEHICLE_SPEED = 70;
 const ON_SCENE_S = 3.5;
 const PULSE_S = 1.6;
 const PULSE_RADIUS = 40;
@@ -69,7 +69,7 @@ export class DispatchMapComponent {
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const colors = { street: '', route: '', alarm: '', unit: '' };
+    const colors = { street: '', route: '', alarm: '', vehicle: '' };
     let width = 0;
     let height = 0;
     let nodes: (Point | null)[] = [];
@@ -91,7 +91,7 @@ export class DispatchMapComponent {
       colors.street = style.getPropertyValue('--primary-line').trim();
       colors.route = style.getPropertyValue('--primary-line-strong').trim();
       colors.alarm = style.getPropertyValue('--alarm').trim();
-      colors.unit = style.getPropertyValue('--primary-foreground').trim();
+      colors.vehicle = style.getPropertyValue('--primary-foreground').trim();
     };
 
     /** Rectángulo del área de reserva, relativo al lienzo y con margen. */
@@ -184,26 +184,26 @@ export class DispatchMapComponent {
       if (stations.includes(target)) return;
       const at = nodes[target]!;
       const nearest = [...stations].sort((a, b) => Math.hypot(nodes[a]!.x - at.x, nodes[a]!.y - at.y) - Math.hypot(nodes[b]!.x - at.x, nodes[b]!.y - at.y));
-      const units: Unit[] = [];
+      const vehicles: Vehicle[] = [];
       for (const [k, station] of nearest.slice(0, 2).entries()) {
         const path = route(station, target);
         if (!path || path.length < 2) continue;
         const lengths = [0];
         for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
-        units.push({ path, lengths, total: lengths[lengths.length - 1], start: t + DISPATCH_DELAY_S + k * 0.6 });
+        vehicles.push({ path, lengths, total: lengths[lengths.length - 1], start: t + DISPATCH_DELAY_S + k * 0.6 });
       }
-      if (!units.length) return;
-      const arrival = Math.max(...units.map((u) => u.start + u.total / UNIT_SPEED));
-      incidents.push({ at, born: t, units, ends: arrival + ON_SCENE_S });
+      if (!vehicles.length) return;
+      const arrival = Math.max(...vehicles.map((u) => u.start + u.total / VEHICLE_SPEED));
+      incidents.push({ at, born: t, vehicles, ends: arrival + ON_SCENE_S });
     };
 
-    const pointAt = (unit: Unit, distance: number): { point: Point; index: number } => {
+    const pointAt = (vehicle: Vehicle, distance: number): { point: Point; index: number } => {
       let i = 1;
-      while (i < unit.lengths.length - 1 && unit.lengths[i] < distance) i++;
-      const a = unit.path[i - 1];
-      const b = unit.path[i];
-      const segment = unit.lengths[i] - unit.lengths[i - 1] || 1;
-      const k = Math.min(1, Math.max(0, (distance - unit.lengths[i - 1]) / segment));
+      while (i < vehicle.lengths.length - 1 && vehicle.lengths[i] < distance) i++;
+      const a = vehicle.path[i - 1];
+      const b = vehicle.path[i];
+      const segment = vehicle.lengths[i] - vehicle.lengths[i - 1] || 1;
+      const k = Math.min(1, Math.max(0, (distance - vehicle.lengths[i - 1]) / segment));
       return { point: { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, index: i };
     };
 
@@ -243,18 +243,18 @@ export class DispatchMapComponent {
           ctx.stroke();
         }
 
-        for (const unit of incident.units) {
-          if (t < unit.start) continue;
-          const travelled = Math.min(unit.total, (t - unit.start) * UNIT_SPEED);
-          const { point, index } = pointAt(unit, travelled);
+        for (const vehicle of incident.vehicles) {
+          if (t < vehicle.start) continue;
+          const travelled = Math.min(vehicle.total, (t - vehicle.start) * VEHICLE_SPEED);
+          const { point, index } = pointAt(vehicle, travelled);
           ctx.strokeStyle = colors.route;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.moveTo(unit.path[0].x, unit.path[0].y);
-          for (let i = 1; i < index; i++) ctx.lineTo(unit.path[i].x, unit.path[i].y);
+          ctx.moveTo(vehicle.path[0].x, vehicle.path[0].y);
+          for (let i = 1; i < index; i++) ctx.lineTo(vehicle.path[i].x, vehicle.path[i].y);
           ctx.lineTo(point.x, point.y);
           ctx.stroke();
-          ctx.fillStyle = colors.unit;
+          ctx.fillStyle = colors.vehicle;
           ctx.beginPath();
           ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
           ctx.fill();

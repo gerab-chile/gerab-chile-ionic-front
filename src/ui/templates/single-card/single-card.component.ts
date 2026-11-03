@@ -3,11 +3,11 @@ import { SLOT } from '../../utils';
 import { SlotAsRecordPipe } from '../../utils/slot-as-record.pipe';
 import { NgTemplateOutlet } from '@angular/common';
 import { DividerComponent } from '../../atoms';
-// called with <ng-template app-slot="header">    </ng-template> | SlotDirective
+// called with <ng-template appSlot="header">    </ng-template> | SlotDirective
 @Component({
   selector: 'app-card',
   imports: [SlotAsRecordPipe, NgTemplateOutlet, DividerComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './single-card.component.html',
 })
 export class CardComponent {
