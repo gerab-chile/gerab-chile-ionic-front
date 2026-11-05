@@ -30,6 +30,23 @@ export class NativeService {
     await SplashScreen.hide();
   }
 
+  /**
+   * Descarga un archivo desde una URL externa (por ejemplo, una URL firmada de S3 con `Content-Disposition: attachment`).
+   * En la web baja el archivo sin salir de la página; en Android/iOS lo abre el navegador del sistema, que lo descarga.
+   */
+  download(url: string) {
+    if (this.isNative) {
+      window.open(url, '_blank');
+      return;
+    }
+    const link = this.#document.createElement('a');
+    link.href = url;
+    link.rel = 'noopener';
+    this.#document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
   /** Iconos de la barra de estado según el modo claro/oscuro. */
   setStatusBarDark(dark: boolean) {
     if (!this.isNative) return;

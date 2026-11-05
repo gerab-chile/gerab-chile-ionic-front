@@ -1,48 +1,41 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { OperationsDemoStore } from './operations-demo';
-import { CompanyDto, ImportReport, StationDto, VehicleDto, VehicleImportRow, VehicleInput, WithWarnings } from './operations.models';
+import { ApiPathEnum } from 'src/environments';
+import { ImportReport, VehicleDto, VehicleImportRow, VehicleInput, WithWarnings } from './operations.models';
 
-/**
- * Paso 3 · carros (contrato 02, etapa B).
- * DEMO: usa el simulador. Al integrar: /operations/api/vehicles, /:id/out-of-service, /:id/return-to-service, /import.
- */
+const VEHICLES = `${ApiPathEnum.OPERATIONS}/vehicles`;
+
+/** Paso 3 · carros (gerab-chile-backend: docs/contracts/02-tenant-setup.md, etapa B). */
 @Injectable({ providedIn: 'root' })
 export class VehiclesService {
-  readonly #demo = inject(OperationsDemoStore);
+  readonly #http = inject(HttpClient);
 
-  /**
-   * DEMO: compañías y cuarteles de ejemplo, los que calzan con los carros y voluntarios de ejemplo. Los usan los pasos 3
-   * y 4 mientras están en vista previa; al integrar la etapa B se cambian por TenantStructureService.
-   */
-  previewCompanies(): Observable<CompanyDto[]> {
-    return this.#demo.companies();
-  }
-  previewStations(): Observable<StationDto[]> {
-    return this.#demo.stations();
-  }
-
+  /** Ordenados por sigla, sin paginar. */
   list(): Observable<VehicleDto[]> {
-    return this.#demo.vehicles();
+    return this.#http.get<VehicleDto[]>(VEHICLES);
   }
+  /** `companyId: null` = carro del cuerpo. Aviso `STATION_WITHOUT_COMPANY` si el cuartel no aloja a su compañía (se guarda igual). */
   create(input: VehicleInput): Observable<WithWarnings<VehicleDto>> {
-    return this.#demo.createVehicle(input);
+    return this.#http.post<WithWarnings<VehicleDto>>(VEHICLES, input);
   }
+  /** `capabilities` reemplaza la lista. */
   update(vehicleId: string, input: Partial<VehicleInput>): Observable<WithWarnings<VehicleDto>> {
-    return this.#demo.updateVehicle(vehicleId, input);
+    return this.#http.patch<WithWarnings<VehicleDto>>(`${VEHICLES}/${vehicleId}`, input);
   }
+  /** Repetirlo cambia el motivo. */
   outOfService(vehicleId: string, reason: string): Observable<VehicleDto> {
-    return this.#demo.setOutOfService(vehicleId, reason);
+    return this.#http.post<VehicleDto>(`${VEHICLES}/${vehicleId}/out-of-service`, { reason });
   }
   returnToService(vehicleId: string): Observable<VehicleDto> {
-    return this.#demo.setOutOfService(vehicleId, null);
+    return this.#http.post<VehicleDto>(`${VEHICLES}/${vehicleId}/return-to-service`, {});
   }
-  /** Baja: deja de aparecer y su historia queda. */
+  /** Baja: deja de aparecer, su historia queda y la sigla queda libre. */
   remove(vehicleId: string): Observable<void> {
-    return this.#demo.deleteVehicle(vehicleId);
+    return this.#http.delete<void>(`${VEHICLES}/${vehicleId}`);
   }
-  /** `dryRun: true` valida sin guardar; `false` es todo o nada (422 IMPORT_HAS_ERRORS). */
+  /** `dryRun: true` valida sin guardar; `false` es todo o nada (422 IMPORT_HAS_ERRORS). Máximo 500 filas. */
   import(dryRun: boolean, rows: VehicleImportRow[]): Observable<ImportReport> {
-    return this.#demo.importVehicles(dryRun, rows);
+    return this.#http.post<ImportReport>(`${VEHICLES}/import`, { dryRun, rows });
   }
 }

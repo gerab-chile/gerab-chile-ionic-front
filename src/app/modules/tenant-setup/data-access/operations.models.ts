@@ -105,11 +105,17 @@ export type IncidentTypeInput = Readonly<{
 /** Paso 6 · GET /radio-codes. `action` es fija del sistema y no se edita. */
 export type RadioCodeDto = Readonly<{ id: string; code: string; name: string; action: string }>;
 
+/** Contrato 04 · GET /import-templates. `url`: URL firmada de S3 (1 h); se pide justo antes de descargar. */
+export type ImportTemplateResource = 'VEHICLES' | 'FIREFIGHTERS';
+export type ImportTemplateDto = Readonly<{ resource: ImportTemplateResource; format: 'CSV'; fileName: string; columns: string[]; url: string; expiresAt: string }>;
+
 /** Importación: el front lee la planilla y manda las filas (máx. 500); todo o nada. */
 export const IMPORT_MAX_ROWS = 500;
 export type ImportErrorCode = 'REQUIRED' | 'INVALID_FORMAT' | 'INVALID_VALUE' | 'NOT_FOUND' | 'DUPLICATE_IN_FILE' | 'OUT_OF_SCOPE';
 export type ImportRowError = Readonly<{ row: number; field: string; code: ImportErrorCode; message: string }>;
-export type ImportReport = Readonly<{ dryRun: boolean; created: number; updated: number; errors: ImportRowError[] }>;
+/** Aviso que no impide importar (la fila se guarda igual). */
+export type ImportRowWarning = Readonly<{ row: number; code: 'STATION_WITHOUT_COMPANY' }>;
+export type ImportReport = Readonly<{ dryRun: boolean; created: number; updated: number; errors: ImportRowError[]; warnings: ImportRowWarning[] }>;
 export type VehicleImportRow = Readonly<{ row: number; code: string; type: string; company: string; station: string; capabilities?: string[] }>;
 export type FirefighterImportRow = Readonly<{
   row: number;

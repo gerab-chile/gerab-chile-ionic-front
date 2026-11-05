@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { StandardizedPagination } from 'src/app/core/standarized-response';
 import { OperationsDemoStore } from './operations-demo';
-import { DriverQualificationDto, FirefighterDto, FirefighterImportRow, FirefighterInput, FirefightersQuery, ImportReport, WithWarnings } from './operations.models';
+import { CompanyDto, DriverQualificationDto, FirefighterDto, FirefighterImportRow, FirefighterInput, FirefightersQuery, ImportReport, VehicleDto, WithWarnings } from './operations.models';
 import { SetupAccess } from './setup-access';
 
 /**
@@ -14,6 +14,17 @@ import { SetupAccess } from './setup-access';
 export class FirefightersService {
   readonly #demo = inject(OperationsDemoStore);
   readonly #access = inject(SetupAccess);
+
+  /**
+   * DEMO: compañías y carros de ejemplo, los que calzan con los voluntarios de ejemplo. Los usa el paso 4 mientras está
+   * en vista previa; al integrar la etapa C se cambian por TenantStructureService y VehiclesService.
+   */
+  previewCompanies(): Observable<CompanyDto[]> {
+    return this.#demo.companies();
+  }
+  previewVehicles(): Observable<VehicleDto[]> {
+    return this.#demo.vehicles();
+  }
 
   list(query: FirefightersQuery): Observable<StandardizedPagination<FirefighterDto>> {
     return this.#demo.firefighters(query, this.#access.canSeeSensitive());

@@ -16,8 +16,6 @@ import {
   SetupWarning,
   StationDto,
   VehicleDto,
-  VehicleImportRow,
-  VehicleInput,
   VehicleType,
   WithWarnings,
 } from './operations.models';
@@ -47,18 +45,6 @@ type Qualification = Mutable<DriverQualificationDto> & { firefighterId: string }
 type Firefighter = Mutable<Omit<FirefighterDto, 'qualifications' | 'sensitiveHidden'>> & { rut: string };
 type IncidentType = Mutable<Omit<IncidentTypeDto, 'children'>> & { parentId: string | null; deleted?: boolean };
 
-const VEHICLE_TYPES: VehicleType[] = ['PUMP', 'LADDER', 'RESCUE', 'TANKER', 'COMMAND', 'SPECIALTY'];
-const TYPE_BY_LABEL: Record<string, VehicleType> = {
-  bomba: 'PUMP',
-  portaescala: 'LADDER',
-  portaescalas: 'LADDER',
-  rescate: 'RESCUE',
-  cisterna: 'TANKER',
-  aljibe: 'TANKER',
-  jefatura: 'COMMAND',
-  especialidad: 'SPECIALTY',
-};
-
 @Injectable({ providedIn: 'root' })
 export class OperationsDemoStore {
   readonly #companies: Company[] = [];
@@ -83,94 +69,10 @@ export class OperationsDemoStore {
     return ok(this.#liveStations().map(({ deleted: _, ...s }) => s));
   }
 
-  // ---------- Paso 3 · Carros ----------
+  // ---------- Carros de ejemplo (el paso 3 ya usa el backend; el paso 4 en vista previa los necesita) ----------
 
   vehicles(): Observable<VehicleDto[]> {
     return ok(this.#liveVehicles().map((v) => this.#vehicleDto(v)));
-  }
-
-  createVehicle(input: VehicleInput): Observable<WithWarnings<VehicleDto>> {
-    const check = this.#checkVehicle(input);
-    if (check) return check;
-    if (this.#liveVehicles().some((v) => v.code.toUpperCase() === input.code.trim().toUpperCase())) return apiError(409, 'DUPLICATE_VALUE', 'Duplicate value', { field: 'code' });
-    const vehicle: Vehicle = {
-      id: id(),
-      code: input.code.trim().toUpperCase(),
-      type: input.type,
-      companyId: input.companyId,
-      stationId: input.stationId,
-      capabilities: (input.capabilities ?? []).map((c) => c.trim().toLowerCase()).filter(Boolean),
-      status: 'AVAILABLE',
-      outOfServiceReason: null,
-    };
-    this.#vehicles.push(vehicle);
-    return ok({ ...this.#vehicleDto(vehicle), warnings: this.#vehicleWarnings(vehicle) });
-  }
-
-  updateVehicle(vehicleId: string, input: Partial<VehicleInput>): Observable<WithWarnings<VehicleDto>> {
-    const vehicle = this.#liveVehicles().find((v) => v.id === vehicleId);
-    if (!vehicle) return apiError(404, 'NOT_FOUND', 'Vehicle not found');
-    const next = { ...vehicle, ...input };
-    const check = this.#checkVehicle(next);
-    if (check) return check;
-    if (input.code && this.#liveVehicles().some((v) => v.id !== vehicleId && v.code.toUpperCase() === input.code!.trim().toUpperCase()))
-      return apiError(409, 'DUPLICATE_VALUE', 'Duplicate value', { field: 'code' });
-    Object.assign(vehicle, {
-      ...input,
-      ...(input.code ? { code: input.code.trim().toUpperCase() } : {}),
-      ...(input.capabilities ? { capabilities: input.capabilities.map((c) => c.trim().toLowerCase()).filter(Boolean) } : {}),
-    });
-    return ok({ ...this.#vehicleDto(vehicle), warnings: this.#vehicleWarnings(vehicle) });
-  }
-
-  setOutOfService(vehicleId: string, reason: string | null): Observable<VehicleDto> {
-    const vehicle = this.#liveVehicles().find((v) => v.id === vehicleId);
-    if (!vehicle) return apiError(404, 'NOT_FOUND', 'Vehicle not found');
-    vehicle.status = reason ? 'OUT_OF_SERVICE' : 'AVAILABLE';
-    vehicle.outOfServiceReason = reason;
-    return ok(this.#vehicleDto(vehicle));
-  }
-
-  deleteVehicle(vehicleId: string): Observable<void> {
-    const vehicle = this.#liveVehicles().find((v) => v.id === vehicleId);
-    if (!vehicle) return apiError(404, 'NOT_FOUND', 'Vehicle not found');
-    vehicle.deleted = true; // baja: la historia queda
-    return ok(undefined);
-  }
-
-  importVehicles(dryRun: boolean, rows: VehicleImportRow[]): Observable<ImportReport> {
-    const errors: ImportRowError[] = [];
-    const seen = new Map<string, number>();
-    const parsed: { row: VehicleImportRow; input: VehicleInput; existing?: Vehicle }[] = [];
-    for (const row of rows) {
-      const code = row.code?.trim().toUpperCase();
-      const type = TYPE_BY_LABEL[row.type?.trim().toLowerCase()] ?? (VEHICLE_TYPES.includes(row.type?.trim().toUpperCase() as VehicleType) ? (row.type.trim().toUpperCase() as VehicleType) : null);
-      const companyText = row.company?.trim();
-      const company = /^cuerpo$/i.test(companyText ?? '') ? null : this.#liveCompanies().find((c) => String(c.number) === companyText?.replace(/[ªº°]/g, ''));
-      const station = this.#liveStations().find((s) => s.name.toLowerCase() === row.station?.trim().toLowerCase());
-      const before = errors.length;
-      if (!code) errors.push({ row: row.row, field: 'code', code: 'REQUIRED', message: 'Falta la sigla' });
-      else if (seen.has(code)) errors.push({ row: row.row, field: 'code', code: 'DUPLICATE_IN_FILE', message: `Repetida en la fila ${seen.get(code)}` });
-      if (!row.type?.trim()) errors.push({ row: row.row, field: 'type', code: 'REQUIRED', message: 'Falta el tipo' });
-      else if (!type) errors.push({ row: row.row, field: 'type', code: 'INVALID_VALUE', message: `Tipo desconocido: ${row.type}` });
-      if (!companyText) errors.push({ row: row.row, field: 'company', code: 'REQUIRED', message: 'Falta la compañía (número o «Cuerpo»)' });
-      else if (company === undefined) errors.push({ row: row.row, field: 'company', code: 'NOT_FOUND', message: `No existe la compañía ${companyText}` });
-      if (!row.station?.trim()) errors.push({ row: row.row, field: 'station', code: 'REQUIRED', message: 'Falta el cuartel' });
-      else if (!station) errors.push({ row: row.row, field: 'station', code: 'NOT_FOUND', message: `No existe el cuartel «${row.station}»` });
-      if (code) seen.set(code, row.row);
-      if (errors.length === before && code && type && station && company !== undefined)
-        parsed.push({ row, input: { code, type, companyId: company?.id ?? null, stationId: station.id, capabilities: row.capabilities }, existing: this.#liveVehicles().find((v) => v.code === code) });
-    }
-    if (rows.length > 500) errors.push({ row: 501, field: 'row', code: 'INVALID_VALUE', message: 'Máximo 500 filas por importación' });
-    const created = parsed.filter((p) => !p.existing).length;
-    const updated = parsed.length - created;
-    if (errors.length) return dryRun ? ok({ dryRun, created, updated, errors }) : apiError(422, 'IMPORT_HAS_ERRORS', 'Import has errors', { created: 0, updated: 0, errors });
-    if (!dryRun)
-      for (const p of parsed) {
-        if (p.existing) Object.assign(p.existing, { ...p.input, capabilities: p.input.capabilities ?? p.existing.capabilities });
-        else this.#vehicles.push({ id: id(), ...p.input, capabilities: p.input.capabilities ?? [], status: 'AVAILABLE', outOfServiceReason: null });
-      }
-    return ok({ dryRun, created, updated, errors: [] });
   }
 
   // ---------- Paso 4 · Voluntarios ----------
@@ -267,7 +169,7 @@ export class OperationsDemoStore {
     }
     const created = valid.filter((v) => !v.existing).length;
     const updated = valid.length - created;
-    if (errors.length) return dryRun ? ok({ dryRun, created, updated, errors }) : apiError(422, 'IMPORT_HAS_ERRORS', 'Import has errors', { created: 0, updated: 0, errors });
+    if (errors.length) return dryRun ? ok({ dryRun, created, updated, errors, warnings: [] }) : apiError(422, 'IMPORT_HAS_ERRORS', 'Import has errors', { created: 0, updated: 0, errors, warnings: [] });
     if (!dryRun)
       for (const { row, companyId, existing } of valid) {
         const data = {
@@ -283,7 +185,7 @@ export class OperationsDemoStore {
         if (existing) Object.assign(existing, data);
         else this.#firefighters.push({ id: id(), userCode: null, active: true, rut: row.rut.trim(), ...data });
       }
-    return ok({ dryRun, created, updated, errors: [] });
+    return ok({ dryRun, created, updated, errors: [], warnings: [] });
   }
 
   // ---------- Paso 6 · Claves ----------
@@ -336,17 +238,6 @@ export class OperationsDemoStore {
     const activeIds = new Set(this.#firefighters.filter((f) => f.active).map((f) => f.id));
     const qualifiedDriversCount = this.#activeQualifications().filter((q) => q.vehicleId === vehicle.id && activeIds.has(q.firefighterId)).length;
     return { ...rest, qualifiedDriversCount };
-  }
-
-  #vehicleWarnings(vehicle: Pick<Vehicle, 'companyId' | 'stationId'>): SetupWarning[] {
-    const station = this.#liveStations().find((s) => s.id === vehicle.stationId);
-    return vehicle.companyId && station && !station.companyIds.includes(vehicle.companyId) ? [{ code: 'STATION_WITHOUT_COMPANY' }] : [];
-  }
-
-  #checkVehicle(input: Pick<VehicleInput, 'companyId' | 'stationId'>): Observable<never> | null {
-    if (input.companyId && !this.#liveCompanies().some((c) => c.id === input.companyId)) return apiError(404, 'NOT_FOUND', 'Company not found');
-    if (!this.#liveStations().some((s) => s.id === input.stationId)) return apiError(404, 'NOT_FOUND', 'Station not found');
-    return null;
   }
 
   #firefighterDto(firefighter: Firefighter, canSeeSensitive: boolean): FirefighterDto {

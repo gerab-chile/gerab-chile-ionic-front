@@ -44,7 +44,6 @@ import {
   setupErrorMessage,
   setupStepLink,
   SETUP_STEPS,
-  VehiclesService,
 } from '../../data-access';
 import { StepHeaderComponent } from '../../ui';
 
@@ -92,7 +91,6 @@ const today = () => new Date().toISOString().slice(0, 10);
 })
 export class FirefightersStepComponent {
   readonly #firefighters = inject(FirefightersService);
-  readonly #vehiclesService = inject(VehiclesService);
   readonly #progress = inject(SetupProgressService);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
@@ -112,7 +110,7 @@ export class FirefightersStepComponent {
   readonly $companyFilter = signal('');
   readonly $driversOnly = signal(false);
 
-  readonly catalog = rxResource({ stream: () => forkJoin({ companies: this.#vehiclesService.previewCompanies(), vehicles: this.#vehiclesService.list() }) });
+  readonly catalog = rxResource({ stream: () => forkJoin({ companies: this.#firefighters.previewCompanies(), vehicles: this.#firefighters.previewVehicles() }) });
   readonly $companies = computed(() => this.catalog.value()?.companies ?? []);
   readonly $vehicles = computed(() => [...(this.catalog.value()?.vehicles ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })));
 
@@ -331,7 +329,7 @@ export class FirefightersStepComponent {
       error: (error) => {
         this.$saving.set(false);
         const { code, details } = readApiError(error);
-        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [] } });
+        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [], warnings: [] } });
         else this.$import.update((s) => s && { ...s, problem: setupErrorMessage(error) });
       },
     });

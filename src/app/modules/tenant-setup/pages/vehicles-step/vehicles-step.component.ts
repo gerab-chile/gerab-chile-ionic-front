@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { NativeService } from 'src/app/core/services/native';
 import { readApiError } from 'src/app/core/utils';
 import {
   ButtonComponent,
@@ -15,6 +16,7 @@ import {
   IconComponent,
   ImportReviewComponent,
   ImportReviewError,
+  ImportReviewWarning,
   InputComponent,
   NoticeComponent,
   SectionLabelComponent,
@@ -27,7 +29,10 @@ import {
   companyLabel,
   fieldLabel,
   IMPORT_MAX_ROWS,
+  ImportTemplatesService,
+  importErrorMessage,
   ImportReport,
+  importWarningMessage,
   nextSetupStep,
   previousSetupStep,
   readSheet,
@@ -36,6 +41,7 @@ import {
   setupErrorMessage,
   setupStepLink,
   SETUP_STEPS,
+  TenantStructureService,
   VEHICLE_TYPE_LABELS,
   VehicleDto,
   VehicleImportRow,
@@ -82,6 +88,9 @@ const VEHICLE_COLUMNS = {
 })
 export class VehiclesStepComponent {
   readonly #vehicles = inject(VehiclesService);
+  readonly #structure = inject(TenantStructureService);
+  readonly #templates = inject(ImportTemplatesService);
+  readonly #native = inject(NativeService);
   readonly #progress = inject(SetupProgressService);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
@@ -98,7 +107,7 @@ export class VehiclesStepComponent {
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
 
   readonly data = rxResource({
-    stream: () => forkJoin({ vehicles: this.#vehicles.list(), companies: this.#vehicles.previewCompanies(), stations: this.#vehicles.previewStations() }),
+    stream: () => forkJoin({ vehicles: this.#vehicles.list(), companies: this.#structure.companies(), stations: this.#structure.stations() }),
   });
   // En el orden en que los entrega el backend (el del mockup: el cuerpo primero y luego como se cargaron).
   readonly $vehicles = computed(() => this.data.value()?.vehicles ?? []);
@@ -218,8 +227,43 @@ export class VehiclesStepComponent {
   }
 
   // ---------- Importar desde planilla ----------
+  // Si la plantilla no está (o la ruta falla), la tarjeta deja solo las columnas como texto (contrato 04).
+  readonly template = rxResource({
+    stream: () =>
+      this.#templates.list().pipe(
+        map((list) => list.find((t) => t.resource === 'VEHICLES') ?? null),
+        catchError(() => of(null)),
+      ),
+  });
+  readonly $downloading = signal(false);
+
+  downloadTemplate() {
+    this.$downloading.set(true);
+    // La URL firmada vence en 1 h: se pide justo antes de descargar.
+    this.#templates.get('VEHICLES').subscribe({
+      next: ({ url }) => {
+        this.$downloading.set(false);
+        this.#native.download(url);
+      },
+      error: () => {
+        this.$downloading.set(false);
+        this.#toast.show('No pudimos descargar la plantilla. Arma la planilla con las columnas que aparecen en «Importar una planilla».', 'error');
+      },
+    });
+  }
+
   readonly $import = signal<{ fileName: string; rows: VehicleImportRow[]; report: ImportReport | null; problem: string | null } | null>(null);
-  readonly $importErrors = computed<ImportReviewError[]>(() => (this.$import()?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: e.message })));
+  readonly $importErrors = computed<ImportReviewError[]>(() => {
+    const state = this.$import();
+    // El valor de la celda sale de la fila que se mandó, para decir cuál no sirve («Tipo desconocido: «Nave»»).
+    const cell = (row: number, field: string) => {
+      const sent = state?.rows.find((r) => r.row === row) as Record<string, unknown> | undefined;
+      const value = sent?.[field];
+      return Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : undefined;
+    };
+    return (state?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: importErrorMessage(e, cell(e.row, e.field)) }));
+  });
+  readonly $importWarnings = computed<ImportReviewWarning[]>(() => (this.$import()?.report?.warnings ?? []).map((w) => ({ row: w.row, message: importWarningMessage(w) })));
 
   async readFile(input: HTMLInputElement) {
     const file = input.files?.[0];
@@ -263,7 +307,10 @@ export class VehiclesStepComponent {
         this.$saving.set(false);
         const { code, details } = readApiError(error);
         // Todo o nada: si alguien cambió algo entre la revisión y la confirmación, se muestran los errores nuevos.
-        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [] } });
+        if (code === 'IMPORT_HAS_ERRORS')
+          this.$import.update(
+            (s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [], warnings: (details['warnings'] as ImportReport['warnings']) ?? [] } },
+          );
         else this.$import.update((s) => s && { ...s, problem: setupErrorMessage(error) });
       },
     });

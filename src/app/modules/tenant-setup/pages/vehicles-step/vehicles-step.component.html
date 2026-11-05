@@ -97,7 +97,15 @@
     </div>
     <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
       <p class="text-body font-bold">Importar una planilla</p>
-      <p class="text-body text-muted-foreground">Columnas: Sigla, Tipo, Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades. Guárdala como CSV.</p>
+      <p class="text-body text-muted-foreground">Columnas: Sigla, Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades. Guárdala como CSV.</p>
+      @if (template.value()) {
+        <div>
+          <button app-button type="button" variant="text" class="-ml-4.5" [loading]="$downloading()" (click)="downloadTemplate()">
+            <app-icon name="download" [size]="18" />
+            Descargar plantilla
+          </button>
+        </div>
+      }
     </div>
   </ng-container>
 </app-tpl-setup-wizard>
@@ -169,7 +177,7 @@
     } @else if (!state.report) {
       <p class="text-body text-muted-foreground" role="status">Revisando {{ state.rows.length }} filas…</p>
     } @else {
-      <app-import-review one="carro" many="carros" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" />
+      <app-import-review one="carro" many="carros" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" />
     }
   }
   <ng-container sheetActions>

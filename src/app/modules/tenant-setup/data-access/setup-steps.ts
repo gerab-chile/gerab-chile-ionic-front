@@ -20,7 +20,7 @@ export const SETUP_BASE = '/tenant-setup';
 export const SETUP_STEPS: SetupStepDefinition[] = [
   { slug: 'details', code: 'TENANT', label: 'Datos del cuerpo', preview: false },
   { slug: 'companies', code: 'COMPANIES_AND_STATIONS', label: 'Compañías y cuarteles', preview: false },
-  { slug: 'vehicles', code: 'VEHICLES', label: 'Carros', preview: true },
+  { slug: 'vehicles', code: 'VEHICLES', label: 'Carros', preview: false },
   { slug: 'firefighters', code: 'FIREFIGHTERS', label: 'Voluntarios', preview: true },
   { slug: 'roles', code: 'ROLES', label: 'Cargos y permisos', preview: false },
   { slug: 'codes', code: 'INCIDENT_TYPES', label: 'Claves y tipos de emergencia', preview: true },
