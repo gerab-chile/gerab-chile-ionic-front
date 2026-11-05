@@ -1,0 +1,344 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { readApiError } from 'src/app/core/utils';
+import { rutValidator } from 'src/app/shared/validators';
+import {
+  ButtonComponent,
+  CheckboxComponent,
+  ChipComponent,
+  CodeComponent,
+  DATA_TABLE,
+  FieldComponent,
+  FormSheetComponent,
+  IconComponent,
+  ImportReviewComponent,
+  ImportReviewError,
+  InputComponent,
+  NoticeComponent,
+  PaginationTableComponent,
+  RutFormatDirective,
+  SectionLabelComponent,
+  SelectComponent,
+  SkeletonComponent,
+  ToastService,
+  TplSetupWizardComponent,
+} from 'src/ui';
+import {
+  companyLabel,
+  fieldLabel,
+  FirefighterDto,
+  FirefighterImportRow,
+  FirefightersService,
+  IMPORT_MAX_ROWS,
+  ImportReport,
+  MEMBERSHIP_LABELS,
+  MembershipType,
+  nextSetupStep,
+  previousSetupStep,
+  readSheet,
+  SetupAccess,
+  SetupProgressService,
+  setupErrorMessage,
+  setupStepLink,
+  SETUP_STEPS,
+  VehiclesService,
+} from '../../data-access';
+import { StepHeaderComponent } from '../../ui';
+
+const PER_PAGE = 10;
+const FIREFIGHTER_COLUMNS = {
+  rut: ['rut'],
+  name: ['nombre', 'nombres'],
+  fatherLastName: ['apellido paterno', 'paterno'],
+  motherLastName: ['apellido materno', 'materno'],
+  phone: ['telefono', 'celular'],
+  company: ['compania', 'compañia'],
+  membershipType: ['calidad'],
+  licenseClass: ['clase de licencia', 'licencia'],
+  licenseExpiresOn: ['vencimiento de licencia', 'vencimiento'],
+};
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Paso 4 · Voluntarios y habilitaciones de maquinista por carro (contrato 02, etapa C). */
+@Component({
+  selector: 'app-firefighters-step',
+  templateUrl: './firefighters-step.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TplSetupWizardComponent,
+    StepHeaderComponent,
+    ButtonComponent,
+    IconComponent,
+    ChipComponent,
+    CodeComponent,
+    CheckboxComponent,
+    FieldComponent,
+    InputComponent,
+    SelectComponent,
+    NoticeComponent,
+    SectionLabelComponent,
+    SkeletonComponent,
+    PaginationTableComponent,
+    FormSheetComponent,
+    ImportReviewComponent,
+    RutFormatDirective,
+    ...DATA_TABLE,
+  ],
+})
+export class FirefightersStepComponent {
+  readonly #firefighters = inject(FirefightersService);
+  readonly #vehiclesService = inject(VehiclesService);
+  readonly #progress = inject(SetupProgressService);
+  readonly #router = inject(Router);
+  readonly #toast = inject(ToastService);
+  readonly access = inject(SetupAccess);
+
+  readonly companyLabel = companyLabel;
+  readonly membershipLabels = MEMBERSHIP_LABELS;
+  readonly preview = SETUP_STEPS.find((s) => s.slug === 'firefighters')!.preview;
+  readonly canManageAny = this.access.canManageAnyFirefighter();
+  readonly backLink = setupStepLink(previousSetupStep('firefighters')!);
+  readonly $steps = computed(() => this.#progress.steps('firefighters'));
+  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+
+  // Filtros y página
+  readonly $page = signal(1);
+  readonly $search = signal('');
+  readonly $companyFilter = signal('');
+  readonly $driversOnly = signal(false);
+
+  readonly catalog = rxResource({ stream: () => forkJoin({ companies: this.#vehiclesService.previewCompanies(), vehicles: this.#vehiclesService.list() }) });
+  readonly $companies = computed(() => this.catalog.value()?.companies ?? []);
+  readonly $vehicles = computed(() => [...(this.catalog.value()?.vehicles ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })));
+
+  readonly list = rxResource({
+    params: () => ({ page: this.$page(), perPage: PER_PAGE, search: this.$search() || undefined, companyId: this.$companyFilter() || undefined, driversOnly: this.$driversOnly() || undefined }),
+    stream: ({ params }) => this.#firefighters.list(params),
+  });
+  readonly $summary = computed(() => {
+    const total = this.list.value()?.pagination.totalItems ?? 0;
+    return `${total} ${total === 1 ? 'voluntario' : 'voluntarios'} · puedes volver a este paso cuando quieras`;
+  });
+
+  companyOf(firefighter: FirefighterDto): string {
+    const company = this.$companies().find((c) => c.id === firefighter.companyId);
+    return company ? companyLabel(company.number) : '—';
+  }
+
+  fullName(f: Pick<FirefighterDto, 'name' | 'fatherLastName' | 'motherLastName'>): string {
+    return [f.name, f.fatherLastName, f.motherLastName].filter(Boolean).join(' ');
+  }
+
+  setSearch(value: string) {
+    this.$search.set(value.trim());
+    this.$page.set(1);
+  }
+
+  setCompanyFilter(value: string) {
+    this.$companyFilter.set(value);
+    this.$page.set(1);
+  }
+
+  setDriversOnly(value: boolean) {
+    this.$driversOnly.set(value);
+    this.$page.set(1);
+  }
+
+  // ---------- Ficha ----------
+  readonly $sheet = signal<{ firefighter: FirefighterDto | null } | null>(null);
+  readonly $error = signal<string | null>(null);
+  readonly $saving = signal(false);
+  readonly form = inject(FormBuilder).nonNullable.group({
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    fatherLastName: ['', [Validators.required, Validators.maxLength(100)]],
+    motherLastName: ['', Validators.maxLength(100)],
+    rut: ['', [Validators.required, rutValidator]],
+    phone: ['', Validators.maxLength(20)],
+    companyId: ['', Validators.required],
+    membershipType: ['ACTIVE' as MembershipType],
+    licenseClass: ['', Validators.maxLength(10)],
+    licenseExpiresOn: [''],
+  });
+  readonly qualificationForm = inject(FormBuilder).nonNullable.group({ vehicleId: [''], validFrom: [today()] });
+
+  canEdit(firefighter: FirefighterDto | null): boolean {
+    return firefighter ? this.access.canManageFirefighter(firefighter.companyId) : this.canManageAny;
+  }
+
+  open(firefighter: FirefighterDto | null) {
+    if (!this.canEdit(firefighter)) return;
+    this.form.reset({
+      name: firefighter?.name ?? '',
+      fatherLastName: firefighter?.fatherLastName ?? '',
+      motherLastName: firefighter?.motherLastName ?? '',
+      rut: firefighter?.rut ?? '',
+      phone: firefighter?.phone ?? '',
+      companyId: firefighter?.companyId ?? this.$companies()[0]?.id ?? '',
+      membershipType: firefighter?.membershipType ?? 'ACTIVE',
+      licenseClass: firefighter?.licenseClass ?? '',
+      licenseExpiresOn: firefighter?.licenseExpiresOn ?? '',
+    });
+    // Sin permiso de datos sensibles, el RUT llega oculto: no se pide ni se envía al editar.
+    if (firefighter?.sensitiveHidden) this.form.controls.rut.disable();
+    else this.form.controls.rut.enable();
+    this.qualificationForm.reset({ vehicleId: '', validFrom: today() });
+    this.$error.set(null);
+    this.$sheet.set({ firefighter });
+  }
+
+  save() {
+    if (this.form.invalid) return this.form.markAllAsTouched();
+    const firefighter = this.$sheet()?.firefighter;
+    const raw = this.form.getRawValue();
+    const input = {
+      name: raw.name,
+      fatherLastName: raw.fatherLastName,
+      motherLastName: raw.motherLastName || null,
+      companyId: raw.companyId,
+      membershipType: raw.membershipType,
+      ...(firefighter?.sensitiveHidden ? {} : { rut: raw.rut, phone: raw.phone || null, licenseClass: raw.licenseClass || null, licenseExpiresOn: raw.licenseExpiresOn || null }),
+    };
+    this.$saving.set(true);
+    (firefighter ? this.#firefighters.update(firefighter.id, input) : this.#firefighters.create({ ...input, rut: raw.rut })).subscribe({
+      next: (saved) => {
+        this.$saving.set(false);
+        this.$sheet.set(null);
+        this.#toast.show(`${this.fullName(saved)} ${firefighter ? 'actualizado' : 'agregado'}.`);
+        this.list.reload();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        this.$error.set(setupErrorMessage(error));
+      },
+    });
+  }
+
+  setActive(firefighter: FirefighterDto, active: boolean) {
+    this.#firefighters.setActive(firefighter.id, active).subscribe({
+      next: () => {
+        this.$sheet.set(null);
+        this.#toast.show(active ? `${this.fullName(firefighter)} reactivado.` : `${this.fullName(firefighter)} desactivado. Su historia queda.`);
+        this.list.reload();
+        this.catalog.reload();
+      },
+      error: (error) => this.$error.set(setupErrorMessage(error)),
+    });
+  }
+
+  addQualification(firefighter: FirefighterDto) {
+    const { vehicleId, validFrom } = this.qualificationForm.getRawValue();
+    if (!vehicleId) return this.$error.set('Elige el carro para habilitarlo como maquinista.');
+    this.#firefighters.addQualification(firefighter.id, vehicleId, validFrom || today(), null).subscribe({
+      next: (qualification) => {
+        const warning = qualification.warnings[0]?.code;
+        const message =
+          warning === 'LICENSE_EXPIRED'
+            ? `Habilitado en el ${qualification.vehicleCode}. Ojo: su licencia está vencida.`
+            : warning === 'LICENSE_MISSING'
+              ? `Habilitado en el ${qualification.vehicleCode}. Ojo: no tiene licencia registrada.`
+              : `Habilitado como maquinista del ${qualification.vehicleCode}.`;
+        this.#toast.show(message, warning ? 'warning' : 'success');
+        this.#refreshSheet(firefighter.id);
+      },
+      error: (error) => this.$error.set(setupErrorMessage(error)),
+    });
+  }
+
+  endQualification(firefighter: FirefighterDto, qualificationId: string, vehicleCode: string) {
+    this.#firefighters.endQualification(qualificationId).subscribe({
+      next: () => {
+        this.#toast.show(`Ya no es maquinista del ${vehicleCode}.`);
+        this.#refreshSheet(firefighter.id);
+      },
+      error: (error) => this.$error.set(setupErrorMessage(error)),
+    });
+  }
+
+  /** Recarga la ficha abierta (habilitaciones) y la lista. */
+  #refreshSheet(firefighterId: string) {
+    this.qualificationForm.reset({ vehicleId: '', validFrom: today() });
+    this.list.reload();
+    this.catalog.reload();
+    this.#firefighters.list({ page: 1, perPage: 500, active: this.$sheet()?.firefighter?.active ?? true }).subscribe((page) => {
+      const updated = page.data.find((f) => f.id === firefighterId);
+      if (updated) this.$sheet.set({ firefighter: updated });
+    });
+  }
+
+  availableVehicles(firefighter: FirefighterDto) {
+    const qualified = new Set(firefighter.qualifications.map((q) => q.vehicleId));
+    return this.$vehicles().filter((v) => !qualified.has(v.id));
+  }
+
+  fieldError(name: keyof typeof this.form.controls): string | null {
+    const control = this.form.controls[name];
+    if (!control.touched) return null;
+    if (control.hasError('required')) return 'Este dato es obligatorio.';
+    if (control.hasError('rut')) return 'Revisa el RUT: el dígito verificador no coincide.';
+    if (control.hasError('maxlength')) return 'Es demasiado largo.';
+    return null;
+  }
+
+  // ---------- Importar ----------
+  readonly $import = signal<{ fileName: string; rows: FirefighterImportRow[]; report: ImportReport | null; problem: string | null } | null>(null);
+  readonly $importErrors = computed<ImportReviewError[]>(() => (this.$import()?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: e.message })));
+
+  async readFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name)) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.' });
+    const { rows, missing } = readSheet(await file.text(), FIREFIGHTER_COLUMNS);
+    const required = missing.filter((m) => ['rut', 'name', 'fatherLastName', 'company'].includes(m));
+    if (required.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Faltan columnas: ${required.map(fieldLabel).join(', ')}. Mínimo: RUT, Nombre, Apellido paterno y Compañía.` });
+    if (!rows.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'La planilla no tiene filas.' });
+    if (rows.length > IMPORT_MAX_ROWS) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Máximo ${IMPORT_MAX_ROWS} filas por importación.` });
+    const importRows: FirefighterImportRow[] = rows.map(({ row, values }) => ({
+      row,
+      rut: values['rut'] ?? '',
+      name: values['name'] ?? '',
+      fatherLastName: values['fatherLastName'] ?? '',
+      motherLastName: values['motherLastName'] || undefined,
+      phone: values['phone'] || undefined,
+      company: values['company'] ?? '',
+      membershipType: values['membershipType'] || 'Activo',
+      licenseClass: values['licenseClass'] || undefined,
+      licenseExpiresOn: values['licenseExpiresOn'] || undefined,
+    }));
+    this.$import.set({ fileName: file.name, rows: importRows, report: null, problem: null });
+    this.#firefighters.import(true, importRows).subscribe({
+      next: (report) => this.$import.update((state) => state && { ...state, report }),
+      error: (error) => this.$import.update((state) => state && { ...state, problem: setupErrorMessage(error, 'No pudimos revisar la planilla.') }),
+    });
+  }
+
+  confirmImport() {
+    const state = this.$import();
+    if (!state?.report || state.report.errors.length) return;
+    this.$saving.set(true);
+    this.#firefighters.import(false, state.rows).subscribe({
+      next: (report) => {
+        this.$saving.set(false);
+        this.$import.set(null);
+        this.#toast.show(`Importación lista: ${report.created} nuevos y ${report.updated} actualizados.`);
+        this.list.reload();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        const { code, details } = readApiError(error);
+        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [] } });
+        else this.$import.update((s) => s && { ...s, problem: setupErrorMessage(error) });
+      },
+    });
+  }
+
+  continue() {
+    this.#progress.markDone('firefighters');
+    this.#router.navigateByUrl(setupStepLink(nextSetupStep('firefighters')!));
+  }
+}

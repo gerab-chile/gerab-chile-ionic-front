@@ -1,5 +1,9 @@
 # GERAB · Instrucciones para Claude
 
+## Idioma (obligatorio)
+
+**Al usuario se le habla siempre en español**, en todos los mensajes, sin excepción: respuestas, resúmenes, tablas, preguntas y reportes. El código, los comandos y los nombres técnicos pueden ir en inglés; la prosa, nunca.
+
 ## Diseño e interfaz (obligatorio)
 
 Toda la interfaz de este repo (app `main` en `src/` y librería `src/ui/`) sigue el diseño entregado por el equipo de GERAB. **No inventes estilos**: replica lo que está en `docs/diseno/`.

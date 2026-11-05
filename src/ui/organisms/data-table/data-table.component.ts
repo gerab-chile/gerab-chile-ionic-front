@@ -25,7 +25,7 @@ export class TableComponent {}
 @Component({
   selector: 'th[app-th]',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'text-label text-muted-foreground border-border border-b px-4 py-3.5 whitespace-nowrap uppercase first:pl-5 last:pr-5', scope: 'col' },
+  host: { class: 'text-label text-muted-foreground border-border border-b px-2.5 py-3.5 whitespace-nowrap uppercase first:pl-4 last:pr-4 md:px-4 md:first:pl-5 md:last:pr-5', scope: 'col' },
   template: `<ng-content />`,
 })
 export class ThComponent {}
@@ -33,7 +33,7 @@ export class ThComponent {}
 @Component({
   selector: 'td[app-td]',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'text-body px-4 py-3 align-middle first:pl-5 last:pr-5' },
+  host: { class: 'text-body px-2.5 py-3 align-middle first:pl-4 last:pr-4 md:px-4 md:first:pl-5 md:last:pr-5' },
   template: `<ng-content />`,
 })
 export class TdComponent {}

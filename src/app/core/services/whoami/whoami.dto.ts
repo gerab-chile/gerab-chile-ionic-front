@@ -16,4 +16,6 @@ export type WhoamiDto = Readonly<{
   }>;
   roles: Readonly<{ id: number; code: string; name: string }>[];
   permissions: string[];
+  /** Contrato 02: permisos con su alcance, solo de asignaciones vigentes. `permissions` es la misma lista sin alcance. */
+  scopedPermissions: Readonly<{ permission: string; scopeType: 'TENANT' | 'COMPANY' | 'STATION'; scopeId: string | null }>[];
 }>;

@@ -65,7 +65,7 @@ La interfaz se arma en seis niveles. Cada nivel usa solo piezas del nivel anteri
 
 ## Organismos
 
-Genéricos (`src/ui/organisms/`): `app-tab-bar`, `app-top-bar`, `app-app-header` (central y administración, con `app-crest` + nombre del cuerpo + `app-brand tablero`), `app-account-menu` (avatar arriba a la derecha: nombre, correo y cargo; Mi perfil, Cambiar contraseña, Cerrar sesión; menú accesible con Escape y flechas; pieza agregada), `app-action-bar`, `app-bottom-sheet`, `app-pin-pad`, `app-data-table`, `app-map`.
+Genéricos (`src/ui/organisms/`): `app-tab-bar`, `app-top-bar`, `app-app-header` (central y administración, con `app-crest` + nombre del cuerpo + `app-brand tablero`), `app-account-menu` (avatar arriba a la derecha: nombre, correo y cargo; Mi perfil, Cambiar contraseña, Cerrar sesión; menú accesible con Escape y flechas; pieza agregada), `app-form-sheet` (formulario en hoja: abajo y a lo ancho en el celular, ventana centrada desde md; sobre `<dialog>` nativo, con acciones fijas abajo; pieza agregada), `app-import-review` (resultado de revisar una planilla antes de importarla: lo que se crea o actualiza, o los errores por fila; pieza agregada), `app-action-bar`, `app-bottom-sheet`, `app-pin-pad`, `app-data-table`, `app-map`.
 
 De dominio (en el módulo que los usa): tarjeta de emergencia en curso, detalle de emergencia, panel de alarma, formulario de recepción del llamado, tarjeta y hoja de disponibilidad, capacidad por compañía, lista de unidades, tripulación a bordo, grilla de hitos, bitácora, lista de tareas del oficial, cierre de bitácora del carro, flota y hoja de vida, recibir el turno.
 

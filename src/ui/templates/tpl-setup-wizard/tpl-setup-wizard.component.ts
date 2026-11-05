@@ -11,6 +11,8 @@ export interface SetupStep {
   state: SetupStepState;
   /** Ruta del paso; sin ella el paso no se puede abrir (por ejemplo, uno ya cerrado). */
   link?: string;
+  /** Texto bajo el nombre del paso; por defecto «Próximamente» en los pasos `soon`. */
+  caption?: string;
 }
 
 /**
@@ -69,8 +71,8 @@ export interface SetupStep {
             <span class="text-body-lg" [class]="step.state === 'now' ? 'text-primary-muted-foreground font-bold' : step.state === 'done' ? 'text-foreground' : 'text-muted-foreground'">
               {{ step.label }}
             </span>
-            @if (step.state === 'soon') {
-              <span class="text-caption text-muted-foreground">Próximamente</span>
+            @if (step.caption ?? (step.state === 'soon' ? 'Próximamente' : null); as caption) {
+              <span class="text-caption text-muted-foreground">{{ caption }}</span>
             }
           </span>
         </ng-template>

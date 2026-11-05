@@ -1,61 +1,30 @@
 /** Pasos de «Configura el cuerpo» (docs/diseno/pantallas/ingreso/escritorio-03). */
 export type SetupStepSlug = 'details' | 'companies' | 'vehicles' | 'firefighters' | 'roles' | 'codes' | 'invite';
 
+/** Código del paso en el backend (GET/PUT /operations/api/tenant-setup/progress). */
+export type SetupStepCode = 'TENANT' | 'COMPANIES_AND_STATIONS' | 'VEHICLES' | 'FIREFIGHTERS' | 'ROLES' | 'INCIDENT_TYPES' | 'INVITATIONS';
+
 export interface SetupStepDefinition {
   slug: SetupStepSlug;
+  code: SetupStepCode;
   label: string;
-  /** `false`: el backend todavía no lo tiene (contrato 02-tenant-setup); se muestra como «Próximamente». */
-  available: boolean;
-  /** Qué traerá el paso cuando esté listo (solo los «Próximamente»). */
-  upcoming?: { intro: string; items: string[]; aside: string };
+  /**
+   * `true`: la pantalla funciona con datos de ejemplo (simulador del contrato 02-tenant-setup, ACORDADO) hasta que el
+   * backend entregue su etapa. Al integrar se pasa a `false` y deja de decir «Vista previa».
+   */
+  preview: boolean;
 }
 
 export const SETUP_BASE = '/tenant-setup';
 
 export const SETUP_STEPS: SetupStepDefinition[] = [
-  { slug: 'details', label: 'Datos del cuerpo', available: true },
-  {
-    slug: 'companies',
-    label: 'Compañías y cuarteles',
-    available: false,
-    upcoming: {
-      intro: 'Aquí registrarás las compañías del cuerpo y los cuarteles donde se guardan sus carros.',
-      items: ['Número, nombre y especialidad de cada compañía.', 'Cuarteles con su dirección y ubicación en el mapa.', 'Cuarteles compartidos: una o varias compañías por cuartel.'],
-      aside: 'Si dos compañías comparten cuartel, cada una sigue viendo solo sus carros y voluntarios.',
-    },
-  },
-  {
-    slug: 'vehicles',
-    label: 'Carros',
-    available: false,
-    upcoming: {
-      intro: 'Aquí cargarás el material mayor: cada carro pertenece a una compañía y se guarda en un cuartel.',
-      items: ['Sigla (B-2, Q-1), tipo, compañía y cuartel.', 'Capacidades para el despacho y estado (en servicio o fuera de servicio con motivo).', 'Importación desde una planilla.'],
-      aside: 'La central cruza estos carros con los maquinistas que están en el cuartel para saber cuál puede salir de inmediato.',
-    },
-  },
-  {
-    slug: 'firefighters',
-    label: 'Voluntarios',
-    available: false,
-    upcoming: {
-      intro: 'Aquí completarás la ficha de cada voluntario y quién puede conducir cada carro.',
-      items: ['Compañía, calidad (activo u honorario) y teléfono.', 'Habilitación de maquinista por carro, con vencimiento de la licencia.'],
-      aside: 'Mientras tanto, puedes invitar a los voluntarios por correo en el paso 7.',
-    },
-  },
-  { slug: 'roles', label: 'Cargos y permisos', available: true },
-  {
-    slug: 'codes',
-    label: 'Claves y tipos de emergencia',
-    available: false,
-    upcoming: {
-      intro: 'Aquí cargarás las claves radiales y los tipos de emergencia del cuerpo.',
-      items: ['Plantilla del Consejo de Comandantes RM, lista para ajustar.', 'Subclaves, material mínimo, avisos automáticos y prioridad.', 'Instrucciones para quien llama.'],
-      aside: 'Un cambio en una clave se aplica en la siguiente emergencia, sin reiniciar nada.',
-    },
-  },
-  { slug: 'invite', label: 'Invitar a los voluntarios', available: true },
+  { slug: 'details', code: 'TENANT', label: 'Datos del cuerpo', preview: false },
+  { slug: 'companies', code: 'COMPANIES_AND_STATIONS', label: 'Compañías y cuarteles', preview: false },
+  { slug: 'vehicles', code: 'VEHICLES', label: 'Carros', preview: true },
+  { slug: 'firefighters', code: 'FIREFIGHTERS', label: 'Voluntarios', preview: true },
+  { slug: 'roles', code: 'ROLES', label: 'Cargos y permisos', preview: false },
+  { slug: 'codes', code: 'INCIDENT_TYPES', label: 'Claves y tipos de emergencia', preview: true },
+  { slug: 'invite', code: 'INVITATIONS', label: 'Invitar a los voluntarios', preview: false },
 ];
 
 export function setupStepLink(slug: SetupStepSlug): string {

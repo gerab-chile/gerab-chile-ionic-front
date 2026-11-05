@@ -1,0 +1,233 @@
+<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+  <app-step-header
+    title="Voluntarios"
+    description="La ficha de cada voluntario y en qué carros está habilitado como maquinista. Para que entren a GERAB, invítalos en el paso 7."
+    [preview]="preview">
+    @if (canManageAny) {
+      <ng-container stepActions>
+        <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+        <button app-button type="button" variant="outline" size="lg" (click)="fileInput.click()">
+          <app-icon name="upload" [size]="18" />
+          Importar desde Excel
+        </button>
+        <button app-button type="button" size="lg" (click)="open(null)">
+          <app-icon name="plus" [size]="18" [strokeWidth]="2.4" />
+          Agregar voluntario
+        </button>
+      </ng-container>
+    }
+  </app-step-header>
+
+  <div class="grid gap-3 md:grid-cols-3 md:items-end">
+    <app-field label="Buscar" for="firefighters-search">
+      <input app-input id="firefighters-search" type="search" [placeholder]="access.canSeeSensitive() ? 'Nombre o RUT' : 'Nombre'" (keyup.enter)="setSearch($any($event.target).value)" (search)="setSearch($any($event.target).value)" />
+    </app-field>
+    <app-field label="Compañía" for="firefighters-company">
+      <select app-select id="firefighters-company" (change)="setCompanyFilter($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (c of $companies(); track c.id) {
+          <option [value]="c.id">{{ companyLabel(c.number) }} · {{ c.name }}</option>
+        }
+      </select>
+    </app-field>
+    <app-checkbox [checked]="$driversOnly()" (checkedChange)="setDriversOnly($event)">Solo maquinistas</app-checkbox>
+  </div>
+
+  @if (list.error()) {
+    <app-notice variant="critical">No pudimos cargar los voluntarios. Inténtalo de nuevo.</app-notice>
+  } @else {
+    <div app-table-card>
+      <table app-table>
+        <caption class="sr-only">Voluntarios</caption>
+        <thead>
+          <tr>
+            <th app-th>Voluntario</th>
+            <th app-th class="hidden md:table-cell">Compañía</th>
+            <th app-th class="hidden md:table-cell">Calidad</th>
+            <th app-th>Maquinista en</th>
+            <th app-th class="hidden md:table-cell">Cuenta</th>
+            <th app-th><span class="sr-only">Editar</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (list.isLoading() && !list.hasValue()) {
+            @for (i of [1, 2, 3]; track i) {
+              <tr app-tr><td app-td colspan="6"><app-skeleton class="max-w-80" /></td></tr>
+            }
+          } @else {
+            @for (firefighter of list.value()?.data; track firefighter.id) {
+              <tr app-tr>
+                <td app-td>
+                  <span class="flex flex-col">
+                    <span>{{ fullName(firefighter) }}</span>
+                    <span class="text-caption text-muted-foreground font-mono">{{ firefighter.sensitiveHidden ? 'RUT oculto' : firefighter.rut }}</span>
+                  </span>
+                </td>
+                <td app-td class="hidden md:table-cell">{{ companyOf(firefighter) }}</td>
+                <td app-td class="hidden md:table-cell">{{ membershipLabels[firefighter.membershipType] }}</td>
+                <td app-td>
+                  <span class="flex flex-wrap gap-1.5">
+                    @for (q of firefighter.qualifications; track q.id) {
+                      <app-code size="s">{{ q.vehicleCode }}</app-code>
+                    } @empty {
+                      <span class="text-muted-foreground">—</span>
+                    }
+                  </span>
+                </td>
+                <td app-td class="hidden md:table-cell">
+                  @if (firefighter.userCode) {
+                    <app-chip variant="success">Con cuenta</app-chip>
+                  } @else {
+                    <app-chip>Sin cuenta</app-chip>
+                  }
+                </td>
+                <td app-td class="w-12">
+                  @if (canEdit(firefighter)) {
+                    <button type="button" class="size-touch text-muted-foreground active:bg-muted flex items-center justify-center rounded-full" [attr.aria-label]="'Editar a ' + fullName(firefighter)" (click)="open(firefighter)">
+                      <app-icon name="chevron-right" [size]="20" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr app-tr><td app-td colspan="6" class="text-muted-foreground">No hay voluntarios con esos filtros.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (list.value()?.pagination; as pagination) {
+      @if (pagination.totalPages > 1) {
+        <app-pagination-table [pagination]="pagination" (pageChange)="$page.set($event)" />
+      }
+    }
+  }
+
+  <ng-container tplFooter>
+    <a app-button variant="outline" [routerLink]="backLink">Atrás</a>
+    <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
+    <button app-button type="button" size="lg" (click)="continue()">
+      Guardar y seguir
+      <app-icon name="chevron-right" [size]="20" [strokeWidth]="2.4" />
+    </button>
+  </ng-container>
+
+  <ng-container tplAside>
+    <app-section-label>Así se usa</app-section-label>
+    <p class="text-body">Un maquinista se habilita por carro. La central cuenta cuántos maquinistas habilitados hay en el cuartel para saber qué carro puede salir.</p>
+    <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
+      <p class="text-body font-bold">Datos personales</p>
+      <p class="text-body text-muted-foreground">El RUT, el teléfono y la licencia solo los ven los cargos autorizados. Para el resto aparecen como ocultos.</p>
+    </div>
+  </ng-container>
+</app-tpl-setup-wizard>
+
+<app-form-sheet [open]="!!$sheet()" [title]="$sheet()?.firefighter ? 'Editar voluntario' : 'Agregar voluntario'" (dismiss)="$sheet.set(null)">
+  <form id="firefighter-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <app-field label="Nombre" for="ff-name" [error]="fieldError('name')">
+      <input app-input id="ff-name" formControlName="name" autocomplete="off" [invalid]="!!fieldError('name')" />
+    </app-field>
+    <div class="grid gap-4 md:grid-cols-2">
+      <app-field label="Apellido paterno" for="ff-father" [error]="fieldError('fatherLastName')">
+        <input app-input id="ff-father" formControlName="fatherLastName" autocomplete="off" [invalid]="!!fieldError('fatherLastName')" />
+      </app-field>
+      <app-field label="Apellido materno (opcional)" for="ff-mother" [error]="fieldError('motherLastName')">
+        <input app-input id="ff-mother" formControlName="motherLastName" autocomplete="off" />
+      </app-field>
+    </div>
+    @if ($sheet()?.firefighter?.sensitiveHidden) {
+      <app-notice variant="info">Tu cargo no permite ver ni cambiar el RUT, el teléfono ni la licencia.</app-notice>
+    } @else {
+      <div class="grid gap-4 md:grid-cols-2">
+        <app-field label="RUT" for="ff-rut" [error]="fieldError('rut')">
+          <input app-input mono id="ff-rut" appRut formControlName="rut" placeholder="12.345.678-9" autocapitalize="characters" [invalid]="!!fieldError('rut')" />
+        </app-field>
+        <app-field label="Teléfono (opcional)" for="ff-phone">
+          <input app-input id="ff-phone" type="tel" formControlName="phone" placeholder="+56 9 1234 5678" />
+        </app-field>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <app-field label="Clase de licencia (opcional)" for="ff-license" hint="Para conducir, normalmente F.">
+          <input app-input id="ff-license" formControlName="licenseClass" autocapitalize="characters" />
+        </app-field>
+        <app-field label="Vence la licencia (opcional)" for="ff-license-expires">
+          <input app-input id="ff-license-expires" type="date" formControlName="licenseExpiresOn" />
+        </app-field>
+      </div>
+    }
+    <div class="grid gap-4 md:grid-cols-2">
+      <app-field label="Compañía" for="ff-company" [error]="fieldError('companyId')">
+        <select app-select id="ff-company" formControlName="companyId" [invalid]="!!fieldError('companyId')">
+          @for (c of $companies(); track c.id) {
+            <option [value]="c.id">{{ companyLabel(c.number) }} · {{ c.name }}</option>
+          }
+        </select>
+      </app-field>
+      <app-field label="Calidad" for="ff-membership">
+        <select app-select id="ff-membership" formControlName="membershipType">
+          <option value="ACTIVE">Activo</option>
+          <option value="HONORARY">Honorario</option>
+        </select>
+      </app-field>
+    </div>
+  </form>
+
+  @if ($sheet()?.firefighter; as firefighter) {
+    <section class="border-border flex flex-col gap-3 border-t pt-4" aria-labelledby="ff-qualifications">
+      <app-section-label id="ff-qualifications">Maquinista habilitado en</app-section-label>
+      @for (q of firefighter.qualifications; track q.id) {
+        <div class="flex min-h-touch items-center gap-3">
+          <app-code size="s">{{ q.vehicleCode }}</app-code>
+          <span class="text-body text-muted-foreground grow">Desde {{ q.validFrom }}{{ q.validTo ? ' hasta ' + q.validTo : '' }}</span>
+          <button app-button type="button" variant="text" (click)="endQualification(firefighter, q.id, q.vehicleCode)">Quitar</button>
+        </div>
+      } @empty {
+        <p class="text-body text-muted-foreground">No está habilitado en ningún carro.</p>
+      }
+      <form class="grid gap-3 md:grid-cols-3 md:items-end" [formGroup]="qualificationForm" (submit)="$event.preventDefault(); addQualification(firefighter)">
+        <app-field label="Carro" for="ff-q-vehicle">
+          <select app-select id="ff-q-vehicle" formControlName="vehicleId">
+            <option value="">Elige un carro</option>
+            @for (v of availableVehicles(firefighter); track v.id) {
+              <option [value]="v.id">{{ v.code }}</option>
+            }
+          </select>
+        </app-field>
+        <app-field label="Desde" for="ff-q-from">
+          <input app-input id="ff-q-from" type="date" formControlName="validFrom" />
+        </app-field>
+        <button app-button type="submit" variant="tonal">Habilitar</button>
+      </form>
+    </section>
+  }
+
+  @if ($error()) {
+    <app-notice variant="critical">{{ $error() }}</app-notice>
+  }
+
+  <ng-container sheetActions>
+    @if ($sheet()?.firefighter; as firefighter) {
+      <button app-button type="button" variant="text" class="md:mr-auto" (click)="setActive(firefighter, !firefighter.active)">
+        {{ firefighter.active ? 'Desactivar' : 'Reactivar' }}
+      </button>
+    }
+    <button app-button type="button" variant="outline" (click)="$sheet.set(null)">Cancelar</button>
+    <button app-button type="submit" form="firefighter-form" [loading]="$saving()">Guardar</button>
+  </ng-container>
+</app-form-sheet>
+
+<app-form-sheet [open]="!!$import()" title="Importar voluntarios" [description]="$import()?.fileName ?? null" (dismiss)="$import.set(null)">
+  @if ($import(); as state) {
+    @if (state.problem) {
+      <app-notice variant="critical">{{ state.problem }}</app-notice>
+    } @else if (!state.report) {
+      <p class="text-body text-muted-foreground" role="status">Revisando {{ state.rows.length }} filas…</p>
+    } @else {
+      <app-import-review one="voluntario" many="voluntarios" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" />
+    }
+  }
+  <ng-container sheetActions>
+    <button app-button type="button" variant="outline" (click)="$import.set(null)">Cancelar</button>
+    <button app-button type="button" [disabled]="!$import()?.report || !!$import()?.report?.errors?.length" [loading]="$saving()" (click)="confirmImport()">Importar</button>
+  </ng-container>
+</app-form-sheet>

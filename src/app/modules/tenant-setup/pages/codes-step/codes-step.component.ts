@@ -1,0 +1,207 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import {
+  ButtonComponent,
+  ChipComponent,
+  ChipVariant,
+  CodeComponent,
+  DATA_TABLE,
+  FieldComponent,
+  FormSheetComponent,
+  IconComponent,
+  InputComponent,
+  NoticeComponent,
+  SectionLabelComponent,
+  SelectComponent,
+  SkeletonComponent,
+  ToastService,
+  TplSetupWizardComponent,
+} from 'src/ui';
+import {
+  IncidentCodesService,
+  IncidentPriority,
+  IncidentTypeDto,
+  nextSetupStep,
+  previousSetupStep,
+  PRIORITY_LABELS,
+  RADIO_ACTION_LABELS,
+  RadioCodeDto,
+  SetupAccess,
+  SetupProgressService,
+  setupErrorMessage,
+  setupStepLink,
+  SETUP_STEPS,
+} from '../../data-access';
+import { StepHeaderComponent } from '../../ui';
+
+const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'critical', HIGH: 'warning', MEDIUM: 'info', LOW: 'neutral' };
+
+/** Paso 6 · Claves y tipos de emergencia (contrato 02, etapa C). El cuerpo parte con la plantilla RM; aquí se ajusta. */
+@Component({
+  selector: 'app-codes-step',
+  templateUrl: './codes-step.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    TplSetupWizardComponent,
+    StepHeaderComponent,
+    ButtonComponent,
+    IconComponent,
+    ChipComponent,
+    CodeComponent,
+    FieldComponent,
+    InputComponent,
+    SelectComponent,
+    NoticeComponent,
+    SectionLabelComponent,
+    SkeletonComponent,
+    FormSheetComponent,
+    ...DATA_TABLE,
+  ],
+})
+export class CodesStepComponent {
+  readonly #codes = inject(IncidentCodesService);
+  readonly #progress = inject(SetupProgressService);
+  readonly #router = inject(Router);
+  readonly #toast = inject(ToastService);
+  readonly #fb = inject(FormBuilder).nonNullable;
+
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly priorities = Object.keys(PRIORITY_LABELS) as IncidentPriority[];
+  readonly actionLabels = RADIO_ACTION_LABELS;
+  readonly preview = SETUP_STEPS.find((s) => s.slug === 'codes')!.preview;
+  readonly canManage = inject(SetupAccess).canManageSettings();
+  readonly backLink = setupStepLink(previousSetupStep('codes')!);
+  readonly $steps = computed(() => this.#progress.steps('codes'));
+  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+
+  readonly data = rxResource({ stream: () => forkJoin({ types: this.#codes.incidentTypes(), radioCodes: this.#codes.radioCodes() }) });
+  readonly $types = computed(() => this.data.value()?.types ?? []);
+  readonly $radioCodes = computed(() => this.data.value()?.radioCodes ?? []);
+  readonly $expanded = signal(new Set<string>());
+  readonly $summary = computed(() => {
+    const count = (types: IncidentTypeDto[]): number => types.reduce((n, t) => n + 1 + count(t.children), 0);
+    return `${count(this.$types())} claves y ${this.$radioCodes().length} claves operativas · puedes volver a este paso cuando quieras`;
+  });
+
+  priorityChipOf(type: IncidentTypeDto): ChipVariant {
+    return PRIORITY_CHIP[type.priority];
+  }
+
+  priorityLabelOf(type: IncidentTypeDto): string {
+    return PRIORITY_LABELS[type.priority];
+  }
+
+  toggle(typeId: string) {
+    this.$expanded.update((set) => {
+      const next = new Set(set);
+      if (next.has(typeId)) next.delete(typeId);
+      else next.add(typeId);
+      return next;
+    });
+  }
+
+  // ---------- Tipo de emergencia ----------
+  readonly $typeSheet = signal<IncidentTypeDto | null>(null);
+  readonly $error = signal<string | null>(null);
+  readonly $saving = signal(false);
+  readonly typeForm = this.#fb.group({
+    code: ['', [Validators.required, Validators.maxLength(20)]],
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    priority: ['MEDIUM' as IncidentPriority],
+    autoNotifications: [''],
+    callerInstructions: [''],
+  });
+
+  openType(type: IncidentTypeDto) {
+    if (!this.canManage) return;
+    this.typeForm.reset({
+      code: type.code,
+      name: type.name,
+      priority: type.priority,
+      autoNotifications: type.autoNotifications.join(', '),
+      callerInstructions: type.callerInstructions.join('\n'),
+    });
+    this.$error.set(null);
+    this.$typeSheet.set(type);
+  }
+
+  saveType() {
+    const type = this.$typeSheet();
+    if (!type) return;
+    if (this.typeForm.invalid) return this.typeForm.markAllAsTouched();
+    const raw = this.typeForm.getRawValue();
+    const input = {
+      code: raw.code.trim(),
+      name: raw.name.trim(),
+      priority: raw.priority,
+      autoNotifications: raw.autoNotifications.split(',').map((s) => s.trim()).filter(Boolean),
+      callerInstructions: raw.callerInstructions.split('\n').map((s) => s.trim()).filter(Boolean),
+    };
+    this.$saving.set(true);
+    this.#codes.updateIncidentType(type.id, input).subscribe({
+      next: () => {
+        this.$saving.set(false);
+        this.$typeSheet.set(null);
+        this.#toast.show(`${input.code} actualizada. Se aplica en la siguiente emergencia.`);
+        this.data.reload();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        this.$error.set(setupErrorMessage(error));
+      },
+    });
+  }
+
+  // ---------- Clave operativa ----------
+  readonly $radioSheet = signal<RadioCodeDto | null>(null);
+  readonly radioForm = this.#fb.group({
+    code: ['', [Validators.required, Validators.maxLength(10)]],
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+  });
+
+  openRadio(radio: RadioCodeDto) {
+    if (!this.canManage) return;
+    this.radioForm.reset({ code: radio.code, name: radio.name });
+    this.$error.set(null);
+    this.$radioSheet.set(radio);
+  }
+
+  saveRadio() {
+    const radio = this.$radioSheet();
+    if (!radio) return;
+    if (this.radioForm.invalid) return this.radioForm.markAllAsTouched();
+    this.$saving.set(true);
+    this.#codes.updateRadioCode(radio.id, this.radioForm.getRawValue()).subscribe({
+      next: (saved) => {
+        this.$saving.set(false);
+        this.$radioSheet.set(null);
+        this.#toast.show(`${saved.code} actualizada.`);
+        this.data.reload();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        this.$error.set(setupErrorMessage(error));
+      },
+    });
+  }
+
+  required(form: 'type' | 'radio', name: string): string | null {
+    const control = form === 'type' ? this.typeForm.get(name) : this.radioForm.get(name);
+    if (!control?.touched) return null;
+    if (control.hasError('required')) return 'Este dato es obligatorio.';
+    if (control.hasError('maxlength')) return 'Es demasiado largo.';
+    return null;
+  }
+
+  continue() {
+    this.#progress.markDone('codes');
+    this.#router.navigateByUrl(setupStepLink(nextSetupStep('codes')!));
+  }
+}

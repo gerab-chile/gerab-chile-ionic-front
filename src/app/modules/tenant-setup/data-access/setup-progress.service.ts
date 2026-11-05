@@ -1,64 +1,78 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, linkedSignal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Observable, tap } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
-import { SetupStep } from 'src/ui';
-import { SETUP_STEPS, SetupStepSlug, setupStepLink } from './setup-steps';
+import { ApiPathEnum } from 'src/environments';
+import { SetupStep, ToastService } from 'src/ui';
+import { setupErrorMessage } from './operations-labels';
+import { SetupAccess } from './setup-access';
+import { SETUP_STEPS, SetupStepCode, SetupStepSlug, setupStepLink } from './setup-steps';
+
+const PROGRESS = `${ApiPathEnum.OPERATIONS}/tenant-setup/progress`;
+
+/** GET /tenant-setup/progress: solo los pasos listos, en el orden del asistente. */
+type SetupProgressDto = Readonly<{ step: SetupStepCode; completedAt: string; completedBy: string }>;
 
 /**
- * Avance de «Configura el cuerpo». El backend todavía no guarda este avance, así que queda en el equipo, por cuerpo.
+ * Avance de «Configura el cuerpo», guardado en el backend por cuerpo (contrato 02).
  * El paso 1 está listo cuando la cuenta ya tiene cuerpo.
  */
 @Injectable({ providedIn: 'root' })
 export class SetupProgressService {
+  readonly #http = inject(HttpClient);
   readonly #whoami = inject(WhoamiService);
   readonly #user = inject(AuthService).$user;
+  readonly #access = inject(SetupAccess);
+  readonly #toast = inject(ToastService);
 
   readonly $tenantId = computed(() => this.#whoami.$whoami()?.user.tenantId ?? this.#user()?.tenantId ?? null);
   readonly $tenantName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#user()?.tenantName ?? null);
 
-  readonly #done = signal<SetupStepSlug[]>([]);
+  // Se vuelve a pedir si cambia el cuerpo de la sesión.
+  readonly #progress = rxResource({
+    params: () => this.$tenantId() ?? undefined,
+    stream: () => this.#http.get<SetupProgressDto[]>(PROGRESS).pipe(tap((saved) => this.#syncTenantStep(saved))),
+  });
 
-  constructor() {
-    this.#done.set(this.#read());
-  }
+  // Lo que dijo el backend, más lo marcado en esta visita mientras se guarda.
+  readonly #done = linkedSignal<ReadonlySet<SetupStepCode>>(() => new Set(this.#progress.value()?.map((p) => p.step)));
 
   /** Pasos para la plantilla, con `current` marcado como el actual. */
   steps(current: SetupStepSlug): SetupStep[] {
-    // Se lee la señal para que la lista se actualice al marcar un paso (Ionic reutiliza páginas abiertas).
-    this.#done();
-    const done = new Set(this.#read());
+    const done = this.#done();
     const hasTenant = !!this.$tenantId();
     return SETUP_STEPS.map((step) => {
-      if (step.slug === current) return { label: step.label, state: 'now' };
+      const caption = step.preview ? 'Vista previa' : undefined;
+      if (step.slug === current) return { label: step.label, state: 'now', caption };
       if (step.slug === 'details') return { label: step.label, state: hasTenant ? 'done' : 'pending', link: hasTenant ? undefined : setupStepLink('details') };
       // Sin cuerpo creado, los demás pasos todavía no se abren.
       const link = hasTenant ? setupStepLink(step.slug) : undefined;
-      if (!step.available) return { label: step.label, state: 'soon', link };
-      return { label: step.label, state: done.has(step.slug) ? 'done' : 'pending', link };
+      return { label: step.label, state: done.has(step.code) ? 'done' : 'pending', link, caption };
     });
   }
 
+  /** Marca el paso como listo (PUT idempotente). Quien no puede editar la configuración solo avanza. */
   markDone(slug: SetupStepSlug) {
-    const done = new Set(this.#read());
-    done.add(slug);
-    this.#done.set([...done]);
-    try {
-      localStorage.setItem(this.#key(), JSON.stringify([...done]));
-    } catch {
-      // Sin almacenamiento (modo privado): el avance vale solo en esta visita.
-    }
+    const code = SETUP_STEPS.find((step) => step.slug === slug)!.code;
+    if (this.#done().has(code) || !this.#access.canManageSettings()) return;
+    this.#done.update((done) => new Set([...done, code]));
+    this.#save(code).subscribe({
+      error: (error) => {
+        this.#done.update((done) => new Set([...done].filter((c) => c !== code)));
+        this.#toast.show(setupErrorMessage(error, 'No pudimos guardar el avance del asistente. Inténtalo de nuevo.'), 'error');
+      },
+    });
   }
 
-  #key(): string {
-    return `setupProgress:${this.$tenantId() ?? 'none'}`;
+  #save(code: SetupStepCode): Observable<SetupProgressDto> {
+    return this.#http.put<SetupProgressDto>(`${PROGRESS}/${code}`, null);
   }
 
-  #read(): SetupStepSlug[] {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.#key()) ?? '[]');
-      return Array.isArray(saved) ? saved : this.#done();
-    } catch {
-      return this.#done();
-    }
+  /** El cuerpo ya existe: si el backend no tiene el paso 1, se guarda (sin avisos si falla). */
+  #syncTenantStep(saved: SetupProgressDto[]) {
+    if (saved.some((p) => p.step === 'TENANT') || !this.#access.canManageSettings()) return;
+    this.#save('TENANT').subscribe({ error: () => undefined });
   }
 }

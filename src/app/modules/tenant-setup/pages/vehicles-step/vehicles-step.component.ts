@@ -1,0 +1,276 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { readApiError } from 'src/app/core/utils';
+import {
+  ButtonComponent,
+  ChipComponent,
+  CodeComponent,
+  ConfirmService,
+  DATA_TABLE,
+  FieldComponent,
+  FormSheetComponent,
+  IconComponent,
+  ImportReviewComponent,
+  ImportReviewError,
+  InputComponent,
+  NoticeComponent,
+  SectionLabelComponent,
+  SelectComponent,
+  SkeletonComponent,
+  ToastService,
+  TplSetupWizardComponent,
+} from 'src/ui';
+import {
+  companyLabel,
+  fieldLabel,
+  IMPORT_MAX_ROWS,
+  ImportReport,
+  nextSetupStep,
+  previousSetupStep,
+  readSheet,
+  SetupAccess,
+  SetupProgressService,
+  setupErrorMessage,
+  setupStepLink,
+  SETUP_STEPS,
+  VEHICLE_TYPE_LABELS,
+  VehicleDto,
+  VehicleImportRow,
+  VehiclesService,
+  VehicleType,
+} from '../../data-access';
+import { StepHeaderComponent } from '../../ui';
+
+const BODY = 'BODY'; // valor del select para «Cuerpo» (carro sin compañía)
+
+/** Columnas aceptadas en la planilla (sin tildes ni mayúsculas). */
+const VEHICLE_COLUMNS = {
+  code: ['sigla', 'carro', 'codigo'],
+  type: ['tipo'],
+  company: ['compania', 'compañia'],
+  station: ['cuartel'],
+  capabilities: ['capacidades'],
+};
+
+/** Paso 3 · Carros (docs/diseno/pantallas/ingreso/escritorio-03-configurar-el-cuerpo.jpg; contrato 02, etapa B). */
+@Component({
+  selector: 'app-vehicles-step',
+  templateUrl: './vehicles-step.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TplSetupWizardComponent,
+    StepHeaderComponent,
+    ButtonComponent,
+    IconComponent,
+    ChipComponent,
+    CodeComponent,
+    FieldComponent,
+    InputComponent,
+    SelectComponent,
+    NoticeComponent,
+    SectionLabelComponent,
+    SkeletonComponent,
+    FormSheetComponent,
+    ImportReviewComponent,
+    ...DATA_TABLE,
+  ],
+})
+export class VehiclesStepComponent {
+  readonly #vehicles = inject(VehiclesService);
+  readonly #progress = inject(SetupProgressService);
+  readonly #router = inject(Router);
+  readonly #toast = inject(ToastService);
+  readonly #confirm = inject(ConfirmService);
+
+  readonly BODY = BODY;
+  readonly typeLabels = VEHICLE_TYPE_LABELS;
+  readonly types = Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[];
+  readonly companyLabel = companyLabel;
+  readonly preview = SETUP_STEPS.find((s) => s.slug === 'vehicles')!.preview;
+  readonly canManage = inject(SetupAccess).canManageSettings();
+  readonly backLink = setupStepLink(previousSetupStep('vehicles')!);
+  readonly $steps = computed(() => this.#progress.steps('vehicles'));
+  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+
+  readonly data = rxResource({
+    stream: () => forkJoin({ vehicles: this.#vehicles.list(), companies: this.#vehicles.previewCompanies(), stations: this.#vehicles.previewStations() }),
+  });
+  // En el orden en que los entrega el backend (el del mockup: el cuerpo primero y luego como se cargaron).
+  readonly $vehicles = computed(() => this.data.value()?.vehicles ?? []);
+  readonly $companies = computed(() => this.data.value()?.companies ?? []);
+  readonly $stations = computed(() => this.data.value()?.stations ?? []);
+  readonly $summary = computed(() => {
+    const n = this.$vehicles().length;
+    return `${n} ${n === 1 ? 'carro' : 'carros'} · puedes volver a este paso cuando quieras`;
+  });
+
+  companyOf(vehicle: VehicleDto): string {
+    if (!vehicle.companyId) return 'Cuerpo';
+    const company = this.$companies().find((c) => c.id === vehicle.companyId);
+    return company ? companyLabel(company.number) : '—';
+  }
+
+  stationOf(vehicle: VehicleDto): string {
+    return this.$stations().find((s) => s.id === vehicle.stationId)?.name ?? '—';
+  }
+
+  // ---------- Agregar o editar ----------
+  readonly $sheet = signal<{ vehicle: VehicleDto | null } | null>(null);
+  readonly $error = signal<string | null>(null);
+  readonly $saving = signal(false);
+  readonly form = inject(FormBuilder).nonNullable.group({
+    code: ['', [Validators.required, Validators.maxLength(20)]],
+    type: ['PUMP' as VehicleType, Validators.required],
+    company: ['', Validators.required],
+    stationId: ['', Validators.required],
+    capabilities: [''],
+    outOfServiceReason: ['', Validators.maxLength(200)],
+  });
+
+  open(vehicle: VehicleDto | null) {
+    if (!this.canManage) return;
+    this.form.reset({
+      code: vehicle?.code ?? '',
+      type: vehicle?.type ?? 'PUMP',
+      company: vehicle ? (vehicle.companyId ?? BODY) : (this.$companies()[0]?.id ?? BODY),
+      stationId: vehicle?.stationId ?? this.$stations()[0]?.id ?? '',
+      capabilities: vehicle?.capabilities.join(', ') ?? '',
+      outOfServiceReason: vehicle?.outOfServiceReason ?? '',
+    });
+    this.$error.set(null);
+    this.$sheet.set({ vehicle });
+  }
+
+  save() {
+    if (this.form.invalid) return this.form.markAllAsTouched();
+    const vehicle = this.$sheet()?.vehicle;
+    const { code, type, company, stationId, capabilities } = this.form.getRawValue();
+    const input = { code, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean) };
+    this.$saving.set(true);
+    (vehicle ? this.#vehicles.update(vehicle.id, input) : this.#vehicles.create(input)).subscribe({
+      next: (saved) => {
+        this.$saving.set(false);
+        this.$sheet.set(null);
+        const warning = saved.warnings.some((w) => w.code === 'STATION_WITHOUT_COMPANY') ? ' Ojo: su compañía no está en ese cuartel.' : '';
+        this.#toast.show(`${saved.code} ${vehicle ? 'actualizado' : 'agregado'}.${warning}`, warning ? 'warning' : 'success');
+        this.data.reload();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        this.$error.set(setupErrorMessage(error));
+      },
+    });
+  }
+
+  setOutOfService(vehicle: VehicleDto) {
+    const reason = this.form.controls.outOfServiceReason.value.trim();
+    if (!reason) return this.$error.set('Escribe el motivo para dejarlo fuera de servicio.');
+    this.#vehicles.outOfService(vehicle.id, reason).subscribe({
+      next: () => {
+        this.$sheet.set(null);
+        this.#toast.show(`${vehicle.code} quedó fuera de servicio.`, 'warning');
+        this.data.reload();
+      },
+      error: (error) => this.$error.set(setupErrorMessage(error)),
+    });
+  }
+
+  returnToService(vehicle: VehicleDto) {
+    this.#vehicles.returnToService(vehicle.id).subscribe({
+      next: () => {
+        this.$sheet.set(null);
+        this.#toast.show(`${vehicle.code} volvió al servicio.`);
+        this.data.reload();
+      },
+      error: (error) => this.$error.set(setupErrorMessage(error)),
+    });
+  }
+
+  async remove(vehicle: VehicleDto) {
+    const confirmed = await this.#confirm.ask({
+      title: `Dar de baja el ${vehicle.code}`,
+      message: 'Deja de aparecer en la central y en los despachos. Su historia de emergencias y bitácoras queda.',
+      confirmText: 'Dar de baja',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    this.#vehicles.remove(vehicle.id).subscribe({
+      next: () => {
+        this.$sheet.set(null);
+        this.#toast.show(`${vehicle.code} dado de baja.`);
+        this.data.reload();
+      },
+      error: (error) => this.$error.set(setupErrorMessage(error)),
+    });
+  }
+
+  fieldError(name: 'code' | 'company' | 'stationId' | 'outOfServiceReason'): string | null {
+    const control = this.form.controls[name];
+    if (!control.touched) return null;
+    if (control.hasError('required')) return 'Este dato es obligatorio.';
+    if (control.hasError('maxlength')) return 'Es demasiado largo.';
+    return null;
+  }
+
+  // ---------- Importar desde planilla ----------
+  readonly $import = signal<{ fileName: string; rows: VehicleImportRow[]; report: ImportReport | null; problem: string | null } | null>(null);
+  readonly $importErrors = computed<ImportReviewError[]>(() => (this.$import()?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: e.message })));
+
+  async readFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name))
+      return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.' });
+    const { rows, missing } = readSheet(await file.text(), VEHICLE_COLUMNS);
+    const required = missing.filter((m) => m !== 'capabilities');
+    if (required.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Faltan columnas: ${required.map(fieldLabel).join(', ')}. La primera fila debe tener: Sigla, Tipo, Compañía y Cuartel.` });
+    if (!rows.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'La planilla no tiene filas.' });
+    if (rows.length > IMPORT_MAX_ROWS) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Máximo ${IMPORT_MAX_ROWS} filas por importación.` });
+    const importRows: VehicleImportRow[] = rows.map(({ row, values }) => ({
+      row,
+      code: values['code'] ?? '',
+      type: values['type'] ?? '',
+      company: values['company'] ?? '',
+      station: values['station'] ?? '',
+      capabilities: values['capabilities'] ? values['capabilities'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
+    }));
+    this.$import.set({ fileName: file.name, rows: importRows, report: null, problem: null });
+    // Modo de revisión: valida sin guardar.
+    this.#vehicles.import(true, importRows).subscribe({
+      next: (report) => this.$import.update((state) => state && { ...state, report }),
+      error: (error) => this.$import.update((state) => state && { ...state, problem: setupErrorMessage(error, 'No pudimos revisar la planilla.') }),
+    });
+  }
+
+  confirmImport() {
+    const state = this.$import();
+    if (!state?.report || state.report.errors.length) return;
+    this.$saving.set(true);
+    this.#vehicles.import(false, state.rows).subscribe({
+      next: (report) => {
+        this.$saving.set(false);
+        this.$import.set(null);
+        this.#toast.show(`Importación lista: ${report.created} nuevos y ${report.updated} actualizados.`);
+        this.data.reload();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        const { code, details } = readApiError(error);
+        // Todo o nada: si alguien cambió algo entre la revisión y la confirmación, se muestran los errores nuevos.
+        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [] } });
+        else this.$import.update((s) => s && { ...s, problem: setupErrorMessage(error) });
+      },
+    });
+  }
+
+  continue() {
+    this.#progress.markDone('vehicles');
+    this.#router.navigateByUrl(setupStepLink(nextSetupStep('vehicles')!));
+  }
+}

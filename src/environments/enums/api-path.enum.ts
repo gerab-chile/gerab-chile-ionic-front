@@ -2,6 +2,7 @@ import { environment } from '../environment';
 
 export const ApiPathEnum = {
   AUTH: environment.authApiUrl,
+  OPERATIONS: environment.operationsApiUrl,
   API: environment.apiUrl,
 } as const;
 

@@ -1,0 +1,179 @@
+<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+  <app-step-header
+    title="Carros del cuerpo"
+    description="Cada carro pertenece a una compañía y se guarda en un cuartel. Los maquinistas se habilitan por carro."
+    [preview]="preview">
+    @if (canManage) {
+      <ng-container stepActions>
+        <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+        <button app-button type="button" variant="outline" size="lg" (click)="fileInput.click()">
+          <app-icon name="upload" [size]="18" />
+          Importar desde Excel
+        </button>
+        <button app-button type="button" size="lg" (click)="open(null)">
+          <app-icon name="plus" [size]="18" [strokeWidth]="2.4" />
+          Agregar carro
+        </button>
+      </ng-container>
+    }
+  </app-step-header>
+
+  @if (data.error()) {
+    <app-notice variant="critical">No pudimos cargar los carros. Inténtalo de nuevo.</app-notice>
+  } @else {
+    <div app-table-card>
+      <table app-table>
+        <caption class="sr-only">Carros del cuerpo</caption>
+        <thead>
+          <tr>
+            <th app-th>Carro</th>
+            <th app-th class="hidden md:table-cell">Tipo</th>
+            <th app-th>Compañía</th>
+            <th app-th class="hidden md:table-cell">Cuartel</th>
+            <th app-th>Maquinistas<span class="hidden md:inline"> habilitados</span></th>
+            @if (canManage) {
+              <th app-th><span class="sr-only">Editar</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @if (data.isLoading()) {
+            @for (i of [1, 2, 3]; track i) {
+              <tr app-tr><td app-td colspan="6"><app-skeleton class="max-w-80" /></td></tr>
+            }
+          } @else {
+            @for (vehicle of $vehicles(); track vehicle.id) {
+              <tr app-tr>
+                <td app-td><app-code size="m">{{ vehicle.code }}</app-code></td>
+                <td app-td class="hidden md:table-cell">{{ typeLabels[vehicle.type] }}</td>
+                <td app-td>{{ companyOf(vehicle) }}</td>
+                <td app-td class="hidden md:table-cell">{{ stationOf(vehicle) }}</td>
+                <td app-td>
+                  <span class="flex flex-wrap items-center gap-2">
+                    @if (vehicle.qualifiedDriversCount === 0) {
+                      <app-chip variant="critical">Sin maquinistas</app-chip>
+                    } @else if (vehicle.qualifiedDriversCount === 1) {
+                      <app-chip variant="warning">Solo 1<span class="sr-only md:not-sr-only"> · agrega más</span></app-chip>
+                    } @else {
+                      <span class="font-mono">{{ vehicle.qualifiedDriversCount }}</span>
+                    }
+                    @if (vehicle.status === 'OUT_OF_SERVICE') {
+                      <app-chip variant="neutral" [title]="vehicle.outOfServiceReason ?? ''">Fuera de servicio</app-chip>
+                    }
+                  </span>
+                </td>
+                @if (canManage) {
+                  <td app-td class="w-12">
+                    <button type="button" class="size-touch text-muted-foreground active:bg-muted flex items-center justify-center rounded-full" [attr.aria-label]="'Editar ' + vehicle.code" (click)="open(vehicle)">
+                      <app-icon name="chevron-right" [size]="20" />
+                    </button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr app-tr><td app-td colspan="6" class="text-muted-foreground">Todavía no hay carros. Agrégalos uno a uno o importa una planilla.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <ng-container tplFooter>
+    <a app-button variant="outline" [routerLink]="backLink">Atrás</a>
+    <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
+    <button app-button type="button" size="lg" (click)="continue()">
+      Guardar y seguir
+      <app-icon name="chevron-right" [size]="20" [strokeWidth]="2.4" />
+    </button>
+  </ng-container>
+
+  <ng-container tplAside>
+    <app-section-label>Así se usa</app-section-label>
+    <p class="text-body">La central ve qué carro puede salir de inmediato cruzando estos carros con los maquinistas que están en el cuartel.</p>
+    <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
+      <p class="text-body font-bold">Cuartel compartido</p>
+      <p class="text-body text-muted-foreground">La 1ª y la 2ª comparten el cuartel general. Un maquinista de la 2ª puede sacar el B-6 si está habilitado.</p>
+    </div>
+    <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
+      <p class="text-body font-bold">Importar una planilla</p>
+      <p class="text-body text-muted-foreground">Columnas: Sigla, Tipo, Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades. Guárdala como CSV.</p>
+    </div>
+  </ng-container>
+</app-tpl-setup-wizard>
+
+<app-form-sheet [open]="!!$sheet()" [title]="$sheet()?.vehicle ? 'Editar ' + $sheet()?.vehicle?.code : 'Agregar carro'" (dismiss)="$sheet.set(null)">
+  <form id="vehicle-form" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="grid gap-4 md:grid-cols-2">
+      <app-field label="Sigla" for="vehicle-code" hint="Por ejemplo: B-2, Q-1, J-1." [error]="fieldError('code')">
+        <input app-input mono id="vehicle-code" formControlName="code" autocapitalize="characters" [invalid]="!!fieldError('code')" />
+      </app-field>
+      <app-field label="Tipo" for="vehicle-type">
+        <select app-select id="vehicle-type" formControlName="type">
+          @for (type of types; track type) {
+            <option [value]="type">{{ typeLabels[type] }}</option>
+          }
+        </select>
+      </app-field>
+    </div>
+    <app-field label="Compañía" for="vehicle-company" hint="«Cuerpo» es para los carros sin compañía, como la jefatura (J-1)." [error]="fieldError('company')">
+      <select app-select id="vehicle-company" formControlName="company" [invalid]="!!fieldError('company')">
+        <option [value]="BODY">Cuerpo</option>
+        @for (company of $companies(); track company.id) {
+          <option [value]="company.id">{{ companyLabel(company.number) }} · {{ company.name }}</option>
+        }
+      </select>
+    </app-field>
+    <app-field label="Cuartel" for="vehicle-station" [error]="fieldError('stationId')">
+      <select app-select id="vehicle-station" formControlName="stationId" [invalid]="!!fieldError('stationId')">
+        @for (station of $stations(); track station.id) {
+          <option [value]="station.id">{{ station.name }}</option>
+        }
+      </select>
+    </app-field>
+    <app-field label="Capacidades (opcional)" for="vehicle-capabilities" hint="Separadas por coma. Por ejemplo: altura, rescate vehicular.">
+      <input app-input id="vehicle-capabilities" formControlName="capabilities" />
+    </app-field>
+
+    @if ($sheet()?.vehicle; as vehicle) {
+      <div class="border-border flex flex-col gap-3 border-t pt-4">
+        @if (vehicle.status === 'OUT_OF_SERVICE') {
+          <app-notice variant="warning" title="Fuera de servicio">{{ vehicle.outOfServiceReason }}</app-notice>
+          <div><button app-button type="button" variant="tonal" (click)="returnToService(vehicle)">Volver al servicio</button></div>
+        } @else {
+          <app-field label="Dejar fuera de servicio" for="vehicle-oos" hint="Escribe el motivo: panne, mantención, revisión técnica." [error]="fieldError('outOfServiceReason')">
+            <input app-input id="vehicle-oos" formControlName="outOfServiceReason" />
+          </app-field>
+          <div><button app-button type="button" variant="tonal" (click)="setOutOfService(vehicle)">Dejar fuera de servicio</button></div>
+        }
+      </div>
+    }
+
+    @if ($error()) {
+      <app-notice variant="critical">{{ $error() }}</app-notice>
+    }
+  </form>
+  <ng-container sheetActions>
+    @if ($sheet()?.vehicle; as vehicle) {
+      <button app-button type="button" variant="text" class="md:mr-auto" (click)="remove(vehicle)">Dar de baja</button>
+    }
+    <button app-button type="button" variant="outline" (click)="$sheet.set(null)">Cancelar</button>
+    <button app-button type="submit" form="vehicle-form" [loading]="$saving()">Guardar</button>
+  </ng-container>
+</app-form-sheet>
+
+<app-form-sheet [open]="!!$import()" title="Importar carros" [description]="$import()?.fileName ?? null" (dismiss)="$import.set(null)">
+  @if ($import(); as state) {
+    @if (state.problem) {
+      <app-notice variant="critical">{{ state.problem }}</app-notice>
+    } @else if (!state.report) {
+      <p class="text-body text-muted-foreground" role="status">Revisando {{ state.rows.length }} filas…</p>
+    } @else {
+      <app-import-review one="carro" many="carros" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" />
+    }
+  }
+  <ng-container sheetActions>
+    <button app-button type="button" variant="outline" (click)="$import.set(null)">Cancelar</button>
+    <button app-button type="button" [disabled]="!$import()?.report || !!$import()?.report?.errors?.length" [loading]="$saving()" (click)="confirmImport()">Importar</button>
+  </ng-container>
+</app-form-sheet>

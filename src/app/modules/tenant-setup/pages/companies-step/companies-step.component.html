@@ -1,0 +1,195 @@
+<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+  <app-step-header
+    title="Compañías y cuarteles"
+    description="Cada compañía se guarda en un cuartel. Dos o más compañías pueden compartir el mismo cuartel."
+    [preview]="preview">
+    @if (canManage) {
+      <ng-container stepActions>
+        <button app-button type="button" variant="outline" size="lg" (click)="openStation(null)">
+          <app-icon name="plus" [size]="18" [strokeWidth]="2.4" />
+          Agregar cuartel
+        </button>
+        <button app-button type="button" size="lg" (click)="openCompany(null)">
+          <app-icon name="plus" [size]="18" [strokeWidth]="2.4" />
+          Agregar compañía
+        </button>
+      </ng-container>
+    }
+  </app-step-header>
+
+  @if (data.error()) {
+    <app-notice variant="critical">No pudimos cargar las compañías. Inténtalo de nuevo.</app-notice>
+  } @else {
+    <section class="flex flex-col gap-2" aria-labelledby="companies-title">
+      <app-section-label id="companies-title">Compañías</app-section-label>
+      <div app-table-card>
+        <table app-table>
+          <thead>
+            <tr>
+              <th app-th>Compañía</th>
+              <th app-th>Nombre</th>
+              <th app-th class="hidden md:table-cell">Especialidad</th>
+              <th app-th class="hidden md:table-cell">Cuartel</th>
+              @if (canManage) {
+                <th app-th><span class="sr-only">Editar</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @if (data.isLoading()) {
+              <tr app-tr><td app-td colspan="5"><app-skeleton class="max-w-60" /></td></tr>
+            } @else {
+              @for (company of $companies(); track company.id) {
+                <tr app-tr>
+                  <td app-td>{{ companyLabel(company.number) }}</td>
+                  <td app-td>{{ company.name }}</td>
+                  <td app-td class="hidden md:table-cell">{{ company.specialty ?? '—' }}</td>
+                  <td app-td class="hidden md:table-cell">{{ stationNames(company) }}</td>
+                  @if (canManage) {
+                    <td app-td class="w-12">
+                      <button type="button" class="size-touch text-muted-foreground active:bg-muted flex items-center justify-center rounded-full" [attr.aria-label]="'Editar la ' + companyLabel(company.number)" (click)="openCompany(company)">
+                        <app-icon name="chevron-right" [size]="20" />
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr app-tr><td app-td colspan="5" class="text-muted-foreground">Todavía no hay compañías. Agrega la primera.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-2" aria-labelledby="stations-title">
+      <app-section-label id="stations-title">Cuarteles</app-section-label>
+      <div app-table-card>
+        <table app-table>
+          <thead>
+            <tr>
+              <th app-th>Cuartel</th>
+              <th app-th class="hidden md:table-cell">Dirección</th>
+              <th app-th>Compañías</th>
+              @if (canManage) {
+                <th app-th><span class="sr-only">Editar</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @if (data.isLoading()) {
+              <tr app-tr><td app-td colspan="4"><app-skeleton class="max-w-60" /></td></tr>
+            } @else {
+              @for (station of $stations(); track station.id) {
+                <tr app-tr>
+                  <td app-td>{{ station.name }}</td>
+                  <td app-td class="hidden md:table-cell">{{ station.address }}</td>
+                  <td app-td>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      @for (number of companyNumbers(station); track number) {
+                        <app-chip>{{ number }}</app-chip>
+                      } @empty {
+                        <span class="text-muted-foreground">Sin compañías</span>
+                      }
+                      @if (station.companyIds.length > 1) {
+                        <app-chip variant="info">Compartido</app-chip>
+                      }
+                    </span>
+                  </td>
+                  @if (canManage) {
+                    <td app-td class="w-12">
+                      <button type="button" class="size-touch text-muted-foreground active:bg-muted flex items-center justify-center rounded-full" [attr.aria-label]="'Editar ' + station.name" (click)="openStation(station)">
+                        <app-icon name="chevron-right" [size]="20" />
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr app-tr><td app-td colspan="4" class="text-muted-foreground">Todavía no hay cuarteles.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <ng-container tplFooter>
+    <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
+    <button app-button type="button" size="lg" (click)="continue()">
+      Guardar y seguir
+      <app-icon name="chevron-right" [size]="20" [strokeWidth]="2.4" />
+    </button>
+  </ng-container>
+
+  <ng-container tplAside>
+    <app-section-label>Así se usa</app-section-label>
+    <p class="text-body">Primero las compañías y después los cuarteles. Cada carro y cada voluntario pertenecen a una compañía.</p>
+    <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
+      <p class="text-body font-bold">Cuartel compartido</p>
+      <p class="text-body text-muted-foreground">Si la 1ª y la 2ª comparten el cuartel general, marca las dos en ese cuartel. Cada una sigue viendo solo sus carros y voluntarios.</p>
+    </div>
+  </ng-container>
+</app-tpl-setup-wizard>
+
+<app-form-sheet
+  [open]="!!$companySheet()"
+  [title]="$companySheet()?.company ? 'Editar compañía' : 'Agregar compañía'"
+  (dismiss)="$companySheet.set(null)">
+  <form id="company-form" class="flex flex-col gap-4" [formGroup]="companyForm" (ngSubmit)="saveCompany()" novalidate>
+    <app-field label="Número" for="company-number" hint="Se muestra como «2ª»." [error]="companyError('number')">
+      <input app-input mono id="company-number" type="number" inputmode="numeric" min="1" max="99" formControlName="number" [invalid]="!!companyError('number')" />
+    </app-field>
+    <app-field label="Nombre" for="company-name" hint="Por ejemplo: Bomba Chile." [error]="companyError('name')">
+      <input app-input id="company-name" formControlName="name" [invalid]="!!companyError('name')" />
+    </app-field>
+    <app-field label="Especialidad (opcional)" for="company-specialty" hint="Por ejemplo: Rescate, Haz-Mat." [error]="companyError('specialty')">
+      <input app-input id="company-specialty" formControlName="specialty" [invalid]="!!companyError('specialty')" />
+    </app-field>
+    @if ($companyError()) {
+      <app-notice variant="critical">{{ $companyError() }}</app-notice>
+    }
+  </form>
+  <ng-container sheetActions>
+    @if ($companySheet()?.company; as company) {
+      <button app-button type="button" variant="text" class="md:mr-auto" (click)="deleteCompany(company)">Eliminar</button>
+    }
+    <button app-button type="button" variant="outline" (click)="$companySheet.set(null)">Cancelar</button>
+    <button app-button type="submit" form="company-form" [loading]="$saving()">Guardar</button>
+  </ng-container>
+</app-form-sheet>
+
+<app-form-sheet
+  [open]="!!$stationSheet()"
+  [title]="$stationSheet()?.station ? 'Editar cuartel' : 'Agregar cuartel'"
+  description="Marca todas las compañías que se guardan en este cuartel."
+  (dismiss)="$stationSheet.set(null)">
+  <form id="station-form" class="flex flex-col gap-4" [formGroup]="stationForm" (ngSubmit)="saveStation()" novalidate>
+    <app-field label="Nombre" for="station-name" hint="Por ejemplo: Cuartel general." [error]="stationError('name')">
+      <input app-input id="station-name" formControlName="name" [invalid]="!!stationError('name')" />
+    </app-field>
+    <app-field label="Dirección" for="station-address" [error]="stationError('address')">
+      <input app-input id="station-address" formControlName="address" autocomplete="street-address" [invalid]="!!stationError('address')" />
+    </app-field>
+    <fieldset class="flex flex-col">
+      <legend class="text-body text-muted-foreground mb-1">Compañías en este cuartel</legend>
+      @for (company of $companies(); track company.id) {
+        <app-checkbox [checked]="$stationCompanies().has(company.id)" (checkedChange)="toggleStationCompany(company.id, $event)">
+          {{ companyLabel(company.number) }} · {{ company.name }}
+        </app-checkbox>
+      } @empty {
+        <p class="text-body text-muted-foreground">Agrega primero las compañías.</p>
+      }
+    </fieldset>
+    @if ($stationError()) {
+      <app-notice variant="critical">{{ $stationError() }}</app-notice>
+    }
+  </form>
+  <ng-container sheetActions>
+    @if ($stationSheet()?.station; as station) {
+      <button app-button type="button" variant="text" class="md:mr-auto" (click)="deleteStation(station)">Eliminar</button>
+    }
+    <button app-button type="button" variant="outline" (click)="$stationSheet.set(null)">Cancelar</button>
+    <button app-button type="submit" form="station-form" [loading]="$saving()">Guardar</button>
+  </ng-container>
+</app-form-sheet>
