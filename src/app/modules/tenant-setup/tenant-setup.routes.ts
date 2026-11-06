@@ -11,7 +11,7 @@ import { VehiclesStepComponent } from './pages/vehicles-step/vehicles-step.compo
 
 /**
  * «Configura el cuerpo» (docs/diseno/pantallas/ingreso/escritorio-03). El paso 1 es para cuentas sin cuerpo;
- * los demás, para quien administra el cuerpo. Pasos 2, 3, 4 y 6: contrato 02-tenant-setup (2 y 3 integrados; 4 y 6 en vista previa hasta la etapa C).
+ * los demás, para quien administra el cuerpo. Pasos 2, 3, 4 y 6: contrato 02-tenant-setup.
  */
 const routes: Routes = [
   { path: '', pathMatch: 'full', component: CreateTenantComponent, canActivate: [withoutTenantGuard] },

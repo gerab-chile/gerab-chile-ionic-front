@@ -1,8 +1,7 @@
 <app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
   <app-step-header
     title="Carros del cuerpo"
-    description="Cada carro pertenece a una compañía y se guarda en un cuartel. Los maquinistas se habilitan por carro."
-    [preview]="preview">
+    description="Cada carro pertenece a una compañía y se guarda en un cuartel. Los maquinistas se habilitan por carro.">
     @if (canManage) {
       <ng-container stepActions>
         <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
@@ -44,7 +43,14 @@
           } @else {
             @for (vehicle of $vehicles(); track vehicle.id) {
               <tr app-tr>
-                <td app-td><app-code size="m">{{ vehicle.code }}</app-code></td>
+                <td app-td>
+                  <span class="flex flex-col items-start gap-0.5">
+                    <app-code size="m">{{ vehicle.code }}</app-code>
+                    @if (vehicle.plate) {
+                      <span class="text-caption text-muted-foreground font-mono">{{ vehicle.plate }}</span>
+                    }
+                  </span>
+                </td>
                 <td app-td class="hidden md:table-cell">{{ typeLabels[vehicle.type] }}</td>
                 <td app-td>{{ companyOf(vehicle) }}</td>
                 <td app-td class="hidden md:table-cell">{{ stationOf(vehicle) }}</td>
@@ -97,7 +103,7 @@
     </div>
     <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
       <p class="text-body font-bold">Importar una planilla</p>
-      <p class="text-body text-muted-foreground">Columnas: Sigla, Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades. Guárdala como CSV.</p>
+      <p class="text-body text-muted-foreground">Columnas: Sigla, Patente (opcional), Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades. Guárdala como CSV.</p>
       @if (template.value()) {
         <div>
           <button app-button type="button" variant="text" class="-ml-4.5" [loading]="$downloading()" (click)="downloadTemplate()">
@@ -115,6 +121,9 @@
     <div class="grid gap-4 md:grid-cols-2">
       <app-field label="Sigla" for="vehicle-code" hint="Por ejemplo: B-2, Q-1, J-1." [error]="fieldError('code')">
         <input app-input mono id="vehicle-code" formControlName="code" autocapitalize="characters" [invalid]="!!fieldError('code')" />
+      </app-field>
+      <app-field label="Patente (opcional)" for="vehicle-plate" hint="Por ejemplo: BBCL12 o AB1234." [error]="fieldError('plate')">
+        <input app-input mono id="vehicle-plate" formControlName="plate" autocapitalize="characters" [invalid]="!!fieldError('plate')" />
       </app-field>
       <app-field label="Tipo" for="vehicle-type">
         <select app-select id="vehicle-type" formControlName="type">

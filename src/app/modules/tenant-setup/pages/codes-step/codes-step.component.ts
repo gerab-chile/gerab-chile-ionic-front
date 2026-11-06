@@ -18,6 +18,7 @@ import {
   SectionLabelComponent,
   SelectComponent,
   SkeletonComponent,
+  ConfirmService,
   ToastService,
   TplSetupWizardComponent,
 } from 'src/ui';
@@ -34,7 +35,6 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
-  SETUP_STEPS,
 } from '../../data-access';
 import { StepHeaderComponent } from '../../ui';
 
@@ -70,12 +70,11 @@ export class CodesStepComponent {
   readonly #progress = inject(SetupProgressService);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
+  readonly #confirm = inject(ConfirmService);
   readonly #fb = inject(FormBuilder).nonNullable;
 
   readonly priorityLabels = PRIORITY_LABELS;
   readonly priorities = Object.keys(PRIORITY_LABELS) as IncidentPriority[];
-  readonly actionLabels = RADIO_ACTION_LABELS;
-  readonly preview = SETUP_STEPS.find((s) => s.slug === 'codes')!.preview;
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly backLink = setupStepLink(previousSetupStep('codes')!);
   readonly $steps = computed(() => this.#progress.steps('codes'));
@@ -89,6 +88,35 @@ export class CodesStepComponent {
     const count = (types: IncidentTypeDto[]): number => types.reduce((n, t) => n + 1 + count(t.children), 0);
     return `${count(this.$types())} claves y ${this.$radioCodes().length} claves operativas · puedes volver a este paso cuando quieras`;
   });
+
+  /** Qué hace el sistema con la clave; sin acción, solo se registra en la bitácora. */
+  actionOf(radio: RadioCodeDto): string {
+    return radio.action ? (RADIO_ACTION_LABELS[radio.action] ?? radio.action) : 'Solo queda en la bitácora';
+  }
+
+  // ---------- Plantilla RM ----------
+  readonly $restoring = signal(false);
+
+  async restoreTemplate() {
+    const confirmed = await this.#confirm.ask({
+      title: 'Restaurar la plantilla RM',
+      message: 'Se agregan las claves de la plantilla que falten, también las que archivaste. Lo que editaste no cambia.',
+      confirmText: 'Restaurar',
+    });
+    if (!confirmed) return;
+    this.$restoring.set(true);
+    this.#codes.restoreTemplate().subscribe({
+      next: ({ created }) => {
+        this.$restoring.set(false);
+        this.#toast.show(created ? `Se agregaron ${created} ${created === 1 ? 'clave' : 'claves'} de la plantilla.` : 'No faltaba ninguna clave de la plantilla.');
+        this.data.reload();
+      },
+      error: (error) => {
+        this.$restoring.set(false);
+        this.#toast.show(setupErrorMessage(error, 'No pudimos restaurar la plantilla. Inténtalo de nuevo.'), 'error');
+      },
+    });
+  }
 
   priorityChipOf(type: IncidentTypeDto): ChipVariant {
     return PRIORITY_CHIP[type.priority];

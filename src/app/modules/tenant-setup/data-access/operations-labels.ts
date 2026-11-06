@@ -32,6 +32,8 @@ export const RADIO_ACTION_LABELS: Record<string, string> = {
   MARK_LEAVING_SCENE: 'Marca el carro retirándose',
   MARK_IN_STATION: 'Marca el carro en su cuartel',
   MARK_OUT_OF_SERVICE: 'Deja el carro fuera de servicio',
+  MARK_BREAKDOWN: 'Registra el carro en panne',
+  MARK_COLLISION: 'Registra el choque del carro',
   MARK_FALSE_ALARM: 'Cierra como falsa alarma',
 };
 
@@ -48,10 +50,15 @@ const FIELD_LABELS: Record<string, string> = {
   membershipType: 'calidad',
   licenseExpiresOn: 'vencimiento de la licencia',
   capabilities: 'capacidades',
+  plate: 'patente',
+  motherLastName: 'apellido materno',
+  phone: 'teléfono',
+  licenseClass: 'clase de licencia',
+  vehicleId: 'carro',
 };
 
 // Para concordar «ese número» / «esa sigla».
-const FEMININE_FIELDS = new Set(['code', 'userCode', 'company', 'membershipType', 'capabilities']);
+const FEMININE_FIELDS = new Set(['code', 'userCode', 'company', 'membershipType', 'capabilities', 'plate', 'licenseClass']);
 
 export function fieldLabel(field: string): string {
   return FIELD_LABELS[field] ?? field;
@@ -63,6 +70,8 @@ export function setupErrorMessage(error: unknown, fallback = 'No pudimos guardar
   if (status === 0) return 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.';
   if (code === 'DUPLICATE_VALUE') {
     const field = String(details['field'] ?? '');
+    // Habilitación que se cruza con otra del mismo carro.
+    if (field === 'vehicleId') return 'Ya está habilitado en ese carro en esas fechas.';
     return field ? `Ya existe otro registro con ${FEMININE_FIELDS.has(field) ? 'esa' : 'ese'} ${fieldLabel(field)}.` : 'Ya existe otro registro con ese valor.';
   }
   if (code === 'RECORD_IN_USE') {
@@ -93,15 +102,24 @@ export function setupErrorMessage(error: unknown, fallback = 'No pudimos guardar
  */
 export function importErrorMessage(error: ImportRowError, value?: string): string {
   const cell = value?.trim() ? ` «${value.trim()}»` : '';
+  const colon = cell ? `:${cell}` : '';
   switch (error.code) {
     case 'REQUIRED':
       return 'Falta este dato.';
     case 'INVALID_FORMAT':
-      return error.field === 'capabilities' ? 'Hasta 20 capacidades, de 40 caracteres cada una.' : `El formato no es válido${cell ? `:${cell}` : ''}.`;
+      if (error.field === 'capabilities') return 'Hasta 20 capacidades, de 40 caracteres cada una.';
+      if (error.field === 'plate') return `Patente no válida${colon}. Usa el formato BBCL12 o AB1234.`;
+      if (error.field === 'rut') return `RUT no válido${colon}. Revisa el dígito verificador.`;
+      if (error.field === 'phone') return `Teléfono no válido${colon}. Usa 9 dígitos, o el código del país con +.`;
+      if (error.field === 'licenseExpiresOn') return `Fecha no válida${colon}. Usa DD-MM-AAAA.`;
+      return `El formato no es válido${colon}.`;
     case 'INVALID_VALUE':
-      return error.field === 'type'
-        ? `Tipo desconocido${cell ? `:${cell}` : ''}. Usa Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad.`
-        : `Valor no válido${cell ? `:${cell}` : ''}.`;
+      if (error.field === 'type') return `Tipo desconocido${colon}. Usa Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad.`;
+      if (error.field === 'membershipType') return `Calidad desconocida${colon}. Usa Activo u Honorario.`;
+      if (error.field === 'licenseClass') return `Clase de licencia desconocida${colon}. Usa A1 a A5, B, C, D, E o F.`;
+      // La patente es de un carro y la sigla, de otro.
+      if (error.field === 'plate') return `La patente${cell} es de otro carro.`;
+      return `Valor no válido${colon}.`;
     case 'NOT_FOUND':
       if (error.field === 'company') return `No existe la compañía${cell}.`;
       if (error.field === 'station') return `No existe el cuartel${cell}.`;
@@ -109,7 +127,7 @@ export function importErrorMessage(error: ImportRowError, value?: string): strin
     case 'DUPLICATE_IN_FILE':
       return 'Se repite en otra fila de la planilla.';
     case 'OUT_OF_SCOPE':
-      return 'Tu cargo no permite importar esta fila.';
+      return 'Tu cargo no permite importar en esa compañía.';
     default:
       return error.message;
   }
@@ -117,5 +135,8 @@ export function importErrorMessage(error: ImportRowError, value?: string): strin
 
 /** Aviso de importación en español (la fila se importa igual). */
 export function importWarningMessage(warning: ImportRowWarning): string {
-  return warning.code === 'STATION_WITHOUT_COMPANY' ? 'La compañía del carro no está en ese cuartel. Se importa igual.' : 'Revisa esta fila.';
+  if (warning.code === 'STATION_WITHOUT_COMPANY') return 'La compañía del carro no está en ese cuartel. Se importa igual.';
+  if (warning.code === 'LICENSE_EXPIRED') return 'La licencia está vencida. Se importa igual.';
+  if (warning.code === 'LICENSE_MISSING') return 'No tiene licencia registrada. Se importa igual.';
+  return 'Revisa esta fila.';
 }

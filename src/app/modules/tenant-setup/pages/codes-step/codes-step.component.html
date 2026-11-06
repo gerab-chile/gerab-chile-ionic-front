@@ -1,8 +1,13 @@
 <app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
   <app-step-header
     title="Claves y tipos de emergencia"
-    description="El cuerpo parte con la plantilla del Consejo de Comandantes RM. Ajusta los nombres, la prioridad y las instrucciones a como trabaja tu cuerpo."
-    [preview]="preview" />
+    description="El cuerpo parte con la plantilla del Consejo de Comandantes RM. Ajusta los nombres, la prioridad y las instrucciones a como trabaja tu cuerpo.">
+    @if (canManage) {
+      <ng-container stepActions>
+        <button app-button type="button" variant="outline" size="lg" [loading]="$restoring()" (click)="restoreTemplate()">Restaurar plantilla</button>
+      </ng-container>
+    }
+  </app-step-header>
 
   @if (data.error()) {
     <app-notice variant="critical">No pudimos cargar las claves. Inténtalo de nuevo.</app-notice>
@@ -58,7 +63,7 @@
               <tr app-tr>
                 <td app-td><app-code size="m">{{ radio.code }}</app-code></td>
                 <td app-td>{{ radio.name }}</td>
-                <td app-td class="text-muted-foreground hidden md:table-cell">{{ actionLabels[radio.action] ?? radio.action }}</td>
+                <td app-td class="text-muted-foreground hidden md:table-cell">{{ actionOf(radio) }}</td>
                 @if (canManage) {
                   <td app-td class="w-12">
                     <button type="button" class="size-touch text-muted-foreground active:bg-muted flex items-center justify-center rounded-full" [attr.aria-label]="'Editar la clave ' + radio.code" (click)="openRadio(radio)">
@@ -160,7 +165,7 @@
   </ng-container>
 </app-form-sheet>
 
-<app-form-sheet [open]="!!$radioSheet()" [title]="'Editar la clave ' + ($radioSheet()?.code ?? '')" [description]="$radioSheet() ? (actionLabels[$radioSheet()!.action] ?? null) : null" (dismiss)="$radioSheet.set(null)">
+<app-form-sheet [open]="!!$radioSheet()" [title]="'Editar la clave ' + ($radioSheet()?.code ?? '')" [description]="$radioSheet() ? actionOf($radioSheet()!) : null" (dismiss)="$radioSheet.set(null)">
   <form id="radio-form" class="flex flex-col gap-4" [formGroup]="radioForm" (ngSubmit)="saveRadio()" novalidate>
     <div class="grid gap-4 md:grid-cols-3">
       <app-field label="Clave" for="radio-code" [error]="required('radio', 'code')">

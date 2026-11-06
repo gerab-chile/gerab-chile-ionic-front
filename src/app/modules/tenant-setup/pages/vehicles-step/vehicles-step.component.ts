@@ -40,7 +40,6 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
-  SETUP_STEPS,
   TenantStructureService,
   VEHICLE_TYPE_LABELS,
   VehicleDto,
@@ -55,6 +54,7 @@ const BODY = 'BODY'; // valor del select para «Cuerpo» (carro sin compañía)
 /** Columnas aceptadas en la planilla (sin tildes ni mayúsculas). */
 const VEHICLE_COLUMNS = {
   code: ['sigla', 'carro', 'codigo'],
+  plate: ['patente', 'placa', 'ppu'],
   type: ['tipo'],
   company: ['compania', 'compañia'],
   station: ['cuartel'],
@@ -100,7 +100,6 @@ export class VehiclesStepComponent {
   readonly typeLabels = VEHICLE_TYPE_LABELS;
   readonly types = Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[];
   readonly companyLabel = companyLabel;
-  readonly preview = SETUP_STEPS.find((s) => s.slug === 'vehicles')!.preview;
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly backLink = setupStepLink(previousSetupStep('vehicles')!);
   readonly $steps = computed(() => this.#progress.steps('vehicles'));
@@ -134,6 +133,7 @@ export class VehiclesStepComponent {
   readonly $saving = signal(false);
   readonly form = inject(FormBuilder).nonNullable.group({
     code: ['', [Validators.required, Validators.maxLength(20)]],
+    plate: ['', Validators.maxLength(10)],
     type: ['PUMP' as VehicleType, Validators.required],
     company: ['', Validators.required],
     stationId: ['', Validators.required],
@@ -145,6 +145,7 @@ export class VehiclesStepComponent {
     if (!this.canManage) return;
     this.form.reset({
       code: vehicle?.code ?? '',
+      plate: vehicle?.plate ?? '',
       type: vehicle?.type ?? 'PUMP',
       company: vehicle ? (vehicle.companyId ?? BODY) : (this.$companies()[0]?.id ?? BODY),
       stationId: vehicle?.stationId ?? this.$stations()[0]?.id ?? '',
@@ -158,8 +159,9 @@ export class VehiclesStepComponent {
   save() {
     if (this.form.invalid) return this.form.markAllAsTouched();
     const vehicle = this.$sheet()?.vehicle;
-    const { code, type, company, stationId, capabilities } = this.form.getRawValue();
-    const input = { code, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean) };
+    const { code, plate, type, company, stationId, capabilities } = this.form.getRawValue();
+    // El backend normaliza la patente (mayúsculas, sin separadores); vacía la quita.
+    const input = { code, plate: plate.trim() || null, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean) };
     this.$saving.set(true);
     (vehicle ? this.#vehicles.update(vehicle.id, input) : this.#vehicles.create(input)).subscribe({
       next: (saved) => {
@@ -218,7 +220,7 @@ export class VehiclesStepComponent {
     });
   }
 
-  fieldError(name: 'code' | 'company' | 'stationId' | 'outOfServiceReason'): string | null {
+  fieldError(name: 'code' | 'plate' | 'company' | 'stationId' | 'outOfServiceReason'): string | null {
     const control = this.form.controls[name];
     if (!control.touched) return null;
     if (control.hasError('required')) return 'Este dato es obligatorio.';
@@ -272,13 +274,14 @@ export class VehiclesStepComponent {
     if (!/\.csv$/i.test(file.name))
       return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.' });
     const { rows, missing } = readSheet(await file.text(), VEHICLE_COLUMNS);
-    const required = missing.filter((m) => m !== 'capabilities');
+    const required = missing.filter((m) => m !== 'capabilities' && m !== 'plate');
     if (required.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Faltan columnas: ${required.map(fieldLabel).join(', ')}. La primera fila debe tener: Sigla, Tipo, Compañía y Cuartel.` });
     if (!rows.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'La planilla no tiene filas.' });
     if (rows.length > IMPORT_MAX_ROWS) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Máximo ${IMPORT_MAX_ROWS} filas por importación.` });
     const importRows: VehicleImportRow[] = rows.map(({ row, values }) => ({
       row,
       code: values['code'] ?? '',
+      plate: values['plate'] || undefined,
       type: values['type'] ?? '',
       company: values['company'] ?? '',
       station: values['station'] ?? '',

@@ -84,7 +84,11 @@ export class ImportReviewComponent {
 
   protected readonly $summary = computed(() => {
     const count = (n: number) => `${n} ${n === 1 ? this.$one() : this.$many()}`;
-    const parts = [this.$created() ? `${count(this.$created())} nuevos` : '', this.$updated() ? `${count(this.$updated())} se actualizan` : ''].filter(Boolean);
+    const created = this.$created(), updated = this.$updated();
+    const parts = [
+      created ? `${count(created)} ${created === 1 ? 'nuevo' : 'nuevos'}` : '',
+      updated ? `${count(updated)} ${updated === 1 ? 'se actualiza' : 'se actualizan'}` : '',
+    ].filter(Boolean);
     return `${parts.join(' y ') || 'Nada que importar'}.`;
   });
 }

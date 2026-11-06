@@ -8,23 +8,18 @@ export interface SetupStepDefinition {
   slug: SetupStepSlug;
   code: SetupStepCode;
   label: string;
-  /**
-   * `true`: la pantalla funciona con datos de ejemplo (simulador del contrato 02-tenant-setup, ACORDADO) hasta que el
-   * backend entregue su etapa. Al integrar se pasa a `false` y deja de decir «Vista previa».
-   */
-  preview: boolean;
 }
 
 export const SETUP_BASE = '/tenant-setup';
 
 export const SETUP_STEPS: SetupStepDefinition[] = [
-  { slug: 'details', code: 'TENANT', label: 'Datos del cuerpo', preview: false },
-  { slug: 'companies', code: 'COMPANIES_AND_STATIONS', label: 'Compañías y cuarteles', preview: false },
-  { slug: 'vehicles', code: 'VEHICLES', label: 'Carros', preview: false },
-  { slug: 'firefighters', code: 'FIREFIGHTERS', label: 'Voluntarios', preview: true },
-  { slug: 'roles', code: 'ROLES', label: 'Cargos y permisos', preview: false },
-  { slug: 'codes', code: 'INCIDENT_TYPES', label: 'Claves y tipos de emergencia', preview: true },
-  { slug: 'invite', code: 'INVITATIONS', label: 'Invitar a los voluntarios', preview: false },
+  { slug: 'details', code: 'TENANT', label: 'Datos del cuerpo' },
+  { slug: 'companies', code: 'COMPANIES_AND_STATIONS', label: 'Compañías y cuarteles' },
+  { slug: 'vehicles', code: 'VEHICLES', label: 'Carros' },
+  { slug: 'firefighters', code: 'FIREFIGHTERS', label: 'Voluntarios' },
+  { slug: 'roles', code: 'ROLES', label: 'Cargos y permisos' },
+  { slug: 'codes', code: 'INCIDENT_TYPES', label: 'Claves y tipos de emergencia' },
+  { slug: 'invite', code: 'INVITATIONS', label: 'Invitar a los voluntarios' },
 ];
 
 export function setupStepLink(slug: SetupStepSlug): string {

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { NativeService } from 'src/app/core/services/native';
 import { readApiError } from 'src/app/core/utils';
 import { rutValidator } from 'src/app/shared/validators';
 import {
@@ -16,6 +17,7 @@ import {
   IconComponent,
   ImportReviewComponent,
   ImportReviewError,
+  ImportReviewWarning,
   InputComponent,
   NoticeComponent,
   PaginationTableComponent,
@@ -33,7 +35,10 @@ import {
   FirefighterImportRow,
   FirefightersService,
   IMPORT_MAX_ROWS,
+  importErrorMessage,
   ImportReport,
+  ImportTemplatesService,
+  importWarningMessage,
   MEMBERSHIP_LABELS,
   MembershipType,
   nextSetupStep,
@@ -43,7 +48,8 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
-  SETUP_STEPS,
+  TenantStructureService,
+  VehiclesService,
 } from '../../data-access';
 import { StepHeaderComponent } from '../../ui';
 
@@ -91,6 +97,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 })
 export class FirefightersStepComponent {
   readonly #firefighters = inject(FirefightersService);
+  readonly #structure = inject(TenantStructureService);
+  readonly #vehicles = inject(VehiclesService);
+  readonly #templates = inject(ImportTemplatesService);
+  readonly #native = inject(NativeService);
   readonly #progress = inject(SetupProgressService);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
@@ -98,7 +108,8 @@ export class FirefightersStepComponent {
 
   readonly companyLabel = companyLabel;
   readonly membershipLabels = MEMBERSHIP_LABELS;
-  readonly preview = SETUP_STEPS.find((s) => s.slug === 'firefighters')!.preview;
+  /** Clases de licencia que acepta el backend. */
+  readonly licenseClasses = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E', 'F'];
   readonly canManageAny = this.access.canManageAnyFirefighter();
   readonly backLink = setupStepLink(previousSetupStep('firefighters')!);
   readonly $steps = computed(() => this.#progress.steps('firefighters'));
@@ -110,8 +121,9 @@ export class FirefightersStepComponent {
   readonly $companyFilter = signal('');
   readonly $driversOnly = signal(false);
 
-  readonly catalog = rxResource({ stream: () => forkJoin({ companies: this.#firefighters.previewCompanies(), vehicles: this.#firefighters.previewVehicles() }) });
+  readonly catalog = rxResource({ stream: () => forkJoin({ companies: this.#structure.companies(), stations: this.#structure.stations(), vehicles: this.#vehicles.list() }) });
   readonly $companies = computed(() => this.catalog.value()?.companies ?? []);
+  readonly $stations = computed(() => this.catalog.value()?.stations ?? []);
   readonly $vehicles = computed(() => [...(this.catalog.value()?.vehicles ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })));
 
   readonly list = rxResource({
@@ -165,7 +177,7 @@ export class FirefightersStepComponent {
   readonly qualificationForm = inject(FormBuilder).nonNullable.group({ vehicleId: [''], validFrom: [today()] });
 
   canEdit(firefighter: FirefighterDto | null): boolean {
-    return firefighter ? this.access.canManageFirefighter(firefighter.companyId) : this.canManageAny;
+    return firefighter ? this.access.canManageFirefighter(firefighter.companyId, this.$stations()) : this.canManageAny;
   }
 
   open(firefighter: FirefighterDto | null) {
@@ -262,10 +274,7 @@ export class FirefightersStepComponent {
     this.qualificationForm.reset({ vehicleId: '', validFrom: today() });
     this.list.reload();
     this.catalog.reload();
-    this.#firefighters.list({ page: 1, perPage: 500, active: this.$sheet()?.firefighter?.active ?? true }).subscribe((page) => {
-      const updated = page.data.find((f) => f.id === firefighterId);
-      if (updated) this.$sheet.set({ firefighter: updated });
-    });
+    this.#firefighters.get(firefighterId).subscribe((updated) => this.$sheet.set({ firefighter: updated }));
   }
 
   availableVehicles(firefighter: FirefighterDto) {
@@ -284,7 +293,39 @@ export class FirefightersStepComponent {
 
   // ---------- Importar ----------
   readonly $import = signal<{ fileName: string; rows: FirefighterImportRow[]; report: ImportReport | null; problem: string | null } | null>(null);
-  readonly $importErrors = computed<ImportReviewError[]>(() => (this.$import()?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: e.message })));
+  readonly $importErrors = computed<ImportReviewError[]>(() => {
+    const state = this.$import();
+    const cell = (row: number, field: string) => {
+      const value = (state?.rows.find((r) => r.row === row) as Record<string, unknown> | undefined)?.[field];
+      return typeof value === 'string' ? value : undefined;
+    };
+    return (state?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: importErrorMessage(e, cell(e.row, e.field)) }));
+  });
+  readonly $importWarnings = computed<ImportReviewWarning[]>(() => (this.$import()?.report?.warnings ?? []).map((w) => ({ row: w.row, message: importWarningMessage(w) })));
+
+  // Plantilla (contrato 04): sin plantilla o si la ruta falla, la tarjeta deja solo las columnas como texto.
+  readonly template = rxResource({
+    stream: () =>
+      this.#templates.list().pipe(
+        map((list) => list.find((t) => t.resource === 'FIREFIGHTERS') ?? null),
+        catchError(() => of(null)),
+      ),
+  });
+  readonly $downloading = signal(false);
+
+  downloadTemplate() {
+    this.$downloading.set(true);
+    this.#templates.get('FIREFIGHTERS').subscribe({
+      next: ({ url }) => {
+        this.$downloading.set(false);
+        this.#native.download(url);
+      },
+      error: () => {
+        this.$downloading.set(false);
+        this.#toast.show('No pudimos descargar la plantilla. Arma la planilla con las columnas que aparecen en «Importar una planilla».', 'error');
+      },
+    });
+  }
 
   async readFile(input: HTMLInputElement) {
     const file = input.files?.[0];
@@ -304,7 +345,8 @@ export class FirefightersStepComponent {
       motherLastName: values['motherLastName'] || undefined,
       phone: values['phone'] || undefined,
       company: values['company'] ?? '',
-      membershipType: values['membershipType'] || 'Activo',
+      // Tal como viene: la calidad es obligatoria y el backend acepta Activo, Honorario o el código.
+      membershipType: values['membershipType'] ?? '',
       licenseClass: values['licenseClass'] || undefined,
       licenseExpiresOn: values['licenseExpiresOn'] || undefined,
     }));
@@ -329,7 +371,7 @@ export class FirefightersStepComponent {
       error: (error) => {
         this.$saving.set(false);
         const { code, details } = readApiError(error);
-        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [], warnings: [] } });
+        if (code === 'IMPORT_HAS_ERRORS') this.$import.update((s) => s && { ...s, report: { dryRun: false, created: 0, updated: 0, errors: (details['errors'] as ImportReport['errors']) ?? [], warnings: (details['warnings'] as ImportReport['warnings']) ?? [] } });
         else this.$import.update((s) => s && { ...s, problem: setupErrorMessage(error) });
       },
     });

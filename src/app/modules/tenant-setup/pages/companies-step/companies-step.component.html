@@ -1,8 +1,7 @@
 <app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
   <app-step-header
     title="Compañías y cuarteles"
-    description="Cada compañía se guarda en un cuartel. Dos o más compañías pueden compartir el mismo cuartel."
-    [preview]="preview">
+    description="Cada compañía se guarda en un cuartel. Dos o más compañías pueden compartir el mismo cuartel.">
     @if (canManage) {
       <ng-container stepActions>
         <button app-button type="button" variant="outline" size="lg" (click)="openStation(null)">

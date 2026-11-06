@@ -27,7 +27,6 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
-  SETUP_STEPS,
   StationDto,
   TenantStructureService,
 } from '../../data-access';
@@ -64,7 +63,6 @@ export class CompaniesStepComponent {
   readonly #fb = inject(FormBuilder).nonNullable;
 
   readonly companyLabel = companyLabel;
-  readonly preview = SETUP_STEPS.find((s) => s.slug === 'companies')!.preview;
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly $steps = computed(() => this.#progress.steps('companies'));
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);

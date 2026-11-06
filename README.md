@@ -108,7 +108,7 @@ Límites del backend actual (no se pueden resolver desde el front):
 - Contactos y direcciones: no hay listado ni relación con el usuario, y `POST /contacts` rechaza `phone`/`email`.
 - `POST /login/google-authenticate` no está montado en `AppModule`.
 - El SUPERADMIN sembrado (`gerabchile@gmail.com`) no puede ingresar tal cual: usar «¿Olvidaste tu contraseña?».
-- «Configura el cuerpo» (contrato `02-tenant-setup`, T-101): los pasos 2 (compañías y cuarteles) y 3 (carros) y el avance del asistente usan `operations` (`/operations/api`). Los pasos 4 (voluntarios) y 6 (claves) siguen como **vista previa con datos de ejemplo** (`tenant-setup/data-access/operations-demo.ts`) hasta que el backend entregue la etapa C. Importar planillas: por ahora en CSV.
+- «Configura el cuerpo» (contratos `02-tenant-setup` y `04-import-templates`, T-101): los pasos 2 (compañías y cuarteles), 3 (carros), 4 (voluntarios) y 6 (claves) y el avance del asistente usan `operations` (`/operations/api`). Importar planillas: por ahora en CSV, con plantilla descargable.
 
 ## Pendientes
 
