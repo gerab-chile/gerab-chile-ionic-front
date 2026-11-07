@@ -1,0 +1,10 @@
+{
+  "$schema": "../node_modules/ng-openapi-gen/ng-openapi-gen-schema.json",
+  "input": "openapi/operations.json",
+  "output": "src/app/core/api/operations",
+  "configuration": "OperationsApiConfiguration",
+  "apiService": "OperationsApi",
+  "promises": false,
+  "indexFile": true,
+  "silent": true
+}

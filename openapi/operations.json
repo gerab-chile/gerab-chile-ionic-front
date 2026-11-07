@@ -1,0 +1,4352 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/operations/api/health": {
+      "get": {
+        "operationId": "health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Health of the operations API and its database",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/operations/api/companies": {
+      "get": {
+        "operationId": "findAllCompanies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Companies of the fire department, by number (not paginated)",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "post": {
+        "operationId": "createCompany",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompanyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE (details.field = \"number\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a company",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/companies/{id}": {
+      "patch": {
+        "operationId": "updateCompany",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCompanyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE (details.field = \"number\")",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a company",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "Logical delete (the history stays). Not allowed while it has stations, vehicles or firefighters",
+        "operationId": "deleteCompany",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RECORD_IN_USE, details: { stations, vehicles, firefighters }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a company",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/stations": {
+      "get": {
+        "operationId": "findAllStations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StationResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stations of the fire department with their companies (not paginated)",
+        "tags": [
+          "Stations"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "post": {
+        "operationId": "createStation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A company or the commune does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a station with the companies it houses",
+        "tags": [
+          "Stations"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/stations/{id}": {
+      "patch": {
+        "description": "companyIds replaces the list of companies housed (to add or remove one, send the new list)",
+        "operationId": "updateStation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The station, a company or the commune does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a station",
+        "tags": [
+          "Stations"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "Logical delete (the history stays). Not allowed while it keeps vehicles",
+        "operationId": "deleteStation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RECORD_IN_USE, details: { vehicles }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a station",
+        "tags": [
+          "Stations"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles": {
+      "get": {
+        "operationId": "findAllVehicles",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "description": "Company id, or \"none\" for the vehicles of the fire department (without company)",
+            "schema": {
+              "example": "none",
+              "type": "string"
+            }
+          },
+          {
+            "name": "stationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VehicleType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vehicles of the fire department, by code (not paginated)",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "post": {
+        "description": "warnings: STATION_WITHOUT_COMPANY if the station does not house its company (saved anyway)",
+        "operationId": "createVehicle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleWithWarningsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company or the station does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"code\" | \"plate\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a vehicle",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles/{id}": {
+      "patch": {
+        "description": "Fields are optional. The status changes with out-of-service / return-to-service",
+        "operationId": "updateVehicle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleWithWarningsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The vehicle, the company or the station does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"code\" | \"plate\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a vehicle",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "Logical delete (baja): it stops appearing, its history stays and the code is free again",
+        "operationId": "deleteVehicle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a vehicle",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles/{id}/out-of-service": {
+      "post": {
+        "description": "status OUT_OF_SERVICE with its reason (6-11 / 6-12). Again on a vehicle out of service: updates the reason",
+        "operationId": "setVehicleOutOfService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutOfServiceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put a vehicle out of service",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles/{id}/return-to-service": {
+      "post": {
+        "description": "status AVAILABLE, without reason. Idempotent",
+        "operationId": "returnVehicleToService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return a vehicle to service",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles/import": {
+      "post": {
+        "description": "Up to 500 rows. dryRun: true only checks. dryRun: false saves everything or nothing. A row updates the vehicle with its plate or, without plate, its code (ignoring case)",
+        "operationId": "importVehicles",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportVehiclesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportVehiclesResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMPORT_HAS_ERRORS (dryRun false): nothing saved, details: { created: 0, updated: 0, errors, warnings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import vehicles from the rows of a spreadsheet (read by the front)",
+        "tags": [
+          "Vehicles"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/import-templates": {
+      "get": {
+        "description": "Only the templates the user can download (FIREFIGHTERS will also need personnel:see)",
+        "operationId": "findAllImportTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportTemplateResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Spreadsheet templates of the imports",
+        "tags": [
+          "Import templates"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/firefighters": {
+      "get": {
+        "description": "Only the companies of the scope of personnel:see (a captain: his company). Without personnel:see-sensitive for the company of a row: rut, phone and license null and sensitiveHidden true",
+        "operationId": "findAllFirefighters",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 10,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name (without case or accents), or the exact RUT (only where the user has personnel:see-sensitive)",
+            "schema": {
+              "example": "perez",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "driversOnly",
+            "required": false,
+            "in": "query",
+            "description": "Only drivers with a qualification valid today",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "description": "false: the deactivated ones",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "withoutAccount",
+            "required": false,
+            "in": "query",
+            "description": "Only without account (to invite in step 7)",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful paginated response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FirefighterResponseDto"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/PaginationMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Firefighters, paginated",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:see"
+        ]
+      },
+      "post": {
+        "description": "personnel:manage for its company (scope COMPANY, STATION or TENANT)",
+        "operationId": "createFirefighter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirefighterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirefighterResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company or the account does not exist in the fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"rut\" | \"userCode\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a firefighter",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}": {
+      "get": {
+        "operationId": "findFirefighter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirefighterResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is of another fire department or outside the scope of personnel:see",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One firefighter, with its qualifications",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:see"
+        ]
+      },
+      "patch": {
+        "description": "personnel:manage for its company and, when companyId changes, for the new one. null clears an optional field",
+        "operationId": "updateFirefighter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFirefighterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirefighterResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The firefighter, the company or the account does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"rut\" | \"userCode\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a firefighter",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/deactivate": {
+      "post": {
+        "description": "Nothing is deleted. Its driver qualifications end today. Idempotent",
+        "operationId": "deactivateFirefighter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirefighterResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deactivate a firefighter",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/reactivate": {
+      "post": {
+        "description": "Its ended qualifications are not restored. Idempotent",
+        "operationId": "reactivateFirefighter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirefighterResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reactivate a firefighter",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/import": {
+      "post": {
+        "description": "Up to 500 rows. dryRun: true only checks; false saves everything or nothing. An existing RUT updates. Each row needs personnel:manage for its company: OUT_OF_SCOPE otherwise",
+        "operationId": "importFirefighters",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportFirefightersRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFirefightersResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMPORT_HAS_ERRORS (dryRun false): nothing saved, details: { created: 0, updated: 0, errors, warnings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import firefighters from the rows of a spreadsheet (read by the front)",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/driver-qualifications": {
+      "post": {
+        "description": "personnel:manage for the company of the firefighter. warnings LICENSE_EXPIRED / LICENSE_MISSING (saved anyway)",
+        "operationId": "createDriverQualification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDriverQualificationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverQualificationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation, validTo not after validFrom, or the firefighter is deactivated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The firefighter or the vehicle does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"vehicleId\" }: it overlaps another one of that vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Qualify a firefighter to drive a vehicle",
+        "tags": [
+          "Driver qualifications"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/driver-qualifications/{id}": {
+      "patch": {
+        "operationId": "updateDriverQualification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDriverQualificationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverQualificationResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"vehicleId\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the dates of a driver qualification",
+        "tags": [
+          "Driver qualifications"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      },
+      "delete": {
+        "description": "validTo = today; the history stays. Idempotent",
+        "operationId": "endDriverQualification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End a driver qualification today",
+        "tags": [
+          "Driver qualifications"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/incident-types": {
+      "get": {
+        "operationId": "findAllIncidentTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentTypeNodeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Types of emergency of the fire department, as a tree (not archived)",
+        "tags": [
+          "Incident types"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "post": {
+        "operationId": "createIncidentType",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentTypeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentTypeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The parent does not exist (or is archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"code\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a type of emergency (main code or sub code)",
+        "tags": [
+          "Incident types"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incident-types/{id}": {
+      "patch": {
+        "description": "Fields are optional; the lists replace the current ones. standardCode is not editable",
+        "operationId": "updateIncidentType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentTypeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentTypeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation, or a parent that would make a cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The type or the parent does not exist (or is archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"code\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a type of emergency",
+        "tags": [
+          "Incident types"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "It stops appearing; nothing is deleted. import-template brings back the ones of the template",
+        "operationId": "archiveIncidentType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is archived or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RECORD_IN_USE, details: { children }: it has sub codes not archived",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a type of emergency",
+        "tags": [
+          "Incident types"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incident-types/import-template": {
+      "post": {
+        "description": "Types of emergency and radio codes the fire department lacks (also the archived ones of the template). What it edited is never touched. A new fire department already starts with the template",
+        "operationId": "importIncidentTypeTemplate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateLoadResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add what is missing of the template of the Consejo de Comandantes RM",
+        "tags": [
+          "Incident types"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/radio-codes": {
+      "get": {
+        "operationId": "findAllRadioCodes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RadioCodeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Radio codes of the fire department, by code",
+        "tags": [
+          "Radio codes"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/radio-codes/{id}": {
+      "patch": {
+        "description": "Its action is fixed by the system",
+        "operationId": "updateRadioCode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRadioCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadioCodeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE, details: { field: \"code\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the code or the name of a radio code",
+        "tags": [
+          "Radio codes"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/import-templates/{resource}": {
+      "get": {
+        "description": "FIREFIGHTERS (stage C) will also need personnel:see",
+        "operationId": "findImportTemplate",
+        "parameters": [
+          {
+            "name": "resource",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/ImportTemplateResource"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resource, or its template is not available yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One spreadsheet template, with a download link",
+        "tags": [
+          "Import templates"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/tenant-setup/progress": {
+      "get": {
+        "operationId": "findSetupProgress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SetupStepResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Steps of the setup wizard already done (same for every administrator and device)",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/tenant-setup/progress/{step}": {
+      "put": {
+        "operationId": "completeSetupStep",
+        "parameters": [
+          {
+            "name": "step",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/TenantSetupStep"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStepResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a step of the setup wizard as done (idempotent)",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "operationId": "reopenSetupStep",
+        "parameters": [
+          {
+            "name": "step",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/TenantSetupStep"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a step of the setup wizard as pending again",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    }
+  },
+  "info": {
+    "title": "Operations API",
+    "description": "GERAB operations: configuration of the fire department and the MVP modules. Every private endpoint only sees data of the fire department of the user (Row Level Security).",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": ""
+    },
+    {
+      "name": "Tenant setup",
+      "description": ""
+    },
+    {
+      "name": "Companies",
+      "description": ""
+    },
+    {
+      "name": "Stations",
+      "description": ""
+    },
+    {
+      "name": "Vehicles",
+      "description": ""
+    },
+    {
+      "name": "Firefighters",
+      "description": ""
+    },
+    {
+      "name": "Driver qualifications",
+      "description": ""
+    },
+    {
+      "name": "Incident types",
+      "description": ""
+    },
+    {
+      "name": "Radio codes",
+      "description": ""
+    },
+    {
+      "name": "Import templates",
+      "description": ""
+    }
+  ],
+  "servers": [
+    {
+      "url": ""
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "operations"
+            ]
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "database"
+        ]
+      },
+      "CompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 2,
+            "description": "Shown as «2ª». Unique in the fire department"
+          },
+          "name": {
+            "type": "string",
+            "example": "Bomba Chile"
+          },
+          "specialty": {
+            "type": "string",
+            "example": "Rescate",
+            "nullable": true
+          },
+          "stationIds": {
+            "description": "Stations where the company is housed",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "specialty",
+          "stationIds"
+        ]
+      },
+      "CreateCompanyRequestDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Unique in the fire department"
+          },
+          "name": {
+            "type": "string",
+            "example": "Bomba Chile",
+            "maxLength": 100
+          },
+          "specialty": {
+            "type": "string",
+            "example": "Rescate",
+            "maxLength": 50,
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "name"
+        ]
+      },
+      "UpdateCompanyRequestDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 999
+          },
+          "name": {
+            "type": "string",
+            "example": "Bomba Chile",
+            "maxLength": 100
+          },
+          "specialty": {
+            "type": "string",
+            "example": "Rescate",
+            "maxLength": 50,
+            "nullable": true,
+            "description": "null removes it"
+          }
+        }
+      },
+      "LocationDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4569
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6483
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "StationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel general"
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Matta 1450, Santiago"
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13101,
+            "nullable": true,
+            "description": "GET /auth/api/address/communes/:provinceId"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationDto"
+              }
+            ]
+          },
+          "companyIds": {
+            "description": "Companies housed (two or more = shared station)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "communeId",
+          "location",
+          "companyIds"
+        ]
+      },
+      "LocationRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4569
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6483
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateStationRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cuartel general",
+            "maxLength": 100
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Matta 1450, Santiago",
+            "maxLength": 200
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13101,
+            "nullable": true,
+            "description": "GET /auth/api/address/communes/:provinceId"
+          },
+          "location": {
+            "nullable": true,
+            "description": "For the map (later)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationRequestDto"
+              }
+            ]
+          },
+          "companyIds": {
+            "description": "Companies housed. Can be empty",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "companyIds"
+        ]
+      },
+      "UpdateStationRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cuartel general",
+            "maxLength": 100
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Matta 1450, Santiago",
+            "maxLength": 200
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13101,
+            "nullable": true,
+            "description": "GET /auth/api/address/communes/:provinceId"
+          },
+          "location": {
+            "nullable": true,
+            "description": "For the map (later)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationRequestDto"
+              }
+            ]
+          },
+          "companyIds": {
+            "description": "Companies housed. Replaces the list: to add or remove a company send the new list",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "VehicleType": {
+        "type": "string",
+        "enum": [
+          "PUMP",
+          "LADDER",
+          "RESCUE",
+          "TANKER",
+          "COMMAND",
+          "SPECIALTY"
+        ]
+      },
+      "VehicleStatus": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "OUT_OF_SERVICE"
+        ]
+      },
+      "VehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2",
+            "description": "As the fire department writes it, unique ignoring case"
+          },
+          "plate": {
+            "type": "string",
+            "example": "BBCL12",
+            "nullable": true,
+            "description": "Chilean plate without separators: BBCL12 (new) or AB1234 (old). Unique in the fire department"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null = vehicle of the fire department (J-1)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Station where it is kept"
+          },
+          "capabilities": {
+            "example": [
+              "agua",
+              "espuma"
+            ],
+            "description": "Tags of the fire department, lower case",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "example": "Falla de frenos",
+            "nullable": true
+          },
+          "qualifiedDriversCount": {
+            "type": "number",
+            "example": 4,
+            "description": "Drivers with a qualification valid today (0 until stage C)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "plate",
+          "type",
+          "companyId",
+          "stationId",
+          "capabilities",
+          "status",
+          "outOfServiceReason",
+          "qualifiedDriversCount"
+        ]
+      },
+      "CreateVehicleRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "B-2",
+            "maxLength": 20,
+            "description": "Unique in the fire department, ignoring case"
+          },
+          "plate": {
+            "type": "string",
+            "example": "BB-CL-12",
+            "nullable": true,
+            "description": "Chilean plate: BBCL12 (new) or AB1234 (old). Spaces, dots and dashes are removed. null = without plate"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Required: a company, or null for a vehicle of the fire department (J-1)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Station where it is kept"
+          },
+          "capabilities": {
+            "example": [
+              "agua",
+              "espuma"
+            ],
+            "description": "Free tags of the fire department (up to 20, 40 characters each). Stored in lower case",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "companyId",
+          "stationId"
+        ]
+      },
+      "VehicleWarningCode": {
+        "type": "string",
+        "enum": [
+          "STATION_WITHOUT_COMPANY"
+        ],
+        "description": "STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway)"
+      },
+      "VehicleWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "description": "STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleWarningCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VehicleWithWarningsResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2",
+            "description": "As the fire department writes it, unique ignoring case"
+          },
+          "plate": {
+            "type": "string",
+            "example": "BBCL12",
+            "nullable": true,
+            "description": "Chilean plate without separators: BBCL12 (new) or AB1234 (old). Unique in the fire department"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null = vehicle of the fire department (J-1)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Station where it is kept"
+          },
+          "capabilities": {
+            "example": [
+              "agua",
+              "espuma"
+            ],
+            "description": "Tags of the fire department, lower case",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "example": "Falla de frenos",
+            "nullable": true
+          },
+          "qualifiedDriversCount": {
+            "type": "number",
+            "example": 4,
+            "description": "Drivers with a qualification valid today (0 until stage C)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleWarningResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "plate",
+          "type",
+          "companyId",
+          "stationId",
+          "capabilities",
+          "status",
+          "outOfServiceReason",
+          "qualifiedDriversCount",
+          "warnings"
+        ]
+      },
+      "UpdateVehicleRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "B-2",
+            "maxLength": 20
+          },
+          "plate": {
+            "type": "string",
+            "example": "BB-CL-12",
+            "nullable": true,
+            "description": "Chilean plate: BBCL12 (new) or AB1234 (old). Spaces, dots and dashes are removed. null = without plate"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null = vehicle of the fire department"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capabilities": {
+            "example": [
+              "agua",
+              "espuma"
+            ],
+            "description": "Replaces the list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OutOfServiceRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Falla de frenos",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ImportVehicleRowRequestDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 2,
+            "description": "Number of the row in the spreadsheet"
+          },
+          "code": {
+            "type": "object",
+            "example": "B-2"
+          },
+          "plate": {
+            "type": "object",
+            "example": "BBCL12",
+            "description": "Chilean plate (BBCL12 or AB1234; spaces, dots and dashes are removed). The row updates the vehicle with this plate"
+          },
+          "type": {
+            "type": "object",
+            "example": "Bomba",
+            "description": "The code or the Spanish name, without case or accents: PUMP (Bomba), LADDER (Portaescala, Portaescalas, Escala), RESCUE (Rescate), TANKER (Cisterna, Aljibe), COMMAND (Jefatura), SPECIALTY (Especialidad)"
+          },
+          "company": {
+            "type": "object",
+            "example": "2",
+            "description": "Number of the company (\"2\", 2 or \"2ª\") or \"Cuerpo\""
+          },
+          "station": {
+            "type": "object",
+            "example": "Cuartel general",
+            "description": "Name of the station (ignoring case)"
+          },
+          "capabilities": {
+            "type": "object",
+            "example": "agua, espuma",
+            "description": "List or text separated by commas. Omitted: an existing vehicle keeps its capabilities"
+          }
+        },
+        "required": [
+          "row"
+        ]
+      },
+      "ImportVehiclesRequestDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: only checks and reports, nothing is saved"
+          },
+          "rows": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportVehicleRowRequestDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "rows"
+        ]
+      },
+      "VehicleImportErrorCode": {
+        "type": "string",
+        "enum": [
+          "REQUIRED",
+          "INVALID_FORMAT",
+          "INVALID_VALUE",
+          "NOT_FOUND",
+          "DUPLICATE_IN_FILE"
+        ]
+      },
+      "ImportErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 3
+          },
+          "field": {
+            "type": "string",
+            "example": "company",
+            "enum": [
+              "code",
+              "plate",
+              "type",
+              "company",
+              "station",
+              "capabilities"
+            ]
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleImportErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "There is no company number 7",
+            "description": "In English: translate by code"
+          }
+        },
+        "required": [
+          "row",
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "ImportWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 4
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleWarningCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "row",
+          "code"
+        ]
+      },
+      "ImportVehiclesResponseDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number",
+            "example": 12,
+            "description": "Created (or that would be, with dryRun)"
+          },
+          "updated": {
+            "type": "number",
+            "example": 3,
+            "description": "Existing codes updated (or that would be)"
+          },
+          "errors": {
+            "description": "Only with dryRun (otherwise 422)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportErrorResponseDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportWarningResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "created",
+          "updated",
+          "errors",
+          "warnings"
+        ]
+      },
+      "ImportTemplateResource": {
+        "type": "string",
+        "enum": [
+          "VEHICLES",
+          "FIREFIGHTERS"
+        ]
+      },
+      "ImportTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportTemplateResource"
+              }
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "CSV"
+            ],
+            "description": "CSV separated by \";\", UTF-8 with BOM"
+          },
+          "fileName": {
+            "type": "string",
+            "example": "plantilla-carros.csv"
+          },
+          "columns": {
+            "example": [
+              "Sigla",
+              "Patente",
+              "Tipo",
+              "Compañía",
+              "Cuartel",
+              "Capacidades"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string",
+            "description": "Presigned S3 URL, read only, downloads as fileName. Ask for it right before downloading"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the url expires"
+          }
+        },
+        "required": [
+          "resource",
+          "format",
+          "fileName",
+          "columns",
+          "url",
+          "expiresAt"
+        ]
+      },
+      "MembershipType": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "HONORARY"
+        ]
+      },
+      "LicenseClass": {
+        "type": "string",
+        "enum": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "description": "Sensitive"
+      },
+      "QualificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-11-01",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "example": null,
+            "format": "date",
+            "nullable": true,
+            "description": "Exclusive; null = no end"
+          }
+        },
+        "required": [
+          "id",
+          "vehicleId",
+          "vehicleCode",
+          "validFrom",
+          "validTo"
+        ]
+      },
+      "FirefighterResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userCode": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Account (auth.users); null = no account yet (step 7)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan"
+          },
+          "fatherLastName": {
+            "type": "string",
+            "example": "Pérez"
+          },
+          "motherLastName": {
+            "type": "string",
+            "example": "Soto",
+            "nullable": true
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membershipType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MembershipType"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "rut": {
+            "type": "string",
+            "example": "12.345.678-5",
+            "nullable": true,
+            "description": "Sensitive: null when sensitiveHidden"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+56912345678",
+            "nullable": true,
+            "description": "Sensitive"
+          },
+          "licenseClass": {
+            "example": "F",
+            "nullable": true,
+            "description": "Sensitive",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseClass"
+              }
+            ]
+          },
+          "licenseExpiresOn": {
+            "type": "string",
+            "example": "2027-05-01",
+            "format": "date",
+            "nullable": true,
+            "description": "Sensitive"
+          },
+          "sensitiveHidden": {
+            "type": "boolean",
+            "description": "true: the user lacks personnel:see-sensitive for this company (show «Oculto»)"
+          },
+          "qualifications": {
+            "description": "Current and future driver qualifications",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualificationResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "userCode",
+          "name",
+          "fatherLastName",
+          "motherLastName",
+          "companyId",
+          "membershipType",
+          "active",
+          "rut",
+          "phone",
+          "licenseClass",
+          "licenseExpiresOn",
+          "sensitiveHidden",
+          "qualifications"
+        ]
+      },
+      "PaginationMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "perPage": {
+            "type": "number",
+            "example": 10
+          },
+          "totalItems": {
+            "type": "number",
+            "example": 100
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 10
+          }
+        },
+        "required": [
+          "page",
+          "perPage",
+          "totalItems",
+          "totalPages"
+        ]
+      },
+      "FirefighterRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Juan",
+            "maxLength": 100
+          },
+          "fatherLastName": {
+            "type": "string",
+            "example": "Pérez",
+            "maxLength": 100
+          },
+          "motherLastName": {
+            "type": "string",
+            "example": "Soto",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "rut": {
+            "type": "string",
+            "example": "12.345.678-5",
+            "description": "With or without dots; the check digit is validated. Unique in the fire department"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+56 9 1234 5678",
+            "nullable": true,
+            "description": "Chilean numbers of 9 digits get +56; other countries with +"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Needs personnel:manage for this company (and for the current one when it changes)"
+          },
+          "membershipType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MembershipType"
+              }
+            ]
+          },
+          "licenseClass": {
+            "example": "F",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseClass"
+              }
+            ]
+          },
+          "licenseExpiresOn": {
+            "type": "string",
+            "example": "2027-05-01",
+            "format": "date",
+            "nullable": true
+          },
+          "userCode": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Account of the firefighter (auth.users of this fire department). null unlinks it"
+          }
+        },
+        "required": [
+          "name",
+          "fatherLastName",
+          "rut",
+          "companyId",
+          "membershipType"
+        ]
+      },
+      "UpdateFirefighterRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Juan",
+            "maxLength": 100
+          },
+          "fatherLastName": {
+            "type": "string",
+            "example": "Pérez",
+            "maxLength": 100
+          },
+          "motherLastName": {
+            "type": "string",
+            "example": "Soto",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "rut": {
+            "type": "string",
+            "example": "12.345.678-5",
+            "description": "With or without dots; the check digit is validated. Unique in the fire department"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+56 9 1234 5678",
+            "nullable": true,
+            "description": "Chilean numbers of 9 digits get +56; other countries with +"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Needs personnel:manage for this company (and for the current one when it changes)"
+          },
+          "membershipType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MembershipType"
+              }
+            ]
+          },
+          "licenseClass": {
+            "example": "F",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseClass"
+              }
+            ]
+          },
+          "licenseExpiresOn": {
+            "type": "string",
+            "example": "2027-05-01",
+            "format": "date",
+            "nullable": true
+          },
+          "userCode": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Account of the firefighter (auth.users of this fire department). null unlinks it"
+          }
+        }
+      },
+      "ImportFirefighterRowRequestDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 2,
+            "description": "Number of the row in the spreadsheet"
+          },
+          "rut": {
+            "type": "object",
+            "example": "12.345.678-5",
+            "description": "Key of the row: an existing RUT updates the firefighter"
+          },
+          "name": {
+            "type": "object",
+            "example": "Juan"
+          },
+          "fatherLastName": {
+            "type": "object",
+            "example": "Pérez"
+          },
+          "motherLastName": {
+            "type": "object",
+            "example": "Soto",
+            "description": "Empty: an existing firefighter keeps it"
+          },
+          "phone": {
+            "type": "object",
+            "example": "+56 9 1234 5678",
+            "description": "Empty: an existing firefighter keeps it"
+          },
+          "company": {
+            "type": "object",
+            "example": "1",
+            "description": "Number of the company (\"1\", 1 or \"1ª\")"
+          },
+          "membershipType": {
+            "type": "object",
+            "example": "Activo",
+            "description": "Activo or Honorario (or ACTIVE / HONORARY), without case or accents"
+          },
+          "licenseClass": {
+            "type": "object",
+            "example": "F",
+            "description": "A1 to A5, B, C, D, E or F. Empty: an existing firefighter keeps it"
+          },
+          "licenseExpiresOn": {
+            "type": "object",
+            "example": "31-12-2027",
+            "description": "DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD or the serial number of an Excel date. Empty: keeps it"
+          }
+        },
+        "required": [
+          "row"
+        ]
+      },
+      "ImportFirefightersRequestDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: only checks and reports, nothing is saved"
+          },
+          "rows": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFirefighterRowRequestDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "rows"
+        ]
+      },
+      "FirefighterImportErrorCode": {
+        "type": "string",
+        "enum": [
+          "REQUIRED",
+          "INVALID_FORMAT",
+          "INVALID_VALUE",
+          "NOT_FOUND",
+          "DUPLICATE_IN_FILE",
+          "OUT_OF_SCOPE"
+        ]
+      },
+      "ImportFirefighterErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 3
+          },
+          "field": {
+            "type": "string",
+            "example": "company",
+            "enum": [
+              "rut",
+              "name",
+              "fatherLastName",
+              "motherLastName",
+              "phone",
+              "company",
+              "membershipType",
+              "licenseClass",
+              "licenseExpiresOn"
+            ]
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirefighterImportErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "There is no company number 7",
+            "description": "In English, without personal data: translate by code"
+          }
+        },
+        "required": [
+          "row",
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "ImportFirefightersResponseDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number",
+            "example": 40
+          },
+          "updated": {
+            "type": "number",
+            "example": 2
+          },
+          "errors": {
+            "description": "Only with dryRun (otherwise 422)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFirefighterErrorResponseDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "example": [],
+            "description": "None for now"
+          }
+        },
+        "required": [
+          "dryRun",
+          "created",
+          "updated",
+          "errors",
+          "warnings"
+        ]
+      },
+      "CreateDriverQualificationRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-11-01",
+            "format": "date",
+            "description": "Default today"
+          },
+          "validTo": {
+            "type": "string",
+            "example": null,
+            "format": "date",
+            "nullable": true,
+            "description": "Exclusive; null = no end"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "vehicleId"
+        ]
+      },
+      "QualificationWarningCode": {
+        "type": "string",
+        "enum": [
+          "LICENSE_EXPIRED",
+          "LICENSE_MISSING"
+        ],
+        "description": "LICENSE_EXPIRED: the license expires before validFrom or already expired. LICENSE_MISSING: no license registered"
+      },
+      "QualificationWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "description": "LICENSE_EXPIRED: the license expires before validFrom or already expired. LICENSE_MISSING: no license registered",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualificationWarningCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "DriverQualificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-11-01",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "example": null,
+            "format": "date",
+            "nullable": true,
+            "description": "Exclusive; null = no end"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualificationWarningResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "vehicleId",
+          "vehicleCode",
+          "validFrom",
+          "validTo",
+          "warnings"
+        ]
+      },
+      "UpdateDriverQualificationRequestDto": {
+        "type": "object",
+        "properties": {
+          "validFrom": {
+            "type": "string",
+            "example": "2026-11-01",
+            "format": "date"
+          },
+          "validTo": {
+            "type": "string",
+            "example": "2027-11-01",
+            "format": "date",
+            "nullable": true,
+            "description": "Exclusive; null = no end"
+          }
+        }
+      },
+      "IncidentPriority": {
+        "type": "string",
+        "enum": [
+          "LIFE_THREAT",
+          "HIGH",
+          "MEDIUM",
+          "LOW"
+        ]
+      },
+      "MinimumResourceDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "vehicleType",
+          "count"
+        ]
+      },
+      "IncidentTypeNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1-2",
+            "description": "As the fire department writes it (never translated)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Casa habitación más de 1 piso y hasta 4 pisos"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "standardCode": {
+            "type": "string",
+            "example": "10-0-1-2",
+            "nullable": true,
+            "description": "Code of the template RM; not editable"
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "minimumResources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumResourceDto"
+            }
+          },
+          "autoNotifications": {
+            "example": [
+              "1-0",
+              "1-2"
+            ],
+            "description": "Codes 1-x notified automatically",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callerInstructions": {
+            "example": [
+              "Salga del inmueble y no vuelva a entrar"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "children": {
+            "description": "Sub codes, sorted by code",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentTypeNodeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parentId",
+          "standardCode",
+          "priority",
+          "minimumResources",
+          "autoNotifications",
+          "callerInstructions",
+          "children"
+        ]
+      },
+      "MinimumResourceRequestDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "vehicleType",
+          "count"
+        ]
+      },
+      "CreateIncidentTypeRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1-4",
+            "maxLength": 30,
+            "description": "Unique in the fire department (ignoring case)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Casa habitación de adobe",
+            "maxLength": 300
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: a main code (10-x)"
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "minimumResources": {
+            "description": "Minimum vehicles by type (one entry per type). Replaces the list",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumResourceRequestDto"
+            }
+          },
+          "autoNotifications": {
+            "example": [
+              "1-0"
+            ],
+            "description": "Codes 1-x notified automatically. Replaces the list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callerInstructions": {
+            "description": "Instructions for the caller, in order. Replaces the list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "priority"
+        ]
+      },
+      "IncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1-2",
+            "description": "As the fire department writes it (never translated)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Casa habitación más de 1 piso y hasta 4 pisos"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "standardCode": {
+            "type": "string",
+            "example": "10-0-1-2",
+            "nullable": true,
+            "description": "Code of the template RM; not editable"
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "minimumResources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumResourceDto"
+            }
+          },
+          "autoNotifications": {
+            "example": [
+              "1-0",
+              "1-2"
+            ],
+            "description": "Codes 1-x notified automatically",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callerInstructions": {
+            "example": [
+              "Salga del inmueble y no vuelva a entrar"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parentId",
+          "standardCode",
+          "priority",
+          "minimumResources",
+          "autoNotifications",
+          "callerInstructions"
+        ]
+      },
+      "UpdateIncidentTypeRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1-4",
+            "maxLength": 30,
+            "description": "Unique in the fire department (ignoring case)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Casa habitación de adobe",
+            "maxLength": 300
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: a main code (10-x)"
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "minimumResources": {
+            "description": "Minimum vehicles by type (one entry per type). Replaces the list",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumResourceRequestDto"
+            }
+          },
+          "autoNotifications": {
+            "example": [
+              "1-0"
+            ],
+            "description": "Codes 1-x notified automatically. Replaces the list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callerInstructions": {
+            "description": "Instructions for the caller, in order. Replaces the list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TemplateLoadResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number",
+            "example": 3,
+            "description": "Types of emergency and radio codes added (0: nothing was missing)"
+          }
+        },
+        "required": [
+          "created"
+        ]
+      },
+      "RadioCodeAction": {
+        "type": "string",
+        "enum": [
+          "MARK_ON_SCENE",
+          "MARK_CONTROLLED",
+          "MARK_LEAVING_SCENE",
+          "MARK_IN_STATION",
+          "MARK_BREAKDOWN",
+          "MARK_COLLISION",
+          "MARK_FALSE_ALARM"
+        ],
+        "description": "What the code does in the system (fixed, not editable); null = informative"
+      },
+      "RadioCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "6-3"
+          },
+          "name": {
+            "type": "string",
+            "example": "Material mayor en el lugar"
+          },
+          "standardCode": {
+            "type": "string",
+            "example": "6-3",
+            "nullable": true,
+            "description": "Code of the template RM"
+          },
+          "action": {
+            "nullable": true,
+            "description": "What the code does in the system (fixed, not editable); null = informative",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RadioCodeAction"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "standardCode",
+          "action"
+        ]
+      },
+      "UpdateRadioCodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "6-3",
+            "maxLength": 20,
+            "description": "Unique in the fire department (ignoring case)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Material mayor en el lugar",
+            "maxLength": 300
+          }
+        }
+      },
+      "TenantSetupStep": {
+        "type": "string",
+        "enum": [
+          "TENANT",
+          "COMPANIES_AND_STATIONS",
+          "VEHICLES",
+          "FIREFIGHTERS",
+          "ROLES",
+          "INCIDENT_TYPES",
+          "INVITATIONS"
+        ]
+      },
+      "SetupStepResponseDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TenantSetupStep"
+              }
+            ]
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "completedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "User that marked it"
+          }
+        },
+        "required": [
+          "step",
+          "completedAt",
+          "completedBy"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "error",
+          "path",
+          "timestamp"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable machine readable code (business ErrorCode or derived from the status)",
+            "example": "DUPLICATE_VALUE"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "In English; the validation errors come as a list"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Extra data of the error, for example { field: \"plate\" }"
+          },
+          "error": {
+            "type": "string",
+            "example": "Conflict"
+          },
+          "path": {
+            "type": "string",
+            "example": "/operations/api/vehicles"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

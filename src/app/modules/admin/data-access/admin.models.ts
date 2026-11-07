@@ -1,50 +1,40 @@
 // Contrato de gerab-chile-backend (users, roles-and-permissions; rutas según 03-auth-api-naming).
+// Los tipos salen del cliente generado (src/app/core/api/auth, contrato 05).
+import type {
+  CreateModuleRequestDto,
+  CreateRoleRequestDto,
+  FindAllModulesResponseDto,
+  FindAllPermissionsResponseDto,
+  FindAllRolesResponseDto,
+  FindAllUsersResponseDto,
+  InternalCreateUserRequestDto,
+  PermissionItemResponseDto,
+  UpdateUserRequestDto,
+} from 'src/app/core/api/auth';
 
-/** GET /users */
-export type UserDto = Readonly<{
-  code: string;
-  rut: string | null;
-  name: string;
-  fatherLastName: string;
-  motherLastName: string | null;
-  email: string;
-  statusId: number;
-  statusCode: string;
-  branchId: number | null;
-  hasPin: boolean;
-}>;
+/** GET /users. `rut` y `motherLastName` llegan en null cuando no se registraron, aunque el OpenAPI los declare como texto. */
+export type UserDto = Readonly<Omit<FindAllUsersResponseDto, 'rut' | 'motherLastName'> & { rut: string | null; motherLastName: string | null }>;
 
 export type UsersQuery = Readonly<{ page: number; perPage: number; name?: string; active?: boolean }>;
 
 /** POST /users */
-export type CreateUserDto = Readonly<{
-  name: string;
-  email: string;
-  fatherLastName?: string;
-  motherLastName?: string;
-  rut?: string;
-  roleIds?: number[];
-}>;
+export type CreateUserDto = Readonly<InternalCreateUserRequestDto>;
 
 /** PATCH /users/:userId */
-export type UpdateUserDto = Readonly<{ name?: string; fatherLastName?: string; motherLastName?: string; email?: string }>;
+export type UpdateUserDto = Readonly<UpdateUserRequestDto>;
 
-export type RoleDto = Readonly<{ id: number; code: string; name: string; isGlobal?: boolean; createdAt?: string }>;
+/** GET /roles-and-permissions/roles y GET /users/:userId/roles (estos traen además el alcance de la asignación). */
+export type RoleDto = Readonly<Pick<FindAllRolesResponseDto, 'id' | 'code' | 'name'> & Partial<Pick<FindAllRolesResponseDto, 'isGlobal' | 'createdAt'>>>;
 
 export type RolesQuery = Readonly<{ page: number; perPage: number; name?: string }>;
 
 /** POST /roles-and-permissions/roles */
-export type CreateRoleDto = Readonly<{ code: string; name: string; copyFromRoleId?: number }>;
+export type CreateRoleDto = Readonly<CreateRoleRequestDto>;
 
-export type PermissionDto = Readonly<{ id: number; code: string; name: string }>;
+export type PermissionDto = Readonly<PermissionItemResponseDto>;
 
 /** GET /roles-and-permissions/permissions: permisos agrupados por módulo. */
-export type ModulePermissionsDto = Readonly<{
-  moduleId: number;
-  moduleName: string;
-  moduleCode: string;
-  moduleScope: 'business' | 'platform';
-  permissions: PermissionDto[];
-}>;
+export type ModulePermissionsDto = Readonly<FindAllPermissionsResponseDto>;
 
-export type ModuleDto = Readonly<{ id: number; code: string; name: string }>;
+export type ModuleDto = Readonly<FindAllModulesResponseDto>;
+export type ModuleInput = Readonly<CreateModuleRequestDto>;

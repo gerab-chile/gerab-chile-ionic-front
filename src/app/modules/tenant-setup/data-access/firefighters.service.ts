@@ -1,12 +1,19 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import { OperationsApi } from 'src/app/core/api/operations';
+import {
+  createDriverQualification,
+  createFirefighter,
+  deactivateFirefighter,
+  endDriverQualification,
+  findAllFirefighters,
+  findFirefighter,
+  importFirefighters,
+  reactivateFirefighter,
+  updateFirefighter,
+} from 'src/app/core/api/operations/functions';
 import { StandardizedPagination } from 'src/app/core/standarized-response';
-import { ApiPathEnum } from 'src/environments';
 import { DriverQualificationDto, FirefighterDto, FirefighterImportRow, FirefighterInput, FirefightersQuery, ImportReport, WithWarnings } from './operations.models';
-
-const FIREFIGHTERS = `${ApiPathEnum.OPERATIONS}/firefighters`;
-const QUALIFICATIONS = `${ApiPathEnum.OPERATIONS}/driver-qualifications`;
 
 /**
  * Paso 4 · voluntarios y habilitaciones de maquinista (gerab-chile-backend: docs/contracts/02-tenant-setup.md, etapa C).
@@ -14,38 +21,40 @@ const QUALIFICATIONS = `${ApiPathEnum.OPERATIONS}/driver-qualifications`;
  */
 @Injectable({ providedIn: 'root' })
 export class FirefightersService {
-  readonly #http = inject(HttpClient);
+  readonly #api = inject(OperationsApi);
 
   /** Paginado. `search`: nombre sin tildes, o el RUT exacto. `active` es `true` por defecto. */
   list(query: FirefightersQuery): Observable<StandardizedPagination<FirefighterDto>> {
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== '') params = params.set(key, String(value));
-    return this.#http.get<StandardizedPagination<FirefighterDto>>(FIREFIGHTERS, { params });
+    return this.#api.invoke(findAllFirefighters, { ...query, search: query.search || undefined }).pipe(
+      // El OpenAPI no marca `data` ni `pagination` como obligatorios, pero siempre vienen.
+      map(({ data, pagination }) => ({ data: data ?? [], pagination: pagination! })),
+    );
   }
   get(firefighterId: string): Observable<FirefighterDto> {
-    return this.#http.get<FirefighterDto>(`${FIREFIGHTERS}/${firefighterId}`);
+    return this.#api.invoke(findFirefighter, { id: firefighterId });
   }
   create(input: FirefighterInput): Observable<FirefighterDto> {
-    return this.#http.post<FirefighterDto>(FIREFIGHTERS, input);
+    return this.#api.invoke(createFirefighter, { body: input });
   }
   /** `null` borra un campo opcional. */
   update(firefighterId: string, input: Partial<FirefighterInput>): Observable<FirefighterDto> {
-    return this.#http.patch<FirefighterDto>(`${FIREFIGHTERS}/${firefighterId}`, input);
+    return this.#api.invoke(updateFirefighter, { id: firefighterId, body: input });
   }
   /** Desactivar termina hoy sus habilitaciones; la historia queda. */
   setActive(firefighterId: string, active: boolean): Observable<FirefighterDto> {
-    return this.#http.post<FirefighterDto>(`${FIREFIGHTERS}/${firefighterId}/${active ? 'reactivate' : 'deactivate'}`, {});
+    return this.#api.invoke(active ? reactivateFirefighter : deactivateFirefighter, { id: firefighterId });
   }
   /** Avisos LICENSE_EXPIRED / LICENSE_MISSING: se guarda igual. `validTo` es exclusivo; `null` = sin término. */
   addQualification(firefighterId: string, vehicleId: string, validFrom: string, validTo: string | null): Observable<WithWarnings<DriverQualificationDto>> {
-    return this.#http.post<WithWarnings<DriverQualificationDto>>(QUALIFICATIONS, { firefighterId, vehicleId, validFrom, validTo });
+    return this.#api.invoke(createDriverQualification, { body: { firefighterId, vehicleId, validFrom, validTo } });
   }
   /** Termina la habilitación hoy (la historia queda). */
   endQualification(qualificationId: string): Observable<void> {
-    return this.#http.delete<void>(`${QUALIFICATIONS}/${qualificationId}`);
+    return this.#api.invoke(endDriverQualification, { id: qualificationId });
   }
   /** `dryRun: true` valida sin guardar; `false` es todo o nada (422 IMPORT_HAS_ERRORS). El RUT es la llave de la fila. */
   import(dryRun: boolean, rows: FirefighterImportRow[]): Observable<ImportReport> {
-    return this.#http.post<ImportReport>(`${FIREFIGHTERS}/import`, { dryRun, rows });
+    // El OpenAPI aún no describe los avisos de esta importación (hoy no hay ninguno): se leen con la forma de los del paso 3.
+    return this.#api.invoke(importFirefighters, { body: { dryRun, rows } }).pipe(map((report) => report as ImportReport));
   }
 }

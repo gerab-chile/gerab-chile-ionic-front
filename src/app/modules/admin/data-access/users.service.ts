@@ -1,54 +1,60 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import { AuthApi } from 'src/app/core/api/auth';
+import {
+  assignRoleToUser,
+  deactivateUserForPassword,
+  deleteUser,
+  findAllUsers,
+  findUserRoles,
+  internalCreateUser,
+  setServiceStaffPin,
+  updateUser,
+} from 'src/app/core/api/auth/functions';
 import { StandardizedPagination } from 'src/app/core/standarized-response';
-import { ApiPathEnum } from 'src/environments';
 import { CreateUserDto, RoleDto, UpdateUserDto, UserDto, UsersQuery } from './admin.models';
-
-const AUTH = ApiPathEnum.AUTH;
 
 /** Usuarios del cuerpo (/users, contrato 03-auth-api-naming). */
 @Injectable({ providedIn: 'root' })
 export class UsersService {
-  readonly #http = inject(HttpClient);
+  readonly #api = inject(AuthApi);
 
   list(query: UsersQuery): Observable<StandardizedPagination<UserDto>> {
-    let params = new HttpParams().set('page', query.page).set('perPage', query.perPage);
-    if (query.name) params = params.set('name', query.name);
-    if (query.active !== undefined) params = params.set('active', String(query.active));
-    return this.#http.get<StandardizedPagination<UserDto>>(`${AUTH}/users`, { params });
+    return this.#api
+      .invoke(findAllUsers, { ...query, name: query.name || undefined })
+      .pipe(map(({ data, pagination }) => ({ data: data ?? [], pagination: pagination! })));
   }
 
   /** Crea al usuario y le envía la invitación con un código temporal. */
   create(input: CreateUserDto): Observable<{ code: string }> {
-    return this.#http.post<{ code: string }>(`${AUTH}/users`, input);
+    return this.#api.invoke(internalCreateUser, { body: input });
   }
 
   update(userCode: string, input: UpdateUserDto): Observable<unknown> {
-    return this.#http.patch(`${AUTH}/users/${userCode}`, input);
+    return this.#api.invoke(updateUser, { userId: userCode, body: input });
   }
 
   /** Baja lógica: queda desactivado. */
   delete(userCode: string): Observable<unknown> {
-    return this.#http.delete(`${AUTH}/users/${userCode}`);
+    return this.#api.invoke(deleteUser, { userId: userCode });
   }
 
   roles(userCode: string): Observable<RoleDto[]> {
-    return this.#http.get<RoleDto[]>(`${AUTH}/users/${userCode}/roles`);
+    return this.#api.invoke(findUserRoles, { userId: userCode });
   }
 
   /** Reemplaza todos los roles del usuario. */
-  assignRoles(userCode: string, roleIds: number[]): Observable<unknown> {
-    return this.#http.put(`${AUTH}/users/${userCode}/roles`, { roleIds });
+  assignRoles(userCode: string, roleIds: number[]): Observable<void> {
+    return this.#api.invoke(assignRoleToUser, { userId: userCode, body: { roleIds } });
   }
 
   /** PIN de 4 dígitos. */
-  setPin(userCode: string, pin: string): Observable<unknown> {
-    return this.#http.put(`${AUTH}/users/${userCode}/service-pin`, { pin });
+  setPin(userCode: string, pin: string): Observable<void> {
+    return this.#api.invoke(setServiceStaffPin, { userId: userCode, body: { pin } });
   }
 
   /** Obliga a crear una contraseña nueva: cierra sus sesiones y le envía un código por correo. */
   forcePasswordReset(userCode: string): Observable<unknown> {
-    return this.#http.post(`${AUTH}/users/${userCode}/password-reset`, null);
+    return this.#api.invoke(deactivateUserForPassword, { userId: userCode });
   }
 }

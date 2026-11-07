@@ -18,6 +18,8 @@ Workspace Angular + Tailwind CSS con dos aplicaciones:
 | `npm run lint`            | ESLint                                         |
 | `npm run prettier`        | Formatea `src` y `projects/landing/src`        |
 | `npm run test:e2e`        | Playwright (UI)                                |
+| `npm run api:pull`        | Baja los OpenAPI del backend local a `openapi/` |
+| `npm run api:generate`    | Genera el cliente en `src/app/core/api/`        |
 | `npm run start:android`      | Build + instala y abre la app en el emulador/dispositivo Android |
 | `npm run start:ios`          | Build + instala y abre la app en el simulador/dispositivo iOS    |
 | `npm run start:android:live` | Live reload en Android: sin rebuild, se recarga al guardar       |
@@ -92,6 +94,8 @@ El live reload usa `localhost` (emulador y simulador); en un teléfono físico h
 Nombres de código en inglés según el glosario del track (T-013); rutas de la API según el contrato `03-auth-api-naming`.
 La app usa la API de auth de `gerab-chile-backend` en `environment.authApiUrl` (local: `http://localhost:3000/auth/api`).
 El backend debe tener `URL_CORS=http://localhost:4200` para el front local.
+
+Cliente HTTP generado (contrato `05-openapi-client`): los servicios llaman a `AuthApi` y `OperationsApi` (`src/app/core/api/`), generados con `ng-openapi-gen` desde `openapi/auth.json` y `openapi/operations.json`. No se editan a mano: si el backend cambia, con el backend levantado se corre `npm run api:pull && npm run api:generate`, y el compilador muestra lo que hay que ajustar. Los OpenAPI y el código generado están versionados.
 
 | Área | Pantallas | Endpoints |
 | --- | --- | --- |

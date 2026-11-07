@@ -3,3 +3,5 @@ package-lock.json
 dist
 build
 node_modules
+# Cliente generado desde el OpenAPI (npm run api:generate)
+src/app/core/api

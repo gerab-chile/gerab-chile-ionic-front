@@ -1,46 +1,52 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiPathEnum } from 'src/environments';
+import { OperationsApi } from 'src/app/core/api/operations';
+import {
+  createCompany,
+  createStation,
+  deleteCompany,
+  deleteStation,
+  findAllCompanies,
+  findAllStations,
+  updateCompany,
+  updateStation,
+} from 'src/app/core/api/operations/functions';
 import { CompanyDto, CompanyInput, StationDto, StationInput } from './operations.models';
-
-const COMPANIES = `${ApiPathEnum.OPERATIONS}/companies`;
-const STATIONS = `${ApiPathEnum.OPERATIONS}/stations`;
 
 /** Paso 2 · compañías y cuarteles (gerab-chile-backend: docs/contracts/02-tenant-setup.md, etapa A). */
 @Injectable({ providedIn: 'root' })
 export class TenantStructureService {
-  readonly #http = inject(HttpClient);
+  readonly #api = inject(OperationsApi);
 
   /** Ordenadas por número, sin paginar. */
   companies(): Observable<CompanyDto[]> {
-    return this.#http.get<CompanyDto[]>(COMPANIES);
+    return this.#api.invoke(findAllCompanies);
   }
   createCompany(input: CompanyInput): Observable<CompanyDto> {
-    return this.#http.post<CompanyDto>(COMPANIES, input);
+    return this.#api.invoke(createCompany, { body: input });
   }
   /** `specialty: null` la quita. */
   updateCompany(companyId: string, input: Partial<CompanyInput>): Observable<CompanyDto> {
-    return this.#http.patch<CompanyDto>(`${COMPANIES}/${companyId}`, input);
+    return this.#api.invoke(updateCompany, { id: companyId, body: input });
   }
   /** Borrado lógico: el número queda libre. `409 RECORD_IN_USE` si tiene cuarteles, carros o voluntarios. */
   deleteCompany(companyId: string): Observable<void> {
-    return this.#http.delete<void>(`${COMPANIES}/${companyId}`);
+    return this.#api.invoke(deleteCompany, { id: companyId });
   }
 
   /** Ordenados por nombre. */
   stations(): Observable<StationDto[]> {
-    return this.#http.get<StationDto[]>(STATIONS);
+    return this.#api.invoke(findAllStations);
   }
   createStation(input: StationInput): Observable<StationDto> {
-    return this.#http.post<StationDto>(STATIONS, input);
+    return this.#api.invoke(createStation, { body: input });
   }
   /** `companyIds` reemplaza la lista: asignar o quitar una compañía es mandar la lista nueva. */
   updateStation(stationId: string, input: Partial<StationInput>): Observable<StationDto> {
-    return this.#http.patch<StationDto>(`${STATIONS}/${stationId}`, input);
+    return this.#api.invoke(updateStation, { id: stationId, body: input });
   }
   /** `409 RECORD_IN_USE` si tiene carros. */
   deleteStation(stationId: string): Observable<void> {
-    return this.#http.delete<void>(`${STATIONS}/${stationId}`);
+    return this.#api.invoke(deleteStation, { id: stationId });
   }
 }

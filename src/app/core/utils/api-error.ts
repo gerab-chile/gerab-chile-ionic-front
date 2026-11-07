@@ -25,7 +25,7 @@ export type ApiError = Readonly<{
 /** Normaliza cualquier error HTTP al formato del backend. */
 export function readApiError(error: unknown): ApiError {
   if (!(error instanceof HttpErrorResponse)) return { status: -1, code: null, message: '', details: {} };
-  const body = (error.error ?? {}) as { code?: unknown; message?: unknown; details?: unknown };
+  const body = parseBody(error.error) as { code?: unknown; message?: unknown; details?: unknown };
   const raw = body.message;
   return {
     status: error.status,
@@ -33,6 +33,16 @@ export function readApiError(error: unknown): ApiError {
     message: String(Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? '')),
     details: body.details && typeof body.details === 'object' ? (body.details as Record<string, unknown>) : {},
   };
+}
+
+// Las rutas sin cuerpo del cliente generado piden `responseType: 'text'`: su error llega como JSON en texto.
+function parseBody(body: unknown): object {
+  if (typeof body !== 'string') return body ?? {};
+  try {
+    return JSON.parse(body) ?? {};
+  } catch {
+    return {};
+  }
 }
 
 export function hasApiErrorCode(error: unknown, code: ApiErrorCode | string): boolean {

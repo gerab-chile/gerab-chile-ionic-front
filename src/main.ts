@@ -1,4 +1,4 @@
-import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
+import { enableProdMode, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 
 import { environment } from './environments/environment';
 import { AppComponent } from './app/app.component';
@@ -9,6 +9,9 @@ import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/ht
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideAppIcons } from './ui/atoms/icon/icons';
 import { AuthInterceptor } from './app/core/interceptor';
+import { AuthService } from './app/modules/auth/pages/data-access';
+import { provideAuthApiConfiguration } from './app/core/api/auth';
+import { provideOperationsApiConfiguration } from './app/core/api/operations';
 import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { RouteReuseStrategy } from '@angular/router';
@@ -23,12 +26,17 @@ if (environment.production) {
 bootstrapApplication(AppComponent, {
   providers: [
     provideZoneChangeDetection(),
+    // La sesión se lee del almacenamiento seguro (asíncrono) antes de que corran las rutas y los guards.
+    provideAppInitializer(() => inject(AuthService).restore()),
     provideRouter(routes, withComponentInputBinding()),
     // Ionic: componentes, transiciones entre páginas y estilo por plataforma (Material en Android, iOS en iPhone).
     provideIonicAngular(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideAnimations(),
     provideHttpClient(withXhr(), withInterceptors([AuthInterceptor])),
+    // Clientes generados desde el OpenAPI (npm run api:generate): sus rutas ya traen /auth/api y /operations/api.
+    provideAuthApiConfiguration(environment.baseUrl),
+    provideOperationsApiConfiguration(environment.baseUrl),
     // Íconos Lucide empaquetados (src/ui/atoms/icon/icons.ts).
     provideAppIcons(),
     // Los overlays del CDK usan la top layer nativa (popover) por defecto, que queda sobre cualquier z-index.

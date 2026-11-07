@@ -1,19 +1,17 @@
-import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable, tap } from 'rxjs';
+import { OperationsApi, SetupStepResponseDto } from 'src/app/core/api/operations';
+import { completeSetupStep, findSetupProgress } from 'src/app/core/api/operations/functions';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
-import { ApiPathEnum } from 'src/environments';
 import { SetupStep, ToastService } from 'src/ui';
 import { setupErrorMessage } from './operations-labels';
 import { SetupAccess } from './setup-access';
 import { SETUP_STEPS, SetupStepCode, SetupStepSlug, setupStepLink } from './setup-steps';
 
-const PROGRESS = `${ApiPathEnum.OPERATIONS}/tenant-setup/progress`;
-
 /** GET /tenant-setup/progress: solo los pasos listos, en el orden del asistente. */
-type SetupProgressDto = Readonly<{ step: SetupStepCode; completedAt: string; completedBy: string }>;
+type SetupProgressDto = Readonly<SetupStepResponseDto>;
 
 /**
  * Avance de «Configura el cuerpo», guardado en el backend por cuerpo (contrato 02).
@@ -21,7 +19,7 @@ type SetupProgressDto = Readonly<{ step: SetupStepCode; completedAt: string; com
  */
 @Injectable({ providedIn: 'root' })
 export class SetupProgressService {
-  readonly #http = inject(HttpClient);
+  readonly #api = inject(OperationsApi);
   readonly #whoami = inject(WhoamiService);
   readonly #user = inject(AuthService).$user;
   readonly #access = inject(SetupAccess);
@@ -33,7 +31,7 @@ export class SetupProgressService {
   // Se vuelve a pedir si cambia el cuerpo de la sesión.
   readonly #progress = rxResource({
     params: () => this.$tenantId() ?? undefined,
-    stream: () => this.#http.get<SetupProgressDto[]>(PROGRESS).pipe(tap((saved) => this.#syncTenantStep(saved))),
+    stream: () => this.#api.invoke(findSetupProgress).pipe(tap((saved) => this.#syncTenantStep(saved))),
   });
 
   // Lo que dijo el backend, más lo marcado en esta visita mientras se guarda.
@@ -66,7 +64,7 @@ export class SetupProgressService {
   }
 
   #save(code: SetupStepCode): Observable<SetupProgressDto> {
-    return this.#http.put<SetupProgressDto>(`${PROGRESS}/${code}`, null);
+    return this.#api.invoke(completeSetupStep, { step: code });
   }
 
   /** El cuerpo ya existe: si el backend no tiene el paso 1, se guarda (sin avisos si falla). */

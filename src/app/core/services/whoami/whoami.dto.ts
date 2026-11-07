@@ -1,21 +1,9 @@
-/** GET /users/whoami */
-export type WhoamiDto = Readonly<{
-  user: Readonly<{
-    code: string;
-    rut: string | null;
-    name: string;
-    fatherLastName: string;
-    motherLastName: string | null;
-    email: string;
-    statusCode: string;
-    // Cuerpo de bomberos (tenant). null: SUPERADMIN o cuenta que aún no crea su cuerpo.
-    tenantId: string | null;
-    tenantName: string | null;
-    tenantLogoUrl: string | null;
-    profileImageUrl?: string | null;
-  }>;
-  roles: Readonly<{ id: number; code: string; name: string }>[];
-  permissions: string[];
-  /** Contrato 02: permisos con su alcance, solo de asignaciones vigentes. `permissions` es la misma lista sin alcance. */
-  scopedPermissions: Readonly<{ permission: string; scopeType: 'TENANT' | 'COMPANY' | 'STATION'; scopeId: string | null }>[];
-}>;
+import type { UserInfoDto, WhoamiResponseDto } from 'src/app/core/api/auth';
+
+/**
+ * GET /users/whoami. `scopedPermissions` (contrato 02): permisos con su alcance, solo de asignaciones vigentes.
+ * `rut` y `motherLastName` llegan en null cuando no se registraron, aunque el OpenAPI los declare como texto.
+ */
+export type WhoamiDto = Readonly<
+  Omit<WhoamiResponseDto, 'user'> & { user: Readonly<Omit<UserInfoDto, 'rut' | 'motherLastName'> & { rut: string | null; motherLastName: string | null }> }
+>;

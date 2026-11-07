@@ -1,45 +1,43 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import { AuthApi } from 'src/app/core/api/auth';
+import { createModule, createPermission, deleteModule, deletePermission, findAllModules, updateModule, updatePermission } from 'src/app/core/api/auth/functions';
 import { StandardizedPagination } from 'src/app/core/standarized-response';
-import { ApiPathEnum } from 'src/environments';
-import { ModuleDto } from './admin.models';
-
-const BASE = `${ApiPathEnum.AUTH}/roles-and-permissions`;
+import { ModuleDto, ModuleInput } from './admin.models';
 
 /** Catálogo de la plataforma: módulos y permisos (solo SUPERADMIN según los seeds). */
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
-  readonly #http = inject(HttpClient);
+  readonly #api = inject(AuthApi);
 
   modules(query: { page: number; perPage: number; name?: string }): Observable<StandardizedPagination<ModuleDto>> {
-    let params = new HttpParams().set('page', query.page).set('perPage', query.perPage);
-    if (query.name) params = params.set('name', query.name);
-    return this.#http.get<StandardizedPagination<ModuleDto>>(`${BASE}/modules`, { params });
+    return this.#api
+      .invoke(findAllModules, { ...query, name: query.name || undefined })
+      .pipe(map(({ data, pagination }) => ({ data: data ?? [], pagination: pagination! })));
   }
 
-  createModule(input: { code: string; name: string }): Observable<unknown> {
-    return this.#http.post(`${BASE}/modules`, input);
+  createModule(input: ModuleInput): Observable<void> {
+    return this.#api.invoke(createModule, { body: input });
   }
 
-  renameModule(id: number, name: string): Observable<unknown> {
-    return this.#http.patch(`${BASE}/modules/${id}`, { name });
+  renameModule(id: number, name: string): Observable<void> {
+    return this.#api.invoke(updateModule, { id, body: { name } });
   }
 
-  deleteModule(id: number): Observable<unknown> {
-    return this.#http.delete(`${BASE}/modules/${id}`);
+  deleteModule(id: number): Observable<void> {
+    return this.#api.invoke(deleteModule, { id });
   }
 
   /** El código final queda «<módulo>:<código>» (lo arma el backend). */
-  createPermission(input: { moduleId: number; code: string; name: string }): Observable<unknown> {
-    return this.#http.post(`${BASE}/permissions`, input);
+  createPermission(input: { moduleId: number; code: string; name: string }): Observable<void> {
+    return this.#api.invoke(createPermission, { body: input });
   }
 
-  updatePermission(id: number, input: { name: string }): Observable<unknown> {
-    return this.#http.patch(`${BASE}/permissions/${id}`, input);
+  updatePermission(id: number, input: { name: string }): Observable<void> {
+    return this.#api.invoke(updatePermission, { id, body: input });
   }
 
-  deletePermission(id: number): Observable<unknown> {
-    return this.#http.delete(`${BASE}/permissions/${id}`);
+  deletePermission(id: number): Observable<void> {
+    return this.#api.invoke(deletePermission, { id });
   }
 }

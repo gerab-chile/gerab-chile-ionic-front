@@ -1,22 +1,10 @@
-/** POST /login/register */
-export type RegisterInputDto = Readonly<{
-  name: string;
-  fatherLastName: string;
-  motherLastName?: string;
-  email: string;
-  password: string;
-  rut?: string;
-}>;
+import type { ChangePasswordRequestDto, RegisterOwnerRequestDto, ResetPasswordRequestDto } from 'src/app/core/api/auth';
 
-/** PUT /login/reset-password: `currentPassword` es el código temporal del correo. */
-export type ResetPasswordInputDto = Readonly<{
-  email: string;
-  currentPassword: string;
-  newPassword: string;
-}>;
+/** POST /login/register */
+export type RegisterInputDto = Readonly<RegisterOwnerRequestDto>;
+
+/** POST /login/reset-password: `currentPassword` es el código temporal del correo. */
+export type ResetPasswordInputDto = Readonly<ResetPasswordRequestDto>;
 
 /** PATCH /profile/password (usuario del token) */
-export type ChangePasswordInputDto = Readonly<{
-  currentPassword: string;
-  newPassword: string;
-}>;
+export type ChangePasswordInputDto = Readonly<ChangePasswordRequestDto>;

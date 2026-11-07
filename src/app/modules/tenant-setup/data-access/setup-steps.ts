@@ -1,8 +1,11 @@
+import type { TenantSetupStep } from 'src/app/core/api/operations';
+
+
 /** Pasos de «Configura el cuerpo» (docs/diseno/pantallas/ingreso/escritorio-03). */
 export type SetupStepSlug = 'details' | 'companies' | 'vehicles' | 'firefighters' | 'roles' | 'codes' | 'invite';
 
 /** Código del paso en el backend (GET/PUT /operations/api/tenant-setup/progress). */
-export type SetupStepCode = 'TENANT' | 'COMPANIES_AND_STATIONS' | 'VEHICLES' | 'FIREFIGHTERS' | 'ROLES' | 'INCIDENT_TYPES' | 'INVITATIONS';
+export type SetupStepCode = TenantSetupStep;
 
 export interface SetupStepDefinition {
   slug: SetupStepSlug;

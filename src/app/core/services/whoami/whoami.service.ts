@@ -1,13 +1,13 @@
-import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
-import { ApiPathEnum } from 'src/environments';
+import { AuthApi } from 'src/app/core/api/auth';
+import { whoami } from 'src/app/core/api/auth/functions';
 import { WhoamiDto } from './whoami.dto';
 
 /** Quién está conectado: datos, roles y permisos (GET /users/whoami). Se carga al iniciar sesión y al abrir la app. */
 @Injectable({ providedIn: 'root' })
 export class WhoamiService {
-  readonly #http = inject(HttpClient);
+  readonly #api = inject(AuthApi);
 
   readonly $whoami = signal<WhoamiDto | null>(null);
   readonly $roles = computed(() => this.$whoami()?.roles ?? []);
@@ -22,11 +22,11 @@ export class WhoamiService {
   }
 
   refetch(): Observable<WhoamiDto | null> {
-    this.#inFlight$ ??= this.#http.get<WhoamiDto>(`${ApiPathEnum.AUTH}/users/whoami`).pipe(
-      tap((whoami) => this.$whoami.set(whoami)),
+    this.#inFlight$ ??= this.#api.invoke(whoami).pipe(
+      tap((response: WhoamiDto) => this.$whoami.set(response)),
       catchError(() => of(null)),
       tap(() => (this.#inFlight$ = null)),
-      map((whoami) => whoami),
+      map((response) => response),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     return this.#inFlight$;

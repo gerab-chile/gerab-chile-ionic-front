@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
+import { LICENSE_CLASS } from 'src/app/core/api/operations/models/license-class-array';
 import { NativeService } from 'src/app/core/services/native';
 import { readApiError } from 'src/app/core/utils';
 import { rutValidator } from 'src/app/shared/validators';
@@ -39,6 +40,7 @@ import {
   ImportReport,
   ImportTemplatesService,
   importWarningMessage,
+  LicenseClass,
   MEMBERSHIP_LABELS,
   MembershipType,
   nextSetupStep,
@@ -109,7 +111,7 @@ export class FirefightersStepComponent {
   readonly companyLabel = companyLabel;
   readonly membershipLabels = MEMBERSHIP_LABELS;
   /** Clases de licencia que acepta el backend. */
-  readonly licenseClasses = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E', 'F'];
+  readonly licenseClasses = LICENSE_CLASS;
   readonly canManageAny = this.access.canManageAnyFirefighter();
   readonly backLink = setupStepLink(previousSetupStep('firefighters')!);
   readonly $steps = computed(() => this.#progress.steps('firefighters'));
@@ -171,7 +173,7 @@ export class FirefightersStepComponent {
     phone: ['', Validators.maxLength(20)],
     companyId: ['', Validators.required],
     membershipType: ['ACTIVE' as MembershipType],
-    licenseClass: ['', Validators.maxLength(10)],
+    licenseClass: ['' as LicenseClass | ''],
     licenseExpiresOn: [''],
   });
   readonly qualificationForm = inject(FormBuilder).nonNullable.group({ vehicleId: [''], validFrom: [today()] });
