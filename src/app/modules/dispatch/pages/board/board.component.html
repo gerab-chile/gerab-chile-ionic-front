@@ -1,0 +1,162 @@
+<app-tpl-ops-3col>
+  <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" [subtitle]="$operator()" [nav]="nav">
+    @if ($summary(); as summary) {
+      <ng-container centralStatus>
+        <app-chip variant="critical" dot>{{ summary.activeIncidents }} {{ summary.activeIncidents === 1 ? 'activa' : 'activas' }}</app-chip>
+        <app-chip variant="success" dot>{{ summary.availableVehicles }} de {{ summary.totalVehicles }} carros</app-chip>
+      </ng-container>
+    }
+  </app-central-header>
+
+  <ng-container tplList>
+    <a app-button variant="primary" size="lg" full routerLink="/dispatch/new">
+      <app-icon name="plus" [size]="22" [strokeWidth]="2.4" />
+      Nueva emergencia
+    </a>
+    <app-section-label>Emergencias activas</app-section-label>
+    @if ($loadError()) {
+      <p class="text-caption text-warning" role="status">No pudimos actualizar. Se muestra lo último que llegó.</p>
+    }
+    @for (incident of $incidents() ?? []; track incident.id) {
+      <app-incident-summary-card [incident]="incident" [now]="$now()" [selected]="incident.id === $selectedId()" (choose)="select(incident.id)" />
+    } @empty {
+      @if ($incidents()) {
+        <p class="text-body text-muted-foreground">No hay emergencias activas.</p>
+      }
+    }
+
+    @if ($settings(); as settings) {
+      <section class="bg-card border-border rounded-card mt-auto flex flex-col gap-2 border p-3.5" aria-labelledby="mode-title">
+        <app-section-label id="mode-title">Modo de despacho</app-section-label>
+        @if ($canChangeMode()) {
+          <app-segmented label="Modo de despacho" [options]="dispatchModeOptions" [value]="settings.dispatchMode" (valueChange)="changeMode($event)" />
+        } @else {
+          <p class="text-body font-bold">{{ settings.dispatchMode === 'CENTRAL_DISPATCH' ? 'Por central' : 'Salida libre' }}</p>
+        }
+        <p class="text-caption text-muted-foreground">La central asigna cada carro. Con salida libre, el carro queda asignado al salir.</p>
+      </section>
+    }
+  </ng-container>
+
+  <app-map
+    class="rounded-card border-border min-h-120 grow border xl:min-h-0"
+    label="Mapa de la central"
+    [tilesUrl]="tilesUrl"
+    [dark]="$dark()"
+    [center]="$center()"
+    [zoom]="13"
+    [markers]="$markers()"
+    [focus]="$detail()?.location ?? null"
+    (markerClick)="selectMarker($event)" />
+  @if ($fleet(); as fleet) {
+    <app-fleet-strip [vehicles]="fleet" />
+  }
+
+  <ng-container tplDetail>
+    @if ($detail(); as incident) {
+      <app-incident-detail
+        [incident]="incident"
+        [now]="$now()"
+        (changeDispatch)="openStatus($event)"
+        (notify)="notify($event)"
+        (addAgency)="openAgency()"
+        (dispatchMore)="openDispatch()"
+        (markControlled)="markControlled()"
+        (closeIncident)="openClose()" />
+      <app-event-log class="grow" [events]="$events()" [dispatches]="incident.dispatches" [incidentNumber]="incident.number" [sending]="$recording()" (record)="record($event)" />
+    } @else if ($selectedId()) {
+      <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4" role="status">Cargando la emergencia…</p>
+    } @else {
+      <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4">Elige una emergencia de la lista o del mapa para ver su detalle.</p>
+    }
+  </ng-container>
+
+  <app-form-sheet
+    [open]="!!$statusSheet()"
+    [title]="'Estado de ' + ($statusSheet()?.vehicleCode ?? '')"
+    [description]="$statusSheet() ? 'Ahora: ' + dispatchLabel($statusSheet()!) + '. Lo informado por radio queda en la bitácora.' : null"
+    (dismiss)="$statusSheet.set(null)">
+    <div class="flex flex-col gap-2">
+      @for (option of statusOptions; track option.status) {
+        <button
+          app-button
+          variant="tonal"
+          size="lg"
+          type="button"
+          class="justify-between"
+          [disabled]="$savingStatus()"
+          [attr.aria-current]="$statusSheet()?.vehicleStatus === option.status ? 'true' : null"
+          (click)="changeStatus(option.status)">
+          {{ option.label }}
+          @if (option.code) {
+            <span class="font-mono">{{ option.code }}</span>
+          }
+        </button>
+      }
+    </div>
+    <ng-container sheetActions>
+      <button app-button variant="outline" type="button" (click)="$statusSheet.set(null)">Cancelar</button>
+    </ng-container>
+  </app-form-sheet>
+
+  <app-form-sheet [open]="$agencySheet()" title="Otro aviso a una institución" (dismiss)="$agencySheet.set(false)">
+    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Institución">
+      @for (code of agencyCodes; track code) {
+        <label app-option-card [heading]="code + ' · ' + agencyLabels[code]">
+          <input app-radio type="radio" name="agency-code" [checked]="$agencyCode() === code" (change)="$agencyCode.set(code)" />
+        </label>
+      }
+    </div>
+    <app-field label="Detalle (opcional)" for="agency-detail" hint="Por ejemplo: Emp. de gas, Emp. eléctrica.">
+      <input app-input id="agency-detail" autocomplete="off" [value]="$agencyDetail()" (input)="$agencyDetail.set($any($event.target).value)" />
+    </app-field>
+    <ng-container sheetActions>
+      <button app-button variant="outline" type="button" (click)="$agencySheet.set(false)">Cancelar</button>
+      <button app-button type="button" [loading]="$savingAgency()" (click)="saveAgency()">Registrar aviso</button>
+    </ng-container>
+  </app-form-sheet>
+
+  <app-form-sheet
+    [open]="$dispatchSheet()"
+    [title]="'Despachar a la emergencia ' + ($detail()?.number ?? '')"
+    description="Un carro ocupado o fuera de servicio se despacha igual, con aviso."
+    (dismiss)="$dispatchSheet.set(false)">
+    <div class="flex flex-col">
+      @for (vehicle of $dispatchable(); track vehicle.id) {
+        <app-checkbox [checked]="$dispatchPick().includes(vehicle.id)" (checkedChange)="togglePick(vehicle.id, $event)">
+          <span class="font-mono font-bold">{{ vehicle.code }}</span>
+          <span class="text-muted-foreground"> · {{ fleetLabel(vehicle) }}</span>
+        </app-checkbox>
+      } @empty {
+        <p class="text-body text-muted-foreground">Todos los carros ya están en esta emergencia.</p>
+      }
+    </div>
+    <ng-container sheetActions>
+      <button app-button variant="outline" type="button" (click)="$dispatchSheet.set(false)">Cancelar</button>
+      <button app-button variant="primary" type="button" [loading]="$savingDispatch()" [disabled]="!$dispatchPick().length" (click)="saveDispatch()">
+        Despachar · {{ $dispatchPick().length }} {{ $dispatchPick().length === 1 ? 'carro' : 'carros' }}
+      </button>
+    </ng-container>
+  </app-form-sheet>
+
+  <app-form-sheet
+    [open]="$closeSheet()"
+    [title]="'Cierre operativo de la emergencia ' + ($detail()?.number ?? '')"
+    description="La emergencia deja de estar activa. Los carros aún pueden informar su regreso."
+    (dismiss)="$closeSheet.set(false)">
+    @if ($closeBlockers(); as blockers) {
+      <app-notice variant="warning" title="Hay carros que no están en el cuartel">
+        {{ blockers.join(', ') }}. Puedes cerrar igual: escribe por qué.
+      </app-notice>
+    }
+    <app-field [label]="$closeBlockers() ? 'Nota (obligatoria)' : 'Nota (opcional)'" for="close-note">
+      <textarea app-input id="close-note" rows="2" class="py-3" [value]="$closeNote()" (input)="$closeNote.set($any($event.target).value)"></textarea>
+    </app-field>
+    <ng-container sheetActions>
+      <button app-button variant="outline" type="button" (click)="$closeSheet.set(false)">Cancelar</button>
+      <button app-button variant="primary" type="button" [loading]="$closing()" [disabled]="!!$closeBlockers() && !$closeNote().trim()" (click)="confirmClose()">
+        {{ $closeBlockers() ? 'Cerrar igual' : 'Cierre operativo' }}
+      </button>
+    </ng-container>
+  </app-form-sheet>
+</app-tpl-ops-3col>

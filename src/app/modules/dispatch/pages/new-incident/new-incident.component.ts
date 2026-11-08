@@ -49,6 +49,7 @@ import {
   PRIORITY_LABELS,
   Suggestions,
   SuggestionsInput,
+  searchIncidentTypes,
   IncidentSummary,
   toVehicleRows,
   vehicleCountLabel,
@@ -103,7 +104,7 @@ export class NewIncidentComponent {
   readonly #auth = inject(AuthService);
 
   readonly nav: CentralNavItem[] = [
-    { label: 'Operación', link: '/dispatch/new' },
+    { label: 'Operación', link: '/dispatch' },
     { label: 'Disponibilidad' },
     { label: 'Material mayor' },
     { label: 'Informes' },
@@ -153,7 +154,8 @@ export class NewIncidentComponent {
   #incidentId = crypto.randomUUID();
   #callId = crypto.randomUUID();
 
-  readonly $types = toSignal(this.#api.incidentTypes(), { initialValue: [] });
+  /** null mientras cargan (la hoja «Cambiar la clave» lo dice en vez de «no hay claves»). */
+  readonly $types = toSignal(this.#api.incidentTypes().pipe(catchError(() => of([]))), { initialValue: null });
   readonly $companies = toSignal(this.#api.companies(), { initialValue: [] as CompanyRef[] });
   readonly $openIncidents = signal<IncidentSummary[] | null>(null);
   readonly $fleet = signal<FleetVehicle[] | null>(null);
@@ -297,6 +299,23 @@ export class NewIncidentComponent {
       next: (place) => this.$address() === option && this.$address.set({ ...option, location: place.location }),
       error: () => undefined,
     });
+  }
+
+  // «Cambiar la clave»: con buscador por código o por texto (el árbol RM tiene más de cien claves).
+  readonly $typeQuery = signal('');
+  readonly $filteredTypes = computed(() => searchIncidentTypes(this.$types() ?? [], this.$typeQuery()));
+
+  openTypeSheet() {
+    this.$typeQuery.set('');
+    this.$sheet.set('type');
+    // Se escribe de inmediato, sin tener que apretar el buscador.
+    setTimeout(() => document.getElementById('type-search')?.focus());
+  }
+
+  /** Enter en el buscador elige el primer resultado. */
+  pickFirstType() {
+    const first = this.$filteredTypes()[0];
+    if (first) this.pickType(first);
   }
 
   pickType(type: IncidentTypeRef) {

@@ -46,7 +46,7 @@
       [chosen]="!!$chosenType()"
       [loading]="$suggesting()"
       (pick)="pickType($event)"
-      (changeType)="$sheet.set('type')"
+      (changeType)="openTypeSheet()"
       (changePriority)="$sheet.set('priority')" />
 
     <app-suggested-vehicles-card
@@ -73,12 +73,27 @@
     </div>
   </ng-container>
 
-  <app-form-sheet [open]="$sheet() === 'type'" title="Cambiar la clave" description="Elige el tipo de emergencia. Cambian la prioridad, los carros y las instrucciones." (dismiss)="$sheet.set(null)">
+  <app-form-sheet [open]="$sheet() === 'type'" title="Cambiar la clave" description="Cambian la prioridad, los carros y las instrucciones." (dismiss)="$sheet.set(null)">
+    <app-field label="Buscar por código o por nombre" for="type-search" [hint]="$filteredTypes().length + ($filteredTypes().length === 1 ? ' clave' : ' claves') + ' · Enter elige la primera'">
+      <input
+        app-input
+        id="type-search"
+        type="search"
+        autocomplete="off"
+        placeholder="10-0-1, estructura, vehículo…"
+        [value]="$typeQuery()"
+        (input)="$typeQuery.set(value($event))"
+        (keydown.enter)="$event.preventDefault(); pickFirstType()" />
+    </app-field>
     <div class="flex flex-col gap-2" role="radiogroup" aria-label="Tipo de emergencia">
-      @for (type of $types(); track type.id) {
+      @for (type of $filteredTypes(); track type.id) {
         <label app-option-card [heading]="type.code + ' ' + type.name" [description]="'Prioridad ' + priorityLabels[type.priority].toLowerCase()">
           <input app-radio type="radio" name="incident-type" [checked]="$type()?.id === type.id" (change)="pickType(type)" />
         </label>
+      } @empty {
+        <p class="text-body text-muted-foreground" role="status">
+          {{ $types() === null ? 'Cargando claves…' : 'No hay claves con «' + $typeQuery() + '».' }}
+        </p>
       }
     </div>
     <ng-container sheetActions>

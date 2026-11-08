@@ -532,6 +532,15 @@
             "schema": {
               "$ref": "#/components/schemas/VehicleType"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -547,6 +556,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
           },
           "403": {
             "description": "Principal does not have the permission: `tenant-settings:see`",
@@ -2406,7 +2418,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `tenant-settings:manage` (scope TENANT)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2426,7 +2438,8 @@
           "Geocoding"
         ],
         "x-required-permissions": [
-          "dispatch-center:operate"
+          "dispatch-center:operate",
+          "tenant-settings:manage"
         ],
         "x-required-scope": "TENANT"
       }
@@ -2459,7 +2472,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `tenant-settings:manage` (scope TENANT)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2499,7 +2512,8 @@
           "Geocoding"
         ],
         "x-required-permissions": [
-          "dispatch-center:operate"
+          "dispatch-center:operate",
+          "tenant-settings:manage"
         ],
         "x-required-scope": "TENANT"
       }
@@ -2540,7 +2554,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `tenant-settings:manage` (scope TENANT)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2580,7 +2594,8 @@
           "Geocoding"
         ],
         "x-required-permissions": [
-          "dispatch-center:operate"
+          "dispatch-center:operate",
+          "tenant-settings:manage"
         ],
         "x-required-scope": "TENANT"
       }
@@ -2749,7 +2764,7 @@
         "x-required-scope": "TENANT"
       },
       "get": {
-        "description": "The 100 newest. The full list of the dashboard comes with its contract (T-037).",
+        "description": "Up to 100, by priority (LIFE_THREAT first) and then the oldest first, with the coverage of the minimum resources and the status of each vehicle. With If-None-Match: 304 if nothing changed.",
         "operationId": "findAllIncidents",
         "parameters": [
           {
@@ -2762,6 +2777,15 @@
               "items": {
                 "$ref": "#/components/schemas/IncidentStatus"
               }
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2778,6 +2802,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
           },
           "403": {
             "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
@@ -2995,6 +3022,626 @@
         ],
         "x-required-scope": "TENANT"
       }
+    },
+    "/operations/api/incidents/{id}": {
+      "get": {
+        "description": "Dispatches with their status, coverage of the minimum resources, notices to institutions (pending and done) and the first departure. With If-None-Match: 304 if nothing changed.",
+        "operationId": "findIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetailResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Detail of an emergency for the dashboard of the dispatch center",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incidents/{id}/events": {
+      "get": {
+        "description": "Without after: the newest by real time. With after (the cursor of the previous response): what arrived since, also events with an older real time (tablet without signal). The answer may repeat events of the last seconds: drop them by id.",
+        "operationId": "findAllIncidentEvents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "cursor of the previous response: only the events that arrived since (drop the ids already shown)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Default 200 (500 with after)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentEventsPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Log of an emergency (newest first)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incident-events/batch": {
+      "post": {
+        "description": "Up to 100. Always 200 with one result per event: CREATED, DUPLICATE (the id was saved: what was saved) or REJECTED with its code. The real time (occurredAt) is kept.",
+        "operationId": "createIncidentEvents",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentEventsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateIncidentEventsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid batch (shape, more than 100)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save events of the log in a batch (notes and critical data), idempotent by id",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incidents/{id}/dispatches": {
+      "post": {
+        "description": "Idempotent by the id of each dispatch; a vehicle already in the emergency comes with created false. Warnings per vehicle (out of service, busy, without driver): dispatched anyway.",
+        "operationId": "createIncidentDispatches",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentDispatchesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateIncidentDispatchesResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or a vehicle does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED { incidentId, status } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dispatch more vehicles to an emergency (central dispatch)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/dispatches/{id}/status-changes": {
+      "post": {
+        "description": "Recorded in the log with the radio code of the fire department. A rare jump warns, never blocks. Out of service also puts the vehicle out of service in the fleet. Idempotent by id.",
+        "operationId": "createDispatchStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDispatchStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: what was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation (ALERTED is not a change)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The dispatch or the radio code does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED (only with the report signed, CLOSED) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "RADIO_CODE_MISMATCH { action, status }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the status of a vehicle in an emergency (by radio, from the dispatch center)",
+        "tags": [
+          "Dispatches"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incidents/{id}/status-changes": {
+      "post": {
+        "description": "With vehicles not in their station the operational close answers 409 VEHICLES_NOT_IN_STATION: repeat with force and a note. A false alarm (radio code 6-16) closes without checking. Idempotent by id.",
+        "operationId": "createIncidentStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again, or the same status (SAME_STATUS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation (CLOSED is not accepted)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the radio code does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED { incidentId, status } · VEHICLES_NOT_IN_STATION { vehicles } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOTE_REQUIRED (force without note) · RADIO_CODE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the status of an emergency (controlled, withdrawing, rebrote, operational close)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incidents/{id}/agency-notifications": {
+      "post": {
+        "description": "Correcting the time is a new notice with amendsNotificationId (also after the operational close). Idempotent by id.",
+        "operationId": "createAgencyNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgencyNotificationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: what was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyNotificationResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyNotificationResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, the radio code or the corrected notice does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED { incidentId, status } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Notify an institution (1-x code) with its time",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
     }
   },
   "info": {
@@ -3054,6 +3701,10 @@
     },
     {
       "name": "Geocoding",
+      "description": ""
+    },
+    {
+      "name": "Dispatches",
       "description": ""
     },
     {
@@ -3395,18 +4046,52 @@
             "type": "number",
             "example": 1
           },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "To change its status (POST /dispatches/{id}/status-changes)"
+          },
           "vehicleStatus": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/DispatchVehicleStatus"
               }
             ]
+          },
+          "statusAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Real time of the status"
           }
         },
         "required": [
           "incidentId",
           "incidentNumber",
-          "vehicleStatus"
+          "dispatchId",
+          "vehicleStatus",
+          "statusAt"
+        ]
+      },
+      "VehiclePositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.44
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.65
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "at"
         ]
       },
       "VehicleListItemResponseDto": {
@@ -3481,6 +4166,15 @@
                 "$ref": "#/components/schemas/CurrentDispatchResponseDto"
               }
             ]
+          },
+          "position": {
+            "nullable": true,
+            "description": "GPS position: null until the tablet (M6); put the vehicle in its station or emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehiclePositionResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -3494,7 +4188,8 @@
           "status",
           "outOfServiceReason",
           "qualifiedDriversCount",
-          "currentDispatch"
+          "currentDispatch",
+          "position"
         ]
       },
       "CreateVehicleRequestDto": {
@@ -5887,6 +6582,88 @@
           "vehicleStatus"
         ]
       },
+      "CoverageItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "required": {
+            "type": "number",
+            "example": 1,
+            "description": "Minimum resources of the type"
+          },
+          "onScene": {
+            "type": "number",
+            "example": 0
+          },
+          "enRoute": {
+            "type": "number",
+            "example": 1
+          },
+          "alerted": {
+            "type": "number",
+            "example": 0,
+            "description": "Alerted, not left yet: does not cover"
+          },
+          "enRouteCodes": {
+            "example": [
+              "Q-1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alertedCodes": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "vehicleType",
+          "required",
+          "onScene",
+          "enRoute",
+          "alerted",
+          "enRouteCodes",
+          "alertedCodes"
+        ]
+      },
+      "CoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "covered": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Every vehicle type has en route + on scene ≥ required. null: the type has no minimum resources (show nothing)"
+          },
+          "coveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The first time it was covered"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "covered",
+          "coveredAt",
+          "items"
+        ]
+      },
       "IncidentSummaryResponseDto": {
         "type": "object",
         "properties": {
@@ -5944,11 +6721,18 @@
             "format": "date-time",
             "type": "string"
           },
+          "statusChangedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "dispatchedVehicles": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DispatchedVehicleResponseDto"
             }
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CoverageResponseDto"
           }
         },
         "required": [
@@ -5962,7 +6746,9 @@
           "location",
           "receivedAt",
           "createdAt",
-          "dispatchedVehicles"
+          "statusChangedAt",
+          "dispatchedVehicles",
+          "coverage"
         ]
       },
       "CallOutcome": {
@@ -6092,6 +6878,14 @@
         ],
         "description": "What the suggestions select when the type of emergency has no minimum resources: the nearest available pump (default) or nothing"
       },
+      "DispatchMode": {
+        "type": "string",
+        "enum": [
+          "CENTRAL_DISPATCH",
+          "SELF_DISPATCH"
+        ],
+        "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)"
+      },
       "TenantSettingsResponseDto": {
         "type": "object",
         "properties": {
@@ -6100,6 +6894,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/NoMinimumResourcesPolicy"
+              }
+            ]
+          },
+          "dispatchMode": {
+            "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMode"
               }
             ]
           },
@@ -6112,6 +6914,7 @@
         },
         "required": [
           "noMinimumResourcesPolicy",
+          "dispatchMode",
           "updatedAt"
         ]
       },
@@ -6127,6 +6930,950 @@
             ]
           }
         }
+      },
+      "DispatchDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "Q-1"
+          },
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMode"
+              }
+            ]
+          },
+          "vehicleStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "statusAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Real time of the current status"
+          },
+          "assignedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "First time en route"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "First time on scene"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "null until there is a route"
+          },
+          "task": {
+            "type": "string",
+            "nullable": true,
+            "description": "null until the officer (M7)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DispatchWarningCode"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "vehicleId",
+          "vehicleCode",
+          "vehicleType",
+          "companyId",
+          "mode",
+          "vehicleStatus",
+          "statusAt",
+          "assignedAt",
+          "departedAt",
+          "arrivedAt",
+          "etaMinutes",
+          "task",
+          "warnings"
+        ]
+      },
+      "AgencyNotificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "1-4"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Se solicita al lugar: empresa que se indica…"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "example": "Emp. de gas"
+          },
+          "notifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "amendsNotificationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The notice it corrects"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "code",
+          "name",
+          "detail",
+          "notifiedAt",
+          "amendsNotificationId",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "AgencyNotificationLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "1-0"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Se solicita al lugar: Carabineros"
+          },
+          "fromIncidentType": {
+            "type": "boolean",
+            "description": "In the autoNotifications of the type of the emergency"
+          },
+          "notification": {
+            "nullable": true,
+            "description": "The last one (a correction replaces it); null: pending",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgencyNotificationResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "fromIncidentType",
+          "notification"
+        ]
+      },
+      "IncidentDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "type": {
+            "nullable": true,
+            "description": "Confirmed or preliminary",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentSummaryTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/IncidentSummaryAddressResponseDto"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "statusChangedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dispatchedVehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DispatchedVehicleResponseDto"
+            }
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CoverageResponseDto"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "communeId": {
+            "type": "number",
+            "nullable": true
+          },
+          "facts": {
+            "example": [
+              "SMOKE_VISIBLE",
+              "DWELLING"
+            ],
+            "description": "IncidentFact",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preliminaryType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentSummaryTypeResponseDto"
+              }
+            ]
+          },
+          "confirmedType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentSummaryTypeResponseDto"
+              }
+            ]
+          },
+          "commander": {
+            "type": "object",
+            "nullable": true,
+            "description": "The officer in charge: null until M7"
+          },
+          "firstDepartureAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "First vehicle en route (or on scene, if nobody reported it leaving)"
+          },
+          "operationallyClosedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dispatches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DispatchDetailResponseDto"
+            }
+          },
+          "agencyNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgencyNotificationLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "status",
+          "priority",
+          "type",
+          "address",
+          "location",
+          "receivedAt",
+          "createdAt",
+          "statusChangedAt",
+          "dispatchedVehicles",
+          "coverage",
+          "reference",
+          "communeId",
+          "facts",
+          "preliminaryType",
+          "confirmedType",
+          "commander",
+          "firstDepartureAt",
+          "operationallyClosedAt",
+          "dispatches",
+          "agencyNotifications"
+        ]
+      },
+      "IncidentEventType": {
+        "type": "string",
+        "enum": [
+          "CALL_RECEIVED",
+          "INCIDENT_CREATED",
+          "VEHICLE_DISPATCHED",
+          "CALL_LINKED",
+          "NOTE",
+          "DISPATCH_STATUS_CHANGED",
+          "INCIDENT_STATUS_CHANGED",
+          "INCIDENT_COVERED",
+          "AGENCY_NOTIFIED"
+        ]
+      },
+      "IncidentEventCategory": {
+        "type": "string",
+        "enum": [
+          "CRITICAL",
+          "MILESTONE",
+          "AUTOMATIC",
+          "NOTE"
+        ],
+        "description": "How to paint it"
+      },
+      "IncidentEventOrigin": {
+        "type": "string",
+        "enum": [
+          "DISPATCH_CENTER",
+          "VEHICLE_TABLET",
+          "OFFICER",
+          "SYSTEM"
+        ],
+        "description": "Who records it"
+      },
+      "IncidentEventReporterResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "J-1"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleId",
+          "vehicleCode"
+        ]
+      },
+      "IncidentEventRadioCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "6-3"
+          },
+          "name": {
+            "type": "string",
+            "example": "Material mayor en el lugar"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "IncidentEventAuthorResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "María Soto"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "IncidentEventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventType"
+              }
+            ]
+          },
+          "category": {
+            "description": "How to paint it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventCategory"
+              }
+            ]
+          },
+          "origin": {
+            "description": "Who records it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventOrigin"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-2 en el lugar (6-3)"
+          },
+          "important": {
+            "type": "boolean",
+            "description": "Critical data («Dato crítico»)"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Real time of the fact"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it arrived"
+          },
+          "reportedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventReporterResponseDto"
+              }
+            ]
+          },
+          "radioCode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventRadioCodeResponseDto"
+              }
+            ]
+          },
+          "author": {
+            "nullable": true,
+            "description": "null: automatic of the system",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventAuthorResponseDto"
+              }
+            ]
+          },
+          "amendsEventId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The event it corrects"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "type",
+          "category",
+          "origin",
+          "text",
+          "important",
+          "occurredAt",
+          "recordedAt",
+          "reportedBy",
+          "radioCode",
+          "author",
+          "amendsEventId"
+        ]
+      },
+      "IncidentEventsPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "description": "The newest first (real time)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentEventResponseDto"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it as after in the next call"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "There are older events than the limit"
+          }
+        },
+        "required": [
+          "events",
+          "cursor",
+          "hasMore"
+        ]
+      },
+      "NewIncidentEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the fact (not of the sending)"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "example": "Vecinos indican adulta mayor en el 2º piso"
+          },
+          "important": {
+            "type": "boolean",
+            "default": false,
+            "description": "«Dato crítico»"
+          },
+          "reportedByVehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The vehicle of the emergency that reports it"
+          },
+          "amendsEventId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The event it corrects (same emergency)"
+          },
+          "deviceId": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true,
+            "description": "Device that recorded it (tablet, M6)"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "occurredAt",
+          "text"
+        ]
+      },
+      "CreateIncidentEventsRequestDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewIncidentEventRequestDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "BatchEventResult": {
+        "type": "string",
+        "enum": [
+          "CREATED",
+          "DUPLICATE",
+          "REJECTED"
+        ]
+      },
+      "BatchEventRejection": {
+        "type": "string",
+        "enum": [
+          "INCIDENT_NOT_FOUND",
+          "INCIDENT_CLOSED",
+          "VEHICLE_NOT_DISPATCHED",
+          "AMENDED_EVENT_NOT_FOUND",
+          "INVALID_OCCURRED_AT",
+          "ID_CONFLICT"
+        ],
+        "description": "With REJECTED"
+      },
+      "BatchEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BatchEventResult"
+              }
+            ]
+          },
+          "code": {
+            "nullable": true,
+            "description": "With REJECTED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BatchEventRejection"
+              }
+            ]
+          },
+          "event": {
+            "nullable": true,
+            "description": "What is saved (CREATED or DUPLICATE)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "code",
+          "event"
+        ]
+      },
+      "CreateIncidentEventsResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "One per event, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchEventResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "NewDispatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "vehicleId"
+        ]
+      },
+      "CreateIncidentDispatchesRequestDto": {
+        "type": "object",
+        "properties": {
+          "dispatches": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewDispatchRequestDto"
+            }
+          }
+        },
+        "required": [
+          "dispatches"
+        ]
+      },
+      "CreateIncidentDispatchesResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatedDispatchResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dispatches"
+        ]
+      },
+      "CreateDispatchStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "id of the event (generated by the client): idempotent"
+          },
+          "status": {
+            "description": "EN_ROUTE, ON_SCENE, LEAVING_SCENE, IN_STATION or OUT_OF_SERVICE (not ALERTED)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time it was reported"
+          },
+          "radioCodeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Radio code of the fire department; without it the one with the action of the status (6-3, 6-9, 6-10)"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "occurredAt"
+        ]
+      },
+      "DispatchStatusWarningCode": {
+        "type": "string",
+        "enum": [
+          "SKIPPED_STATUS",
+          "BACKWARD_STATUS",
+          "SAME_STATUS",
+          "OUT_OF_ORDER"
+        ],
+        "description": "Recorded anyway. OUT_OF_ORDER: older than the current status, in the log only"
+      },
+      "DispatchStatusChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatch": {
+            "$ref": "#/components/schemas/DispatchDetailResponseDto"
+          },
+          "event": {
+            "$ref": "#/components/schemas/IncidentEventResponseDto"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Recorded anyway. OUT_OF_ORDER: older than the current status, in the log only",
+            "items": {
+              "$ref": "#/components/schemas/DispatchStatusWarningCode"
+            }
+          }
+        },
+        "required": [
+          "dispatch",
+          "event",
+          "warnings"
+        ]
+      },
+      "CreateIncidentStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "id of the event (generated by the client): idempotent"
+          },
+          "status": {
+            "description": "CONTROLLED, WITHDRAWING, OPERATIONALLY_CLOSED or ACTIVE (rebrote). CLOSED is the signed report (M8)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time it was reported"
+          },
+          "radioCodeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Radio code of the fire department (6-7 by default for CONTROLLED; 6-16 closes as a false alarm)"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Operational close with vehicles not in their station (needs note)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "occurredAt"
+        ]
+      },
+      "IncidentStatusWarningCode": {
+        "type": "string",
+        "enum": [
+          "SKIPPED_STATUS",
+          "SAME_STATUS"
+        ]
+      },
+      "IncidentStatusChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/IncidentSummaryResponseDto"
+          },
+          "event": {
+            "nullable": true,
+            "description": "null with SAME_STATUS",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventResponseDto"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentStatusWarningCode"
+            }
+          }
+        },
+        "required": [
+          "incident",
+          "event",
+          "warnings"
+        ]
+      },
+      "CreateAgencyNotificationRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "code": {
+            "type": "string",
+            "example": "1-4",
+            "maxLength": 20,
+            "description": "Radio code of the fire department (1-x)"
+          },
+          "detail": {
+            "type": "string",
+            "example": "Emp. de gas",
+            "maxLength": 300,
+            "nullable": true
+          },
+          "notifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Real time of the notice; now without it"
+          },
+          "amendsNotificationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The notice it corrects (e.g. its time)"
+          }
+        },
+        "required": [
+          "id",
+          "code"
+        ]
       },
       "ApiError": {
         "type": "object",

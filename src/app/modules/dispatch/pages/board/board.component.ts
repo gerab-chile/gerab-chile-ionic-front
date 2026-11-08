@@ -1,0 +1,500 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { finalize, forkJoin, Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { AccessService } from 'src/app/core/permissions';
+import { ThemeService } from 'src/app/core/services/theme.service';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { readApiError } from 'src/app/core/utils';
+import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import { environment } from 'src/environments/environment';
+import {
+  ButtonComponent,
+  CentralHeaderComponent,
+  CentralNavItem,
+  CheckboxComponent,
+  ChipComponent,
+  FieldComponent,
+  FormSheetComponent,
+  IconComponent,
+  InputComponent,
+  MapComponent,
+  MapMarker,
+  MapPoint,
+  NoticeComponent,
+  OptionCardComponent,
+  RadioComponent,
+  SectionLabelComponent,
+  SegmentedComponent,
+  SegmentedOption,
+  ToastService,
+  TplOps3colComponent,
+} from 'src/ui';
+import {
+  AGENCY_LABELS,
+  companyLabel,
+  DISPATCH_STATUS_LABELS,
+  DISPATCH_STATUS_OPTIONS,
+  DISPATCH_STATUS_WARNING_LABELS,
+  DISPATCH_WARNING_LABELS,
+  DispatchBoardApi,
+  DispatchDetail,
+  DispatchMode,
+  DispatchStatusChange,
+  FleetVehicle,
+  IncidentDetail,
+  IncidentEvent,
+  IncidentStatus,
+  IncidentSummary,
+  NewCallApi,
+  TenantSettings,
+} from '../../data-access';
+import { EventInput, EventLogComponent } from './ui/event-log.component';
+import { FleetStripComponent } from './ui/fleet-strip.component';
+import { IncidentDetailComponent } from './ui/incident-detail.component';
+import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
+
+const REFRESH_MS = 5000;
+type AgencyLine = IncidentDetail['agencyNotifications'][number];
+
+const REJECTION_LABELS: Record<string, string> = {
+  INCIDENT_NOT_FOUND: 'la emergencia ya no existe',
+  INCIDENT_CLOSED: 'la emergencia ya se cerró',
+  VEHICLE_NOT_DISPATCHED: 'ese carro no está despachado a esta emergencia',
+  AMENDED_EVENT_NOT_FOUND: 'no se encontró el registro que corrige',
+  INVALID_OCCURRED_AT: 'la hora no es válida',
+  ID_CONFLICT: 'hubo un conflicto; inténtalo de nuevo',
+};
+
+/**
+ * Central de alarmas · emergencias en curso (T-037 · escritorio-01 · contrato 07-dispatch-dashboard).
+ * Lista ordenada por el backend (prioridad y antigüedad) con su cobertura, mapa, flota y el detalle de la elegida con
+ * su bitácora. Cada 5 s se consulta con ETag (304 = nada cambió) hasta que exista el WebSocket (T-036).
+ * Todo lo que escribe lleva un id generado aquí y se reintenta con el mismo: el backend no duplica.
+ * En emergencia el sistema advierte, no bloquea: los avisos del backend se muestran, no detienen.
+ */
+@Component({
+  selector: 'app-dispatch-board',
+  imports: [
+    RouterLink,
+    TplOps3colComponent,
+    CentralHeaderComponent,
+    ChipComponent,
+    ButtonComponent,
+    CheckboxComponent,
+    FieldComponent,
+    FormSheetComponent,
+    IconComponent,
+    InputComponent,
+    NoticeComponent,
+    OptionCardComponent,
+    RadioComponent,
+    SectionLabelComponent,
+    SegmentedComponent,
+    MapComponent,
+    IncidentSummaryCardComponent,
+    IncidentDetailComponent,
+    EventLogComponent,
+    FleetStripComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './board.component.html',
+})
+export class BoardComponent {
+  readonly #board = inject(DispatchBoardApi);
+  readonly #newCall = inject(NewCallApi);
+  readonly #whoami = inject(WhoamiService);
+  readonly #auth = inject(AuthService);
+  readonly #theme = inject(ThemeService);
+  readonly #toast = inject(ToastService);
+  readonly #access = inject(AccessService);
+
+  readonly nav: CentralNavItem[] = [
+    { label: 'Operación', link: '/dispatch' },
+    { label: 'Disponibilidad' },
+    { label: 'Material mayor' },
+    { label: 'Informes' },
+  ];
+  readonly tilesUrl = environment.mapTilesUrl;
+  readonly statusOptions = DISPATCH_STATUS_OPTIONS;
+  readonly agencyCodes = Object.keys(AGENCY_LABELS);
+  readonly agencyLabels = AGENCY_LABELS;
+  readonly dispatchModeOptions: SegmentedOption<DispatchMode>[] = [
+    { value: 'CENTRAL_DISPATCH', label: 'Por central' },
+    { value: 'SELF_DISPATCH', label: 'Salida libre' },
+  ];
+
+  readonly $tenantName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#auth.$user()?.tenantName ?? '');
+  readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
+  readonly $operator = computed(() => {
+    const user = this.#whoami.$whoami()?.user;
+    return user ? `Central de alarmas · Op. ${user.name} ${user.fatherLastName}`.trim() : 'Central de alarmas';
+  });
+  readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
+  readonly $now = signal(new Date());
+
+  // ---------- Datos ----------
+  readonly $incidents = signal<IncidentSummary[] | null>(null);
+  readonly $fleet = signal<FleetVehicle[] | null>(null);
+  readonly $loadError = signal(false);
+  readonly $settings = signal<TenantSettings | null>(null);
+  readonly $stations = toSignal(this.#newCall.stations().pipe(catchError(() => of([]))), { initialValue: [] });
+  readonly $companies = toSignal(this.#newCall.companies().pipe(catchError(() => of([]))), { initialValue: [] });
+  readonly $selectedId = signal<string | null>(null);
+  readonly $detail = signal<IncidentDetail | null>(null);
+  readonly $events = signal<IncidentEvent[]>([]);
+  #cursor: string | null = null;
+
+  readonly $summary = computed(() => {
+    const incidents = this.$incidents();
+    const fleet = this.$fleet();
+    if (!incidents || !fleet) return null;
+    const available = fleet.filter((v) => v.status === 'AVAILABLE' && !v.currentDispatch).length;
+    return { activeIncidents: incidents.filter((i) => i.status === 'ACTIVE').length, availableVehicles: available, totalVehicles: fleet.length };
+  });
+  readonly $canChangeMode = computed(() => {
+    this.#whoami.$whoami();
+    return this.#access.can('tenant-settings:manage');
+  });
+
+  // ---------- Mapa ----------
+  readonly $center = computed<MapPoint>(() => {
+    const points = this.$stations().flatMap((s) => (s.location ? [s.location] : []));
+    if (!points.length) return environment.mapDefaultCenter;
+    return { lat: points.reduce((n, p) => n + p.lat, 0) / points.length, lng: points.reduce((n, p) => n + p.lng, 0) / points.length };
+  });
+  readonly $markers = computed<MapMarker[]>(() => {
+    const stations: MapMarker[] = this.$stations().flatMap((station) => {
+      if (!station.location) return [];
+      const numbers = station.companyIds.map((id) => this.$companies().find((c) => c.id === id)?.number).filter((n): n is number => n !== undefined);
+      const label = numbers.length ? new Intl.ListFormat('es', { type: 'conjunction' }).format(numbers.sort((a, b) => a - b).map(companyLabel)) : station.name;
+      return [{ id: `s:${station.id}`, kind: 'station', point: station.location, label, title: `Cuartel: ${station.name}`, tone: 'neutral' }];
+    });
+    const incidents: MapMarker[] = (this.$incidents() ?? []).flatMap((incident) =>
+      incident.location
+        ? [
+            {
+              id: `i:${incident.id}`,
+              kind: 'incident',
+              point: incident.location,
+              label: String(incident.number),
+              title: `Emergencia ${incident.number}${incident.type ? ` · ${incident.type.code} ${incident.type.name}` : ''}`,
+              tone: incident.priority === 'MEDIUM' || incident.priority === 'LOW' ? 'warning' : 'alarm',
+              selected: incident.id === this.$selectedId(),
+            },
+          ]
+        : [],
+    );
+    return [...stations, ...incidents];
+  });
+
+  private readonly log = viewChild(EventLogComponent);
+
+  constructor() {
+    this.#refresh();
+    this.#board.settings().subscribe({ next: (settings) => this.$settings.set(settings), error: () => undefined });
+    const timer = setInterval(() => this.#refresh(), REFRESH_MS);
+    const clock = setInterval(() => this.$now.set(new Date()), 1000);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      clearInterval(clock);
+    });
+  }
+
+  select(incidentId: string) {
+    if (this.$selectedId() === incidentId) return;
+    this.$selectedId.set(incidentId);
+    this.$detail.set(null);
+    this.$events.set([]);
+    this.#cursor = null;
+    this.#loadSelected();
+  }
+
+  selectMarker(markerId: string) {
+    if (markerId.startsWith('i:')) this.select(markerId.slice(2));
+  }
+
+  // ---------- Bitácora ----------
+  readonly $recording = signal(false);
+
+  record(input: EventInput) {
+    const incident = this.$detail();
+    if (!incident) return;
+    const id = this.#idFor(`event:${incident.id}:${input.text}`);
+    this.$recording.set(true);
+    this.#board
+      .recordEvent({ id, incidentId: incident.id, ...input })
+      .pipe(finalize(() => this.$recording.set(false)))
+      .subscribe({
+        next: (result) => {
+          if (result.status === 'REJECTED') {
+            this.#toast.show(`No se registró: ${REJECTION_LABELS[result.code ?? ''] ?? 'inténtalo de nuevo'}.`, 'error');
+            this.#ids.delete(`event:${incident.id}:${input.text}`);
+            return;
+          }
+          this.#ids.delete(`event:${incident.id}:${input.text}`);
+          if (result.event) this.#mergeEvents([result.event]);
+          this.log()?.clear();
+        },
+        error: (error) => this.#failed(error, 'No se pudo registrar. Vuelve a intentarlo: no se duplicará.'),
+      });
+  }
+
+  // ---------- Estado de un carro ----------
+  readonly $statusSheet = signal<DispatchDetail | null>(null);
+  readonly $savingStatus = signal(false);
+
+  openStatus(dispatch: DispatchDetail) {
+    this.$statusSheet.set(dispatch);
+  }
+
+  changeStatus(status: DispatchStatusChange) {
+    const dispatch = this.$statusSheet();
+    if (!dispatch || this.$savingStatus()) return;
+    const key = `status:${dispatch.id}:${status}`;
+    this.$savingStatus.set(true);
+    this.#board
+      .changeDispatchStatus(dispatch.id, this.#idFor(key), status)
+      .pipe(finalize(() => this.$savingStatus.set(false)))
+      .subscribe({
+        next: ({ warnings }) => {
+          this.#ids.delete(key);
+          this.$statusSheet.set(null);
+          const label = DISPATCH_STATUS_LABELS[status].toLowerCase();
+          if (warnings.length) this.#toast.show(`${dispatch.vehicleCode} ${label}. Aviso: ${warnings.map((w) => DISPATCH_STATUS_WARNING_LABELS[w] ?? w).join('; ')}.`, 'warning');
+          else this.#toast.show(`${dispatch.vehicleCode} ${label}.`);
+          this.#loadSelected();
+          this.#refresh();
+        },
+        error: (error) => this.#failed(error, 'No se pudo cambiar el estado. Inténtalo de nuevo.'),
+      });
+  }
+
+  dispatchLabel(dispatch: DispatchDetail): string {
+    return DISPATCH_STATUS_LABELS[dispatch.vehicleStatus] ?? dispatch.vehicleStatus;
+  }
+
+  // ---------- Avisos a instituciones ----------
+  readonly $agencySheet = signal(false);
+  readonly $agencyCode = signal('1-4');
+  readonly $agencyDetail = signal('');
+  readonly $savingAgency = signal(false);
+
+  notify(line: AgencyLine) {
+    this.#notify(line.code, null);
+  }
+
+  openAgency() {
+    this.$agencyCode.set('1-4');
+    this.$agencyDetail.set('');
+    this.$agencySheet.set(true);
+  }
+
+  saveAgency() {
+    this.#notify(this.$agencyCode(), this.$agencyDetail().trim() || null);
+  }
+
+  // ---------- Despachar otro carro ----------
+  readonly $dispatchSheet = signal(false);
+  readonly $dispatchPick = signal<readonly string[]>([]);
+  readonly $savingDispatch = signal(false);
+  /** Los carros que no están en esta emergencia, con su estado (se puede despachar uno ocupado: con aviso). */
+  readonly $dispatchable = computed(() => {
+    const inIncident = new Set(this.$detail()?.dispatches.map((d) => d.vehicleId) ?? []);
+    return (this.$fleet() ?? []).filter((v) => !inIncident.has(v.id));
+  });
+
+  openDispatch() {
+    this.$dispatchPick.set([]);
+    this.$dispatchSheet.set(true);
+  }
+
+  togglePick(vehicleId: string, checked: boolean) {
+    this.$dispatchPick.update((ids) => (checked ? [...ids, vehicleId] : ids.filter((id) => id !== vehicleId)));
+  }
+
+  fleetLabel(vehicle: FleetVehicle): string {
+    if (vehicle.currentDispatch) return `${DISPATCH_STATUS_LABELS[vehicle.currentDispatch.vehicleStatus] ?? ''} en la emergencia ${vehicle.currentDispatch.incidentNumber}`;
+    return vehicle.status === 'OUT_OF_SERVICE' ? 'Fuera de servicio' : 'Disponible';
+  }
+
+  saveDispatch() {
+    const incident = this.$detail();
+    const picked = this.$dispatchPick();
+    if (!incident || !picked.length || this.$savingDispatch()) return;
+    this.$savingDispatch.set(true);
+    const items = picked.map((vehicleId) => ({ id: this.#idFor(`dispatch:${incident.id}:${vehicleId}`), vehicleId }));
+    this.#board
+      .dispatch(incident.id, items)
+      .pipe(finalize(() => this.$savingDispatch.set(false)))
+      .subscribe({
+        next: ({ dispatches }) => {
+          picked.forEach((vehicleId) => this.#ids.delete(`dispatch:${incident.id}:${vehicleId}`));
+          this.$dispatchSheet.set(false);
+          const warned = dispatches.filter((d) => d.warnings.length).map((d) => `${d.vehicleCode} ${d.warnings.map((w) => DISPATCH_WARNING_LABELS[w]).join(' y ')}`);
+          this.#toast.show(
+            warned.length ? `Despachado con aviso: ${warned.join('; ')}.` : `${dispatches.map((d) => d.vehicleCode).join(', ')} despachado a la emergencia ${incident.number}.`,
+            warned.length ? 'warning' : 'success',
+          );
+          this.#loadSelected();
+          this.#refresh();
+        },
+        error: (error) => this.#failed(error, 'No se pudo despachar. Inténtalo de nuevo: no se duplicará.'),
+      });
+  }
+
+  // ---------- Estado de la emergencia ----------
+  readonly $closeSheet = signal(false);
+  readonly $closeNote = signal('');
+  /** Carros fuera del cuartel que informó el backend (409): se puede cerrar igual con una nota. */
+  readonly $closeBlockers = signal<string[] | null>(null);
+  readonly $closing = signal(false);
+
+  markControlled() {
+    this.#changeIncident('CONTROLLED', {}, () => this.#toast.show(`Emergencia ${this.$detail()?.number} controlada.`));
+  }
+
+  openClose() {
+    this.$closeNote.set('');
+    this.$closeBlockers.set(null);
+    this.$closeSheet.set(true);
+  }
+
+  confirmClose() {
+    const force = this.$closeBlockers() !== null;
+    const note = this.$closeNote().trim() || null;
+    if (force && !note) return;
+    this.$closing.set(true);
+    this.#changeIncident(
+      'OPERATIONALLY_CLOSED',
+      { force, note },
+      () => {
+        this.$closing.set(false);
+        this.$closeSheet.set(false);
+        this.#toast.show(`Emergencia ${this.$detail()?.number}: cierre operativo.`);
+      },
+      (error) => {
+        this.$closing.set(false);
+        const apiError = readApiError(error);
+        if (apiError.code === 'VEHICLES_NOT_IN_STATION') {
+          const vehicles = (apiError.details['vehicles'] as { vehicleCode?: string; code?: string }[] | undefined) ?? [];
+          this.$closeBlockers.set(vehicles.map((v) => v.vehicleCode ?? v.code ?? '').filter(Boolean));
+          return true;
+        }
+        return false;
+      },
+    );
+  }
+
+  // ---------- Modo de despacho ----------
+  changeMode(mode: DispatchMode) {
+    const current = this.$settings();
+    if (!current || current.dispatchMode === mode) return;
+    this.$settings.set({ ...current, dispatchMode: mode });
+    this.#board.updateDispatchMode(mode).subscribe({
+      next: () => this.#toast.show(mode === 'CENTRAL_DISPATCH' ? 'Despacho por central.' : 'Salida libre: el carro queda asignado al salir.'),
+      error: (error) => {
+        this.$settings.set(current);
+        this.#failed(error, 'No se pudo cambiar el modo de despacho.');
+      },
+    });
+  }
+
+  // ---------- Internos ----------
+  /** Un id por acción pendiente: si falla la red y se reintenta, va el mismo y el backend no duplica. */
+  #ids = new Map<string, string>();
+
+  #idFor(key: string): string {
+    let id = this.#ids.get(key);
+    if (!id) {
+      id = crypto.randomUUID();
+      this.#ids.set(key, id);
+    }
+    return id;
+  }
+
+  #notify(code: string, detail: string | null) {
+    const incident = this.$detail();
+    if (!incident || this.$savingAgency()) return;
+    const key = `agency:${incident.id}:${code}:${detail ?? ''}`;
+    this.$savingAgency.set(true);
+    this.#board
+      .notifyAgency(incident.id, { id: this.#idFor(key), code, detail })
+      .pipe(finalize(() => this.$savingAgency.set(false)))
+      .subscribe({
+        next: (saved) => {
+          this.#ids.delete(key);
+          this.#toast.show(`Aviso a ${detail ?? AGENCY_LABELS[code] ?? saved.name ?? code} registrado.`);
+          this.$agencySheet.set(false);
+          this.#loadSelected();
+        },
+        error: (error) => this.#failed(error, 'No se pudo registrar el aviso. Inténtalo de nuevo.'),
+      });
+  }
+
+  #changeIncident(status: IncidentStatus, extra: { force?: boolean; note?: string | null }, done: () => void, handled?: (error: unknown) => boolean) {
+    const incident = this.$detail();
+    if (!incident) return;
+    const key = `incident:${incident.id}:${status}:${extra.force ? 'force' : ''}`;
+    this.#board.changeIncidentStatus(incident.id, { id: this.#idFor(key), status, ...extra }).subscribe({
+      next: () => {
+        this.#ids.delete(key);
+        done();
+        this.#loadSelected();
+        this.#refresh();
+      },
+      error: (error) => {
+        this.#ids.delete(key);
+        if (handled?.(error)) return;
+        this.$closing.set(false);
+        this.#failed(error, 'No se pudo cambiar el estado de la emergencia.');
+      },
+    });
+  }
+
+  #refresh() {
+    forkJoin({ incidents: this.#board.incidents(), fleet: this.#board.vehicles() }).subscribe({
+      next: ({ incidents, fleet }) => {
+        this.$incidents.set(incidents);
+        this.$fleet.set(fleet);
+        this.$loadError.set(false);
+        // La primera vez, se elige la de mayor prioridad para no partir con la columna vacía.
+        if (!this.$selectedId() && incidents.length) this.select(incidents[0].id);
+      },
+      // Se conserva lo último que llegó y se avisa.
+      error: () => this.$loadError.set(true),
+    });
+    if (this.$selectedId()) this.#loadSelected(true);
+  }
+
+  /** Detalle con ETag y, en la bitácora, solo lo nuevo desde el cursor anterior. */
+  #loadSelected(onlyNew = false) {
+    const id = this.$selectedId();
+    if (!id) return;
+    const events$: Observable<{ events: IncidentEvent[]; cursor: string | null }> = this.#board.events(id, onlyNew ? this.#cursor : null);
+    forkJoin({ detail: this.#board.incident(id), page: events$ }).subscribe({
+      next: ({ detail, page }) => {
+        if (this.$selectedId() !== id) return;
+        this.$detail.set(detail);
+        this.#mergeEvents(page.events, !onlyNew);
+        if (page.cursor) this.#cursor = page.cursor;
+      },
+      error: () => this.$loadError.set(true),
+    });
+  }
+
+  /** Puede repetir los últimos segundos: se descarta por id. Lo más nuevo (hora real) arriba. */
+  #mergeEvents(events: readonly IncidentEvent[], replace = false) {
+    const byId = new Map((replace ? [] : this.$events()).map((e) => [e.id, e]));
+    for (const event of events) byId.set(event.id, event);
+    this.$events.set([...byId.values()].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)));
+  }
+
+  #failed(error: unknown, fallback: string) {
+    const apiError = readApiError(error);
+    if (apiError.code === 'INCIDENT_CLOSED') this.#toast.show('La emergencia ya tiene cierre operativo.', 'warning');
+    else if (apiError.status === 0) this.#toast.show('No hay conexión. Vuelve a intentarlo: no se duplicará.', 'error');
+    else this.#toast.show(fallback, 'error');
+  }
+}

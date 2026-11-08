@@ -1,0 +1,33 @@
+import { Coverage } from './dispatch-board.api';
+import { VEHICLE_TYPE_LABELS, vehicleTypeShort } from './dispatch-labels';
+
+export type CoverageLine = Readonly<{ text: string; covered: boolean }>;
+export type CoverageChip = Readonly<{ text: string; complete: boolean }>;
+
+/** Lo que falta en el lugar, con los carros que van en camino («Q-1 en ruta»). */
+function pending(coverage: Coverage) {
+  return coverage.items.filter((item) => item.onScene < item.required);
+}
+
+function onTheWay(codes: { enRoute: readonly string[]; alerted: readonly string[] }): string {
+  return [...codes.enRoute.map((c) => `${c} en ruta`), ...codes.alerted.map((c) => `${c} en alarma`)].join(' · ');
+}
+
+/** Lista: «Cubierta» o «Falta: escala · Q-1 en ruta». Sin material mínimo (covered null), nada. */
+export function coverageLine(coverage: Coverage): CoverageLine | null {
+  if (coverage.covered === null) return null;
+  if (coverage.covered) return { text: 'Cubierta', covered: true };
+  const items = pending(coverage);
+  const missing = items.map((item) => vehicleTypeShort(item.vehicleType)).join(', ');
+  const way = onTheWay({ enRoute: items.flatMap((i) => i.enRouteCodes), alerted: items.flatMap((i) => i.alertedCodes) });
+  return { text: `Falta: ${missing}${way ? ` · ${way}` : ''}`, covered: false };
+}
+
+/** Detalle: «Bomba 2/2» (completo) o «Escala 0/1 · Q-1 en ruta». */
+export function coverageChips(coverage: Coverage): CoverageChip[] {
+  return coverage.items.map((item) => {
+    const complete = item.onScene >= item.required;
+    const way = complete ? '' : onTheWay({ enRoute: item.enRouteCodes, alerted: item.alertedCodes });
+    return { text: `${VEHICLE_TYPE_LABELS[item.vehicleType]} ${item.onScene}/${item.required}${way ? ` · ${way}` : ''}`, complete };
+  });
+}

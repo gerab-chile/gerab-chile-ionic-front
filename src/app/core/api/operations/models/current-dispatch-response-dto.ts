@@ -3,7 +3,17 @@
 
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 export interface CurrentDispatchResponseDto {
+
+  /**
+   * To change its status (POST /dispatches/{id}/status-changes)
+   */
+  dispatchId: string;
   incidentId: string;
   incidentNumber: number;
+
+  /**
+   * Real time of the status
+   */
+  statusAt: string;
   vehicleStatus: DispatchVehicleStatus;
 }

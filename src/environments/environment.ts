@@ -11,6 +11,10 @@ export const environment = {
   apiUrl: 'http://localhost:3000/api',
   // Origen de la landing (gerab.cl).
   publicSiteUrl: 'http://localhost:4300',
+  // Mapa base (Protomaps, .pmtiles). null: aún no está publicado en este ambiente (CloudFront, T-031).
+  mapTilesUrl: 'assets/map-data/lanco.pmtiles' as string | null,
+  // Centro del mapa sin cuarteles con punto (Malalhue, cuerpo piloto).
+  mapDefaultCenter: { lat: -39.537, lng: -72.505 },
 };
 
 /*

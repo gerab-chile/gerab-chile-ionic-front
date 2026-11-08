@@ -9,6 +9,7 @@ import {
   findAllCompanies,
   findAllIncidents,
   findAllIncidentTypes,
+  findAllStations,
   findAllVehicles,
   suggestIncident,
 } from 'src/app/core/api/operations/functions';
@@ -27,6 +28,7 @@ import {
   IncidentSummary,
   IncidentTypeOption,
   Suggestions,
+  StationRef,
   SuggestionsInput,
 } from './new-call.models';
 
@@ -103,6 +105,11 @@ export class NewCallApi {
 
   vehicles(): Observable<FleetVehicle[]> {
     return this.#api.invoke(findAllVehicles);
+  }
+
+  /** Cuarteles con su punto (mapa y cuartel más cercano). */
+  stations(): Observable<StationRef[]> {
+    return this.#api.invoke(findAllStations);
   }
 
   /** Para mostrar «3ª Cía» desde `companyId`. */

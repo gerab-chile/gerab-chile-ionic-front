@@ -57,6 +57,7 @@ export type IncidentSummary = Readonly<IncidentSummaryResponseDto>;
 /** `GET /vehicles` con `currentDispatch`: ocupado si está despachado y no ha vuelto. */
 export type FleetVehicle = Readonly<VehicleListItemResponseDto>;
 export type CompanyRef = Readonly<{ id: string; number: number }>;
+export type StationRef = Readonly<{ id: string; name: string; companyIds: string[]; location: GeoPoint | null }>;
 
 export type SuggestionsInput = Readonly<{
   location: GeoPoint | null;

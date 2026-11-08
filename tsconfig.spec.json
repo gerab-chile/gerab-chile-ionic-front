@@ -3,7 +3,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
-    "types": ["jasmine"]
+    "types": ["jasmine", "geojson"],
+    // MapLibre (geojson-vt) usa el global GeoJSON de @types/geojson desde sus módulos.
+    "allowUmdGlobalAccess": true
   },
   "files": ["src/test.ts", "src/polyfills.ts"],
   "include": ["src/**/*.spec.ts", "src/**/*.d.ts"],

@@ -18,6 +18,11 @@ export interface FindAllVehicles$Params {
   companyId?: string;
   stationId?: string;
   type?: VehicleType;
+
+/**
+ * ETag of the last response: 304 without body if nothing changed
+ */
+  'If-None-Match'?: string;
 }
 
 export function findAllVehicles(http: HttpClient, rootUrl: string, params?: FindAllVehicles$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<VehicleListItemResponseDto>>> {
@@ -26,6 +31,7 @@ export function findAllVehicles(http: HttpClient, rootUrl: string, params?: Find
     rb.query('companyId', params.companyId, {});
     rb.query('stationId', params.stationId, {});
     rb.query('type', params.type, {});
+    rb.header('If-None-Match', params['If-None-Match'], {});
   }
 
   return http.request(

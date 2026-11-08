@@ -1,0 +1,69 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { coverageLine, INCIDENT_STATUS_LABELS, IncidentPriority, IncidentSummary } from '../../../data-access';
+
+const PRIORITY_BADGE: Record<IncidentPriority, string> = {
+  LIFE_THREAT: 'bg-accent text-background',
+  HIGH: 'bg-accent text-background',
+  MEDIUM: 'bg-warning text-background',
+  LOW: 'bg-inactive text-background',
+};
+
+/** Emergencia activa en la lista de la central (escritorio-01): número, clave, tiempo, nombre, dirección y carros. */
+@Component({
+  selector: 'app-incident-summary-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `
+    @let incident = $incident();
+    <button
+      type="button"
+      class="bg-card rounded-card flex w-full flex-col gap-2 border p-3.5 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+      [class]="$selected() ? 'border-accent border-2' : 'border-border'"
+      [attr.aria-pressed]="$selected()"
+      (click)="$choose.emit()">
+      <span class="flex items-center gap-2.5">
+        <span class="font-display text-body-lg flex size-7 shrink-0 items-center justify-center rounded-md font-bold" [class]="$badge()">{{ incident.number }}</span>
+        <span class="text-body-lg font-mono whitespace-nowrap">{{ incident.type?.code ?? 'Sin clave' }}</span>
+        <span class="grow"></span>
+        <span class="text-body text-muted-foreground font-mono" [attr.aria-label]="'Tiempo desde la alarma ' + $elapsed()">{{ $elapsed() }}</span>
+      </span>
+      @if (incident.type) {
+        <span class="text-body-lg font-bold">{{ incident.type.name }}</span>
+      }
+      <span class="text-body text-muted-foreground">{{ incident.address.label ?? 'Punto marcado en el mapa' }}</span>
+      @if (incident.dispatchedVehicles.length) {
+        <span class="flex flex-wrap gap-1.5">
+          @for (vehicle of incident.dispatchedVehicles; track vehicle.vehicleId) {
+            <span class="text-caption bg-muted border-border rounded-md border px-2 py-0.5 font-mono">{{ vehicle.code }}</span>
+          }
+        </span>
+      } @else {
+        <span class="text-caption text-warning font-bold">Sin carros despachados</span>
+      }
+      @if ($coverage(); as coverage) {
+        <span class="text-body font-bold" [class]="coverage.covered ? 'text-success' : 'text-warning'">{{ coverage.text }}</span>
+      }
+      @if (incident.status !== 'ACTIVE') {
+        <span class="text-caption text-muted-foreground">{{ statusLabel(incident.status) }}</span>
+      }
+    </button>
+  `,
+})
+export class IncidentSummaryCardComponent {
+  readonly $incident = input.required<IncidentSummary>({ alias: 'incident' });
+  readonly $now = input.required<Date>({ alias: 'now' });
+  readonly $selected = input<boolean>(false, { alias: 'selected' });
+  readonly $choose = output<void>({ alias: 'choose' });
+
+  protected readonly $badge = computed(() => PRIORITY_BADGE[this.$incident().priority]);
+  protected readonly $coverage = computed(() => coverageLine(this.$incident().coverage));
+
+  protected statusLabel(status: string): string {
+    return INCIDENT_STATUS_LABELS[status] ?? status;
+  }
+  /** «00:19:02» desde la alarma. */
+  protected readonly $elapsed = computed(() => {
+    const seconds = Math.max(0, Math.floor((this.$now().getTime() - new Date(this.$incident().createdAt).getTime()) / 1000));
+    return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  });
+}

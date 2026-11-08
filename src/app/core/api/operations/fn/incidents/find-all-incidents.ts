@@ -16,12 +16,18 @@ export interface FindAllIncidents$Params {
  * One or more (repeated or separated by commas). Default: ACTIVE, CONTROLLED, WITHDRAWING
  */
   status?: Array<IncidentStatus>;
+
+/**
+ * ETag of the last response: 304 without body if nothing changed
+ */
+  'If-None-Match'?: string;
 }
 
 export function findAllIncidents(http: HttpClient, rootUrl: string, params?: FindAllIncidents$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<IncidentSummaryResponseDto>>> {
   const rb = new RequestBuilder(rootUrl, findAllIncidents.PATH, 'get');
   if (params) {
     rb.query('status', params.status, {});
+    rb.header('If-None-Match', params['If-None-Match'], {});
   }
 
   return http.request(

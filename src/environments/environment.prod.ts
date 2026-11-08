@@ -10,4 +10,8 @@ export const environment = {
   apiUrl: `${baseUrl}/api`,
   // Origen de la landing (gerab.cl).
   publicSiteUrl: 'https://gerab.cl',
+  // Mapa base (Protomaps, .pmtiles). null: aún no está publicado en este ambiente (CloudFront, T-031).
+  mapTilesUrl: null as string | null,
+  // Centro del mapa sin cuarteles con punto (Malalhue, cuerpo piloto).
+  mapDefaultCenter: { lat: -39.537, lng: -72.505 },
 };

@@ -49,3 +49,6 @@ Thumbs.db
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Mapa base (Protomaps) para desarrollo: recorte local, no se versiona (en develop y producción viene de CloudFront).
+/src/assets/map-data/
