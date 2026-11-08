@@ -33,6 +33,7 @@ import {
 } from 'src/ui';
 import {
   AGENCY_LABELS,
+  CENTRAL_NAV,
   companyLabel,
   DISPATCH_STATUS_LABELS,
   DISPATCH_STATUS_OPTIONS,
@@ -110,12 +111,7 @@ export class BoardComponent {
   readonly #toast = inject(ToastService);
   readonly #access = inject(AccessService);
 
-  readonly nav: CentralNavItem[] = [
-    { label: 'Operación', link: '/dispatch' },
-    { label: 'Disponibilidad' },
-    { label: 'Material mayor' },
-    { label: 'Informes' },
-  ];
+  readonly nav: CentralNavItem[] = CENTRAL_NAV;
   readonly tilesUrl = environment.mapTilesUrl;
   readonly statusOptions = DISPATCH_STATUS_OPTIONS;
   readonly agencyCodes = Object.keys(AGENCY_LABELS);

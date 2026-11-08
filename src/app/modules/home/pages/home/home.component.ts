@@ -4,6 +4,8 @@ import { finalize } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityStatus } from 'src/app/modules/alerts/data-access';
+import { CheckInResult, clock } from 'src/app/modules/kiosk/data-access';
+import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { NoticeComponent, QuickActionComponent, ToastService } from 'src/ui';
 import { HomeStore } from './data-access';
 import {
@@ -20,7 +22,7 @@ import {
 
 /**
  * 3. Inicio del voluntario (docs/diseno/pantallas/celular/*-03-inicio.jpg). La emergencia en curso, el preaviso y la
- * disponibilidad salen del contrato 08 (hoy simulado); «Ver» abre la alarma o, si ya respondí, «En camino».
+ * disponibilidad salen del contrato 08; «Ver» abre la alarma o, si ya respondí, «En camino».
  */
 @Component({
   selector: 'app-home',
@@ -38,6 +40,7 @@ import {
     NoticeComponent,
     CompanyCardComponent,
     MeetingNoticeCardComponent,
+    StationCheckInSheetComponent,
   ],
   host: { class: 'grid items-start gap-3.5 @2xl:grid-cols-2 @6xl:grid-cols-3' },
 })
@@ -108,13 +111,30 @@ export class HomeComponent {
       .pipe(finalize(() => this.$savingAvailability.set(false)))
       .subscribe({
         next: (availability) => {
-          this.store.$availability.set(availability);
+          this.store.$availability.set({ ...availability, atStation: this.store.$availability()?.atStation ?? null });
           this.$sheetOpen.set(false);
           const until = availability.validUntil ? new Date(availability.validUntil).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) : availability.shiftChangeTime;
           this.#toast.show(`Reportaste ${report.status === 'ON_DUTY' ? '0-9' : '0-8'} hasta las ${until}.`, 'success');
         },
         error: () => this.#toast.show('No se pudo reportar tu disponibilidad. Vuelve a intentarlo.', 'error'),
       });
+  }
+
+  // ---------- Marcar en el cuartel (contrato 09) ----------
+  readonly $checkInOpen = signal(false);
+
+  quickAction(icon: string) {
+    if (icon === 'qr-code') this.$checkInOpen.set(true);
+    else this.comingSoon();
+  }
+
+  marked(result: CheckInResult) {
+    this.$checkInOpen.set(false);
+    this.store.reload();
+    this.#toast.show(
+      result.direction === 'IN' ? `Entrada ${clock(result.at)}. Quedas 0-9 en el cuartel.` : `Salida ${clock(result.at)}. Sigues 0-9, fuera del cuartel.`,
+      'success',
+    );
   }
 
   // TODO: estas pantallas todavía no existen.

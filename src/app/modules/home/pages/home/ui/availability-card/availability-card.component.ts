@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { CodeComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption } from 'src/ui';
 import { Availability, availabilityCode, AvailabilityStatus } from 'src/app/modules/alerts/data-access';
 
+const CHANNEL: Record<string, string> = { KIOSK: 'marcador', RADIO: 'radio', PHONE: 'teléfono', WHATSAPP: 'WhatsApp', APP: 'app' };
+
 /**
  * Mi disponibilidad: 0-9 (disponible) o 0-8 (no disponible), vigente hasta el cambio de guardia.
  * Elegir la otra opción abre la hoja «Disponibilidad» (*-05) para decir hasta cuándo; nada se reporta sin confirmar.
@@ -28,7 +30,9 @@ import { Availability, availabilityCode, AvailabilityStatus } from 'src/app/modu
         <div class="flex flex-col gap-0.5">
           <b class="text-body-lg">{{ current.status === null ? 'Sin reporte' : $available() ? 'Disponible' : 'No disponible' }}</b>
           <span class="text-caption text-muted-foreground">
-            @if (current.validUntil) {
+            @if (current.atStation; as atStation) {
+              En el cuartel desde las {{ time(atStation.since) }} · {{ atStation.name }}
+            } @else if (current.validUntil) {
               Vigente hasta las {{ time(current.validUntil) }} (cambio de guardia)
             } @else {
               Reporta si puedes acudir hasta el cambio de guardia ({{ current.shiftChangeTime }})
@@ -65,6 +69,6 @@ export class AvailabilityCardComponent {
   }
 
   protected channelLabel(source: string | null): string {
-    return source === 'KIOSK' ? 'marcador' : source === 'RADIO' ? 'radio' : 'app';
+    return CHANNEL[source ?? ''] ?? 'app';
   }
 }

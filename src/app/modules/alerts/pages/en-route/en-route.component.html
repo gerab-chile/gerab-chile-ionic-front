@@ -49,8 +49,17 @@
     <app-icon name="navigation" [size]="20" />
     Navegar
   </button>
-  <button app-button variant="primary" size="lg" class="flex-3" type="button" disabled title="Próximamente: con el marcador del cuartel">
-    <app-icon name="house" [size]="20" />
-    {{ $toScene() ? 'Llegué al lugar' : 'Llegué al cuartel' }}
-  </button>
+  @if ($toScene()) {
+    <button app-button variant="primary" size="lg" class="flex-3" type="button" disabled title="Próximamente: con la tablet del carro">
+      <app-icon name="map-pin" [size]="20" />
+      Llegué al lugar
+    </button>
+  } @else {
+    <button app-button variant="primary" size="lg" class="flex-3" type="button" (click)="$checkInOpen.set(true)">
+      <app-icon name="house" [size]="20" />
+      Llegué al cuartel
+    </button>
+  }
 </div>
+
+<app-station-check-in-sheet [open]="$checkInOpen()" (dismiss)="$checkInOpen.set(false)" (marked)="marked($event)" />

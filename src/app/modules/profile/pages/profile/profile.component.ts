@@ -92,6 +92,16 @@ export class ProfileComponent {
     motherLastName: ['', Validators.maxLength(100)],
   });
 
+  /** PIN del marcador del cuartel: 4 dígitos, repetido para no equivocarse. No necesita ser único en el cuerpo. */
+  readonly pinForm = this.#fb.group(
+    {
+      pin: ['', [Validators.required, Validators.pattern(/^\d{4}$/)]],
+      confirmPin: ['', Validators.required],
+    },
+    { validators: (group) => (group.value.pin === group.value.confirmPin ? null : { pinMismatch: true }) },
+  );
+  readonly $savingPin = signal(false);
+
   readonly passwordForm = this.#fb.group(
     {
       currentPassword: ['', Validators.required],
@@ -176,6 +186,30 @@ export class ProfileComponent {
         this.$passwordError.set('No pudimos cambiar la contraseña. Inténtalo de nuevo.');
       },
     });
+  }
+
+  savePin() {
+    if (this.pinForm.invalid) return this.pinForm.markAllAsTouched();
+    this.$savingPin.set(true);
+    this.#profile
+      .setPin(this.pinForm.getRawValue().pin)
+      .pipe(finalize(() => this.$savingPin.set(false)))
+      .subscribe({
+        next: () => {
+          this.pinForm.reset();
+          this.#toast.show('PIN guardado. Úsalo en el marcador del cuartel después de tocar tu nombre.', 'success');
+        },
+        error: () => this.#toast.show('No pudimos guardar el PIN. Inténtalo de nuevo.', 'error'),
+      });
+  }
+
+  pinError(name: 'pin' | 'confirmPin'): string | null {
+    const control = this.pinForm.controls[name];
+    if (!control.touched) return null;
+    if (control.hasError('required')) return 'Este dato es obligatorio.';
+    if (control.hasError('pattern')) return 'Son 4 números.';
+    if (name === 'confirmPin' && this.pinForm.hasError('pinMismatch')) return 'Los PIN no coinciden.';
+    return null;
   }
 
   removeImage() {

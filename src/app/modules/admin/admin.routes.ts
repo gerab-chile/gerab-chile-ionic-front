@@ -3,6 +3,7 @@ import { PERMISSIONS, permissionGuard } from 'src/app/core/permissions';
 import { ModulesComponent } from './pages/modules/modules.component';
 import { PermissionsComponent } from './pages/permissions/permissions.component';
 import { RolesComponent } from './pages/roles/roles.component';
+import { StationsComponent } from './pages/stations/stations.component';
 import { UsersComponent } from './pages/users/users.component';
 
 /** Administración del cuerpo y de la plataforma (backend de auth). Cada pantalla pide el permiso que usa su lista. */
@@ -16,6 +17,12 @@ const routes: Routes = [
     canActivate: [permissionGuard],
     // El backend lista el catálogo con roles-permissions:get-role-permissions; editarlo es de la plataforma.
     data: { permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
+  },
+  {
+    path: 'stations',
+    component: StationsComponent,
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
   },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

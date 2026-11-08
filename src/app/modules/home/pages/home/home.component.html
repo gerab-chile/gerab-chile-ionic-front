@@ -29,7 +29,7 @@
 
   <nav class="grid grid-cols-4 content-start gap-2" aria-label="Accesos rápidos">
     @for (action of quickActions; track action.icon) {
-      <button app-quick-action type="button" [icon]="action.icon" [label]="action.label" [attr.aria-label]="action.label" (click)="comingSoon()"></button>
+      <button app-quick-action type="button" [icon]="action.icon" [label]="action.label" [attr.aria-label]="action.label" (click)="quickAction(action.icon)"></button>
     }
   </nav>
 
@@ -47,3 +47,5 @@
   [saving]="$savingAvailability()"
   (dismiss)="closeAvailability()"
   (report)="reportAvailability($event)" />
+
+<app-station-check-in-sheet [open]="$checkInOpen()" (dismiss)="$checkInOpen.set(false)" (marked)="marked($event)" />

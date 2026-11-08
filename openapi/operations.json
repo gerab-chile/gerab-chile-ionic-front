@@ -3908,7 +3908,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AvailabilityResponseDto"
+                  "$ref": "#/components/schemas/MyAvailabilityResponseDto"
                 }
               }
             }
@@ -3939,7 +3939,7 @@
             "bearer": []
           }
         ],
-        "summary": "My 0-9 / 0-8 still valid (status null: no report)",
+        "summary": "My 0-9 / 0-8 still valid (status null: no report) and the station where I am",
         "tags": [
           "Firefighter app"
         ],
@@ -4261,6 +4261,751 @@
         ],
         "x-required-scope": "TENANT"
       }
+    },
+    "/operations/api/kiosk-pairings": {
+      "post": {
+        "description": "The administration types the code in POST /kiosks and chooses the station; the tablet asks GET /kiosk-pairings/{id} every 2 s. Limited by IP.",
+        "operationId": "createKioskPairingRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKioskPairingRequestRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskPairingRequestResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_ATTEMPTS { retryAfter }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A tablet asks a pairing code to show",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/kiosk-pairings/{pairingId}": {
+      "get": {
+        "description": "PENDING, EXPIRED, or PAIRED with the kiosk token (only once: the next query is EXPIRED).",
+        "operationId": "findKioskPairingStatus",
+        "parameters": [
+          {
+            "name": "pairingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskPairingStatusResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The tablet asks if it was paired",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/kiosks": {
+      "post": {
+        "description": "The tablet collects its token in GET /kiosk-pairings/{id}. The code is used once.",
+        "operationId": "createKiosk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKioskRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STATION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "KIOSK_PAIRING_INVALID: does not exist, expired or already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_ATTEMPTS { retryAfter }: 10 failed codes in 10 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pair a kiosk: the code shown by the tablet and its station",
+        "tags": [
+          "Kiosks"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "get": {
+        "operationId": "findAllKiosks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KioskListItemResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The kiosks of the fire department (active first, then the revoked ones)",
+        "tags": [
+          "Kiosks"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/kiosks/{kioskId}": {
+      "delete": {
+        "description": "Its token stops working (KIOSK_REVOKED); the record stays.",
+        "operationId": "deleteKiosk",
+        "parameters": [
+          {
+            "name": "kioskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked (also if it already was)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "KIOSK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke a kiosk",
+        "tags": [
+          "Kiosks"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/kiosk/board": {
+      "get": {
+        "description": "People of the companies of the station (and who is there as support), capacity of each vehicle and totals. With If-None-Match: 304.",
+        "operationId": "findKioskBoard",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskBoardResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Everything the kiosk shows (its station only)",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/kiosk/code": {
+      "get": {
+        "description": "Changes every 30 s; the phone sends it in POST /me/station-check-ins (QR or typed).",
+        "operationId": "findKioskCode",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskCodeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The code of the kiosk for the phones",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/kiosk/check-ins": {
+      "post": {
+        "description": "The direction is decided by the backend: IN (stays 0-9 KIOSK until the shift change) or OUT (stays 0-9 away). Also 401 INVALID_PIN { remainingAttempts }.",
+        "operationId": "createKioskCheckIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKioskCheckInRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInResultResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_FOUND (inactive or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PIN_NOT_SET: no account or no PIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { scope: FIREFIGHTER | KIOSK, lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Check in or out with PIN at the kiosk",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/me/station-check-ins": {
+      "post": {
+        "description": "The direction is decided by the backend (IN or OUT). Same result as the PIN at the kiosk.",
+        "operationId": "createMyStationCheckIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyStationCheckInRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInResultResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "KIOSK_CODE_EXPIRED: expired, of another fire department or not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_ATTEMPTS { retryAfter }: 5 wrong codes in 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check in or out at a station with the code of its kiosk",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/station-attendances/{attendanceId}/check-out": {
+      "post": {
+        "operationId": "createStationAttendanceCheckOut",
+        "parameters": [
+          {
+            "name": "attendanceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStationAttendanceCheckOutRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationAttendanceResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `availability:register`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ATTENDANCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ATTENDANCE_ALREADY_CLOSED { checkedOutAt, checkOutMethod }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_OCCURRED_AT: before the check-in or in the future",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close the presence of someone who left without checking out (MANUAL)",
+        "tags": [
+          "Availability"
+        ],
+        "x-required-permissions": [
+          "availability:register"
+        ]
+      }
+    },
+    "/operations/api/availability-board": {
+      "get": {
+        "description": "Totals, each company (capacity of its vehicles and its people: at the station, 0-9 away, 0-8, no report) and the latest 30 reports of the shift. With If-None-Match: 304.",
+        "operationId": "findAvailabilityBoard",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityBoardResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `availability:register`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Availability of the fire department by company",
+        "tags": [
+          "Availability"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "availability:register"
+        ]
+      }
+    },
+    "/operations/api/availability-reports": {
+      "post": {
+        "operationId": "createAvailabilityReport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAvailabilityReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedAvailabilityReportResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedAvailabilityReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `availability:register`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id exists in another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a 0-9 / 0-8 received by radio, phone or WhatsApp",
+        "tags": [
+          "Availability"
+        ],
+        "x-required-permissions": [
+          "availability:register"
+        ]
+      }
     }
   },
   "info": {
@@ -4337,6 +5082,18 @@
     {
       "name": "Firefighter app",
       "description": ""
+    },
+    {
+      "name": "Kiosks",
+      "description": ""
+    },
+    {
+      "name": "Kiosk (device)",
+      "description": ""
+    },
+    {
+      "name": "Availability",
+      "description": ""
     }
   ],
   "servers": [
@@ -4350,6 +5107,11 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http"
+      },
+      "kioskToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Kiosk-Token"
       }
     },
     "schemas": {
@@ -4780,6 +5542,12 @@
             "example": "Falla de frenos",
             "nullable": true
           },
+          "minimumCrew": {
+            "type": "number",
+            "example": 4,
+            "nullable": true,
+            "description": "Minimum crew to leave (only a warning); null: not defined"
+          },
           "qualifiedDriversCount": {
             "type": "number",
             "example": 4,
@@ -4814,6 +5582,7 @@
           "capabilities",
           "status",
           "outOfServiceReason",
+          "minimumCrew",
           "qualifiedDriversCount",
           "currentDispatch",
           "position"
@@ -4953,6 +5722,12 @@
             "example": "Falla de frenos",
             "nullable": true
           },
+          "minimumCrew": {
+            "type": "number",
+            "example": 4,
+            "nullable": true,
+            "description": "Minimum crew to leave (only a warning); null: not defined"
+          },
           "qualifiedDriversCount": {
             "type": "number",
             "example": 4,
@@ -4975,6 +5750,7 @@
           "capabilities",
           "status",
           "outOfServiceReason",
+          "minimumCrew",
           "qualifiedDriversCount",
           "warnings"
         ]
@@ -5020,6 +5796,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "minimumCrew": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 20,
+            "example": 4,
+            "description": "Minimum crew to leave (contract 09): only a warning in the kiosk. null removes it"
           }
         }
       },
@@ -5095,6 +5879,12 @@
             "example": "Falla de frenos",
             "nullable": true
           },
+          "minimumCrew": {
+            "type": "number",
+            "example": 4,
+            "nullable": true,
+            "description": "Minimum crew to leave (only a warning); null: not defined"
+          },
           "qualifiedDriversCount": {
             "type": "number",
             "example": 4,
@@ -5111,6 +5901,7 @@
           "capabilities",
           "status",
           "outOfServiceReason",
+          "minimumCrew",
           "qualifiedDriversCount"
         ]
       },
@@ -6660,6 +7451,17 @@
           "createdAt"
         ]
       },
+      "VehicleReadiness": {
+        "type": "string",
+        "enum": [
+          "READY",
+          "DELAYED",
+          "NO_DRIVER",
+          "OUT_OF_SERVICE",
+          "DISPATCHED"
+        ],
+        "description": "Contract 09: READY driver at the station, DELAYED a driver 0-9 away, NO_DRIVER none"
+      },
       "SuggestedVehicleReason": {
         "type": "string",
         "enum": [
@@ -6711,6 +7513,19 @@
             "example": 2,
             "description": "Valid qualifications of active firefighters"
           },
+          "crewStatus": {
+            "description": "Contract 09: READY driver at the station, DELAYED a driver 0-9 away, NO_DRIVER none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleReadiness"
+              }
+            ]
+          },
+          "driversAtStation": {
+            "type": "number",
+            "example": 1,
+            "description": "Qualified drivers at its station now"
+          },
           "selected": {
             "type": "boolean",
             "description": "Marked by default"
@@ -6732,6 +7547,8 @@
           "distanceMeters",
           "etaMinutes",
           "qualifiedDriversCount",
+          "crewStatus",
+          "driversAtStation",
           "selected",
           "reason"
         ]
@@ -7592,6 +8409,39 @@
           "minPriority"
         ]
       },
+      "CrewPreferenceMode": {
+        "type": "string",
+        "enum": [
+          "ALWAYS",
+          "WITHIN_DISTANCE",
+          "NEVER"
+        ],
+        "description": "Suggestions: ALWAYS (default) first the vehicles with a driver at the station; WITHIN_DISTANCE only if at most maxExtraKm farther than the nearest; NEVER only by distance"
+      },
+      "CrewPreferenceSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "Suggestions: ALWAYS (default) first the vehicles with a driver at the station; WITHIN_DISTANCE only if at most maxExtraKm farther than the nearest; NEVER only by distance",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewPreferenceMode"
+              }
+            ]
+          },
+          "maxExtraKm": {
+            "type": "number",
+            "example": 3,
+            "minimum": 1,
+            "maximum": 50,
+            "description": "For WITHIN_DISTANCE (default 3)"
+          }
+        },
+        "required": [
+          "mode",
+          "maxExtraKm"
+        ]
+      },
       "DispatchMode": {
         "type": "string",
         "enum": [
@@ -7623,6 +8473,9 @@
           "autoPreAlert": {
             "$ref": "#/components/schemas/AutoPreAlertSettingsResponseDto"
           },
+          "crewPreference": {
+            "$ref": "#/components/schemas/CrewPreferenceSettingsResponseDto"
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -7643,6 +8496,7 @@
           "shiftChangeTime",
           "allowDirectToScene",
           "autoPreAlert",
+          "crewPreference",
           "dispatchMode",
           "updatedAt"
         ]
@@ -7661,6 +8515,25 @@
                 "$ref": "#/components/schemas/AutoPreAlertMinPriority"
               }
             ]
+          }
+        }
+      },
+      "UpdateCrewPreferenceRequestDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "ALWAYS, WITHIN_DISTANCE (with maxExtraKm) or NEVER (only by distance)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewPreferenceMode"
+              }
+            ]
+          },
+          "maxExtraKm": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50,
+            "example": 3
           }
         }
       },
@@ -7686,6 +8559,14 @@
           },
           "autoPreAlert": {
             "$ref": "#/components/schemas/UpdateAutoPreAlertRequestDto"
+          },
+          "crewPreference": {
+            "description": "Suggestions: prefer the vehicles with a driver at the station",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateCrewPreferenceRequestDto"
+              }
+            ]
           }
         }
       },
@@ -9363,7 +10244,149 @@
         "enum": [
           "APP",
           "RADIO",
-          "KIOSK"
+          "KIOSK",
+          "PHONE",
+          "WHATSAPP"
+        ]
+      },
+      "AtStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 2ª"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "attendanceId",
+          "stationId",
+          "name",
+          "since"
+        ]
+      },
+      "MyAvailabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "nullable": true,
+            "description": "ON_DUTY 0-9, OFF_DUTY 0-8; null: no report still valid («sin reporte»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Only with OFF_DUTY",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the reason OTHER (up to 200)"
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilitySource"
+              }
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The shift change when it expires"
+          },
+          "shiftChangeTime": {
+            "type": "string",
+            "example": "08:00",
+            "description": "Shift change of the fire department (HH:mm, local time)"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago"
+          },
+          "atStation": {
+            "nullable": true,
+            "description": "The station where I am now (contract 09)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AtStationResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "note",
+          "source",
+          "reportedAt",
+          "validUntil",
+          "shiftChangeTime",
+          "timeZone",
+          "atStation"
+        ]
+      },
+      "CreateMyAvailabilityReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "status": {
+            "description": "ON_DUTY 0-9, OFF_DUTY 0-8",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Only for OFF_DUTY (ignored with ON_DUTY)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "description": "For OTHER. Never health data"
+          }
+        },
+        "required": [
+          "id",
+          "status"
         ]
       },
       "AvailabilityResponseDto": {
@@ -9430,43 +10453,6 @@
           "validUntil",
           "shiftChangeTime",
           "timeZone"
-        ]
-      },
-      "CreateMyAvailabilityReportRequestDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Generated by the client: the same id again is not duplicated"
-          },
-          "status": {
-            "description": "ON_DUTY 0-9, OFF_DUTY 0-8",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AvailabilityStatus"
-              }
-            ]
-          },
-          "reason": {
-            "nullable": true,
-            "description": "Only for OFF_DUTY (ignored with ON_DUTY)",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AvailabilityReason"
-              }
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200,
-            "nullable": true,
-            "description": "For OTHER. Never health data"
-          }
-        },
-        "required": [
-          "id",
-          "status"
         ]
       },
       "AlertReceiptChannel": {
@@ -9793,6 +10779,1113 @@
           "station",
           "companies",
           "recipients"
+        ]
+      },
+      "CreateKioskPairingRequestRequestDto": {
+        "type": "object",
+        "properties": {
+          "deviceName": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true,
+            "example": "Tablet hall",
+            "description": "Suggested name"
+          }
+        }
+      },
+      "KioskPairingRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Secret of the tablet to collect its token: never shown"
+          },
+          "code": {
+            "type": "string",
+            "example": "K7M2QX",
+            "description": "Shown on the tablet; the administration types it"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "10 minutes"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "expiresAt"
+        ]
+      },
+      "KioskPairingState": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "PAIRED",
+          "EXPIRED"
+        ]
+      },
+      "StationRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 1ª-2ª"
+          },
+          "companyNumbers": {
+            "example": [
+              1,
+              2
+            ],
+            "description": "Companies of the station (1 if it is not shared)",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "companyNumbers"
+        ]
+      },
+      "KioskPairingStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskPairingState"
+              }
+            ]
+          },
+          "kioskToken": {
+            "type": "string",
+            "description": "Only with PAIRED, once: send it in X-Kiosk-Token"
+          },
+          "tenantName": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Ñuñoa",
+            "description": "Only with PAIRED"
+          },
+          "station": {
+            "description": "Only with PAIRED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationRefResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateKioskRequestDto": {
+        "type": "object",
+        "properties": {
+          "pairingCode": {
+            "type": "string",
+            "example": "K7M2QX",
+            "description": "The code shown by the tablet (with or without hyphen, any case)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Tablet hall"
+          }
+        },
+        "required": [
+          "pairingCode",
+          "stationId",
+          "name"
+        ]
+      },
+      "KioskResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Tablet hall"
+          },
+          "station": {
+            "$ref": "#/components/schemas/StationRefResponseDto"
+          },
+          "pairedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pairedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "A. Soto"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Last use (updated at most once a minute)"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "station",
+          "pairedAt",
+          "pairedBy",
+          "lastSeenAt",
+          "revokedAt"
+        ]
+      },
+      "KioskListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Tablet hall"
+          },
+          "station": {
+            "$ref": "#/components/schemas/StationRefResponseDto"
+          },
+          "pairedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pairedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "A. Soto"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Last use (updated at most once a minute)"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "station",
+          "pairedAt",
+          "pairedBy",
+          "lastSeenAt",
+          "revokedAt"
+        ]
+      },
+      "PersonTag": {
+        "type": "string",
+        "enum": [
+          "OFFICER",
+          "DRIVER",
+          "RESCUE"
+        ],
+        "description": "DRIVER: a valid qualification; OFFICER: a role with incidents:command. RESCUE is not sent yet"
+      },
+      "PresenceState": {
+        "type": "string",
+        "enum": [
+          "AT_STATION",
+          "ON_DUTY_AWAY",
+          "OFF_DUTY",
+          "NO_REPORT"
+        ]
+      },
+      "StationPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "initials": {
+            "type": "string",
+            "example": "JP"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "tags": {
+            "type": "array",
+            "description": "DRIVER: a valid qualification; OFFICER: a role with incidents:command. RESCUE is not sent yet",
+            "items": {
+              "$ref": "#/components/schemas/PersonTag"
+            }
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PresenceState"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Since when (null with NO_REPORT)"
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilitySource"
+              }
+            ]
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The station where they are (AT_STATION)"
+          },
+          "support": {
+            "type": "boolean",
+            "description": "At a station that is not of their company (support)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "shortName",
+          "initials",
+          "companyId",
+          "companyNumber",
+          "tags",
+          "state",
+          "since",
+          "source",
+          "stationId",
+          "support"
+        ]
+      },
+      "VehicleDriverResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "support": {
+            "type": "boolean",
+            "description": "Driver of another company («apoyo 2ª»)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "support"
+        ]
+      },
+      "VehicleCapacityResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1,
+            "description": "null: vehicle of the fire department"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleReadiness"
+              }
+            ]
+          },
+          "driver": {
+            "nullable": true,
+            "description": "The driver at the station that takes it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDriverResponseDto"
+              }
+            ]
+          },
+          "crewAtStation": {
+            "type": "number",
+            "example": 3,
+            "description": "People at its station now"
+          },
+          "minimumCrew": {
+            "type": "number",
+            "nullable": true,
+            "example": 4
+          },
+          "crewShort": {
+            "type": "boolean",
+            "description": "crewAtStation below minimumCrew (only a warning)"
+          }
+        },
+        "required": [
+          "vehicleId",
+          "code",
+          "companyId",
+          "companyNumber",
+          "stationId",
+          "status",
+          "driver",
+          "crewAtStation",
+          "minimumCrew",
+          "crewShort"
+        ]
+      },
+      "KioskTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "atStation": {
+            "type": "number",
+            "example": 6
+          },
+          "onDutyAway": {
+            "type": "number",
+            "example": 5
+          },
+          "offDuty": {
+            "type": "number",
+            "example": 2
+          },
+          "noReport": {
+            "type": "number",
+            "example": 30
+          }
+        },
+        "required": [
+          "atStation",
+          "onDutyAway",
+          "offDuty",
+          "noReport"
+        ]
+      },
+      "KioskBoardResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenantName": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Ñuñoa"
+          },
+          "crestUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Crest of the fire department (null for now)"
+          },
+          "station": {
+            "$ref": "#/components/schemas/StationRefResponseDto"
+          },
+          "people": {
+            "description": "The companies of the station and who is there as support",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StationPersonResponseDto"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleCapacityResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/KioskTotalsResponseDto"
+          },
+          "shiftChangeAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Next shift change"
+          }
+        },
+        "required": [
+          "tenantName",
+          "crestUrl",
+          "station",
+          "people",
+          "vehicles",
+          "totals",
+          "shiftChangeAt"
+        ]
+      },
+      "KioskCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "For the QR"
+          },
+          "shortCode": {
+            "type": "string",
+            "example": "4FK4",
+            "description": "To type in the phone (show it as «4F-K4»)"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Ask again at this time (valid 30 s more)"
+          }
+        },
+        "required": [
+          "code",
+          "shortCode",
+          "expiresAt"
+        ]
+      },
+      "CreateKioskCheckInRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the kiosk: the same id again returns the same result"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person touched in the kiosk"
+          },
+          "pin": {
+            "type": "string",
+            "example": "1234",
+            "description": "PIN of 4 digits (never in logs)"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "pin"
+        ]
+      },
+      "CheckInDirection": {
+        "type": "string",
+        "enum": [
+          "IN",
+          "OUT"
+        ],
+        "description": "Decided by the backend"
+      },
+      "CheckInMethod": {
+        "type": "string",
+        "enum": [
+          "PIN",
+          "CODE"
+        ]
+      },
+      "CheckInFirefighterResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "companyNumber"
+        ]
+      },
+      "CheckInResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the request"
+          },
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "description": "Decided by the backend",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInDirection"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInMethod"
+              }
+            ]
+          },
+          "support": {
+            "type": "boolean",
+            "description": "Checked in at a station that is not of their company"
+          },
+          "firefighter": {
+            "$ref": "#/components/schemas/CheckInFirefighterResponseDto"
+          },
+          "station": {
+            "$ref": "#/components/schemas/StationRefResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "attendanceId",
+          "direction",
+          "at",
+          "method",
+          "support",
+          "firefighter",
+          "station"
+        ]
+      },
+      "CreateMyStationCheckInRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone: the same id again returns the same result"
+          },
+          "kioskCode": {
+            "type": "string",
+            "example": "4F-K4",
+            "description": "The code of the QR, or the 4 characters typed (with or without hyphen)"
+          }
+        },
+        "required": [
+          "id",
+          "kioskCode"
+        ]
+      },
+      "CreateStationAttendanceCheckOutRequestDto": {
+        "type": "object",
+        "properties": {
+          "checkedOutAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When they left (default now)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "example": "Se fue sin marcar"
+          }
+        }
+      },
+      "CheckOutMethod": {
+        "type": "string",
+        "enum": [
+          "PIN",
+          "CODE",
+          "MANUAL",
+          "SHIFT_CHANGE",
+          "STATION_CHANGE"
+        ]
+      },
+      "StationAttendanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkInMethod": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInMethod"
+              }
+            ]
+          },
+          "checkedOutAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "checkOutMethod": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckOutMethod"
+              }
+            ]
+          },
+          "closedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who closed it (MANUAL)"
+          },
+          "support": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "stationId",
+          "checkedInAt",
+          "checkInMethod",
+          "checkedOutAt",
+          "checkOutMethod",
+          "closedBy",
+          "support"
+        ]
+      },
+      "AvailabilityTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "onDuty": {
+            "type": "number",
+            "example": 18,
+            "description": "0-9: at a station or away"
+          },
+          "atStation": {
+            "type": "number",
+            "example": 6
+          },
+          "onDutyAway": {
+            "type": "number",
+            "example": 12
+          },
+          "driversOnDuty": {
+            "type": "number",
+            "example": 5
+          },
+          "offDuty": {
+            "type": "number",
+            "example": 4
+          },
+          "noReport": {
+            "type": "number",
+            "example": 60
+          }
+        },
+        "required": [
+          "onDuty",
+          "atStation",
+          "onDutyAway",
+          "driversOnDuty",
+          "offDuty",
+          "noReport"
+        ]
+      },
+      "CompanyStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 3ª"
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Shared with another company"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "shared"
+        ]
+      },
+      "CompanySummary": {
+        "type": "string",
+        "enum": [
+          "READY_NOW",
+          "DELAYED",
+          "NO_DRIVER",
+          "NO_VEHICLES"
+        ]
+      },
+      "CompanyAvailabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 3
+          },
+          "station": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanyStationResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleCapacityResponseDto"
+            }
+          },
+          "summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanySummary"
+              }
+            ]
+          },
+          "readyVehicles": {
+            "type": "number",
+            "example": 1
+          },
+          "people": {
+            "description": "All the firefighters of the company",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StationPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "companyId",
+          "companyNumber",
+          "station",
+          "vehicles",
+          "summary",
+          "readyVehicles",
+          "people"
+        ]
+      },
+      "AttendanceReportKind": {
+        "type": "string",
+        "enum": [
+          "AVAILABILITY",
+          "CHECK_IN",
+          "CHECK_OUT"
+        ]
+      },
+      "AttendanceReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "f1b2…",
+            "description": "Unique in the list"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceReportKind"
+              }
+            ]
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PresenceState"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilitySource"
+              }
+            ]
+          },
+          "stationName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The station of a check-in or check-out"
+          },
+          "method": {
+            "nullable": true,
+            "description": "How a CHECK_IN (PIN or CODE) or CHECK_OUT (PIN, CODE, MANUAL or STATION_CHANGE) was made; null for AVAILABILITY. CODE = from the phone",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckOutMethod"
+              }
+            ]
+          },
+          "registeredBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who registered it at the dispatch center (or corrected a check-out)"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "kind",
+          "state",
+          "source",
+          "stationName",
+          "method",
+          "registeredBy"
+        ]
+      },
+      "AvailabilityBoardResponseDto": {
+        "type": "object",
+        "properties": {
+          "shiftChangeTime": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "shiftChangeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AvailabilityTotalsResponseDto"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyAvailabilityResponseDto"
+            }
+          },
+          "reports": {
+            "description": "The latest 30 of the shift",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceReportResponseDto"
+            }
+          }
+        },
+        "required": [
+          "shiftChangeTime",
+          "shiftChangeAt",
+          "totals",
+          "companies",
+          "reports"
+        ]
+      },
+      "ReceivedReportSource": {
+        "type": "string",
+        "enum": [
+          "RADIO",
+          "PHONE",
+          "WHATSAPP"
+        ],
+        "description": "How it arrived"
+      },
+      "CreateAvailabilityReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "ON_DUTY 0-9, OFF_DUTY 0-8",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Only for OFF_DUTY",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityReason"
+              }
+            ]
+          },
+          "source": {
+            "description": "How it arrived",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceivedReportSource"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "description": "For the dispatch center. Never health data"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "status",
+          "source"
+        ]
+      },
+      "ReceivedAvailabilityReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityReason"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilitySource"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The shift change when it expires"
+          },
+          "reportedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who registered it"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "status",
+          "reason",
+          "source",
+          "note",
+          "reportedAt",
+          "validUntil",
+          "reportedBy"
         ]
       },
       "ApiError": {

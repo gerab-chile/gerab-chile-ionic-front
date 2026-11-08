@@ -1,0 +1,135 @@
+@let selected = $selected();
+@let mode = $mode();
+
+<app-tpl-admin-master-detail [detailOpen]="!!mode" (back)="close()">
+  <h1 app-heading tplTitle>Cuarteles @if ($list().length) {<span class="text-muted-foreground">· {{ $list().length }}</span>}</h1>
+
+  <div tplMaster class="flex flex-col gap-3">
+    @if ($listError()) {
+      <app-notice variant="critical">
+        {{ $listError() }}
+        <button app-button actions variant="tonal" type="button" (click)="load()">Reintentar</button>
+      </app-notice>
+    } @else if ($loading() && !$list().length) {
+      <app-skeleton size="2xl" />
+    } @else if (!$list().length) {
+      <app-empty-state icon="landmark" title="Sin cuarteles" description="Los cuarteles se crean al configurar el cuerpo." />
+    } @else {
+      <div app-table-card>
+        <table app-table>
+          <thead>
+            <tr>
+              <th app-th>Cuartel</th>
+              <th app-th class="hidden @2xl:table-cell">Compañías</th>
+              <th app-th>Marcadores</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (station of $list(); track station.id) {
+              @let active = $kiosksByStation().get(station.id)?.active?.length ?? 0;
+              <tr app-tr selectable [selected]="selected?.id === station.id" (click)="open(station)">
+                <td app-td>
+                  <span class="block font-bold">{{ station.name }}</span>
+                  <span class="text-caption text-muted-foreground block">{{ station.address }}</span>
+                </td>
+                <td app-td class="hidden @2xl:table-cell">{{ companiesOf(station) }}</td>
+                <td app-td>
+                  @if (active) {
+                    <app-chip variant="success" dot>{{ active }} vinculado{{ active === 1 ? '' : 's' }}</app-chip>
+                  } @else {
+                    <app-chip dot>Sin marcador</app-chip>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div tplDetail class="flex flex-col gap-5">
+    @if (selected) {
+      <div class="flex flex-col gap-1">
+        <h2 app-heading level="card-title">{{ selected.name }}</h2>
+        <p class="text-body text-muted-foreground">{{ companiesOf(selected) }} · {{ selected.address }}</p>
+      </div>
+
+      @if (mode === 'pair') {
+        <section class="flex flex-col gap-4" aria-labelledby="pair-title">
+          <app-section-label id="pair-title">Vincular marcador</app-section-label>
+          <ol class="text-body text-muted-foreground flex list-decimal flex-col gap-1 pl-5">
+            <li>En la tablet del cuartel, abre GERAB en <b class="text-foreground">/kiosk</b>.</li>
+            <li>La tablet muestra un código de 6 letras y números. Escríbelo aquí.</li>
+            <li>La tablet queda como marcador de {{ selected.name }} y se abre sola.</li>
+          </ol>
+          <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="pair()" novalidate>
+            <app-field label="Código de la tablet" for="kiosk-code" [error]="error('code')" hint="Vence a los 10 minutos. Si venció, la tablet muestra otro.">
+              <input
+                app-input
+                mono
+                id="kiosk-code"
+                class="uppercase"
+                formControlName="code"
+                placeholder="K7M2QX"
+                autocapitalize="characters"
+                autocomplete="off"
+                spellcheck="false"
+                [invalid]="!!error('code')" />
+            </app-field>
+            <app-field label="Nombre del marcador" for="kiosk-name" [error]="error('name')" hint="Para reconocerlo en la lista. Ejemplo: Marcador de la entrada.">
+              <input app-input id="kiosk-name" formControlName="name" maxlength="60" [invalid]="!!error('name')" />
+            </app-field>
+            @if ($formError()) {
+              <app-notice variant="critical">{{ $formError() }}</app-notice>
+            }
+            <div class="grid grid-cols-2 gap-2">
+              <button app-button variant="tonal" type="button" (click)="$mode.set('view')">Cancelar</button>
+              <button app-button type="submit" [loading]="$saving()">Vincular</button>
+            </div>
+          </form>
+        </section>
+      } @else {
+        <section class="flex flex-col gap-3" aria-labelledby="kiosks-title">
+          <app-section-label id="kiosks-title">Marcadores</app-section-label>
+          @for (kiosk of $selectedKiosks().active; track kiosk.id) {
+            @let status = kioskStatus(kiosk);
+            <div class="border-border rounded-tile flex items-start gap-3 border p-3">
+              <app-icon name="tablet" [size]="24" class="text-muted-foreground mt-0.5 shrink-0" />
+              <div class="flex min-w-0 grow flex-col gap-1">
+                <b class="text-body truncate">{{ kiosk.name }}</b>
+                <span class="text-caption text-muted-foreground">Vinculado el {{ dateTime(kiosk.pairedAt) }}{{ kiosk.pairedBy ? ' por ' + kiosk.pairedBy : '' }}</span>
+                <app-chip class="self-start" [variant]="status.variant" dot>{{ status.label }}</app-chip>
+              </div>
+              @if ($canManage()) {
+                <button app-button variant="text" type="button" [attr.aria-label]="'Desvincular ' + kiosk.name" (click)="revoke(kiosk)">Desvincular</button>
+              }
+            </div>
+          } @empty {
+            <p class="text-body text-muted-foreground">Este cuartel no tiene marcador. Vincula una tablet fija junto a la entrada para que el personal marque su llegada y salida.</p>
+          }
+          @if ($canManage()) {
+            <button app-button type="button" (click)="startPair()">
+              <app-icon name="plus" [size]="20" />
+              Vincular marcador
+            </button>
+          } @else {
+            <app-notice variant="info">Para vincular o desvincular marcadores necesitas el permiso de configuración del cuerpo.</app-notice>
+          }
+        </section>
+
+        @if ($selectedKiosks().revoked.length) {
+          <section class="flex flex-col gap-2" aria-labelledby="revoked-title">
+            <app-section-label id="revoked-title">Desvinculados</app-section-label>
+            @for (kiosk of $selectedKiosks().revoked; track kiosk.id) {
+              <div class="text-caption text-muted-foreground flex justify-between gap-3">
+                <span class="truncate">{{ kiosk.name }}</span>
+                <span class="shrink-0 font-mono">{{ dateTime(kiosk.revokedAt ?? kiosk.pairedAt) }}</span>
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</app-tpl-admin-master-detail>

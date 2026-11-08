@@ -44,6 +44,11 @@ export const PERMISSIONS = {
     DEACTIVATE: 'users:deactivate-user',
     SET_PIN: 'users:set-staff-pin',
   },
+  TENANT_SETTINGS: {
+    SEE_MODULE: 'tenant-settings:see-module',
+    SEE: 'tenant-settings:see',
+    MANAGE: 'tenant-settings:manage',
+  },
   DISPATCH_CENTER: {
     SEE: 'dispatch-center:see-module',
     OPERATE: 'dispatch-center:operate',

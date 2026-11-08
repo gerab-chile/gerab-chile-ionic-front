@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
+import { CheckInResult, clock } from 'src/app/modules/kiosk/data-access';
+import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { environment } from 'src/environments/environment';
-import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, TopBarComponent } from 'src/ui';
+import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, ToastService, TopBarComponent } from 'src/ui';
 import { alertView, FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
 import { Milestone, MilestonesComponent } from '../../ui/milestones.component';
 
@@ -22,7 +24,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-en-route',
-  imports: [TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent],
+  imports: [TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, StationCheckInSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './en-route.component.html',
@@ -31,6 +33,14 @@ export class EnRouteComponent {
   readonly #api = inject(FirefighterAlertApi);
   readonly #router = inject(Router);
   readonly #theme = inject(ThemeService);
+  readonly #toast = inject(ToastService);
+  readonly $checkInOpen = signal(false);
+
+  /** Llegué al cuartel (contrato 09, simulado): marca la entrada con el código del marcador. */
+  marked(result: CheckInResult) {
+    this.$checkInOpen.set(false);
+    this.#toast.show(`Entrada ${clock(result.at)}. Quedas en el cuartel.`, 'success');
+  }
 
   readonly alertId = input.required<string>();
   readonly alert = rxResource({ params: () => this.alertId(), stream: ({ params }) => this.#api.alert(params) });

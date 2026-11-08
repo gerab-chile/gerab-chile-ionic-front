@@ -85,6 +85,8 @@ export type { SetProfileImage$Params as SetProfileImage$Params } from './fn/prof
 export { setProfileImage as setProfileImage } from './fn/profile/set-profile-image';
 export type { ChangePassword$Params as ChangePassword$Params } from './fn/profile/change-password';
 export { changePassword as changePassword } from './fn/profile/change-password';
+export type { UpdateMyServicePin$Params as UpdateMyServicePin$Params } from './fn/profile/update-my-service-pin';
+export { updateMyServicePin as updateMyServicePin } from './fn/profile/update-my-service-pin';
 export type { FindContact$Params as FindContact$Params } from './fn/contacts/find-contact';
 export { findContact as findContact } from './fn/contacts/find-contact';
 export type { DeleteContact$Params as DeleteContact$Params } from './fn/contacts/delete-contact';

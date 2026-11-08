@@ -1,0 +1,111 @@
+<app-tpl-station-screen>
+  <app-central-header tplHeader [tenantName]="$pairing()?.tenantName ?? ''" [subtitle]="$subtitle()" homeLink="/kiosk">
+    <ng-container centralStatus>
+      @for (stat of $stats(); track stat.label) {
+        <app-chip [variant]="stat.variant" dot>{{ stat.value }} {{ stat.label }}</app-chip>
+      }
+    </ng-container>
+  </app-central-header>
+
+  <ng-container tplAside>
+    <section class="bg-card border-border rounded-card flex flex-col items-center gap-4 border p-5" aria-labelledby="mark-title">
+      @if ($result(); as result) {
+        <div class="flex min-h-96 flex-col items-center justify-center gap-3 text-center" role="status">
+          <app-icon [name]="result.direction === 'IN' ? 'log-in' : 'log-out'" [size]="56" [class]="result.direction === 'IN' ? 'text-success' : 'text-info'" />
+          <h2 app-heading level="alarm-title" id="mark-title">Hola, {{ greeting(result) }}</h2>
+          <p class="text-card-title font-mono">{{ result.direction === 'IN' ? 'Entrada' : 'Salida' }} {{ clock(result.at) }}</p>
+          <p class="text-body-lg text-muted-foreground">
+            {{ result.direction === 'IN' ? 'Quedas 0-9 en el cuartel.' : 'Sigues 0-9, fuera del cuartel, hasta el cambio de guardia.' }}
+          </p>
+        </div>
+      } @else if ($selected(); as selected) {
+        <div class="flex flex-col items-center gap-1 text-center">
+          <h2 app-heading level="card-title" id="mark-title">{{ selected.name }}</h2>
+          <p class="text-body text-muted-foreground">{{ selected.companyNumber }}ª Cía{{ selected.line ? ' · ' + selected.line : '' }}</p>
+          <p class="text-body-lg font-bold">Escribe tu PIN</p>
+        </div>
+        <app-pin-pad [busy]="$marking()" (entered)="mark($event)" (typed)="typed()" (dismiss)="cancel()" />
+        @if ($pinError()) {
+          <app-notice variant="critical" class="w-full">{{ $pinError() }}</app-notice>
+        }
+        <button app-button type="button" variant="outline" full (click)="cancel()">No soy yo</button>
+      } @else {
+        <div class="flex min-h-72 flex-col items-center justify-center gap-3 text-center">
+          <app-icon name="user" [size]="48" class="text-muted-foreground" />
+          <h2 app-heading level="card-title" id="mark-title">Toca tu nombre para marcar</h2>
+          <p class="text-body-lg text-muted-foreground">Si no lo ves, búscalo por nombre o apellido. Luego escribe tu PIN. Al entrar quedas 0-9 en el cuartel.</p>
+          <p class="text-body text-muted-foreground">¿Vienes de otra compañía? Marca con el celular.</p>
+        </div>
+      }
+    </section>
+
+    <section class="bg-card border-border rounded-card flex items-center gap-4 border p-4" aria-labelledby="phone-title">
+      <app-icon name="qr-code" [size]="40" class="text-muted-foreground shrink-0" />
+      <div class="flex grow flex-col">
+        <h2 class="text-body font-bold" id="phone-title">Desde el celular</h2>
+        <p class="text-caption text-muted-foreground">En la app, toca «Marcar en el cuartel» y escribe este código.</p>
+      </div>
+      @if ($code(); as code) {
+        <div class="flex shrink-0 flex-col items-end">
+          <span class="font-mono text-card-title tracking-wider" aria-label="Código del marcador">{{ $shortCode() }}</span>
+          <span class="text-micro text-muted-foreground">cambia en {{ $codeSeconds() }} s</span>
+        </div>
+      }
+    </section>
+
+    <section class="bg-card border-border rounded-card flex flex-col gap-2 border p-4" aria-labelledby="capacity-title">
+      <h2 class="text-body-lg font-bold" id="capacity-title">Capacidad de salida del cuartel</h2>
+      @if ($board(); as board) {
+        <app-capacity-list [vehicles]="board.vehicles" />
+      }
+      <p class="text-caption text-muted-foreground">Un maquinista puede sacar un carro de la otra compañía si está habilitado para ese carro.</p>
+    </section>
+  </ng-container>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <input
+      app-input
+      type="search"
+      class="max-w-96 grow"
+      placeholder="Busca tu nombre o apellido"
+      aria-label="Buscar voluntario por nombre o apellido"
+      autocomplete="off"
+      [value]="$query()"
+      (input)="$query.set($any($event.target).value)" />
+    @if ($companyOptions().length) {
+      <app-segmented class="max-w-120 grow" label="Compañía" [options]="$companyOptions()" [(value)]="$company" />
+    }
+  </div>
+  <ul class="flex flex-wrap gap-2" aria-label="Estados">
+    @for (item of legend; track item.state) {
+      <li>
+        <app-chip dot [variant]="item.state === 'AT_STATION' ? 'success' : item.state === 'ON_DUTY_AWAY' ? 'info' : item.state === 'OFF_DUTY' ? 'warning' : 'neutral'">{{ item.label }}</app-chip>
+      </li>
+    }
+  </ul>
+  @if ($loadError()) {
+    <app-notice variant="warning">No hay conexión. Se muestra lo último que llegó; las marcas se reintentan solas.</app-notice>
+  }
+  <app-section-label>Voluntarios del cuartel</app-section-label>
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+    @for (person of $people(); track person.firefighterId) {
+      <button app-person-tile [person]="person" [attr.aria-pressed]="$selected()?.firefighterId === person.firefighterId" (click)="choose(person)">
+        <span class="sr-only">Marcar</span>
+      </button>
+    } @empty {
+      @if ($board()) {
+        <p class="text-body text-muted-foreground col-span-full">{{ $query() ? 'Nadie de este cuartel con ese nombre.' : 'No hay voluntarios en este cuartel.' }}</p>
+      }
+    }
+  </div>
+  @if ($others().length) {
+    <app-section-label>De otras compañías (apoyo)</app-section-label>
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+      @for (person of $others(); track person.firefighterId) {
+        <button app-person-tile [person]="person" [attr.aria-pressed]="$selected()?.firefighterId === person.firefighterId" (click)="choose(person)">
+          <span class="sr-only">Marcar</span>
+        </button>
+      }
+    </div>
+  }
+</app-tpl-station-screen>

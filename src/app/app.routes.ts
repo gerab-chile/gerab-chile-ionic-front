@@ -20,6 +20,11 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/alerts/alerts.routes'),
   },
   {
+    // Marcador del cuartel: tablet fija vinculada a un cuartel, sin sesión de usuario.
+    path: 'kiosk',
+    loadChildren: () => import('./modules/kiosk/kiosk.routes'),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

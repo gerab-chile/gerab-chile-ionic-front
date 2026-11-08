@@ -8,7 +8,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideAppIcons } from './ui/atoms/icon/icons';
-import { AuthInterceptor, EtagInterceptor } from './app/core/interceptor';
+import { AuthInterceptor, EtagInterceptor, KioskInterceptor } from './app/core/interceptor';
 import { AuthService } from './app/modules/auth/pages/data-access';
 import { provideAuthApiConfiguration } from './app/core/api/auth';
 import { provideOperationsApiConfiguration } from './app/core/api/operations';
@@ -33,7 +33,7 @@ bootstrapApplication(AppComponent, {
     provideIonicAngular(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideAnimations(),
-    provideHttpClient(withXhr(), withInterceptors([EtagInterceptor, AuthInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([EtagInterceptor, KioskInterceptor, AuthInterceptor])),
     // Clientes generados desde el OpenAPI (npm run api:generate): sus rutas ya traen /auth/api y /operations/api.
     provideAuthApiConfiguration(environment.baseUrl),
     provideOperationsApiConfiguration(environment.baseUrl),

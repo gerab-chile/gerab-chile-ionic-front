@@ -32,6 +32,7 @@ import {
   TplOps3colComponent,
 } from 'src/ui';
 import {
+  CENTRAL_NAV,
   AddressCandidate,
   CALL_OUTCOME_LABELS,
   CallInput,
@@ -105,12 +106,7 @@ export class NewIncidentComponent {
   readonly #whoami = inject(WhoamiService);
   readonly #auth = inject(AuthService);
 
-  readonly nav: CentralNavItem[] = [
-    { label: 'Operación', link: '/dispatch' },
-    { label: 'Disponibilidad' },
-    { label: 'Material mayor' },
-    { label: 'Informes' },
-  ];
+  readonly nav: CentralNavItem[] = CENTRAL_NAV;
   readonly priorities = PRIORITIES;
   readonly priorityLabels = PRIORITY_LABELS;
   readonly outcomes = Object.entries(CALL_OUTCOME_LABELS) as [NoIncidentOutcome, string][];

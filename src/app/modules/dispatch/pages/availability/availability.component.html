@@ -1,0 +1,40 @@
+<app-tpl-station-screen asideAt="end">
+  <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" [subtitle]="$subtitle()" [nav]="nav" homeLink="/dispatch" />
+
+  <section class="bg-card border-border rounded-card grid grid-cols-2 gap-2 border p-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumen del cuerpo">
+    @for (stat of $stats(); track stat.label) {
+      <app-stat [value]="stat.value" [tone]="stat.tone">{{ stat.label }}</app-stat>
+    }
+  </section>
+
+  @if ($loadError()) {
+    <app-notice variant="warning">No hay conexión. Se muestra lo último que llegó.</app-notice>
+  }
+  <div class="grid items-stretch gap-4 md:grid-cols-2 2xl:grid-cols-3">
+    @for (company of $board()?.companies ?? []; track company.companyNumber) {
+      <app-company-column [company]="company" />
+    }
+  </div>
+
+  <ng-container tplAside>
+    @if ($board(); as board) {
+      <app-recent-reports [reports]="board.reports" />
+    }
+
+    <form class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="register-title" (submit)="$event.preventDefault(); register()">
+      <app-section-label id="register-title">Registrar reporte recibido</app-section-label>
+      <app-field label="Voluntario" for="report-firefighter" [error]="$formError()">
+        <select app-select id="report-firefighter" [value]="$firefighterId() ?? ''" (change)="pickFirefighter($any($event.target).value)">
+          <option value="">Elegir voluntario…</option>
+          @for (person of $people(); track person.firefighterId) {
+            <option [value]="person.firefighterId">{{ person.companyNumber }}ª · {{ person.name }}</option>
+          }
+        </select>
+      </app-field>
+      <app-segmented label="Estado" [options]="statusOptions" [(value)]="$status" />
+      <app-segmented label="Canal" [options]="sourceOptions" [(value)]="$source" />
+      <button app-button type="submit" variant="primary" full [loading]="$saving()">Registrar</button>
+      <p class="text-caption text-muted-foreground">Los mensajes «0-9» o «0-8» al WhatsApp del cuerpo se registrarán solos. Aquí se anotan los que llegan por radio o teléfono.</p>
+    </form>
+  </ng-container>
+</app-tpl-station-screen>

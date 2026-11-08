@@ -55,6 +55,7 @@ export type { SetProfileImageResponseDto } from './models/set-profile-image-resp
 export type { SetServiceStaffPinRequestDto } from './models/set-service-staff-pin-request-dto';
 export type { UpdateContactRequestDto } from './models/update-contact-request-dto';
 export type { UpdateModuleRequestDto } from './models/update-module-request-dto';
+export type { UpdateMyServicePinRequestDto } from './models/update-my-service-pin-request-dto';
 export type { UpdatePermissionRequestDto } from './models/update-permission-request-dto';
 export type { UpdateRoleRequestDto } from './models/update-role-request-dto';
 export type { UpdateTenantRequestDto } from './models/update-tenant-request-dto';

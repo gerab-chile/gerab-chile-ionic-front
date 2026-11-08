@@ -7,12 +7,12 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { AvailabilityResponseDto } from '../../models/availability-response-dto';
+import { MyAvailabilityResponseDto } from '../../models/my-availability-response-dto';
 
 export interface FindMyAvailability$Params {
 }
 
-export function findMyAvailability(http: HttpClient, rootUrl: string, params?: FindMyAvailability$Params, context?: HttpContext): Observable<StrictHttpResponse<AvailabilityResponseDto>> {
+export function findMyAvailability(http: HttpClient, rootUrl: string, params?: FindMyAvailability$Params, context?: HttpContext): Observable<StrictHttpResponse<MyAvailabilityResponseDto>> {
   const rb = new RequestBuilder(rootUrl, findMyAvailability.PATH, 'get');
   if (params) {
   }
@@ -22,7 +22,7 @@ export function findMyAvailability(http: HttpClient, rootUrl: string, params?: F
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<AvailabilityResponseDto>;
+      return r as StrictHttpResponse<MyAvailabilityResponseDto>;
     })
   );
 }

@@ -9,5 +9,7 @@ import { AvailabilitySource } from './availability-source';
 export const AVAILABILITY_SOURCE: AvailabilitySource[] = [
   'APP',
   'RADIO',
-  'KIOSK'
+  'KIOSK',
+  'PHONE',
+  'WHATSAPP'
 ];

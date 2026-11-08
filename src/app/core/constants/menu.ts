@@ -26,6 +26,12 @@ const ADMINISTRATION: SideNavGroup = {
   label: 'Administración',
   items: [
     { label: 'Usuarios', icon: 'users', route: '/admin/users', permission: [PERMISSIONS.USERS.SEE, PERMISSIONS.USERS.GET_ALL] },
+    {
+      label: 'Cuarteles',
+      icon: 'landmark',
+      route: '/admin/stations',
+      permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE],
+    },
     { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
     { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
     { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },

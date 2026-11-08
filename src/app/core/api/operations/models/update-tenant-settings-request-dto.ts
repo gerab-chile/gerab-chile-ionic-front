@@ -3,6 +3,7 @@
 
 import { NoMinimumResourcesPolicy } from '../models/no-minimum-resources-policy';
 import { UpdateAutoPreAlertRequestDto } from '../models/update-auto-pre-alert-request-dto';
+import { UpdateCrewPreferenceRequestDto } from '../models/update-crew-preference-request-dto';
 export interface UpdateTenantSettingsRequestDto {
 
   /**
@@ -10,6 +11,11 @@ export interface UpdateTenantSettingsRequestDto {
    */
   allowDirectToScene?: boolean;
   autoPreAlert?: UpdateAutoPreAlertRequestDto;
+
+  /**
+   * Suggestions: prefer the vehicles with a driver at the station
+   */
+  crewPreference?: UpdateCrewPreferenceRequestDto;
 
   /**
    * If the type of emergency has no minimum resources: select the nearest available pump, or nothing

@@ -1,5 +1,6 @@
 import type {
   AlertResponseType,
+  AtStationResponseDto,
   AvailabilityReason,
   AvailabilityResponseDto,
   AvailabilityStatus,
@@ -18,8 +19,11 @@ export type GeoPoint = Readonly<GeoPointDto>;
 export type MyAlert = Readonly<MyAlertResponseDto>;
 export type AlertVehicle = Readonly<MyAlertVehicleResponseDto>;
 export type AlertAnswer = Readonly<MyAlertAnswerResponseDto>;
-/** `status` null = sin reporte vigente. Vence sola en el cambio de guardia (`validUntil`). */
-export type Availability = Readonly<AvailabilityResponseDto>;
+/**
+ * `status` null = sin reporte vigente. Vence sola en el cambio de guardia (`validUntil`).
+ * `atStation`: marcó entrada en un cuartel (contrato 09); solo viene en `GET /me/availability`.
+ */
+export type Availability = Readonly<AvailabilityResponseDto & { atStation?: AtStationResponseDto | null }>;
 export type AvailabilityInput = Readonly<{ id: string; status: AvailabilityStatus; reason: AvailabilityReason | null; note: string | null }>;
 
 /** Lo que muestran la alarma, el preaviso y el inicio, venga de la emergencia o del preaviso. */

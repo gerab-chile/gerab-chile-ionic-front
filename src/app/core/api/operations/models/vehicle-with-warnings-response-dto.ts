@@ -21,6 +21,11 @@ export interface VehicleWithWarningsResponseDto {
    */
   companyId: string | null;
   id: string;
+
+  /**
+   * Minimum crew to leave (only a warning); null: not defined
+   */
+  minimumCrew: number | null;
   outOfServiceReason: string | null;
 
   /**

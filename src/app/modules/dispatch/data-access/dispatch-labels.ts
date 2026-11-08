@@ -144,3 +144,11 @@ export function duration(fromIso: string, to: Date | string, withHours = true): 
   const s = String(seconds % 60).padStart(2, '0');
   return withHours ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${s}` : `${h * 60 + m}:${s}`;
 }
+
+/** Secciones del encabezado de la central (las que aún no existen se muestran apagadas). */
+export const CENTRAL_NAV: { label: string; link?: string }[] = [
+  { label: 'Operación', link: '/dispatch' },
+  { label: 'Disponibilidad', link: '/dispatch/availability' },
+  { label: 'Material mayor' },
+  { label: 'Informes' },
+];

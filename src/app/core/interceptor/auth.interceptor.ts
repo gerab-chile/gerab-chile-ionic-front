@@ -7,6 +7,7 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { ApiPathEnum } from 'src/environments';
 import { ToastService } from 'src/ui';
+import { isKioskRequest } from './kiosk.interceptor';
 
 // Endpoints públicos (@Public en el backend, todos bajo /login/): van sin token y su 401 significa "credenciales inválidas", no "token vencido".
 // Ojo: logout está bajo /login/ pero sí requiere token.
@@ -27,7 +28,7 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
   const whoami = inject(WhoamiService);
   const token = authService.getToken();
 
-  if (!token || isPublic(req.url)) return next(req);
+  if (!token || isPublic(req.url) || isKioskRequest(req)) return next(req);
 
   const endSession = () => {
     authService.clearSession();
