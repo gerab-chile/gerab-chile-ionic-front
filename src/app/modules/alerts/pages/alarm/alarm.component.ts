@@ -1,0 +1,93 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import { readApiError } from 'src/app/core/utils';
+import { ButtonComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
+import { AlertResponse, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
+
+/**
+ * Alarma a pantalla completa (T-040 · docs/diseno/pantallas/celular/*-02-alarma-voy-en-camino.jpg · contrato 08).
+ * Clave enorme, dirección, carros, mi cuartel con su distancia (GPS del teléfono, si lo permite) y tres respuestas de
+ * un toque. Al abrirla confirma que la alarma llegó. El sonido y la pantalla con el teléfono bloqueado son nativos
+ * (push de Firebase, T-038); aquí «Silenciar» queda listo para ese sonido.
+ */
+@Component({
+  selector: 'app-alarm',
+  imports: [TplFullscreenAlertComponent, ButtonComponent, HeadingComponent, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './alarm.component.html',
+})
+export class AlarmComponent {
+  readonly #api = inject(FirefighterAlertApi);
+  readonly #router = inject(Router);
+  readonly #toast = inject(ToastService);
+
+  /** Parámetro de la ruta `/alerts/:alertId`. */
+  readonly alertId = input.required<string>();
+  readonly alert = rxResource({ params: () => this.alertId(), stream: ({ params }) => this.#api.alert(params) });
+  readonly $alert = computed(() => (this.alert.hasValue() ? this.alert.value() : null));
+  readonly $now = signal(new Date());
+  readonly $muted = signal(false);
+  readonly $sending = signal<AlertResponse | null>(null);
+  readonly $position = signal<GeoPoint | null>(null);
+  readonly responseLabels = RESPONSE_LABELS;
+
+  readonly $since = computed(() => (this.alert.hasValue() ? sinceText(this.alert.value().sentAt, this.$now()) : ''));
+  readonly $dispatch = computed(() => (this.alert.hasValue() ? dispatchText(this.alert.value()) : ''));
+  readonly $facts = computed(() => (this.alert.hasValue() ? factsText(this.alert.value().incident.facts) : ''));
+  /** «a 1,8 km» de mi cuartel; sin GPS no se muestra la distancia. */
+  readonly $stationDistance = computed(() => {
+    const station = this.alert.hasValue() ? this.alert.value().station : null;
+    const here = this.$position();
+    return station?.location && here ? `a ${distanceText(here, station.location)}` : null;
+  });
+
+  // Un id por respuesta: si la red falla y se reintenta, el backend no duplica.
+  #ids = new Map<AlertResponse, string>();
+
+  constructor() {
+    const clock = setInterval(() => this.$now.set(new Date()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
+    navigator.geolocation?.getCurrentPosition(
+      ({ coords }) => this.$position.set({ lat: coords.latitude, lng: coords.longitude }),
+      () => undefined,
+      { timeout: 8000, maximumAge: 60_000 },
+    );
+    // Abrir la alarma también confirma que llegó (corta el SMS de respaldo).
+    queueMicrotask(() => this.#api.confirmReceipt(this.alertId(), 'APP').subscribe({ error: () => undefined }));
+  }
+
+  respond(response: AlertResponse) {
+    if (this.$sending()) return;
+    let id = this.#ids.get(response);
+    if (!id) {
+      id = crypto.randomUUID();
+      this.#ids.set(response, id);
+    }
+    this.$sending.set(response);
+    this.#api
+      .respond(this.alertId(), id, response)
+      .pipe(finalize(() => this.$sending.set(null)))
+      .subscribe({
+        next: () => {
+          this.#ids.delete(response);
+          if (response === 'NOT_AVAILABLE') {
+            this.#toast.show('Avisamos a tu compañía que no puedes asistir.', 'success');
+            this.#router.navigateByUrl('/home', { replaceUrl: true });
+          } else {
+            this.#router.navigate(['/alerts', this.alertId(), 'en-route'], { replaceUrl: true });
+          }
+        },
+        error: (error) => {
+          const code = readApiError(error).code;
+          if (code === 'INCIDENT_CLOSED') this.#toast.show('La emergencia ya terminó.', 'warning');
+          else this.#toast.show('No se pudo enviar tu respuesta. Vuelve a intentarlo.', 'error');
+        },
+      });
+  }
+
+  close() {
+    this.#router.navigateByUrl('/home', { replaceUrl: true });
+  }
+}

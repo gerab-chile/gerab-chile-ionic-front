@@ -62,6 +62,17 @@
     }
 
     <div class="bg-background sticky bottom-0 mt-auto flex flex-col gap-2.5 pt-2 pb-1">
+      @if ($preAlert(); as sent) {
+        <p class="text-body text-success flex items-center gap-2" role="status">
+          <app-icon name="bell" [size]="18" />
+          Preaviso enviado {{ clock(sent.sentAt) }} a la {{ sent.companyNumber }}ª Cía · {{ sent.recipients }} voluntarios
+        </p>
+      } @else if ($preAlertTarget(); as target) {
+        <button app-button variant="tonal" type="button" [loading]="$sendingPreAlert()" (click)="preAlert()">
+          <app-icon name="bell" [size]="18" />
+          Preavisar · {{ target }}
+        </button>
+      }
       <button app-button variant="primary" size="xl" full type="button" [loading]="$busy() === 'alarm'" (click)="createIncident(true)">
         <app-icon name="siren" [size]="26" [strokeWidth]="2.2" />
         Dar la alarma · {{ $selectedVehicleIds().length }} {{ $selectedVehicleIds().length === 1 ? 'carro' : 'carros' }}

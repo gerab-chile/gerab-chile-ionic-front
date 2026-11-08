@@ -49,6 +49,8 @@ import {
   PRIORITY_LABELS,
   Suggestions,
   SuggestionsInput,
+  PreAlertApi,
+  PreAlertSent,
   searchIncidentTypes,
   IncidentSummary,
   toVehicleRows,
@@ -255,12 +257,54 @@ export class NewIncidentComponent {
     return parts.filter(Boolean).join(' · ');
   });
 
+  // ---------- Preaviso (contrato 08) ----------
+  readonly #preAlerts = inject(PreAlertApi);
+  readonly $preAlert = signal<PreAlertSent | null>(null);
+  readonly $sendingPreAlert = signal(false);
+  /** «2ª Cía» del cuartel más cercano: el preaviso se puede mandar en cuanto hay dirección con punto. */
+  readonly $preAlertTarget = computed(() => {
+    const station = this.$suggestions()?.nearestStation;
+    return this.$address()?.location && station ? this.#stationLabel(station) : null;
+  });
+
+  preAlert() {
+    const address = this.$address();
+    if (!address?.location || this.$preAlert() || this.$sendingPreAlert()) return;
+    this.$sendingPreAlert.set(true);
+    this.#preAlerts
+      .send({
+        id: this.#incidentId,
+        location: address.location,
+        addressLabel: address.label,
+        incidentTypeId: this.$type()?.id ?? null,
+        priority: this.$priority(),
+        trigger: 'MANUAL',
+      })
+      .pipe(finalize(() => this.$sendingPreAlert.set(false)))
+      .subscribe({
+        next: (sent) => this.$preAlert.set(sent),
+        error: () => this.#toast.show('No se pudo enviar el preaviso. Inténtalo de nuevo.', 'error'),
+      });
+  }
+
+  /** Llamado sin emergencia o pantalla cerrada sin alarma: llega «Preaviso cancelado». */
+  #cancelPreAlert() {
+    const sent = this.$preAlert();
+    if (!sent) return;
+    this.$preAlert.set(null);
+    this.#preAlerts.cancel(sent.id).subscribe({ error: () => undefined });
+  }
+
   private readonly form = viewChild.required(CallFormComponent);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
-    destroyRef.onDestroy(() => clearInterval(clock));
+    destroyRef.onDestroy(() => {
+      clearInterval(clock);
+      // Se sale sin dar la alarma: el preaviso no queda colgado.
+      this.#cancelPreAlert();
+    });
 
     toObservable(this.#suggestionsInput)
       .pipe(
@@ -435,6 +479,7 @@ export class NewIncidentComponent {
         next: () => {
           this.#toast.show(`Llamado guardado como ${CALL_OUTCOME_LABELS[outcome].toLowerCase()}.`);
           this.$sheet.set(null);
+          this.#cancelPreAlert();
           this.reset();
         },
         error: (error) => this.#failed(error, 'No se pudo guardar el llamado. Inténtalo de nuevo.'),
@@ -443,6 +488,8 @@ export class NewIncidentComponent {
 
   /** Deja la pantalla lista para el próximo llamado. */
   reset() {
+    // Con alarma, el preaviso ya pasó a ser la alarma (mismo id): solo se olvida aquí.
+    this.$preAlert.set(null);
     this.#incidentId = crypto.randomUUID();
     this.#callId = crypto.randomUUID();
     this.$receivedAt.set(new Date());
@@ -462,6 +509,11 @@ export class NewIncidentComponent {
     this.$notes.set('');
     this.#loadSummary();
     this.form().focusAddress();
+  }
+
+  /** «01:40» de una hora ISO. */
+  clock(iso: string): string {
+    return new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
   }
 
   time(date: Date): string {

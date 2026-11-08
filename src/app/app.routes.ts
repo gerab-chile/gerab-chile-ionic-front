@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/dispatch/dispatch.routes'),
   },
   {
+    // Alarma del voluntario: pantalla completa (roja), fuera del marco con menú.
+    path: 'alerts',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/alerts/alerts.routes'),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

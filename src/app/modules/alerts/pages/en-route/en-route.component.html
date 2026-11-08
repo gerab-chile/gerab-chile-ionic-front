@@ -1,0 +1,55 @@
+@let current = $alert();
+<app-top-bar [title]="$title()" backLabel="Inicio" (back)="back()">
+  <span action class="text-inactive px-2" title="Próximamente">Bitácora</span>
+</app-top-bar>
+
+<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+  <app-map class="h-72 shrink-0" label="Mapa al cuartel" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="14" [markers]="$markers()" />
+
+  @if (current) {
+    <div class="bg-background rounded-t-sheet -mt-5 flex flex-col gap-4 px-4 pt-4 pb-5">
+      <div class="flex flex-col gap-0.5">
+        <div class="flex items-baseline gap-2">
+          @if (current.incident.type) {
+            <span app-heading level="card-title" class="text-accent whitespace-nowrap">{{ current.incident.type.code }}</span>
+          }
+          <h2 app-heading level="card-title">{{ current.incident.type?.name ?? 'Emergencia ' + current.incident.number }}</h2>
+        </div>
+        <p class="text-body text-muted-foreground">{{ current.incident.address.label ?? 'Punto marcado en el mapa' }} · alarma {{ time(current.sentAt) }}</p>
+      </div>
+
+      <app-milestones [milestones]="$milestones()" />
+
+      <ul class="bg-card border-border rounded-card flex flex-col border px-4 py-1" aria-label="Carros">
+        @for (vehicle of current.vehicles; track vehicle.code; let first = $first) {
+          <li class="text-body flex items-center gap-3 py-2.5" [class.border-t]="!first" [class.border-border]="!first">
+            <span class="size-2.5 shrink-0 rounded-full" [class]="dot(vehicle.vehicleStatus)" aria-hidden="true"></span>
+            <span class="text-body-lg w-12 font-mono">{{ vehicle.code }}</span>
+            <span class="first-letter:uppercase">{{ statusLabel(vehicle.vehicleStatus) }} · {{ time(vehicle.statusAt) }}</span>
+          </li>
+        }
+      </ul>
+
+      <div class="flex items-center gap-2">
+        <app-icon name="users" [size]="18" class="text-muted-foreground" />
+        <span class="text-body text-muted-foreground grow">{{ $goingCount() }} {{ $goingCount() === 1 ? 'voluntario va' : 'voluntarios van' }} de tu compañía</span>
+        @if (current.myResponse; as mine) {
+          <button app-button variant="text" type="button" (click)="changeResponse()">{{ responseLabels[mine.response] }} · Cambiar</button>
+        }
+      </div>
+    </div>
+  } @else if (alert.error()) {
+    <p class="text-body text-muted-foreground p-4">Esta alarma ya no está disponible.</p>
+  }
+</div>
+
+<div class="pb-safe bg-card border-border flex shrink-0 gap-2.5 border-t px-4 pt-3 pb-3">
+  <button app-button variant="tonal" size="lg" class="flex-2" type="button" [disabled]="!current" (click)="navigate()">
+    <app-icon name="navigation" [size]="20" />
+    Navegar
+  </button>
+  <button app-button variant="primary" size="lg" class="flex-3" type="button" disabled title="Próximamente: con el marcador del cuartel">
+    <app-icon name="house" [size]="20" />
+    {{ $toScene() ? 'Llegué al lugar' : 'Llegué al cuartel' }}
+  </button>
+</div>

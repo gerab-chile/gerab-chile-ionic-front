@@ -1,0 +1,113 @@
+<!-- Cada espacio de la plantilla lleva su propio @if: un bloque con varias raíces no se proyecta a su espacio. -->
+@let current = $alert();
+@let pre = current?.kind === 'PRE_ALERT';
+<app-tpl-fullscreen-alert>
+  <div tplHeader class="flex items-center gap-2.5">
+    @if (current) {
+      <span class="bg-alarm text-alarm-foreground text-label flex items-center gap-2 rounded-full px-3 py-1.5 tracking-widest">
+        <span class="bg-primary size-2.5 rounded-full" aria-hidden="true"></span>
+        {{ pre ? 'POSIBLE SALIDA' : 'ALARMA' }}
+      </span>
+      <span class="text-body font-mono">hace {{ $since() }}</span>
+      <span class="grow"></span>
+      @if (!pre) {
+        <button
+          type="button"
+          class="bg-primary-deep size-touch flex items-center justify-center rounded-full"
+          [attr.aria-label]="$muted() ? 'Activar el sonido de la alarma' : 'Silenciar la alarma'"
+          [attr.aria-pressed]="$muted()"
+          (click)="$muted.set(!$muted())">
+          <app-icon [name]="$muted() ? 'volume-2' : 'volume-x'" [size]="22" />
+        </button>
+      }
+    }
+  </div>
+
+  @if (current) {
+    <div class="flex flex-col gap-1">
+      @if (current.incident.type) {
+        <span app-heading level="alarm-code" class="whitespace-nowrap">{{ current.incident.type.code }}</span>
+        <h1 app-heading level="alarm-title">{{ current.incident.type.name }}</h1>
+      } @else {
+        <h1 app-heading level="alarm-title">Emergencia {{ current.incident.number }}</h1>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <p class="text-body-lg font-bold">{{ current.incident.address.label ?? 'Punto marcado en el mapa' }}</p>
+      @if (current.incident.address.reference) {
+        <p class="text-body">{{ current.incident.address.reference }}</p>
+      }
+    </div>
+
+    <dl class="bg-primary-deep rounded-card flex flex-col px-4 py-1">
+      @if ($dispatch()) {
+        <div class="flex items-center gap-3 py-3">
+          <app-icon name="truck" [size]="22" />
+          <div class="flex flex-col">
+            <dt class="text-caption">Despacho {{ current.company.number }}ª Cía</dt>
+            <dd class="text-body-lg">{{ $dispatch() }}</dd>
+          </div>
+        </div>
+      }
+      @if (current.station) {
+        <div class="border-primary-line flex items-center gap-3 border-t py-3">
+          <app-icon name="house" [size]="22" />
+          <div class="flex flex-col">
+            <dt class="text-caption">Tu cuartel</dt>
+            <dd class="text-body-lg">{{ $stationDistance() ?? current.station.name }}</dd>
+          </div>
+        </div>
+      }
+      @if ($facts()) {
+        <div class="border-primary-line flex items-center gap-3 border-t py-3">
+          <app-icon name="info" [size]="22" />
+          <div class="flex flex-col">
+            <dt class="text-caption">Hechos clave</dt>
+            <dd class="text-body-lg">{{ $facts() }}</dd>
+          </div>
+        </div>
+      }
+    </dl>
+
+    @if (pre) {
+      <p class="text-body-lg">Prepárate: la central todavía está tomando el llamado. Si da la alarma, te llegará con sonido.</p>
+    }
+  } @else if (alert.error()) {
+    <div class="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+      <h1 app-heading level="card-title">Esta alarma ya no está disponible</h1>
+      <button app-button variant="inverse" type="button" (click)="close()">Ir al inicio</button>
+    </div>
+  } @else {
+    <p class="text-body-lg" role="status">Cargando la alarma…</p>
+  }
+
+  <ng-container tplActions>
+    @if (current) {
+      @if (pre) {
+        <button app-button variant="inverse" size="lg" full type="button" (click)="close()">Entendido</button>
+      } @else {
+        @if (current.myResponse; as mine) {
+          <p class="text-body text-center" role="status">Respondiste: {{ responseLabels[mine.response] }}. Puedes cambiarla.</p>
+        }
+        <button app-button variant="alarm" size="xl" full type="button" [loading]="$sending() === 'GOING_TO_STATION'" (click)="respond('GOING_TO_STATION')">
+          <app-icon name="check" [size]="26" [strokeWidth]="2.6" />
+          Voy en camino
+        </button>
+        @if (current.allowDirectToScene) {
+          <button app-button variant="outline-inverse" size="lg" full type="button" [loading]="$sending() === 'GOING_TO_SCENE'" (click)="respond('GOING_TO_SCENE')">
+            <app-icon name="navigation" [size]="20" />
+            Voy directo al lugar
+          </button>
+        }
+        <button
+          type="button"
+          class="text-body-lg min-h-touch underline underline-offset-4"
+          [disabled]="!!$sending()"
+          (click)="respond('NOT_AVAILABLE')">
+          No puedo asistir
+        </button>
+      }
+    }
+  </ng-container>
+</app-tpl-fullscreen-alert>

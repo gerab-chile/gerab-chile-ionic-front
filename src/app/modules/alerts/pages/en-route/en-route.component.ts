@@ -1,0 +1,108 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { ThemeService } from 'src/app/core/services/theme.service';
+import { environment } from 'src/environments/environment';
+import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, TopBarComponent } from 'src/ui';
+import { FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
+import { Milestone, MilestonesComponent } from '../../ui/milestones.component';
+
+const DOT: Record<string, string> = {
+  ALERTED: 'bg-warning',
+  EN_ROUTE: 'bg-warning',
+  ON_SCENE: 'bg-accent',
+  LEAVING_SCENE: 'bg-info',
+  IN_STATION: 'bg-inactive',
+  OUT_OF_SERVICE: 'bg-inactive',
+};
+
+/**
+ * En camino (docs/diseno/pantallas/celular/*-04-en-camino.jpg · contrato 08): mapa con la emergencia y mi cuartel,
+ * hitos, carros y cuántos van. «Navegar» abre Waze (T-046). «Llegué al cuartel» llega con el marcador (M5).
+ */
+@Component({
+  selector: 'app-en-route',
+  imports: [TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ion-page bg-background' },
+  templateUrl: './en-route.component.html',
+})
+export class EnRouteComponent {
+  readonly #api = inject(FirefighterAlertApi);
+  readonly #router = inject(Router);
+  readonly #theme = inject(ThemeService);
+
+  readonly alertId = input.required<string>();
+  readonly alert = rxResource({ params: () => this.alertId(), stream: ({ params }) => this.#api.alert(params) });
+  readonly $alert = computed(() => (this.alert.hasValue() ? this.alert.value() : null));
+  readonly tilesUrl = environment.mapTilesUrl;
+  readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
+  readonly responseLabels = RESPONSE_LABELS;
+
+  /** Directo al lugar: el destino es la emergencia; si no, mi cuartel. */
+  readonly $toScene = computed(() => this.$alert()?.myResponse?.response === 'GOING_TO_SCENE');
+  readonly $title = computed(() => {
+    const alert = this.$alert();
+    return alert ? `${alert.incident.type?.code ?? `Emergencia ${alert.incident.number}`} · En camino` : 'En camino';
+  });
+
+  readonly $markers = computed<MapMarker[]>(() => {
+    const alert = this.$alert();
+    if (!alert) return [];
+    const markers: MapMarker[] = [];
+    if (alert.station?.location) {
+      markers.push({ id: 'station', kind: 'station', point: alert.station.location, label: `Cuartel ${alert.company.number}ª`, title: alert.station.name, tone: 'neutral' });
+    }
+    if (alert.incident.location) {
+      markers.push({ id: 'incident', kind: 'incident', point: alert.incident.location, label: String(alert.incident.number), title: `Emergencia ${alert.incident.number}`, tone: 'alarm' });
+    }
+    return markers;
+  });
+  readonly $center = computed(() => this.$alert()?.incident.location ?? this.$alert()?.station?.location ?? environment.mapDefaultCenter);
+
+  readonly $milestones = computed<Milestone[]>(() => {
+    const alert = this.$alert();
+    if (!alert) return [];
+    const going = alert.myResponse && alert.myResponse.response !== 'NOT_AVAILABLE';
+    return [
+      { label: 'Alarma', detail: this.time(alert.sentAt), state: 'done' },
+      { label: this.$toScene() ? 'Voy directo' : 'Voy en camino', detail: going ? this.time(alert.myResponse!.respondedAt) : '—', state: going ? 'done' : 'now' },
+      this.$toScene()
+        ? { label: 'Llegada al lugar', detail: '—', state: going ? 'now' : 'todo' }
+        : { label: 'Llegada al cuartel', detail: '—', state: going ? 'now' : 'todo' },
+      { label: this.$toScene() ? 'En el lugar' : 'Salida en carro', detail: '—', state: 'todo' },
+    ];
+  });
+
+  readonly $goingCount = computed(() => {
+    const counts = this.$alert()?.companyResponders;
+    return counts ? counts.goingToStation + counts.goingToScene : 0;
+  });
+
+  time(iso: string): string {
+    return new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  statusLabel(status: string): string {
+    return VEHICLE_STATUS_LABELS[status] ?? status;
+  }
+
+  dot(status: string): string {
+    return DOT[status] ?? 'bg-inactive';
+  }
+
+  /** Waze con la ruta a mi cuartel (o a la emergencia si voy directo). */
+  navigate() {
+    const alert = this.$alert();
+    const target = this.$toScene() ? alert?.incident.location : (alert?.station?.location ?? alert?.incident.location);
+    if (target) window.open(wazeUrl(target), '_blank', 'noopener');
+  }
+
+  back() {
+    this.#router.navigateByUrl('/home');
+  }
+
+  changeResponse() {
+    this.#router.navigate(['/alerts', this.alertId()]);
+  }
+}

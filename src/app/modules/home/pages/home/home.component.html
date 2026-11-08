@@ -12,13 +12,15 @@
     [elapsed]="store.$elapsed()"
     [enRoute]="store.$enRoute()"
     (going)="goingToIncident()"
-    (view)="comingSoon()" />
+    (view)="viewIncident()" />
+} @else if (store.$preAlert(); as preAlert) {
+  <app-pre-alert-card class="@2xl:col-span-2" [alert]="preAlert" (view)="viewIncident()" />
 } @else {
   <app-incident-status-card class="@2xl:col-span-2" />
 }
 
 <div class="contents @6xl:col-start-3 @6xl:row-span-2 @6xl:row-start-2 @6xl:flex @6xl:flex-col @6xl:gap-3.5">
-  <app-availability-card [value]="store.$availability()" [reportedAt]="store.$reportedAt()" (changed)="reportAvailability($event)" />
+  <app-availability-card [availability]="store.$availability()" (changed)="openAvailability($event)" />
 
   <nav class="grid grid-cols-4 content-start gap-2" aria-label="Accesos rápidos">
     @for (action of quickActions; track action.icon) {
@@ -32,3 +34,11 @@
 </div>
 
 <app-company-card class="@2xl:col-span-2" [company]="store.$company()" (viewAll)="comingSoon()" (openVehicle)="comingSoon()" />
+
+<app-availability-sheet
+  [open]="$sheetOpen()"
+  [current]="store.$availability()"
+  [initial]="$sheetStatus()"
+  [saving]="$savingAvailability()"
+  (dismiss)="closeAvailability()"
+  (report)="reportAvailability($event)" />

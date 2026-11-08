@@ -9,6 +9,7 @@ import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/ht
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideAppIcons } from './ui/atoms/icon/icons';
 import { AuthInterceptor, EtagInterceptor } from './app/core/interceptor';
+import { AlertsMockApi, FirefighterAlertApi } from './app/modules/alerts/data-access';
 import { AuthService } from './app/modules/auth/pages/data-access';
 import { provideAuthApiConfiguration } from './app/core/api/auth';
 import { provideOperationsApiConfiguration } from './app/core/api/operations';
@@ -34,6 +35,8 @@ bootstrapApplication(AppComponent, {
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideAnimations(),
     provideHttpClient(withXhr(), withInterceptors([EtagInterceptor, AuthInterceptor])),
+    // Contrato 08 SOLICITADO: alarmas y disponibilidad del voluntario con datos simulados hasta que el backend las implemente.
+    { provide: FirefighterAlertApi, useClass: AlertsMockApi },
     // Clientes generados desde el OpenAPI (npm run api:generate): sus rutas ya traen /auth/api y /operations/api.
     provideAuthApiConfiguration(environment.baseUrl),
     provideOperationsApiConfiguration(environment.baseUrl),

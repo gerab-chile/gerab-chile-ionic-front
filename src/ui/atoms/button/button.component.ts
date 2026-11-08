@@ -1,7 +1,7 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { cx } from 'src/app/shared/utils/classnames';
 
-export type ButtonVariant = 'primary' | 'alarm' | 'tonal' | 'outline' | 'text' | 'inverse' | 'outline-inverse' | 'destructive';
+export type ButtonVariant = 'primary' | 'alarm' | 'success' | 'tonal' | 'outline' | 'text' | 'inverse' | 'outline-inverse' | 'destructive';
 export type ButtonSize = 'md' | 'lg' | 'xl';
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -9,6 +9,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   // Acción irreversible (eliminar). En modo noche usa el rojo claro del token.
   destructive: 'bg-destructive text-destructive-foreground active:brightness-90',
   alarm: 'bg-alarm text-alarm-foreground active:brightness-95',
+  // Confirmar un estado positivo (reportar 0-9 disponible, celular *-05).
+  success: 'bg-success text-background active:brightness-90',
   tonal: 'bg-muted text-foreground border border-border active:brightness-95',
   outline: 'border-2 border-foreground text-foreground active:bg-muted',
   text: 'text-accent active:bg-primary-muted',

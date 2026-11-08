@@ -8,3 +8,4 @@ export * from './tpl-app-shell';
 export * from './tpl-admin-master-detail';
 export * from './tpl-setup-wizard';
 export * from './tpl-ops-3col';
+export * from './tpl-fullscreen-alert';

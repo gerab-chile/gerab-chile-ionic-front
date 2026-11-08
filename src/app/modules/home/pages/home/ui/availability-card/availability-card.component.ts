@@ -1,42 +1,68 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CodeComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption } from 'src/ui';
-import { availabilityLabel, AvailabilityStatus } from '../../data-access';
+import { Availability, availabilityCode, AvailabilityStatus } from 'src/app/modules/alerts/data-access';
 
-/** Mi disponibilidad: 0-9 (disponible) o 0-8 (no disponible), vigente hasta el cambio de guardia. */
+/**
+ * Mi disponibilidad: 0-9 (disponible) o 0-8 (no disponible), vigente hasta el cambio de guardia.
+ * Elegir la otra opción abre la hoja «Disponibilidad» (*-05) para decir hasta cuándo; nada se reporta sin confirmar.
+ */
 @Component({
   selector: 'app-availability-card',
-  imports: [SectionLabelComponent, CodeComponent, SegmentedComponent, DatePipe],
+  imports: [SectionLabelComponent, CodeComponent, SegmentedComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs' },
   template: `
+    @let current = $availability();
     <div class="flex items-center gap-2">
       <app-section-label class="grow">Mi disponibilidad</app-section-label>
-      <span class="text-micro text-muted-foreground">Reportado {{ $reportedAt() | date: 'HH:mm' }} · app</span>
+      @if (current) {
+        <span class="text-micro text-muted-foreground">Reportado {{ time(current.since) }} · {{ channelLabel(current.channel) }}</span>
+      }
     </div>
 
-    <div class="flex items-center gap-3.5">
-      <span class="rounded-lg px-3 py-1" [class]="$available() ? 'bg-success-muted' : 'bg-muted'">
-        <app-code size="xl" [tone]="$available() ? 'success' : 'muted'">{{ $label() }}</app-code>
-      </span>
-      <div class="flex flex-col gap-0.5">
-        <b class="text-body-lg">{{ $available() ? 'Disponible' : 'No disponible' }}</b>
-        <span class="text-caption text-muted-foreground">Vigente hasta las 08:00 (cambio de guardia)</span>
+    @if (current) {
+      <div class="flex items-center gap-3.5">
+        <span class="rounded-lg px-3 py-1" [class]="$available() ? 'bg-success-muted' : 'bg-muted'">
+          <app-code size="xl" [tone]="$available() ? 'success' : 'muted'">{{ code(current.status) }}</app-code>
+        </span>
+        <div class="flex flex-col gap-0.5">
+          <b class="text-body-lg">{{ $available() ? 'Disponible' : 'No disponible' }}</b>
+          <span class="text-caption text-muted-foreground">
+            Vigente hasta las {{ time(current.until) }}{{ $untilShift() ? ' (cambio de guardia)' : '' }}
+          </span>
+        </div>
       </div>
-    </div>
 
-    <app-segmented label="Reportar disponibilidad" [options]="options" [value]="$value()" (valueChange)="$changed.emit($event)" />
+      <!-- Se recrea con cada objeto nuevo: al cancelar la hoja, el selector vuelve a lo reportado. -->
+      @for (reported of [current]; track reported) {
+        <app-segmented label="Reportar disponibilidad" [options]="options" [value]="reported.status" (valueChange)="$changed.emit($event)" />
+      }
+    } @else {
+      <p class="text-body text-muted-foreground" role="status">Cargando tu disponibilidad…</p>
+    }
   `,
 })
 export class AvailabilityCardComponent {
-  readonly $value = input.required<AvailabilityStatus>({ alias: 'value' });
-  readonly $reportedAt = input.required<Date>({ alias: 'reportedAt' });
+  readonly $availability = input.required<Availability | null>({ alias: 'availability' });
+  /** Se eligió la otra opción: la página abre la hoja para confirmar. */
   readonly $changed = output<AvailabilityStatus>({ alias: 'changed' });
 
-  protected readonly $available = computed(() => this.$value() === 'ON_DUTY');
-  protected readonly $label = computed(() => availabilityLabel(this.$value()));
+  protected readonly code = availabilityCode;
+  protected readonly $available = computed(() => this.$availability()?.status === 'ON_DUTY');
+  protected readonly $untilShift = computed(() => {
+    const current = this.$availability();
+    return !!current && this.time(current.until) === current.shiftChange;
+  });
   protected readonly options: SegmentedOption<AvailabilityStatus>[] = [
-    { value: 'ON_DUTY', label: `${availabilityLabel('ON_DUTY')} Disponible`, tone: 'success' },
-    { value: 'OFF_DUTY', label: `${availabilityLabel('OFF_DUTY')} No disponible` },
+    { value: 'ON_DUTY', label: `${availabilityCode('ON_DUTY')} Disponible`, tone: 'success' },
+    { value: 'OFF_DUTY', label: `${availabilityCode('OFF_DUTY')} No disponible` },
   ];
+
+  protected time(iso: string): string {
+    return new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  protected channelLabel(channel: string): string {
+    return channel === 'KIOSK' ? 'marcador' : channel === 'DISPATCH_CENTER' ? 'central' : 'app';
+  }
 }

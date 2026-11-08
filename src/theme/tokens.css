@@ -38,6 +38,7 @@
   --color-primary-muted-foreground: var(--primary-muted-foreground);
   --color-primary-line: var(--primary-line);
   --color-primary-line-strong: var(--primary-line-strong);
+  --color-primary-deep: var(--primary-deep);
   --color-accent: var(--accent);
   --color-alarm: var(--alarm);
   --color-alarm-foreground: var(--alarm-foreground);
@@ -85,6 +86,8 @@
     --primary-muted: #F6DEDB; --primary-muted-foreground: #8E1116;
     /* Mapa de despacho sobre el panel rojo: calles (apenas más claras que primary) y rutas/cuarteles. Tokens agregados. */
     --primary-line: #C42A2C; --primary-line-strong: #DE5A55;
+    /* Rojo más oscuro para tarjetas sobre el fondo rojo (alarma a pantalla completa, mockup *-02: #8E1116). Igual en los dos modos. Token agregado. */
+    --primary-deep: #8E1116;
     --accent: #B3161B;
     --alarm: #F2B705; --alarm-foreground: #161616;
     /* Texto sobre success-muted (mockups: #0F4A2A). Token agregado. */
