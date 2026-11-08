@@ -8,6 +8,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/tenant-setup/tenant-setup.routes'),
   },
   {
+    // Central de alarmas: pantalla completa en modo noche, fuera del marco con menú lateral.
+    path: 'dispatch',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/dispatch/dispatch.routes'),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

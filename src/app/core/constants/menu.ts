@@ -1,34 +1,43 @@
 import { SideNavGroup, TabBarItem } from 'src/ui';
 import { PERMISSIONS } from '../permissions';
 
-/**
+/*
  * Módulos de la app. Las entradas con `permission` solo se muestran a quien lo tiene (AccessService);
  * sin `permission` se ven siempre.
  */
-export const MENU_GROUPS: SideNavGroup[] = [
-  {
-    label: 'Operación',
-    items: [
-      { label: 'Inicio', icon: 'house', route: '/home' },
-      { label: 'Emergencias', icon: 'siren', route: '/incidents' },
-      { label: 'Cuartel', icon: 'landmark', route: '/station' },
-      { label: 'Citaciones', icon: 'calendar', route: '/meetings' },
-    ],
-  },
-  {
-    label: 'Administración',
-    items: [
-      { label: 'Usuarios', icon: 'users', route: '/admin/users', permission: [PERMISSIONS.USERS.SEE, PERMISSIONS.USERS.GET_ALL] },
-      { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
-      { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
-      { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
-    ],
-  },
-  {
-    label: 'Mi cuenta',
-    items: [{ label: 'Perfil', icon: 'user', route: '/profile' }],
-  },
-];
 
-/** Pestañas del celular: operación + perfil (la administración se abre desde el menú). */
-export const MAIN_TABS: TabBarItem[] = [...MENU_GROUPS[0].items, ...MENU_GROUPS[2].items];
+/** Arriba de todo: la acción principal de la central, como botón rojo. */
+const DISPATCH_CENTER: SideNavGroup = {
+  label: 'Central de alarmas',
+  items: [{ label: 'Nueva emergencia', icon: 'siren', route: '/dispatch/new', permission: PERMISSIONS.DISPATCH_CENTER.OPERATE, cta: true }],
+};
+
+const OPERATION: SideNavGroup = {
+  label: 'Operación',
+  items: [
+    { label: 'Inicio', icon: 'house', route: '/home' },
+    { label: 'Emergencias', icon: 'siren', route: '/incidents' },
+    { label: 'Cuartel', icon: 'landmark', route: '/station' },
+    { label: 'Citaciones', icon: 'calendar', route: '/meetings' },
+  ],
+};
+
+const ADMINISTRATION: SideNavGroup = {
+  label: 'Administración',
+  items: [
+    { label: 'Usuarios', icon: 'users', route: '/admin/users', permission: [PERMISSIONS.USERS.SEE, PERMISSIONS.USERS.GET_ALL] },
+    { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
+    { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
+    { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
+  ],
+};
+
+const ACCOUNT: SideNavGroup = {
+  label: 'Mi cuenta',
+  items: [{ label: 'Perfil', icon: 'user', route: '/profile' }],
+};
+
+export const MENU_GROUPS: SideNavGroup[] = [DISPATCH_CENTER, OPERATION, ADMINISTRATION, ACCOUNT];
+
+/** Pestañas del celular: operación + perfil (la administración y la central se abren desde el menú). */
+export const MAIN_TABS: TabBarItem[] = [...OPERATION.items, ...ACCOUNT.items];

@@ -7,3 +7,4 @@ export * from './confirm-dialog';
 export * from './account-menu';
 export * from './form-sheet';
 export * from './import-review';
+export * from './central-header';

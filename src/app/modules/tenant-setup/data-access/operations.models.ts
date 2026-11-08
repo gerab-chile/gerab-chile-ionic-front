@@ -15,13 +15,14 @@ import type {
   QualificationWarningCode,
   RadioCodeResponseDto,
   StationResponseDto,
+  TenantSettingsResponseDto,
   UpdateIncidentTypeRequestDto,
   VehicleImportErrorCode,
   VehicleResponseDto,
   VehicleWarningCode,
 } from 'src/app/core/api/operations';
 
-export type { ImportTemplateResource, IncidentPriority, LicenseClass, MembershipType, VehicleType } from 'src/app/core/api/operations';
+export type { ImportTemplateResource, IncidentPriority, LicenseClass, MembershipType, NoMinimumResourcesPolicy, VehicleType } from 'src/app/core/api/operations';
 export type { VehicleStatus as VehicleStatusCode } from 'src/app/core/api/operations';
 
 /** Paso 2 · GET /companies */
@@ -50,6 +51,9 @@ export type FirefightersQuery = Readonly<FindAllFirefighters$Params & { page: nu
 /** Paso 6 · GET /incident-types (árbol). Los códigos se guardan tal cual («10-0-1-2»). */
 export type IncidentTypeDto = Readonly<IncidentTypeNodeResponseDto>;
 export type IncidentTypeInput = Readonly<UpdateIncidentTypeRequestDto>;
+
+/** Contrato 06 (seguimiento) · GET y PATCH /tenant-settings. */
+export type TenantSettingsDto = Readonly<TenantSettingsResponseDto>;
 
 /** Paso 6 · GET /radio-codes. `action` es fija del sistema y no se edita. */
 export type RadioCodeDto = Readonly<RadioCodeResponseDto>;

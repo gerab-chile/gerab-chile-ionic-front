@@ -3,7 +3,9 @@ import { Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   createCompany,
+  autocompleteAddress,
   createStation,
+  findAddressPlace,
   deleteCompany,
   deleteStation,
   findAllCompanies,
@@ -11,6 +13,7 @@ import {
   updateCompany,
   updateStation,
 } from 'src/app/core/api/operations/functions';
+import type { AddressCandidateResponseDto, AutocompleteAddressResponseDto } from 'src/app/core/api/operations';
 import { CompanyDto, CompanyInput, StationDto, StationInput } from './operations.models';
 
 /** Paso 2 · compañías y cuarteles (gerab-chile-backend: docs/contracts/02-tenant-setup.md, etapa A). */
@@ -38,6 +41,15 @@ export class TenantStructureService {
   stations(): Observable<StationDto[]> {
     return this.#api.invoke(findAllStations);
   }
+  /** Contrato 06 · `/geocoding/*` (permiso dispatch-center:operate). Sin proveedor: `providerAvailable: false`. */
+  searchAddress(query: string): Observable<AutocompleteAddressResponseDto> {
+    return this.#api.invoke(autocompleteAddress, { q: query });
+  }
+  /** Punto de una dirección que llegó sin `location`. */
+  addressPlace(id: string): Observable<AddressCandidateResponseDto> {
+    return this.#api.invoke(findAddressPlace, { id });
+  }
+
   createStation(input: StationInput): Observable<StationDto> {
     return this.#api.invoke(createStation, { body: input });
   }

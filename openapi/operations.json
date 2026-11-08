@@ -542,7 +542,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/VehicleResponseDto"
+                    "$ref": "#/components/schemas/VehicleListItemResponseDto"
                   }
                 }
               }
@@ -2357,6 +2357,644 @@
         ],
         "x-required-scope": "TENANT"
       }
+    },
+    "/operations/api/geocoding/autocomplete": {
+      "get": {
+        "description": "First the addresses the fire department already used or corrected (source TENANT), then the ones of the maps provider (PROVIDER), up to 6. If the provider does not answer: 200 with providerAvailable false.",
+        "operationId": "autocompleteAddress",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 3,
+              "maxLength": 200,
+              "example": "los aromos 14",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "With lng: biases the search to the fire department",
+            "schema": {
+              "example": -33.45,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": -70.66,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutocompleteAddressResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Autocomplete an address",
+        "tags": [
+          "Geocoding"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/geocoding/places/{id}": {
+      "get": {
+        "description": "For the addresses of the provider that come without location in the autocomplete",
+        "operationId": "findAddressPlace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "id of GET /geocoding/autocomplete (t:… or p:…)",
+            "schema": {
+              "example": "p:fake-1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressCandidateResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The address does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GEOCODING_UNAVAILABLE: the maps provider does not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Address chosen in the autocomplete, with its point",
+        "tags": [
+          "Geocoding"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/geocoding/reverse": {
+      "get": {
+        "description": "From the maps provider; if it does not answer, the address of the cache of the fire department within 50 m",
+        "operationId": "reverseGeocode",
+        "parameters": [
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -33.4419,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -70.7507,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressCandidateResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no address near the point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GEOCODING_UNAVAILABLE: the provider does not answer and there is no address of the cache near",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Address of a point marked on the map",
+        "tags": [
+          "Geocoding"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incidents/suggestions": {
+      "post": {
+        "description": "Type, priority, possible duplicates, nearest station, vehicles and instructions for the caller, in one call. Without location: no duplicates nor distances.",
+        "operationId": "suggestIncident",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestIncidentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentSuggestionsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "incidentTypeId does not exist (or is archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suggestions for a new emergency (saves nothing)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incidents": {
+      "post": {
+        "description": "The emergency with its preliminary type, its call and the dispatches of the vehicles, with the log. Only the address (label or location) is required. Idempotent: the same id answers 200 with what was saved.",
+        "operationId": "createIncident",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: what was saved, nothing new",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedIncidentResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedIncidentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data (e.g. call.callerPhone)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "preliminaryTypeId or a vehicle does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is used by another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ADDRESS_REQUIRED: without address label nor location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an emergency (alarm, or save without dispatching)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "get": {
+        "description": "The 100 newest. The full list of the dashboard comes with its contract (T-037).",
+        "operationId": "findAllIncidents",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "One or more (repeated or separated by commas). Default: ACTIVE, CONTROLLED, WITHDRAWING",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Emergencies of the fire department (by default the open ones)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/calls": {
+      "post": {
+        "description": "LINKED: its new facts and what the caller said go to the emergency (log). INFORMATIVE, FALSE_ALARM, REFERRED: without emergency. Idempotent: the same id answers 200 with what was saved.",
+        "operationId": "createCall",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCallRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: what was saved, nothing new",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data; incidentId without LINKED or LINKED without incidentId",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED (details: { incidentId, status }): offer to create a new one · ID_CONFLICT: the id is used by another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A call without emergency, or linked to an existing one",
+        "tags": [
+          "Calls"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/tenant-settings": {
+      "get": {
+        "operationId": "findTenantSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operational options of the fire department (the defaults if never changed)",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "patch": {
+        "operationId": "updateTenantSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the operational options of the fire department (fields are optional)",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
     }
   },
   "info": {
@@ -2404,6 +3042,22 @@
     },
     {
       "name": "Import templates",
+      "description": ""
+    },
+    {
+      "name": "Incidents",
+      "description": ""
+    },
+    {
+      "name": "Calls",
+      "description": ""
+    },
+    {
+      "name": "Geocoding",
+      "description": ""
+    },
+    {
+      "name": "Tenant settings",
       "description": ""
     }
   ],
@@ -2719,7 +3373,43 @@
           "OUT_OF_SERVICE"
         ]
       },
-      "VehicleResponseDto": {
+      "DispatchVehicleStatus": {
+        "type": "string",
+        "enum": [
+          "ALERTED",
+          "EN_ROUTE",
+          "ON_SCENE",
+          "LEAVING_SCENE",
+          "IN_STATION",
+          "OUT_OF_SERVICE"
+        ]
+      },
+      "CurrentDispatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "vehicleStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "incidentNumber",
+          "vehicleStatus"
+        ]
+      },
+      "VehicleListItemResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -2782,6 +3472,15 @@
             "type": "number",
             "example": 4,
             "description": "Drivers with a qualification valid today (0 until stage C)"
+          },
+          "currentDispatch": {
+            "nullable": true,
+            "description": "The open emergency where the vehicle is now; null: not dispatched",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CurrentDispatchResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -2794,7 +3493,8 @@
           "capabilities",
           "status",
           "outOfServiceReason",
-          "qualifiedDriversCount"
+          "qualifiedDriversCount",
+          "currentDispatch"
         ]
       },
       "CreateVehicleRequestDto": {
@@ -3012,6 +3712,84 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "VehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2",
+            "description": "As the fire department writes it, unique ignoring case"
+          },
+          "plate": {
+            "type": "string",
+            "example": "BBCL12",
+            "nullable": true,
+            "description": "Chilean plate without separators: BBCL12 (new) or AB1234 (old). Unique in the fire department"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null = vehicle of the fire department (J-1)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Station where it is kept"
+          },
+          "capabilities": {
+            "example": [
+              "agua",
+              "espuma"
+            ],
+            "description": "Tags of the fire department, lower case",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "example": "Falla de frenos",
+            "nullable": true
+          },
+          "qualifiedDriversCount": {
+            "type": "number",
+            "example": 4,
+            "description": "Drivers with a qualification valid today (0 until stage C)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "plate",
+          "type",
+          "companyId",
+          "stationId",
+          "capabilities",
+          "status",
+          "outOfServiceReason",
+          "qualifiedDriversCount"
         ]
       },
       "ImportVehicleRowRequestDto": {
@@ -3922,6 +4700,10 @@
               "$ref": "#/components/schemas/MinimumResourceDto"
             }
           },
+          "minimumResourcesCustomized": {
+            "type": "boolean",
+            "description": "true: the fire department edited the minimum resources (a load of the template never changes them); false: they follow the template RM"
+          },
           "autoNotifications": {
             "example": [
               "1-0",
@@ -3958,6 +4740,7 @@
           "standardCode",
           "priority",
           "minimumResources",
+          "minimumResourcesCustomized",
           "autoNotifications",
           "callerInstructions",
           "children"
@@ -4083,6 +4866,10 @@
               "$ref": "#/components/schemas/MinimumResourceDto"
             }
           },
+          "minimumResourcesCustomized": {
+            "type": "boolean",
+            "description": "true: the fire department edited the minimum resources (a load of the template never changes them); false: they follow the template RM"
+          },
           "autoNotifications": {
             "example": [
               "1-0",
@@ -4112,6 +4899,7 @@
           "standardCode",
           "priority",
           "minimumResources",
+          "minimumResourcesCustomized",
           "autoNotifications",
           "callerInstructions"
         ]
@@ -4288,6 +5076,1057 @@
           "completedAt",
           "completedBy"
         ]
+      },
+      "GeoPointDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4419
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.7507
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "AddressSource": {
+        "type": "string",
+        "enum": [
+          "TENANT",
+          "PROVIDER"
+        ]
+      },
+      "AddressCandidateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "t:6f1c2a4e-1b7d-4f39-9d7a-2c1f0e8b9a11",
+            "description": "t:<id> address of the cache of the fire department · p:<id> address of the provider"
+          },
+          "label": {
+            "type": "string",
+            "example": "Pasaje Los Aromos 1452, Pudahuel"
+          },
+          "street": {
+            "type": "string",
+            "example": "Pasaje Los Aromos",
+            "nullable": true
+          },
+          "number": {
+            "type": "string",
+            "example": "1452",
+            "nullable": true
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13124,
+            "nullable": true,
+            "description": "Id of auth.communes"
+          },
+          "communeName": {
+            "type": "string",
+            "example": "Pudahuel",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "description": "null when the provider gives it only in GET /geocoding/places/{id}",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressSource"
+              }
+            ]
+          },
+          "corrected": {
+            "type": "boolean",
+            "description": "Corrected by hand by the dispatch center (source TENANT)"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "street",
+          "number",
+          "communeId",
+          "communeName",
+          "location",
+          "source",
+          "corrected"
+        ]
+      },
+      "AutocompleteAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "Up to 6: the cache of the fire department first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddressCandidateResponseDto"
+            }
+          },
+          "providerAvailable": {
+            "type": "boolean",
+            "description": "false: the maps provider did not answer; only the cache of the fire department"
+          }
+        },
+        "required": [
+          "results",
+          "providerAvailable"
+        ]
+      },
+      "IncidentFact": {
+        "type": "string",
+        "enum": [
+          "SMOKE_VISIBLE",
+          "FLAMES_VISIBLE",
+          "PEOPLE_TRAPPED",
+          "DWELLING",
+          "COMMERCIAL_OR_INDUSTRIAL",
+          "VEHICLES_INVOLVED",
+          "GAS_OR_CHEMICALS",
+          "INJURED",
+          "GAS_SMELL",
+          "VEGETATION",
+          "ELECTRICAL_HAZARD"
+        ]
+      },
+      "SuggestIncidentRequestDto": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "description": "Without it: no duplicates nor distances",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13124,
+            "description": "Not used yet"
+          },
+          "facts": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/IncidentFact"
+            }
+          },
+          "incidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Type chosen by the dispatch center: not replaced"
+          }
+        }
+      },
+      "SuggestedTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fuego en fase inicial, de incremento o libre en el siguiente tipo de estructura"
+          },
+          "matchedFacts": {
+            "type": "array",
+            "description": "Facts that explain it (empty when the dispatch center chose the type)",
+            "items": {
+              "$ref": "#/components/schemas/IncidentFact"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "matchedFacts"
+        ]
+      },
+      "NearestStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 2ª"
+          },
+          "companyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "distanceMeters": {
+            "type": "number",
+            "example": 1900,
+            "description": "In a straight line"
+          }
+        },
+        "required": [
+          "stationId",
+          "name",
+          "companyIds",
+          "distanceMeters"
+        ]
+      },
+      "DuplicateIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "typeCode": {
+            "type": "string",
+            "example": "10-0-1",
+            "nullable": true
+          },
+          "typeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "example": "Calle X 1450",
+            "nullable": true
+          },
+          "distanceMeters": {
+            "type": "number",
+            "example": 80
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "typeCode",
+          "typeName",
+          "address",
+          "distanceMeters",
+          "createdAt"
+        ]
+      },
+      "SuggestedVehicleReason": {
+        "type": "string",
+        "enum": [
+          "MINIMUM_RESOURCE",
+          "DEFAULT_RESOURCE",
+          "NEARBY"
+        ]
+      },
+      "SuggestedVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-3"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "example": 1900,
+            "nullable": true,
+            "description": "From its station, in a straight line"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "null while there is no calculation of routes"
+          },
+          "qualifiedDriversCount": {
+            "type": "number",
+            "example": 2,
+            "description": "Valid qualifications of active firefighters"
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "Marked by default"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedVehicleReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "vehicleId",
+          "code",
+          "type",
+          "companyId",
+          "stationId",
+          "distanceMeters",
+          "etaMinutes",
+          "qualifiedDriversCount",
+          "selected",
+          "reason"
+        ]
+      },
+      "MissingResourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "missing": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "vehicleType",
+          "missing"
+        ]
+      },
+      "IncidentSuggestionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "suggestedType": {
+            "nullable": true,
+            "description": "null: no rule matches the facts",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedTypeResponseDto"
+              }
+            ]
+          },
+          "alternatives": {
+            "description": "Up to 3",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestedTypeResponseDto"
+            }
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "callerInstructions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nearestStation": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearestStationResponseDto"
+              }
+            ]
+          },
+          "duplicates": {
+            "description": "Open, < 150 m, last 60 min",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateIncidentResponseDto"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestedVehicleResponseDto"
+            }
+          },
+          "missingResources": {
+            "description": "Minimum resources without an available vehicle",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingResourceResponseDto"
+            }
+          },
+          "stationsWithoutLocation": {
+            "type": "number",
+            "example": 0,
+            "description": "Stations without point: their distances are unknown"
+          }
+        },
+        "required": [
+          "suggestedType",
+          "alternatives",
+          "priority",
+          "callerInstructions",
+          "nearestStation",
+          "duplicates",
+          "vehicles",
+          "missingResources",
+          "stationsWithoutLocation"
+        ]
+      },
+      "IncidentCallRequestDto": {
+        "type": "object",
+        "properties": {
+          "callerPhone": {
+            "type": "string",
+            "example": "+56912345678",
+            "description": "Chilean (9 digits) or with +; personal data"
+          },
+          "callerName": {
+            "type": "string",
+            "example": "María Soto",
+            "maxLength": 150
+          },
+          "statement": {
+            "type": "string",
+            "example": "Sale humo por la ventana de la casa de atrás",
+            "maxLength": 2000
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the call; the server time without it"
+          }
+        }
+      },
+      "IncidentAddressRequestDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Pasaje Los Aromos 1452, Pudahuel",
+            "maxLength": 300
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13124
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "reference": {
+            "type": "string",
+            "example": "Casa interior, detrás del N° 1450",
+            "maxLength": 300
+          },
+          "placeId": {
+            "type": "string",
+            "example": "p:fake-1",
+            "description": "id of the autocomplete"
+          },
+          "corrected": {
+            "type": "boolean",
+            "default": false,
+            "description": "Typed or moved by hand: saved in the cache of the fire department for the autocomplete"
+          }
+        }
+      },
+      "CreateIncidentRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the front: the same id again answers what was saved"
+          },
+          "call": {
+            "$ref": "#/components/schemas/IncidentCallRequestDto"
+          },
+          "address": {
+            "description": "label or location: the only thing required",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentAddressRequestDto"
+              }
+            ]
+          },
+          "facts": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/IncidentFact"
+            }
+          },
+          "preliminaryTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Preliminary type (may be missing)"
+          },
+          "priority": {
+            "description": "Without it: the one of the type (LIFE_THREAT with PEOPLE_TRAPPED)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "dispatchVehicleIds": {
+            "description": "Empty: «Guardar sin despachar»",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "address"
+        ]
+      },
+      "IncidentStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "CONTROLLED",
+          "WITHDRAWING",
+          "OPERATIONALLY_CLOSED",
+          "CLOSED"
+        ]
+      },
+      "IncidentTypeRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "IncidentAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Pasaje Los Aromos 1452, Pudahuel",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "communeId": {
+            "type": "number",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "reference",
+          "communeId",
+          "location"
+        ]
+      },
+      "DispatchWarningCode": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_OUT_OF_SERVICE",
+          "VEHICLE_ALREADY_DISPATCHED",
+          "NO_QUALIFIED_DRIVER"
+        ],
+        "description": "Dispatched anyway (in an emergency the system warns, never blocks)"
+      },
+      "CreatedDispatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-3"
+          },
+          "vehicleStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "assignedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Dispatched anyway (in an emergency the system warns, never blocks)",
+            "items": {
+              "$ref": "#/components/schemas/DispatchWarningCode"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "vehicleId",
+          "vehicleCode",
+          "vehicleStatus",
+          "assignedAt",
+          "warnings"
+        ]
+      },
+      "CreatedIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1,
+            "description": "Correlative of the fire department in the year"
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "preliminaryType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentTypeRefResponseDto"
+              }
+            ]
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentFact"
+            }
+          },
+          "address": {
+            "$ref": "#/components/schemas/IncidentAddressResponseDto"
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "callId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The call that created the emergency"
+          },
+          "dispatches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatedDispatchResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "status",
+          "priority",
+          "preliminaryType",
+          "facts",
+          "address",
+          "receivedAt",
+          "createdAt",
+          "callId",
+          "dispatches"
+        ]
+      },
+      "IncidentSummaryTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "IncidentSummaryAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "communeId": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "label",
+          "reference",
+          "communeId"
+        ]
+      },
+      "DispatchedVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-3"
+          },
+          "vehicleStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "vehicleId",
+          "code",
+          "vehicleStatus"
+        ]
+      },
+      "IncidentSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "type": {
+            "nullable": true,
+            "description": "Confirmed or preliminary",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentSummaryTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/IncidentSummaryAddressResponseDto"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dispatchedVehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DispatchedVehicleResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "status",
+          "priority",
+          "type",
+          "address",
+          "location",
+          "receivedAt",
+          "createdAt",
+          "dispatchedVehicles"
+        ]
+      },
+      "CallOutcome": {
+        "type": "string",
+        "enum": [
+          "NEW_INCIDENT",
+          "LINKED",
+          "INFORMATIVE",
+          "FALSE_ALARM",
+          "REFERRED"
+        ],
+        "description": "LINKED, INFORMATIVE, FALSE_ALARM or REFERRED (NEW_INCIDENT is only of POST /incidents)"
+      },
+      "CreateCallRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the front: the same id again answers what was saved"
+          },
+          "callerPhone": {
+            "type": "string",
+            "example": "+56912345678",
+            "description": "Personal data"
+          },
+          "callerName": {
+            "type": "string",
+            "example": "María Soto",
+            "maxLength": 150
+          },
+          "statement": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the caller said (goes to the log with LINKED)"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the call; the server time without it"
+          },
+          "outcome": {
+            "description": "LINKED, INFORMATIVE, FALSE_ALARM or REFERRED (NEW_INCIDENT is only of POST /incidents)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CallOutcome"
+              }
+            ]
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required with LINKED, and only with it"
+          },
+          "facts": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/IncidentFact"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "example": "Derivado a Carabineros"
+          }
+        },
+        "required": [
+          "id",
+          "outcome"
+        ]
+      },
+      "CallResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CallOutcome"
+              }
+            ]
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentFact"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "outcome",
+          "incidentId",
+          "receivedAt",
+          "facts",
+          "notes",
+          "createdAt"
+        ]
+      },
+      "NoMinimumResourcesPolicy": {
+        "type": "string",
+        "enum": [
+          "SELECT_NEAREST_PUMP",
+          "SELECT_NONE"
+        ],
+        "description": "What the suggestions select when the type of emergency has no minimum resources: the nearest available pump (default) or nothing"
+      },
+      "TenantSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "noMinimumResourcesPolicy": {
+            "description": "What the suggestions select when the type of emergency has no minimum resources: the nearest available pump (default) or nothing",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoMinimumResourcesPolicy"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "null: never changed (the defaults)"
+          }
+        },
+        "required": [
+          "noMinimumResourcesPolicy",
+          "updatedAt"
+        ]
+      },
+      "UpdateTenantSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "noMinimumResourcesPolicy": {
+            "description": "If the type of emergency has no minimum resources: select the nearest available pump, or nothing",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoMinimumResourcesPolicy"
+              }
+            ]
+          }
+        }
       },
       "ApiError": {
         "type": "object",

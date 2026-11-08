@@ -19,3 +19,4 @@ export * from './progress-bar';
 export * from './dispatch-map';
 export * from './typewriter';
 export * from './radio';
+export * from './choice-chip';

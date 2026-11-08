@@ -63,6 +63,12 @@
 
     <section class="flex flex-col gap-2" aria-labelledby="stations-title">
       <app-section-label id="stations-title">Cuarteles</app-section-label>
+      @if (!data.isLoading() && $withoutLocation()) {
+        <app-notice variant="warning" icon="map-pin">
+          {{ $withoutLocation() === 1 ? '1 cuartel no tiene' : $withoutLocation() + ' cuarteles no tienen' }} punto en el mapa: la central no puede medir distancias ni
+          sugerir los carros más cercanos. Edítalo y elige su dirección de la lista.
+        </app-notice>
+      }
       <div app-table-card>
         <table app-table>
           <thead>
@@ -82,7 +88,14 @@
               @for (station of $stations(); track station.id) {
                 <tr app-tr>
                   <td app-td>{{ station.name }}</td>
-                  <td app-td class="hidden md:table-cell">{{ station.address }}</td>
+                  <td app-td class="hidden md:table-cell">
+                    <span class="flex flex-col items-start gap-1">
+                      {{ station.address }}
+                      @if (!station.location) {
+                        <app-chip variant="warning">Sin punto en el mapa</app-chip>
+                      }
+                    </span>
+                  </td>
                   <td app-td>
                     <span class="flex flex-wrap items-center gap-1.5">
                       @for (number of companyNumbers(station); track number) {
@@ -167,9 +180,32 @@
     <app-field label="Nombre" for="station-name" hint="Por ejemplo: Cuartel general." [error]="stationError('name')">
       <input app-input id="station-name" formControlName="name" [invalid]="!!stationError('name')" />
     </app-field>
-    <app-field label="Dirección" for="station-address" [error]="stationError('address')">
-      <input app-input id="station-address" formControlName="address" autocomplete="street-address" [invalid]="!!stationError('address')" />
-    </app-field>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-body text-muted-foreground" for="station-address">Dirección</label>
+      <app-autocomplete
+        inputId="station-address"
+        placeholder="Calle y número, comuna"
+        listLabel="Direcciones"
+        describedBy="station-address-hint"
+        [value]="stationForm.controls.address.value"
+        [options]="$addressOptions()"
+        [searching]="$addressSearch().searching"
+        [message]="$addressSearch().message"
+        [invalid]="!!stationError('address')"
+        (valueChange)="typeStationAddress($event)"
+        (picked)="pickStationAddress($event)" />
+      @if (stationError('address'); as error) {
+        <span class="text-caption text-destructive" role="alert">{{ error }}</span>
+      }
+      <span id="station-address-hint" class="text-caption flex items-center gap-1.5" [class]="$stationLocation() ? 'text-success' : 'text-muted-foreground'">
+        @if ($stationLocation()) {
+          <app-icon name="circle-check" [size]="16" />
+          Con punto en el mapa: la central mide las distancias desde aquí.
+        } @else {
+          Elige la dirección de la lista para guardar su punto en el mapa.
+        }
+      </span>
+    </div>
     <fieldset class="flex flex-col">
       <legend class="text-body text-muted-foreground mb-1">Compañías en este cuartel</legend>
       @for (company of $companies(); track company.id) {

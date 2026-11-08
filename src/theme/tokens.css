@@ -17,7 +17,9 @@
 /* `material:` = .md de Ionic (Android y web). No se llama `md:` para no pisar el breakpoint de Tailwind. */
 @custom-variant material (&:where(.md, .md *));
 
-@theme {
+/* `inline`: las clases usan var(--card) directo y no un valor resuelto en :root, así .dark también vale en una
+   plantilla (la central fuerza el modo noche en su contenedor) y no solo en <html>. */
+@theme inline {
   --font-sans: 'Work Sans', system-ui, sans-serif;
   --font-display: 'Big Shoulders', 'Arial Narrow', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;

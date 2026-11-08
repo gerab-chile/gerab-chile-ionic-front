@@ -1,5 +1,5 @@
 import { readApiError } from 'src/app/core/utils';
-import { ImportRowError, ImportRowWarning, IncidentPriority, MembershipType, VehicleType } from './operations.models';
+import { ImportRowError, ImportRowWarning, IncidentPriority, MembershipType, NoMinimumResourcesPolicy, VehicleType } from './operations.models';
 
 /** «2ª», «10ª». */
 export function companyLabel(number: number): string {
@@ -13,6 +13,12 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   TANKER: 'Cisterna',
   COMMAND: 'Jefatura',
   SPECIALTY: 'Especialidad',
+};
+
+/** Qué marca la central cuando la clave no tiene material mínimo (contrato 06, seguimiento). */
+export const NO_MINIMUM_POLICY_LABELS: Record<NoMinimumResourcesPolicy, { heading: string; description: string }> = {
+  SELECT_NEAREST_PUMP: { heading: 'Marcar la bomba disponible más cercana', description: '«Dar la alarma» nunca empieza sin carros.' },
+  SELECT_NONE: { heading: 'No marcar nada; la central elige', description: 'La central ve los carros cercanos y marca los que despacha.' },
 };
 
 export const MEMBERSHIP_LABELS: Record<MembershipType, string> = { ACTIVE: 'Activo', HONORARY: 'Honorario' };

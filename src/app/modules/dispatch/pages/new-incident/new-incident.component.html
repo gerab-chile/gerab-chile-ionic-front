@@ -1,0 +1,118 @@
+<app-tpl-ops-3col>
+  <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" [subtitle]="$operator()" [nav]="nav">
+    @if ($summary(); as summary) {
+      <ng-container centralStatus>
+        <app-chip variant="critical" dot>{{ summary.activeIncidents }} {{ summary.activeIncidents === 1 ? 'activa' : 'activas' }}</app-chip>
+        <app-chip variant="success" dot>{{ summary.availableVehicles }} de {{ summary.totalVehicles }} carros</app-chip>
+      </ng-container>
+    }
+  </app-central-header>
+
+  <div class="flex flex-wrap items-center gap-3.5">
+    <h1 app-heading level="alarm-title" class="grow">Nueva emergencia</h1>
+    <p class="text-body text-muted-foreground flex items-center gap-2">
+      <app-icon name="clock" [size]="18" />
+      Llamado recibido {{ time($receivedAt()) }} ·
+      <span class="font-mono" role="timer" aria-label="Tiempo desde el llamado">{{ $elapsed() }}</span>
+    </p>
+  </div>
+
+  @if ($duplicate(); as duplicate) {
+    <app-duplicate-notice [incident]="duplicate" [now]="$now()" [linking]="$busy() === 'link'" (link)="linkToDuplicate()" (dismiss)="dismissDuplicate(duplicate.incidentId)" />
+  }
+
+  <app-call-form
+    [(phone)]="$phone"
+    [(name)]="$name"
+    [(reference)]="$reference"
+    [(statement)]="$statement"
+    [(facts)]="$facts"
+    [query]="$query()"
+    [options]="$search().options"
+    [searching]="$search().searching"
+    [searchError]="$search().error"
+    [noResults]="!!$search().empty"
+    [addressHint]="$addressHint()"
+    [addressError]="$addressError()"
+    (queryChange)="onQuery($event)"
+    (addressPicked)="pickAddress($event)" />
+
+  <ng-container tplDetail>
+    <app-suggested-type-card
+      [type]="$type()"
+      [matchedFacts]="$matchedFacts()"
+      [priority]="$priority()"
+      [alternatives]="$suggestions()?.alternatives ?? []"
+      [chosen]="!!$chosenType()"
+      [loading]="$suggesting()"
+      (pick)="pickType($event)"
+      (changeType)="$sheet.set('type')"
+      (changePriority)="$sheet.set('priority')" />
+
+    <app-suggested-vehicles-card
+      [rows]="$vehicleRows()"
+      [selected]="$selectedVehicleIds()"
+      [ruleCode]="$type()?.code ?? null"
+      [missing]="$missing()"
+      [stationsWithoutLocation]="$suggestions()?.stationsWithoutLocation ?? 0"
+      (toggleVehicle)="toggleVehicle($event)" />
+
+    @if ($type()) {
+      <app-caller-instructions-card [instructions]="$suggestions()?.callerInstructions ?? []" />
+    }
+
+    <div class="bg-background sticky bottom-0 mt-auto flex flex-col gap-2.5 pt-2 pb-1">
+      <button app-button variant="primary" size="xl" full type="button" [loading]="$busy() === 'alarm'" (click)="createIncident(true)">
+        <app-icon name="siren" [size]="26" [strokeWidth]="2.2" />
+        Dar la alarma · {{ $selectedVehicleIds().length }} {{ $selectedVehicleIds().length === 1 ? 'carro' : 'carros' }}
+      </button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button app-button variant="tonal" type="button" [loading]="$busy() === 'save'" (click)="createIncident(false)">Guardar sin despachar</button>
+        <button app-button variant="tonal" type="button" (click)="$sheet.set('call')">Llamado sin emergencia</button>
+      </div>
+    </div>
+  </ng-container>
+
+  <app-form-sheet [open]="$sheet() === 'type'" title="Cambiar la clave" description="Elige el tipo de emergencia. Cambian la prioridad, los carros y las instrucciones." (dismiss)="$sheet.set(null)">
+    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Tipo de emergencia">
+      @for (type of $types(); track type.id) {
+        <label app-option-card [heading]="type.code + ' ' + type.name" [description]="'Prioridad ' + priorityLabels[type.priority].toLowerCase()">
+          <input app-radio type="radio" name="incident-type" [checked]="$type()?.id === type.id" (change)="pickType(type)" />
+        </label>
+      }
+    </div>
+    <ng-container sheetActions>
+      <button app-button variant="tonal" type="button" (click)="$sheet.set(null)">Cancelar</button>
+    </ng-container>
+  </app-form-sheet>
+
+  <app-form-sheet [open]="$sheet() === 'priority'" title="Cambiar la prioridad" (dismiss)="$sheet.set(null)">
+    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Prioridad">
+      @for (priority of priorities; track priority) {
+        <label app-option-card [heading]="priorityLabels[priority]">
+          <input app-radio type="radio" name="incident-priority" [checked]="$priority() === priority" (change)="pickPriority(priority)" />
+        </label>
+      }
+    </div>
+    <ng-container sheetActions>
+      <button app-button variant="tonal" type="button" (click)="$sheet.set(null)">Cancelar</button>
+    </ng-container>
+  </app-form-sheet>
+
+  <app-form-sheet [open]="$sheet() === 'call'" title="Llamado sin emergencia" description="Se guarda el llamado sin crear una emergencia." (dismiss)="$sheet.set(null)">
+    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Resultado del llamado">
+      @for (outcome of outcomes; track outcome[0]) {
+        <label app-option-card [heading]="outcome[1]">
+          <input app-radio type="radio" name="call-outcome" [checked]="$outcome() === outcome[0]" (change)="$outcome.set(outcome[0])" />
+        </label>
+      }
+    </div>
+    <app-field label="Nota (opcional)" for="call-notes">
+      <textarea app-input id="call-notes" rows="2" class="py-3" [value]="$notes()" (input)="$notes.set(value($event))"></textarea>
+    </app-field>
+    <ng-container sheetActions>
+      <button app-button variant="tonal" type="button" (click)="$sheet.set(null)">Cancelar</button>
+      <button app-button variant="primary" type="button" [loading]="$busy() === 'call'" (click)="saveCallOnly()">Guardar llamado</button>
+    </ng-container>
+  </app-form-sheet>
+</app-tpl-ops-3col>

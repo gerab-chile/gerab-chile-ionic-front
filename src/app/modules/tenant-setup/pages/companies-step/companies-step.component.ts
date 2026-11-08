@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import type { AddressCandidateResponseDto } from 'src/app/core/api/operations';
+import { readApiError } from 'src/app/core/utils';
 import {
+  AutocompleteComponent,
+  AutocompleteOption,
   ButtonComponent,
   CheckboxComponent,
   ChipComponent,
@@ -32,6 +36,9 @@ import {
 } from '../../data-access';
 import { StepHeaderComponent } from '../../ui';
 
+type AddressSearch = Readonly<{ results: AddressCandidateResponseDto[]; searching: boolean; message: string | null }>;
+const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null };
+
 /** Paso 2 · Compañías y cuarteles (contrato 02, etapa A). Un cuartel puede alojar varias compañías (cuartel compartido). */
 @Component({
   selector: 'app-companies-step',
@@ -47,6 +54,7 @@ import { StepHeaderComponent } from '../../ui';
     CheckboxComponent,
     FieldComponent,
     InputComponent,
+    AutocompleteComponent,
     NoticeComponent,
     SectionLabelComponent,
     SkeletonComponent,
@@ -63,6 +71,8 @@ export class CompaniesStepComponent {
   readonly #fb = inject(FormBuilder).nonNullable;
 
   readonly companyLabel = companyLabel;
+  /** Cuarteles sin punto en el mapa: la central no calcula distancias desde ellos. */
+  readonly $withoutLocation = computed(() => this.$stations().filter((s) => !s.location).length);
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly $steps = computed(() => this.#progress.steps('companies'));
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
@@ -158,9 +168,74 @@ export class CompaniesStepComponent {
     address: ['', [Validators.required, Validators.maxLength(200)]],
   });
 
+  // Dirección del cuartel con su punto: la central mide distancias y ordena los carros desde aquí (contrato 06).
+  readonly $stationLocation = signal<{ lat: number; lng: number } | null>(null);
+  readonly $stationCommuneId = signal<number | null>(null);
+  readonly $stationQuery = signal('');
+  readonly $addressSearch = toSignal(
+    toObservable(this.$stationQuery).pipe(
+      debounceTime(300),
+      map((query) => query.trim()),
+      distinctUntilChanged(),
+      switchMap((query) => {
+        if (query.length < 3) return of(NO_SEARCH);
+        return this.#structure.searchAddress(query).pipe(
+          map(({ results, providerAvailable }): AddressSearch => ({
+            results,
+            searching: false,
+            message: !providerAvailable
+              ? 'El servicio de mapas no responde. Guarda la dirección escrita y vuelve después a marcar el punto.'
+              : results.length
+                ? null
+                : 'No encontramos esa dirección. Revisa cómo está escrita.',
+          })),
+          catchError((error) =>
+            of<AddressSearch>({
+              results: [],
+              searching: false,
+              message:
+                readApiError(error).status === 403
+                  ? 'Tu cargo no puede buscar direcciones en el mapa. Se guarda la dirección escrita.'
+                  : 'No pudimos buscar la dirección. Se guarda tal como está escrita.',
+            }),
+          ),
+          startWith<AddressSearch>({ results: [], searching: true, message: null }),
+        );
+      }),
+    ),
+    { initialValue: NO_SEARCH },
+  );
+  readonly $addressOptions = computed<AutocompleteOption[]>(() => this.$addressSearch().results.map(({ id, label }) => ({ id, label })));
+
+  /** Escribir encima de la dirección borra el punto: ya no corresponde a lo escrito. */
+  typeStationAddress(text: string) {
+    this.stationForm.controls.address.setValue(text);
+    this.stationForm.controls.address.markAsTouched();
+    this.$stationQuery.set(text);
+    this.$stationLocation.set(null);
+    this.$stationCommuneId.set(null);
+  }
+
+  pickStationAddress(option: AutocompleteOption) {
+    const candidate = this.$addressSearch().results.find((r) => r.id === option.id);
+    if (!candidate) return;
+    this.stationForm.controls.address.setValue(candidate.label);
+    this.$stationCommuneId.set(candidate.communeId);
+    this.$stationLocation.set(candidate.location);
+    if (!candidate.location) {
+      this.#structure.addressPlace(candidate.id).subscribe({
+        next: (place) => this.stationForm.controls.address.value === candidate.label && this.$stationLocation.set(place.location),
+        error: () => undefined,
+      });
+    }
+  }
+
   openStation(station: StationDto | null) {
     if (!this.canManage) return;
     this.stationForm.reset({ name: station?.name ?? '', address: station?.address ?? '' });
+    this.$stationLocation.set(station?.location ?? null);
+    this.$stationCommuneId.set(station?.communeId ?? null);
+    this.$stationQuery.set('');
     this.$stationCompanies.set(new Set(station?.companyIds ?? []));
     this.$stationError.set(null);
     this.$stationSheet.set({ station });
@@ -178,7 +253,12 @@ export class CompaniesStepComponent {
   saveStation() {
     if (this.stationForm.invalid) return this.stationForm.markAllAsTouched();
     const station = this.$stationSheet()?.station;
-    const input = { ...this.stationForm.getRawValue(), companyIds: [...this.$stationCompanies()] };
+    const input = {
+      ...this.stationForm.getRawValue(),
+      companyIds: [...this.$stationCompanies()],
+      location: this.$stationLocation(),
+      communeId: this.$stationCommuneId(),
+    };
     this.$saving.set(true);
     (station ? this.#structure.updateStation(station.id, input) : this.#structure.createStation(input)).subscribe({
       next: (saved) => {

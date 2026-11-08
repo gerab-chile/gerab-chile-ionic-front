@@ -2,8 +2,11 @@ import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } f
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { BrandComponent, IconComponent } from '../../atoms';
 
-/** `permission`: código que hace visible la entrada (lo filtra quien arma el menú). */
-export type SideNavItem = Readonly<{ label: string; icon: string; route: string; permission?: string | readonly string[] }>;
+/**
+ * `permission`: código que hace visible la entrada (lo filtra quien arma el menú).
+ * `cta`: acción principal (botón rojo), como «Nueva emergencia».
+ */
+export type SideNavItem = Readonly<{ label: string; icon: string; route: string; permission?: string | readonly string[]; cta?: boolean }>;
 export type SideNavGroup = Readonly<{ label: string; items: SideNavItem[] }>;
 
 /**
@@ -39,11 +42,11 @@ export type SideNavGroup = Readonly<{ label: string; items: SideNavItem[] }>;
               [attr.aria-current]="rla.isActive ? 'page' : null"
               [attr.title]="$collapsed() ? item.label : null"
               [attr.aria-label]="$collapsed() ? item.label : null"
-              class="text-body text-muted-foreground flex min-h-touch items-center gap-3 rounded-xl px-3 transition-colors active:bg-muted"
-              [class]="rla.isActive ? 'bg-primary-muted text-primary-muted-foreground font-bold' : ''"
+              class="text-body flex min-h-touch items-center gap-3 rounded-xl px-3 transition-colors"
+              [class]="itemClass(item, rla.isActive)"
               [class.justify-center]="$collapsed()"
               (click)="$navigate.emit()">
-              <app-icon [name]="item.icon" [size]="22" [strokeWidth]="rla.isActive ? 2.4 : 1.8" />
+              <app-icon [name]="item.icon" [size]="22" [strokeWidth]="rla.isActive || item.cta ? 2.4 : 1.8" />
               @if (!$collapsed()) {
                 <span class="truncate">{{ item.label }}</span>
               }
@@ -78,4 +81,9 @@ export class SideNavComponent {
   /** Se eligió un módulo (el cajón del celular se cierra). */
   readonly $navigate = output<void>({ alias: 'navigate' });
   readonly $toggleCollapse = output<void>({ alias: 'toggleCollapse' });
+
+  protected itemClass(item: SideNavItem, active: boolean): string {
+    if (item.cta) return 'bg-primary text-primary-foreground font-bold active:brightness-90';
+    return active ? 'bg-primary-muted text-primary-muted-foreground font-bold' : 'text-muted-foreground active:bg-muted';
+  }
 }

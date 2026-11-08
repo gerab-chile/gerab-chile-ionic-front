@@ -15,6 +15,8 @@ import {
   IconComponent,
   InputComponent,
   NoticeComponent,
+  OptionCardComponent,
+  RadioComponent,
   SectionLabelComponent,
   SelectComponent,
   SkeletonComponent,
@@ -27,6 +29,8 @@ import {
   IncidentPriority,
   IncidentTypeDto,
   nextSetupStep,
+  NO_MINIMUM_POLICY_LABELS,
+  NoMinimumResourcesPolicy,
   previousSetupStep,
   PRIORITY_LABELS,
   RADIO_ACTION_LABELS,
@@ -35,9 +39,12 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
+  VEHICLE_TYPE_LABELS,
+  VehicleType,
 } from '../../data-access';
 import { StepHeaderComponent } from '../../ui';
 
+const COUNT = [Validators.min(0), Validators.max(9)];
 const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'critical', HIGH: 'warning', MEDIUM: 'info', LOW: 'neutral' };
 
 /** Paso 6 · Claves y tipos de emergencia (contrato 02, etapa C). El cuerpo parte con la plantilla RM; aquí se ajusta. */
@@ -59,6 +66,8 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
     InputComponent,
     SelectComponent,
     NoticeComponent,
+    OptionCardComponent,
+    RadioComponent,
     SectionLabelComponent,
     SkeletonComponent,
     FormSheetComponent,
@@ -88,6 +97,34 @@ export class CodesStepComponent {
     const count = (types: IncidentTypeDto[]): number => types.reduce((n, t) => n + 1 + count(t.children), 0);
     return `${count(this.$types())} claves y ${this.$radioCodes().length} claves operativas · puedes volver a este paso cuando quieras`;
   });
+
+  // ---------- Clave sin material mínimo (contrato 06, seguimiento) ----------
+  readonly policies = Object.keys(NO_MINIMUM_POLICY_LABELS) as NoMinimumResourcesPolicy[];
+  readonly policyLabels = NO_MINIMUM_POLICY_LABELS;
+  readonly settings = rxResource({ stream: () => this.#codes.settings() });
+  readonly $savingPolicy = signal(false);
+
+  setPolicy(policy: NoMinimumResourcesPolicy) {
+    if (!this.canManage || !this.settings.hasValue() || policy === this.settings.value().noMinimumResourcesPolicy) return;
+    this.$savingPolicy.set(true);
+    this.#codes.updateNoMinimumResourcesPolicy(policy).subscribe({
+      next: (saved) => {
+        this.$savingPolicy.set(false);
+        this.settings.set(saved);
+        this.#toast.show('Guardado. Se aplica en la siguiente emergencia.');
+      },
+      error: (error) => {
+        this.$savingPolicy.set(false);
+        this.settings.reload();
+        this.#toast.show(setupErrorMessage(error, 'No pudimos guardar la opción. Inténtalo de nuevo.'), 'error');
+      },
+    });
+  }
+
+  /** «2× Bomba · 1× Portaescala». */
+  minimumOf(type: IncidentTypeDto): string {
+    return type.minimumResources.map((r) => `${r.count}× ${VEHICLE_TYPE_LABELS[r.vehicleType]}`).join(' · ') || 'Sin definir';
+  }
 
   /** Qué hace el sistema con la clave; sin acción, solo se registra en la bitácora. */
   actionOf(radio: RadioCodeDto): string {
@@ -145,7 +182,18 @@ export class CodesStepComponent {
     priority: ['MEDIUM' as IncidentPriority],
     autoNotifications: [''],
     callerInstructions: [''],
+    // Material mínimo: cantidad por tipo de carro (0 = no se pide).
+    minimum: this.#fb.group({
+      PUMP: [0, COUNT],
+      LADDER: [0, COUNT],
+      RESCUE: [0, COUNT],
+      TANKER: [0, COUNT],
+      COMMAND: [0, COUNT],
+      SPECIALTY: [0, COUNT],
+    } satisfies Record<VehicleType, unknown>),
   });
+  readonly vehicleTypes = Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[];
+  readonly vehicleTypeLabels = VEHICLE_TYPE_LABELS;
 
   openType(type: IncidentTypeDto) {
     if (!this.canManage) return;
@@ -155,6 +203,7 @@ export class CodesStepComponent {
       priority: type.priority,
       autoNotifications: type.autoNotifications.join(', '),
       callerInstructions: type.callerInstructions.join('\n'),
+      minimum: this.#minimumCounts(type),
     });
     this.$error.set(null);
     this.$typeSheet.set(type);
@@ -171,6 +220,8 @@ export class CodesStepComponent {
       priority: raw.priority,
       autoNotifications: raw.autoNotifications.split(',').map((s) => s.trim()).filter(Boolean),
       callerInstructions: raw.callerInstructions.split('\n').map((s) => s.trim()).filter(Boolean),
+      // Mandarlo lo marca «Editado por el cuerpo»: solo si cambió, para no perder la plantilla al editar otra cosa.
+      ...(this.#sameMinimum(raw.minimum, this.#minimumCounts(type)) ? {} : { minimumResources: this.#minimumList(raw.minimum) }),
     };
     this.$saving.set(true);
     this.#codes.updateIncidentType(type.id, input).subscribe({
@@ -185,6 +236,20 @@ export class CodesStepComponent {
         this.$error.set(setupErrorMessage(error));
       },
     });
+  }
+
+  #minimumCounts(type: IncidentTypeDto): Record<VehicleType, number> {
+    const counts = Object.fromEntries(this.vehicleTypes.map((t) => [t, 0])) as Record<VehicleType, number>;
+    for (const r of type.minimumResources) counts[r.vehicleType] = r.count;
+    return counts;
+  }
+
+  #minimumList(counts: Record<VehicleType, number>) {
+    return this.vehicleTypes.filter((t) => Number(counts[t]) > 0).map((vehicleType) => ({ vehicleType, count: Number(counts[vehicleType]) }));
+  }
+
+  #sameMinimum(a: Record<VehicleType, number>, b: Record<VehicleType, number>): boolean {
+    return this.vehicleTypes.every((t) => Number(a[t]) === Number(b[t]));
   }
 
   // ---------- Clave operativa ----------

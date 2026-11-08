@@ -44,6 +44,10 @@ export const PERMISSIONS = {
     DEACTIVATE: 'users:deactivate-user',
     SET_PIN: 'users:set-staff-pin',
   },
+  DISPATCH_CENTER: {
+    SEE: 'dispatch-center:see-module',
+    OPERATE: 'dispatch-center:operate',
+  },
 } as const;
 
 export const SUPERADMIN_ROLE = 'SUPERADMIN';

@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { VehicleResponseDto } from '../../models/vehicle-response-dto';
+import { VehicleListItemResponseDto } from '../../models/vehicle-list-item-response-dto';
 import { VehicleType } from '../../models/vehicle-type';
 
 export interface FindAllVehicles$Params {
@@ -20,7 +20,7 @@ export interface FindAllVehicles$Params {
   type?: VehicleType;
 }
 
-export function findAllVehicles(http: HttpClient, rootUrl: string, params?: FindAllVehicles$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<VehicleResponseDto>>> {
+export function findAllVehicles(http: HttpClient, rootUrl: string, params?: FindAllVehicles$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<VehicleListItemResponseDto>>> {
   const rb = new RequestBuilder(rootUrl, findAllVehicles.PATH, 'get');
   if (params) {
     rb.query('companyId', params.companyId, {});
@@ -33,7 +33,7 @@ export function findAllVehicles(http: HttpClient, rootUrl: string, params?: Find
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<VehicleResponseDto>>;
+      return r as StrictHttpResponse<Array<VehicleListItemResponseDto>>;
     })
   );
 }

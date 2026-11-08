@@ -1,0 +1,542 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  catchError,
+  debounceTime,
+  defer,
+  distinctUntilChanged,
+  finalize,
+  map,
+  of,
+  startWith,
+  switchMap,
+  tap,
+  timeout,
+} from 'rxjs';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { readApiError } from 'src/app/core/utils';
+import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import {
+  ButtonComponent,
+  CentralHeaderComponent,
+  CentralNavItem,
+  ChipComponent,
+  FieldComponent,
+  FormSheetComponent,
+  HeadingComponent,
+  IconComponent,
+  InputComponent,
+  OptionCardComponent,
+  RadioComponent,
+  ToastService,
+  TplOps3colComponent,
+} from 'src/ui';
+import {
+  AddressCandidate,
+  CALL_OUTCOME_LABELS,
+  CallInput,
+  CompanyRef,
+  companyLabel,
+  CreatedIncident,
+  CreateCallInput,
+  DISPATCH_WARNING_LABELS,
+  distanceLabel,
+  FleetVehicle,
+  IncidentFact,
+  IncidentPriority,
+  IncidentTypeRef,
+  NewCallApi,
+  PRIORITY_LABELS,
+  Suggestions,
+  SuggestionsInput,
+  IncidentSummary,
+  toVehicleRows,
+  vehicleCountLabel,
+} from '../../data-access';
+import {
+  CallerInstructionsCardComponent,
+  CallFormComponent,
+  DuplicateNoticeComponent,
+  SuggestedTypeCardComponent,
+  SuggestedVehiclesCardComponent,
+} from './ui';
+
+type Busy = 'alarm' | 'save' | 'link' | 'call' | null;
+type SearchState = Readonly<{ options: AddressCandidate[]; searching: boolean; error: string | null; empty?: boolean }>;
+type NoIncidentOutcome = Exclude<CreateCallInput['outcome'], 'LINKED'>;
+
+const PRIORITIES: IncidentPriority[] = ['LIFE_THREAT', 'HIGH', 'MEDIUM', 'LOW'];
+const NO_SEARCH: SearchState = { options: [], searching: false, error: null };
+
+/**
+ * Nueva emergencia (T-032 · docs/diseno/pantallas/escritorio/escritorio-02-nueva-emergencia.jpg · contrato 06-new-call).
+ * Del primer toque a la alarma en menos de 60 s: la dirección es lo único obligatorio y lo sugerido nunca bloquea.
+ * Cada cambio (dirección, hechos, clave) vuelve a pedir las sugerencias 300 ms después del último.
+ */
+@Component({
+  selector: 'app-new-incident',
+  imports: [
+    TplOps3colComponent,
+    CentralHeaderComponent,
+    ChipComponent,
+    HeadingComponent,
+    IconComponent,
+    ButtonComponent,
+    FormSheetComponent,
+    OptionCardComponent,
+    RadioComponent,
+    FieldComponent,
+    InputComponent,
+    CallFormComponent,
+    DuplicateNoticeComponent,
+    SuggestedTypeCardComponent,
+    SuggestedVehiclesCardComponent,
+    CallerInstructionsCardComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './new-incident.component.html',
+})
+export class NewIncidentComponent {
+  readonly #api = inject(NewCallApi);
+  readonly #toast = inject(ToastService);
+  readonly #whoami = inject(WhoamiService);
+  readonly #auth = inject(AuthService);
+
+  readonly nav: CentralNavItem[] = [
+    { label: 'Operación', link: '/dispatch/new' },
+    { label: 'Disponibilidad' },
+    { label: 'Material mayor' },
+    { label: 'Informes' },
+  ];
+  readonly priorities = PRIORITIES;
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly outcomes = Object.entries(CALL_OUTCOME_LABELS) as [NoIncidentOutcome, string][];
+
+  readonly $tenantName = computed(
+    () => this.#whoami.$whoami()?.user.tenantName ?? this.#auth.$user()?.tenantName ?? '',
+  );
+  readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
+  readonly $operator = computed(() => {
+    const user = this.#whoami.$whoami()?.user;
+    return user ? `Central de alarmas · Op. ${user.name} ${user.fatherLastName}`.trim() : 'Central de alarmas';
+  });
+
+  // Reloj del llamado: hora de recepción y tiempo transcurrido.
+  readonly $now = signal(new Date());
+  readonly $receivedAt = signal(new Date());
+  readonly $elapsed = computed(() => {
+    const seconds = Math.max(0, Math.floor((this.$now().getTime() - this.$receivedAt().getTime()) / 1000));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  });
+
+  // Lo que escribe la central.
+  readonly $phone = signal('');
+  readonly $name = signal('');
+  readonly $reference = signal('');
+  readonly $statement = signal('');
+  readonly $facts = signal<readonly IncidentFact[]>([]);
+  readonly $query = signal('');
+  /** Dirección elegida de la lista; si la central escribe encima, vuelve a null (dirección corregida a mano). */
+  readonly $address = signal<AddressCandidate | null>(null);
+  readonly $chosenType = signal<IncidentTypeRef | null>(null);
+  readonly $priorityOverride = signal<IncidentPriority | null>(null);
+  /** Carros que la central marcó o desmarcó a mano, sobre la sugerencia. */
+  readonly $vehicleOverrides = signal<Readonly<Record<string, boolean>>>({});
+  readonly $dismissedDuplicates = signal<readonly string[]>([]);
+  readonly $addressError = signal<string | null>(null);
+  readonly $busy = signal<Busy>(null);
+  readonly $sheet = signal<'type' | 'priority' | 'call' | null>(null);
+  readonly $outcome = signal<NoIncidentOutcome>('INFORMATIVE');
+  readonly $notes = signal('');
+
+  // El id lo genera el front: si la red falla y se reintenta, el backend no crea dos emergencias.
+  #incidentId = crypto.randomUUID();
+  #callId = crypto.randomUUID();
+
+  readonly $types = toSignal(this.#api.incidentTypes(), { initialValue: [] });
+  readonly $companies = toSignal(this.#api.companies(), { initialValue: [] as CompanyRef[] });
+  readonly $openIncidents = signal<IncidentSummary[] | null>(null);
+  readonly $fleet = signal<FleetVehicle[] | null>(null);
+  /** Barra de la central: «2 activas» · «5 de 11 carros» (disponible = sin despacho en curso). */
+  readonly $summary = computed(() => {
+    const incidents = this.$openIncidents();
+    const fleet = this.$fleet();
+    if (!incidents || !fleet) return null;
+    const available = fleet.filter((vehicle) => vehicle.status === 'AVAILABLE' && !vehicle.currentDispatch).length;
+    return { activeIncidents: incidents.length, availableVehicles: available, totalVehicles: fleet.length };
+  });
+
+  readonly $search = toSignal(
+    toObservable(this.$query).pipe(
+      debounceTime(250),
+      map((query) => query.trim()),
+      distinctUntilChanged(),
+      switchMap((query) => {
+        if (query.length < 3 || query === this.#addressText(this.$address())) return of(NO_SEARCH);
+        return this.#api.autocomplete(query).pipe(
+          map(
+            ({ results, providerAvailable }): SearchState => ({
+              options: results,
+              searching: false,
+              empty: results.length === 0,
+              // Sin proveedor llegan solo las direcciones que el cuerpo ya usó.
+              error: providerAvailable
+                ? null
+                : 'El servicio de mapas no responde. Escribe la dirección completa y sigue.',
+            }),
+          ),
+          catchError(() =>
+            of<SearchState>({
+              options: [],
+              searching: false,
+              error: 'No pudimos buscar direcciones. Escríbela completa y sigue.',
+            }),
+          ),
+          startWith<SearchState>({ options: [], searching: true, error: null }),
+        );
+      }),
+    ),
+    { initialValue: NO_SEARCH },
+  );
+
+  readonly $suggestions = signal<Suggestions | null>(null);
+  readonly $suggesting = signal(false);
+  readonly #suggestionsInput = computed<SuggestionsInput>(() => {
+    const address = this.$address();
+    return {
+      location: address?.location ?? null,
+      communeId: address?.communeId ?? null,
+      facts: this.$facts(),
+      incidentTypeId: this.$chosenType()?.id ?? null,
+    };
+  });
+
+  /** La clave elegida por la central manda; si no, la sugerida. */
+  readonly $type = computed<IncidentTypeRef | null>(
+    () => this.$chosenType() ?? this.$suggestions()?.suggestedType ?? null,
+  );
+  readonly $matchedFacts = computed(() =>
+    this.$chosenType() ? [] : this.$suggestions()?.suggestedType?.matchedFacts ?? [],
+  );
+  readonly $priority = computed(() => this.$priorityOverride() ?? this.$suggestions()?.priority ?? null);
+  readonly $vehicleRows = computed(() =>
+    toVehicleRows(this.$suggestions()?.vehicles ?? [], this.$fleet() ?? [], this.$companies()),
+  );
+  readonly $selectedVehicleIds = computed(() => {
+    const overrides = this.$vehicleOverrides();
+    return this.$vehicleRows()
+      .filter((row) => overrides[row.vehicleId] ?? row.preselected)
+      .map((row) => row.vehicleId);
+  });
+  /** «1 carro de jefatura, 2 bombas y 1 cisterna». */
+  readonly $missing = computed(() => {
+    const missing = (this.$suggestions()?.missingResources ?? []).map((r) =>
+      vehicleCountLabel(r.vehicleType, r.missing),
+    );
+    return missing.length ? new Intl.ListFormat('es', { type: 'conjunction' }).format(missing) : null;
+  });
+  readonly $duplicate = computed(
+    () => this.$suggestions()?.duplicates.find((d) => !this.$dismissedDuplicates().includes(d.incidentId)) ?? null,
+  );
+
+  readonly $addressHint = computed(() => {
+    const station = this.$suggestions()?.nearestStation;
+    const parts = [
+      this.$address()
+        ? null
+        : this.$query().trim()
+        ? 'Dirección escrita a mano: se guarda tal cual'
+        : 'Elige de la lista o escríbela completa',
+    ];
+    if (station && this.$address())
+      parts.push(`cuartel más cercano: ${this.#stationLabel(station)} (${distanceLabel(station.distanceMeters)})`);
+    return parts.filter(Boolean).join(' · ');
+  });
+
+  private readonly form = viewChild.required(CallFormComponent);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    const clock = setInterval(() => this.$now.set(new Date()), 1000);
+    destroyRef.onDestroy(() => clearInterval(clock));
+
+    toObservable(this.#suggestionsInput)
+      .pipe(
+        debounceTime(300),
+        tap(() => this.$suggesting.set(true)),
+        switchMap((input) =>
+          this.#api.suggestions(input).pipe(
+            map((suggestions) => ({ input, suggestions })),
+            catchError(() => of(null)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.$suggesting.set(false);
+        // Sin respuesta se conserva la sugerencia anterior: la central igual puede dar la alarma.
+        if (result) this.#setSuggestions(result.input, result.suggestions);
+      });
+
+    this.#loadSummary();
+  }
+
+  onQuery(text: string) {
+    this.$query.set(text);
+    this.$addressError.set(null);
+    if (this.$address() && text !== this.#addressText(this.$address())) this.$address.set(null);
+  }
+
+  pickAddress(option: AddressCandidate) {
+    this.$address.set(option);
+    this.$query.set(this.#addressText(option));
+    this.$addressError.set(null);
+    if (option.location) return;
+    // El proveedor entrega el punto aparte. Sin él igual se despacha: solo faltan duplicados y distancias.
+    this.#api.place(option.id).subscribe({
+      next: (place) => this.$address() === option && this.$address.set({ ...option, location: place.location }),
+      error: () => undefined,
+    });
+  }
+
+  pickType(type: IncidentTypeRef) {
+    this.$chosenType.set(type);
+    // La nueva clave trae su prioridad y su material mínimo.
+    this.$priorityOverride.set(null);
+    this.$vehicleOverrides.set({});
+    this.$sheet.set(null);
+  }
+
+  pickPriority(priority: IncidentPriority) {
+    this.$priorityOverride.set(priority);
+    this.$sheet.set(null);
+  }
+
+  toggleVehicle(vehicleId: string) {
+    const selected = this.$selectedVehicleIds().includes(vehicleId);
+    this.$vehicleOverrides.update((overrides) => ({ ...overrides, [vehicleId]: !selected }));
+  }
+
+  dismissDuplicate(incidentId: string) {
+    this.$dismissedDuplicates.update((ids) => [...ids, incidentId]);
+  }
+
+  /** «Dar la alarma» (con los carros marcados) o «Guardar sin despachar». */
+  createIncident(dispatch: boolean) {
+    if (this.$busy()) return;
+    const label = this.$query().trim();
+    if (!label && !this.$address()?.location) {
+      this.$addressError.set('Escribe la dirección para dar la alarma.');
+      this.form().focusAddress();
+      return;
+    }
+    const address = this.$address();
+    // Los carros son los que la central vio al apretar; la clave y la prioridad, las de los hechos marcados.
+    const dispatchVehicleIds = dispatch ? this.$selectedVehicleIds() : [];
+    this.$busy.set(dispatch ? 'alarm' : 'save');
+    this.#freshSuggestions()
+      .pipe(
+        switchMap(() =>
+          this.#api.createIncident({
+            id: this.#incidentId,
+            call: this.#call(),
+            address: {
+              label: address?.label ?? label,
+              communeId: address?.communeId ?? null,
+              location: address?.location ?? null,
+              reference: this.$reference().trim() || null,
+              placeId: address?.id ?? null,
+              corrected: !address,
+            },
+            facts: this.$facts(),
+            preliminaryTypeId: this.$type()?.id ?? null,
+            priority: this.$priority(),
+            dispatchVehicleIds,
+          }),
+        ),
+        finalize(() => this.$busy.set(null)),
+      )
+      .subscribe({
+        next: (incident) => {
+          this.#toast.show(this.#createdMessage(incident, dispatch));
+          this.#warnDispatches(incident);
+          this.reset();
+        },
+        error: (error) => this.#failed(error, 'No se pudo guardar la emergencia. Inténtalo de nuevo: no se duplicará.'),
+      });
+  }
+
+  /** «Unir a la emergencia N»: el llamado queda ligado a esa emergencia y no se crea otra. */
+  linkToDuplicate() {
+    const duplicate = this.$duplicate();
+    if (!duplicate || this.$busy()) return;
+    this.$busy.set('link');
+    this.#api
+      .createCall({
+        ...this.#call(),
+        id: this.#callId,
+        outcome: 'LINKED',
+        incidentId: duplicate.incidentId,
+        facts: this.$facts(),
+        notes: null,
+      })
+      .pipe(finalize(() => this.$busy.set(null)))
+      .subscribe({
+        next: () => {
+          this.#toast.show(`Llamado unido a la emergencia ${duplicate.number}.`);
+          this.reset();
+        },
+        error: (error) => {
+          if (readApiError(error).code === 'INCIDENT_CLOSED') {
+            this.dismissDuplicate(duplicate.incidentId);
+            this.#toast.show(`La emergencia ${duplicate.number} ya se cerró. Crea una nueva.`, 'warning');
+            return;
+          }
+          this.#failed(error, 'No se pudo unir el llamado. Inténtalo de nuevo.');
+        },
+      });
+  }
+
+  /** «Llamado sin emergencia»: informativo, falsa alarma o derivado, con una nota. */
+  saveCallOnly() {
+    if (this.$busy()) return;
+    this.$busy.set('call');
+    const outcome = this.$outcome();
+    this.#api
+      .createCall({
+        ...this.#call(),
+        id: this.#callId,
+        outcome,
+        incidentId: null,
+        facts: this.$facts(),
+        notes: this.$notes().trim() || null,
+      })
+      .pipe(finalize(() => this.$busy.set(null)))
+      .subscribe({
+        next: () => {
+          this.#toast.show(`Llamado guardado como ${CALL_OUTCOME_LABELS[outcome].toLowerCase()}.`);
+          this.$sheet.set(null);
+          this.reset();
+        },
+        error: (error) => this.#failed(error, 'No se pudo guardar el llamado. Inténtalo de nuevo.'),
+      });
+  }
+
+  /** Deja la pantalla lista para el próximo llamado. */
+  reset() {
+    this.#incidentId = crypto.randomUUID();
+    this.#callId = crypto.randomUUID();
+    this.$receivedAt.set(new Date());
+    this.$phone.set('');
+    this.$name.set('');
+    this.$reference.set('');
+    this.$statement.set('');
+    this.$facts.set([]);
+    this.$query.set('');
+    this.$address.set(null);
+    this.$chosenType.set(null);
+    this.$priorityOverride.set(null);
+    this.$vehicleOverrides.set({});
+    this.$dismissedDuplicates.set([]);
+    this.$addressError.set(null);
+    this.$outcome.set('INFORMATIVE');
+    this.$notes.set('');
+    this.#loadSummary();
+    this.form().focusAddress();
+  }
+
+  time(date: Date): string {
+    return date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  }
+
+  value(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  #suggestedKey: string | null = null;
+
+  #setSuggestions(input: SuggestionsInput, suggestions: Suggestions) {
+    this.#suggestedKey = JSON.stringify(input);
+    this.$suggestions.set(suggestions);
+  }
+
+  /**
+   * Si la central guarda antes de que lleguen las sugerencias de lo último que marcó, se piden ahora (máx. 1,5 s) para
+   * no guardar sin clave. Si no llegan, se guarda igual con lo que hay: en emergencia nada bloquea.
+   */
+  #freshSuggestions() {
+    return defer(() => {
+      const input = this.#suggestionsInput();
+      if (this.$chosenType() || this.#suggestedKey === JSON.stringify(input)) return of(null);
+      return this.#api.suggestions(input).pipe(
+        timeout(1500),
+        tap((suggestions) => this.#setSuggestions(input, suggestions)),
+        catchError(() => of(null)),
+      );
+    });
+  }
+
+  /** «2ª Cía» (o «1ª y 3ª Cía» si lo comparten); sin compañías conocidas, el nombre del cuartel. */
+  #stationLabel(station: NonNullable<Suggestions['nearestStation']>): string {
+    const numbers = station.companyIds
+      .map((id) => this.$companies().find((c) => c.id === id)?.number)
+      .filter((n): n is number => n !== undefined);
+    if (!numbers.length) return station.name;
+    return `${new Intl.ListFormat('es', { type: 'conjunction' }).format(
+      numbers.sort((a, b) => a - b).map(companyLabel),
+    )} Cía`;
+  }
+
+  #loadSummary() {
+    this.#api
+      .openIncidents()
+      .subscribe({ next: (incidents) => this.$openIncidents.set(incidents), error: () => undefined });
+    this.#api.vehicles().subscribe({ next: (fleet) => this.$fleet.set(fleet), error: () => undefined });
+  }
+
+  #call(): CallInput {
+    return {
+      callerPhone: this.$phone().replace(/\s+/g, '') || null,
+      callerName: this.$name().trim() || null,
+      statement: this.$statement().trim() || null,
+      receivedAt: this.$receivedAt().toISOString(),
+    };
+  }
+
+  #addressText(address: AddressCandidate | null): string {
+    return address?.label ?? '';
+  }
+
+  #createdMessage(incident: CreatedIncident, dispatch: boolean): string {
+    const type = incident.preliminaryType ? ` · ${incident.preliminaryType.code} ${incident.preliminaryType.name}` : '';
+    if (!dispatch || !incident.dispatches.length) return `Emergencia ${incident.number}${type} guardada sin despacho.`;
+    const count = incident.dispatches.length;
+    return `Emergencia ${incident.number}${type}: alarma dada a ${count} ${count === 1 ? 'carro' : 'carros'}.`;
+  }
+
+  /** Despachos con aviso (fuera de servicio, en otra emergencia, sin maquinista): se informan, no se bloquean. */
+  #warnDispatches(incident: CreatedIncident) {
+    const warnings = incident.dispatches
+      .filter((dispatch) => dispatch.warnings.length)
+      .map(
+        (dispatch) =>
+          `${dispatch.vehicleCode} ${dispatch.warnings.map((code) => DISPATCH_WARNING_LABELS[code]).join(' y ')}`,
+      );
+    if (warnings.length)
+      setTimeout(() => this.#toast.show(`Despachado con aviso: ${warnings.join('; ')}.`, 'warning'), 3200);
+  }
+
+  #failed(error: unknown, fallback: string) {
+    const apiError = readApiError(error);
+    if (apiError.code === 'ADDRESS_REQUIRED') {
+      this.$addressError.set('Escribe la dirección para dar la alarma.');
+      this.form().focusAddress();
+      return;
+    }
+    if (apiError.status === 0) {
+      this.#toast.show('No hay conexión. Vuelve a intentarlo: la emergencia no se duplicará.', 'error');
+      return;
+    }
+    this.#toast.show(fallback, 'error');
+  }
+}

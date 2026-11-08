@@ -22,6 +22,11 @@ export interface IncidentTypeNodeResponseDto {
   code: string;
   id: string;
   minimumResources: Array<MinimumResourceDto>;
+
+  /**
+   * true: the fire department edited the minimum resources (a load of the template never changes them); false: they follow the template RM
+   */
+  minimumResourcesCustomized: boolean;
   name: string;
   parentId: string | null;
   priority: IncidentPriority;

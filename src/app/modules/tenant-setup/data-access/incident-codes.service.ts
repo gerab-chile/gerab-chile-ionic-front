@@ -1,8 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
-import { findAllIncidentTypes, findAllRadioCodes, importIncidentTypeTemplate, updateIncidentType, updateRadioCode } from 'src/app/core/api/operations/functions';
-import { IncidentTypeDto, IncidentTypeInput, RadioCodeDto } from './operations.models';
+import {
+  findAllIncidentTypes,
+  findAllRadioCodes,
+  findTenantSettings,
+  importIncidentTypeTemplate,
+  updateIncidentType,
+  updateRadioCode,
+  updateTenantSettings,
+} from 'src/app/core/api/operations/functions';
+import { IncidentTypeDto, IncidentTypeInput, NoMinimumResourcesPolicy, RadioCodeDto, TenantSettingsDto } from './operations.models';
 
 /**
  * Paso 6 · tipos de emergencia (árbol) y claves radiales (gerab-chile-backend: docs/contracts/02-tenant-setup.md, etapa C).
@@ -31,5 +39,12 @@ export class IncidentCodesService {
   /** `action` es fija del sistema: solo cambian código y nombre. */
   updateRadioCode(codeId: string, input: { code?: string; name?: string }): Observable<RadioCodeDto> {
     return this.#api.invoke(updateRadioCode, { id: codeId, body: input });
+  }
+  /** Contrato 06 (seguimiento): qué sugiere la central con una clave sin material mínimo. Nunca cambiada: SELECT_NEAREST_PUMP. */
+  settings(): Observable<TenantSettingsDto> {
+    return this.#api.invoke(findTenantSettings);
+  }
+  updateNoMinimumResourcesPolicy(policy: NoMinimumResourcesPolicy): Observable<TenantSettingsDto> {
+    return this.#api.invoke(updateTenantSettings, { body: { noMinimumResourcesPolicy: policy } });
   }
 }
