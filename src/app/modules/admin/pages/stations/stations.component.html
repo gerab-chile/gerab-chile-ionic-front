@@ -21,7 +21,9 @@
             <tr>
               <th app-th>Cuartel</th>
               <th app-th class="hidden @2xl:table-cell">Compañías</th>
-              <th app-th>Marcadores</th>
+              @if ($canManage()) {
+                <th app-th>Marcadores</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -33,13 +35,15 @@
                   <span class="text-caption text-muted-foreground block">{{ station.address }}</span>
                 </td>
                 <td app-td class="hidden @2xl:table-cell">{{ companiesOf(station) }}</td>
-                <td app-td>
-                  @if (active) {
-                    <app-chip variant="success" dot>{{ active }} vinculado{{ active === 1 ? '' : 's' }}</app-chip>
-                  } @else {
-                    <app-chip dot>Sin marcador</app-chip>
-                  }
-                </td>
+                @if ($canManage()) {
+                  <td app-td>
+                    @if (active) {
+                      <app-chip variant="success" dot>{{ active }} vinculado{{ active === 1 ? '' : 's' }}</app-chip>
+                    } @else {
+                      <app-chip dot>Sin marcador</app-chip>
+                    }
+                  </td>
+                }
               </tr>
             }
           </tbody>
@@ -89,7 +93,8 @@
             </div>
           </form>
         </section>
-      } @else {
+      } @else if ($canManage()) {
+        <!-- GET/POST/DELETE /kiosks exigen tenant-settings:manage; con solo «see» se ven los cuarteles sin marcadores. -->
         <section class="flex flex-col gap-3" aria-labelledby="kiosks-title">
           <app-section-label id="kiosks-title">Marcadores</app-section-label>
           @for (kiosk of $selectedKiosks().active; track kiosk.id) {
@@ -101,21 +106,15 @@
                 <span class="text-caption text-muted-foreground">Vinculado el {{ dateTime(kiosk.pairedAt) }}{{ kiosk.pairedBy ? ' por ' + kiosk.pairedBy : '' }}</span>
                 <app-chip class="self-start" [variant]="status.variant" dot>{{ status.label }}</app-chip>
               </div>
-              @if ($canManage()) {
-                <button app-button variant="text" type="button" [attr.aria-label]="'Desvincular ' + kiosk.name" (click)="revoke(kiosk)">Desvincular</button>
-              }
+              <button app-button variant="text" type="button" [attr.aria-label]="'Desvincular ' + kiosk.name" (click)="revoke(kiosk)">Desvincular</button>
             </div>
           } @empty {
             <p class="text-body text-muted-foreground">Este cuartel no tiene marcador. Vincula una tablet fija junto a la entrada para que el personal marque su llegada y salida.</p>
           }
-          @if ($canManage()) {
-            <button app-button type="button" (click)="startPair()">
-              <app-icon name="plus" [size]="20" />
-              Vincular marcador
-            </button>
-          } @else {
-            <app-notice variant="info">Para vincular o desvincular marcadores necesitas el permiso de configuración del cuerpo.</app-notice>
-          }
+          <button app-button type="button" (click)="startPair()">
+            <app-icon name="plus" [size]="20" />
+            Vincular marcador
+          </button>
         </section>
 
         @if ($selectedKiosks().revoked.length) {

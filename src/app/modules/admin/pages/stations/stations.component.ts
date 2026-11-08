@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, of } from 'rxjs';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
@@ -99,7 +99,9 @@ export class StationsComponent {
   load() {
     this.$loading.set(true);
     this.$listError.set(null);
-    forkJoin({ stations: this.#stations.stations(), companies: this.#stations.companies(), kiosks: this.#stations.kiosks() })
+    // Los marcadores solo con tenant-settings:manage (con «see», GET /kiosks responde 403).
+    const kiosks = this.$canManage() ? this.#stations.kiosks() : of([]);
+    forkJoin({ stations: this.#stations.stations(), companies: this.#stations.companies(), kiosks })
       .pipe(finalize(() => this.$loading.set(false)))
       .subscribe({
         next: ({ stations, companies, kiosks }) => {

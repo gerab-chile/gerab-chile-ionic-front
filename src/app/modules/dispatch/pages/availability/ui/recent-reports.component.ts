@@ -57,8 +57,8 @@ export class RecentReportsComponent {
 
   /**
    * Entradas y salidas según `method`: «Marcador · Cuartel 1ª-2ª» (PIN), «Marcador · desde el celular · Cuartel 1ª-2ª»
-   * (código), «Corregida por M. Rojas · Cuartel 1ª-2ª», «Marcó en otro cuartel · Cuartel 3ª». Reportes: «Por radio,
-   * registrado por M. Rojas».
+   * (código), «Corregida por M. Rojas · Cuartel 1ª-2ª», «Marcó en otro cuartel · Cuartel 3ª». Las salidas del cambio de
+   * guardia (SHIFT_CHANGE) no llegan a esta lista. Reportes: «Por radio, registrado por M. Rojas».
    */
   protected origin(report: AvailabilityReport): string {
     if (report.kind !== 'AVAILABILITY') {
@@ -70,8 +70,6 @@ export class RecentReportsComponent {
           return `${report.registeredBy ? `Corregida por ${report.registeredBy}` : 'Corregida por la central'}${station}`;
         case 'STATION_CHANGE':
           return `Marcó en otro cuartel${station}`;
-        case 'SHIFT_CHANGE':
-          return `Cambio de guardia${station}`;
         default:
           return `Marcador${station}`;
       }
