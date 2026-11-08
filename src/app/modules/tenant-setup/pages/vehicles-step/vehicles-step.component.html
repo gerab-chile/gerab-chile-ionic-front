@@ -9,7 +9,8 @@
           <app-icon name="upload" [size]="18" />
           Importar desde Excel
         </button>
-        <button app-button type="button" size="lg" (click)="open(null)">
+        <!-- Sin compañías y cuarteles cargados, el formulario partiría con el cuartel vacío. -->
+        <button app-button type="button" size="lg" [disabled]="!data.hasValue()" (click)="open(null)">
           <app-icon name="plus" [size]="18" [strokeWidth]="2.4" />
           Agregar carro
         </button>
@@ -48,6 +49,9 @@
                     <app-code size="m">{{ vehicle.code }}</app-code>
                     @if (vehicle.plate) {
                       <span class="text-caption text-muted-foreground font-mono">{{ vehicle.plate }}</span>
+                    }
+                    @if (vehicle.minimumCrew) {
+                      <span class="text-caption text-muted-foreground">Dotación mín. {{ vehicle.minimumCrew }}</span>
                     }
                   </span>
                 </td>
@@ -147,6 +151,13 @@
           <option [value]="station.id">{{ station.name }}</option>
         }
       </select>
+    </app-field>
+    <app-field
+      label="Dotación mínima para salir (opcional)"
+      for="vehicle-minimum-crew"
+      hint="Cuántas personas en el cuartel necesita para salir. Solo avisa en el marcador y en la central; no bloquea."
+      [error]="fieldError('minimumCrew')">
+      <input app-input mono id="vehicle-minimum-crew" inputmode="numeric" maxlength="2" autocomplete="off" class="w-28" formControlName="minimumCrew" [invalid]="!!fieldError('minimumCrew')" />
     </app-field>
     <app-field label="Capacidades (opcional)" for="vehicle-capabilities" hint="Separadas por coma. Por ejemplo: altura, rescate vehicular.">
       <input app-input id="vehicle-capabilities" formControlName="capabilities" />

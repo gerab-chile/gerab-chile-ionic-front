@@ -33,6 +33,9 @@ import { VehicleRow } from '../../../../data-access';
         <span class="text-body-lg w-14 shrink-0 font-mono">{{ row.code }}</span>
         <span class="text-body flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-1">
           {{ row.description }}
+          @if (row.crew; as crew) {
+            <app-chip [variant]="crew.tone" dot>{{ crew.label }}</app-chip>
+          }
           @if (row.status) {
             <app-chip variant="warning">{{ row.status }}</app-chip>
           }

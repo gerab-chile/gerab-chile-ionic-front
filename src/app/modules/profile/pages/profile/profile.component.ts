@@ -101,6 +101,7 @@ export class ProfileComponent {
     { validators: (group) => (group.value.pin === group.value.confirmPin ? null : { pinMismatch: true }) },
   );
   readonly $savingPin = signal(false);
+  readonly $hasPin = computed(() => !!this.$whoami()?.user.hasServicePin);
 
   readonly passwordForm = this.#fb.group(
     {
@@ -197,6 +198,7 @@ export class ProfileComponent {
       .subscribe({
         next: () => {
           this.pinForm.reset();
+          this.#whoami.patchUser({ hasServicePin: true });
           this.#toast.show('PIN guardado. Úsalo en el marcador del cuartel después de tocar tu nombre.', 'success');
         },
         error: () => this.#toast.show('No pudimos guardar el PIN. Inténtalo de nuevo.', 'error'),

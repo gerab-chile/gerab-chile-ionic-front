@@ -138,11 +138,13 @@ export class VehiclesStepComponent {
     company: ['', Validators.required],
     stationId: ['', Validators.required],
     capabilities: [''],
+    /** Dotación mínima para salir (contrato 09): vacía = sin mínimo. Solo avisa en el marcador y en la central. */
+    minimumCrew: ['', Validators.pattern(/^([1-9]|1\d|20)?$/)],
     outOfServiceReason: ['', Validators.maxLength(200)],
   });
 
   open(vehicle: VehicleDto | null) {
-    if (!this.canManage) return;
+    if (!this.canManage || !this.data.hasValue()) return;
     this.form.reset({
       code: vehicle?.code ?? '',
       plate: vehicle?.plate ?? '',
@@ -150,6 +152,7 @@ export class VehiclesStepComponent {
       company: vehicle ? (vehicle.companyId ?? BODY) : (this.$companies()[0]?.id ?? BODY),
       stationId: vehicle?.stationId ?? this.$stations()[0]?.id ?? '',
       capabilities: vehicle?.capabilities.join(', ') ?? '',
+      minimumCrew: vehicle?.minimumCrew ? String(vehicle.minimumCrew) : '',
       outOfServiceReason: vehicle?.outOfServiceReason ?? '',
     });
     this.$error.set(null);
@@ -159,11 +162,12 @@ export class VehiclesStepComponent {
   save() {
     if (this.form.invalid) return this.form.markAllAsTouched();
     const vehicle = this.$sheet()?.vehicle;
-    const { code, plate, type, company, stationId, capabilities } = this.form.getRawValue();
+    const { code, plate, type, company, stationId, capabilities, minimumCrew: crewText } = this.form.getRawValue();
+    const minimumCrew = crewText ? Number(crewText) : null;
     // El backend normaliza la patente (mayúsculas, sin separadores); vacía la quita.
     const input = { code, plate: plate.trim() || null, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean) };
     this.$saving.set(true);
-    (vehicle ? this.#vehicles.update(vehicle.id, input) : this.#vehicles.create(input)).subscribe({
+    (vehicle ? this.#vehicles.update(vehicle.id, { ...input, minimumCrew }) : this.#vehicles.create({ ...input, minimumCrew })).subscribe({
       next: (saved) => {
         this.$saving.set(false);
         this.$sheet.set(null);
@@ -220,10 +224,11 @@ export class VehiclesStepComponent {
     });
   }
 
-  fieldError(name: 'code' | 'plate' | 'company' | 'stationId' | 'outOfServiceReason'): string | null {
+  fieldError(name: 'code' | 'plate' | 'company' | 'stationId' | 'minimumCrew' | 'outOfServiceReason'): string | null {
     const control = this.form.controls[name];
     if (!control.touched) return null;
     if (control.hasError('required')) return 'Este dato es obligatorio.';
+    if (control.hasError('pattern')) return 'Escribe un número de 1 a 20, o déjalo vacío.';
     if (control.hasError('maxlength')) return 'Es demasiado largo.';
     return null;
   }

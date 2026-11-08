@@ -117,15 +117,21 @@
 <!-- PIN del marcador del cuartel -->
 <section id="service-pin" class="bg-card border-border rounded-card flex scroll-mt-4 flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="pin-title">
   <app-section-label id="pin-title">PIN para marcar en el cuartel</app-section-label>
-  <p class="text-body text-muted-foreground">En el marcador del cuartel tocas tu nombre y escribes este PIN. Si ya tenías uno, el nuevo lo reemplaza.</p>
+  <p class="text-body text-muted-foreground">
+    @if ($hasPin()) {
+      Ya tienes un PIN para marcar en el cuartel. Si lo cambias, el nuevo reemplaza al anterior.
+    } @else {
+      Todavía no tienes PIN. En el marcador del cuartel tocas tu nombre y escribes este PIN.
+    }
+  </p>
   <form class="flex flex-col gap-4" [formGroup]="pinForm" (ngSubmit)="savePin()" novalidate>
-    <app-field label="PIN de 4 números" for="profile-pin" [error]="pinError('pin')">
+    <app-field [label]="$hasPin() ? 'PIN nuevo de 4 números' : 'PIN de 4 números'" for="profile-pin" [error]="pinError('pin')">
       <input app-input mono id="profile-pin" type="password" formControlName="pin" inputmode="numeric" maxlength="4" autocomplete="off" [invalid]="!!pinError('pin')" />
     </app-field>
     <app-field label="Repite el PIN" for="profile-pin-confirm" [error]="pinError('confirmPin')">
       <input app-input mono id="profile-pin-confirm" type="password" formControlName="confirmPin" inputmode="numeric" maxlength="4" autocomplete="off" [invalid]="!!pinError('confirmPin')" />
     </app-field>
-    <button app-button type="submit" [loading]="$savingPin()">Guardar PIN</button>
+    <button app-button type="submit" [loading]="$savingPin()">{{ $hasPin() ? 'Cambiar PIN' : 'Crear PIN para marcar' }}</button>
   </form>
 </section>
 

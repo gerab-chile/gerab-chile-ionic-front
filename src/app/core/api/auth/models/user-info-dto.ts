@@ -19,6 +19,11 @@ export interface UserInfoDto {
   fatherLastName: string;
 
   /**
+   * Has a PIN to check in at the station kiosk (contract 09); the PIN is never returned
+   */
+  hasServicePin: boolean;
+
+  /**
    * Mother last name
    */
   motherLastName: string;

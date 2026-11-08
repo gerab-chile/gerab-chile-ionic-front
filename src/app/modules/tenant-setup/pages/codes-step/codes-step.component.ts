@@ -4,6 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { CrewPreferenceMode } from 'src/app/core/api/operations/models';
 import {
   ButtonComponent,
   ChipComponent,
@@ -130,7 +131,22 @@ export class CodesStepComponent {
   ];
 
   /** Cambio de guardia, «Voy directo al lugar» y preaviso automático: se guardan al cambiar. */
-  saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0]) {
+  /** Sugerencias de carros: preferir los que tienen maquinista en el cuartel (contrato 09). */
+  readonly crewModes: { value: CrewPreferenceMode; heading: string; description: string }[] = [
+    { value: 'ALWAYS', heading: 'Siempre primero', description: 'Se sugieren primero los carros con maquinista en el cuartel, aunque estén más lejos.' },
+    { value: 'WITHIN_DISTANCE', heading: 'Si no están mucho más lejos', description: 'Primero los que tienen maquinista, solo si están cerca del más cercano.' },
+    { value: 'NEVER', heading: 'Solo por distancia', description: 'Se sugiere el carro más cercano, tenga o no maquinista en el cuartel.' },
+  ];
+
+  saveCrewPreference(input: { mode?: CrewPreferenceMode; maxExtraKm?: number }) {
+    if (input.maxExtraKm !== undefined && !(Number.isInteger(input.maxExtraKm) && input.maxExtraKm >= 1 && input.maxExtraKm <= 50)) {
+      this.#toast.show('Escribe los km como un número entre 1 y 50.', 'warning');
+      return;
+    }
+    this.saveAlertSetting({ crewPreference: input }, 'Guardado. Se aplica en la siguiente emergencia.');
+  }
+
+  saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0], message = 'Guardado. Se aplica en la siguiente alarma.') {
     if (!this.canManage || !this.settings.hasValue()) return;
     if (input.shiftChangeTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.shiftChangeTime)) {
       this.#toast.show('Escribe la hora como 08:00.', 'warning');
@@ -141,7 +157,7 @@ export class CodesStepComponent {
       next: (saved) => {
         this.$savingPolicy.set(false);
         this.settings.set(saved);
-        this.#toast.show('Guardado. Se aplica en la siguiente alarma.');
+        this.#toast.show(message);
       },
       error: (error) => {
         this.$savingPolicy.set(false);

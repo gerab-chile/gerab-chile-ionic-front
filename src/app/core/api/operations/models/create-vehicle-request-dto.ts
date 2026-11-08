@@ -20,6 +20,11 @@ export interface CreateVehicleRequestDto {
   companyId: string | null;
 
   /**
+   * Minimum crew to leave (contract 09): only a warning in the kiosk. null or absent = not defined
+   */
+  minimumCrew?: number | null;
+
+  /**
    * Chilean plate: BBCL12 (new) or AB1234 (old). Spaces, dots and dashes are removed. null = without plate
    */
   plate?: string | null;

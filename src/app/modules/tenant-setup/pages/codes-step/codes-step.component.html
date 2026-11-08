@@ -36,6 +36,44 @@
     </section>
 
     @if (settings.hasValue()) {
+      @let crew = settings.value().crewPreference;
+      <section class="flex flex-col gap-2" aria-labelledby="crew-title">
+        <app-section-label id="crew-title">Carros con maquinista en el cuartel</app-section-label>
+        <div class="grid gap-2 md:grid-cols-3" role="radiogroup" aria-labelledby="crew-title">
+          @for (mode of crewModes; track mode.value) {
+            <label app-option-card [heading]="mode.heading" [description]="mode.description">
+              <input
+                app-radio
+                type="radio"
+                name="crew-preference"
+                [checked]="crew.mode === mode.value"
+                [disabled]="!canManage || $savingPolicy()"
+                (change)="saveCrewPreference({ mode: mode.value })" />
+            </label>
+          }
+        </div>
+        @if (crew.mode === 'WITHIN_DISTANCE') {
+          <div class="bg-card border-border rounded-card flex flex-wrap items-center gap-3 border px-4 py-3">
+            <label class="flex grow flex-col" for="crew-max-km">
+              <span class="text-body font-bold">Hasta cuántos km más lejos</span>
+              <span class="text-caption text-muted-foreground">Más lejos que el carro más cercano, se sugiere el más cercano aunque no tenga maquinista en el cuartel.</span>
+            </label>
+            <input
+              app-input
+              mono
+              id="crew-max-km"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="50"
+              class="w-28"
+              [value]="crew.maxExtraKm"
+              [disabled]="!canManage || $savingPolicy()"
+              (change)="saveCrewPreference({ maxExtraKm: +$any($event.target).value })" />
+          </div>
+        }
+      </section>
+
       <section class="flex flex-col gap-2" aria-labelledby="alert-settings-title">
         <app-section-label id="alert-settings-title">Alarma a los voluntarios</app-section-label>
         <div class="bg-card border-border rounded-card flex flex-col border">

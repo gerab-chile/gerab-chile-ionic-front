@@ -8,6 +8,8 @@ export type VehicleRow = Readonly<{
   description: string;
   detail: string;
   status: string | null;
+  /** Solo en los sugeridos (contrato 09): «Maquinista en el cuartel», «Maquinista 0-9 fuera» o «Sin maquinista 0-9». */
+  crew: Readonly<{ label: string; tone: 'success' | 'warning' | 'critical' }> | null;
   suggested: boolean;
   /** Marcado por la sugerencia (material mínimo o bomba por defecto). */
   preselected: boolean;
@@ -28,8 +30,10 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
     vehicleId: vehicle.vehicleId,
     code: vehicle.code,
     description: `${VEHICLE_TYPE_LABELS[vehicle.type]} · ${company(vehicle.companyId)}`,
-    detail: detail(vehicle.etaMinutes, vehicle.distanceMeters, vehicle.qualifiedDriversCount),
+    // El estado de la dotación reemplaza el aviso de maquinistas habilitados: dice si hay uno para salir ahora.
+    detail: detail(vehicle.etaMinutes, vehicle.distanceMeters, null),
     status: null,
+    crew: crew(vehicle),
     suggested: true,
     preselected: vehicle.selected,
   }));
@@ -49,6 +53,7 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
             : vehicle.status === 'AVAILABLE'
               ? null
               : 'No disponible',
+      crew: null,
       suggested: false,
       preselected: false,
     });
@@ -56,11 +61,25 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
   return rows;
 }
 
-/** «4 min» o, sin cálculo de ruta, «1,9 km»; con un solo maquinista o ninguno, se avisa. */
-function detail(etaMinutes: number | null, distanceMeters: number | null, drivers: number): string {
+function crew(vehicle: SuggestedVehicle): VehicleRow['crew'] {
+  switch (vehicle.crewStatus) {
+    case 'READY':
+      return { label: vehicle.driversAtStation > 1 ? `${vehicle.driversAtStation} maquinistas en el cuartel` : 'Maquinista en el cuartel', tone: 'success' };
+    case 'DELAYED':
+      return { label: 'Maquinista 0-9 fuera', tone: 'warning' };
+    case 'NO_DRIVER':
+      return { label: 'Sin maquinista 0-9', tone: 'critical' };
+    default:
+      return null;
+  }
+}
+
+/** «4 min» o, sin cálculo de ruta, «1,9 km»; con un solo maquinista habilitado o ninguno, se avisa. */
+function detail(etaMinutes: number | null, distanceMeters: number | null, drivers: number | null): string {
   const parts: string[] = [];
   if (etaMinutes !== null) parts.push(`${etaMinutes} min`);
   else if (distanceMeters !== null) parts.push(distanceLabel(distanceMeters));
+  if (drivers === null) return parts.join(' · ');
   if (drivers === 0) parts.push('sin maquinista');
   else if (drivers === 1) parts.push('1 maquinista');
   return parts.join(' · ');
