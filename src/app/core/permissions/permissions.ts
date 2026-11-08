@@ -49,6 +49,10 @@ export const PERMISSIONS = {
     SEE: 'tenant-settings:see',
     MANAGE: 'tenant-settings:manage',
   },
+  AVAILABILITY: {
+    SEE_MODULE: 'availability:see-module',
+    REGISTER: 'availability:register',
+  },
   DISPATCH_CENTER: {
     SEE: 'dispatch-center:see-module',
     OPERATE: 'dispatch-center:operate',

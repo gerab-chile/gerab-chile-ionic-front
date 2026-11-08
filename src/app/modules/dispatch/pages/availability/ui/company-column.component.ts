@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { HeadingComponent } from 'src/ui';
 import { clock, CompanyAvailability, companySummaryLine, PERSON_TAG_SHORT, PRESENCE_SOURCE_LABELS, StationPerson } from 'src/app/modules/kiosk/data-access';
 
@@ -36,11 +36,20 @@ const SUMMARY: Record<CompanyAvailability['summary'], string> = {
       </p>
       @for (person of $atStation(); track person.firefighterId) {
         <p class="bg-success-muted rounded-field text-body flex min-h-10 items-center gap-2 px-2.5">
-          <span class="grow truncate">{{ person.name }}</span>
+          <span class="min-w-0 grow truncate">{{ person.name }}</span>
           @for (tag of person.tags; track tag) {
             <span class="text-micro bg-card rounded-sm px-1.5 py-0.5 font-bold">{{ short[tag] }}</span>
           }
           <span class="text-caption text-muted-foreground font-mono">{{ time(person.since) }}</span>
+          @if ($canCheckOut() && person.attendanceId) {
+            <button
+              type="button"
+              class="text-caption text-accent min-h-touch -my-2 shrink-0 rounded-sm px-1.5 font-bold whitespace-nowrap underline-offset-2 hover:underline"
+              [attr.aria-label]="'Marcar salida de ' + person.name"
+              (click)="$checkOut.emit(person)">
+              Marcar salida
+            </button>
+          }
         </p>
       } @empty {
         <p class="text-caption text-muted-foreground px-2.5">Nadie en el cuartel.</p>
@@ -81,6 +90,9 @@ const SUMMARY: Record<CompanyAvailability['summary'], string> = {
 })
 export class CompanyColumnComponent {
   readonly $company = input.required<CompanyAvailability>({ alias: 'company' });
+  /** «Marcar salida» para quien olvidó marcarla (availability:register). */
+  readonly $canCheckOut = input(false, { alias: 'canCheckOut' });
+  readonly $checkOut = output<StationPerson>({ alias: 'checkOut' });
 
   protected readonly short = PERSON_TAG_SHORT;
   protected readonly time = clock;

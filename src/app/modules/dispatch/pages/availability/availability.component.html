@@ -12,7 +12,7 @@
   }
   <div class="grid items-stretch gap-4 md:grid-cols-2 2xl:grid-cols-3">
     @for (company of $board()?.companies ?? []; track company.companyNumber) {
-      <app-company-column [company]="company" />
+      <app-company-column [company]="company" [canCheckOut]="$canCheckOut()" (checkOut)="openCheckOut($event)" />
     }
   </div>
 
@@ -37,4 +37,23 @@
       <p class="text-caption text-muted-foreground">Los mensajes «0-9» o «0-8» al WhatsApp del cuerpo se registrarán solos. Aquí se anotan los que llegan por radio o teléfono.</p>
     </form>
   </ng-container>
+
+  <app-form-sheet
+    [open]="!!$checkOutFor()"
+    [title]="'Salida de ' + ($checkOutFor()?.name ?? '')"
+    [description]="$checkOutFor() ? 'Entró a las ' + time($checkOutFor()!.since) + '. Queda 0-9 fuera del cuartel hasta el cambio de guardia.' : null"
+    (dismiss)="$checkOutFor.set(null)">
+    <form id="check-out-form" class="flex flex-col gap-4" (submit)="$event.preventDefault(); confirmCheckOut()">
+      <app-field label="Hora de salida" for="check-out-time" [error]="$checkOutError()">
+        <input app-input mono id="check-out-time" type="time" required [value]="$checkOutTime()" (input)="$checkOutTime.set($any($event.target).value)" />
+      </app-field>
+      <app-field label="Nota (opcional)" for="check-out-note" hint="Por ejemplo: se fue sin marcar.">
+        <input app-input id="check-out-note" autocomplete="off" maxlength="200" [value]="$checkOutNote()" (input)="$checkOutNote.set($any($event.target).value)" />
+      </app-field>
+    </form>
+    <ng-container sheetActions>
+      <button app-button variant="outline" type="button" (click)="$checkOutFor.set(null)">Cancelar</button>
+      <button app-button variant="primary" type="submit" form="check-out-form" [loading]="$checkingOut()">Marcar salida</button>
+    </ng-container>
+  </app-form-sheet>
 </app-tpl-station-screen>

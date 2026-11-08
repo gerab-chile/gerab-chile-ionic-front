@@ -11080,6 +11080,12 @@
             "nullable": true,
             "description": "The station where they are (AT_STATION)"
           },
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The open attendance (AT_STATION), for POST /station-attendances/{attendanceId}/check-out; null otherwise"
+          },
           "support": {
             "type": "boolean",
             "description": "At a station that is not of their company (support)"
@@ -11097,6 +11103,7 @@
           "since",
           "source",
           "stationId",
+          "attendanceId",
           "support"
         ]
       },

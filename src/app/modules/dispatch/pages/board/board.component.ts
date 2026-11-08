@@ -8,6 +8,7 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import { AvailabilityBoard } from 'src/app/modules/kiosk/data-access';
 import { environment } from 'src/environments/environment';
 import {
   ButtonComponent,
@@ -39,6 +40,7 @@ import {
   DISPATCH_STATUS_OPTIONS,
   DISPATCH_STATUS_WARNING_LABELS,
   DISPATCH_WARNING_LABELS,
+  AvailabilityBoardApi,
   DispatchBoardApi,
   DispatchDetail,
   DispatchMode,
@@ -55,6 +57,7 @@ import { EventInput, EventLogComponent } from './ui/event-log.component';
 import { FleetStripComponent } from './ui/fleet-strip.component';
 import { IncidentDetailComponent } from './ui/incident-detail.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
+import { ResponseCapacityComponent } from './ui/response-capacity.component';
 
 const REFRESH_MS = 5000;
 type AgencyLine = IncidentDetail['agencyNotifications'][number];
@@ -98,12 +101,14 @@ const REJECTION_LABELS: Record<string, string> = {
     IncidentDetailComponent,
     EventLogComponent,
     FleetStripComponent,
+    ResponseCapacityComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
   readonly #board = inject(DispatchBoardApi);
+  readonly #availability = inject(AvailabilityBoardApi);
   readonly #newCall = inject(NewCallApi);
   readonly #whoami = inject(WhoamiService);
   readonly #auth = inject(AuthService);
@@ -449,7 +454,11 @@ export class BoardComponent {
     });
   }
 
+  /** «Capacidad de respuesta ahora» (contrato 09). Sin el permiso o sin conexión, la central sigue sin ella. */
+  readonly $capacity = signal<AvailabilityBoard['companies'] | null>(null);
+
   #refresh() {
+    this.#availability.board().subscribe({ next: (board) => this.$capacity.set(board.companies), error: () => undefined });
     forkJoin({ incidents: this.#board.incidents(), fleet: this.#board.vehicles() }).subscribe({
       next: ({ incidents, fleet }) => {
         this.$incidents.set(incidents);

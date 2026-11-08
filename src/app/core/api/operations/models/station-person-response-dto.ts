@@ -5,6 +5,11 @@ import { AvailabilitySource } from '../models/availability-source';
 import { PersonTag } from '../models/person-tag';
 import { PresenceState } from '../models/presence-state';
 export interface StationPersonResponseDto {
+
+  /**
+   * The open attendance (AT_STATION), for POST /station-attendances/{attendanceId}/check-out; null otherwise
+   */
+  attendanceId: string | null;
   companyId: string;
   companyNumber: number;
   firefighterId: string;

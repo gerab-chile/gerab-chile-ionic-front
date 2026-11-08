@@ -67,7 +67,12 @@
     } @else if ($selectedId()) {
       <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4" role="status">Cargando la emergencia…</p>
     } @else {
-      <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4">Elige una emergencia de la lista o del mapa para ver su detalle.</p>
+      @if ($incidents()?.length) {
+        <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4">Elige una emergencia de la lista o del mapa para ver su detalle.</p>
+      }
+      @if ($capacity(); as companies) {
+        <app-response-capacity [companies]="companies" />
+      }
     }
   </ng-container>
 
