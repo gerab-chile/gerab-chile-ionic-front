@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { environment } from 'src/environments/environment';
 import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, TopBarComponent } from 'src/ui';
-import { FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
+import { alertView, FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
 import { Milestone, MilestonesComponent } from '../../ui/milestones.component';
 
 const DOT: Record<string, string> = {
@@ -35,6 +35,10 @@ export class EnRouteComponent {
   readonly alertId = input.required<string>();
   readonly alert = rxResource({ params: () => this.alertId(), stream: ({ params }) => this.#api.alert(params) });
   readonly $alert = computed(() => (this.alert.hasValue() ? this.alert.value() : null));
+  readonly $view = computed(() => {
+    const alert = this.$alert();
+    return alert ? alertView(alert) : null;
+  });
   readonly tilesUrl = environment.mapTilesUrl;
   readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
   readonly responseLabels = RESPONSE_LABELS;
@@ -42,8 +46,8 @@ export class EnRouteComponent {
   /** Directo al lugar: el destino es la emergencia; si no, mi cuartel. */
   readonly $toScene = computed(() => this.$alert()?.myResponse?.response === 'GOING_TO_SCENE');
   readonly $title = computed(() => {
-    const alert = this.$alert();
-    return alert ? `${alert.incident.type?.code ?? `Emergencia ${alert.incident.number}`} · En camino` : 'En camino';
+    const view = this.$view();
+    return view ? `${view.code ?? `Emergencia ${view.number ?? ''}`.trim()} · En camino` : 'En camino';
   });
 
   readonly $markers = computed<MapMarker[]>(() => {
@@ -53,12 +57,13 @@ export class EnRouteComponent {
     if (alert.station?.location) {
       markers.push({ id: 'station', kind: 'station', point: alert.station.location, label: `Cuartel ${alert.company.number}ª`, title: alert.station.name, tone: 'neutral' });
     }
-    if (alert.incident.location) {
-      markers.push({ id: 'incident', kind: 'incident', point: alert.incident.location, label: String(alert.incident.number), title: `Emergencia ${alert.incident.number}`, tone: 'alarm' });
+    const view = alertView(alert);
+    if (view.location) {
+      markers.push({ id: 'incident', kind: 'incident', point: view.location, label: String(view.number ?? '!'), title: `Emergencia ${view.number ?? ''}`.trim(), tone: 'alarm' });
     }
     return markers;
   });
-  readonly $center = computed(() => this.$alert()?.incident.location ?? this.$alert()?.station?.location ?? environment.mapDefaultCenter);
+  readonly $center = computed(() => this.$view()?.location ?? this.$alert()?.station?.location ?? environment.mapDefaultCenter);
 
   readonly $milestones = computed<Milestone[]>(() => {
     const alert = this.$alert();
@@ -75,7 +80,7 @@ export class EnRouteComponent {
   });
 
   readonly $goingCount = computed(() => {
-    const counts = this.$alert()?.companyResponders;
+    const counts = this.$alert()?.companyResponders ?? null;
     return counts ? counts.goingToStation + counts.goingToScene : 0;
   });
 
@@ -94,7 +99,8 @@ export class EnRouteComponent {
   /** Waze con la ruta a mi cuartel (o a la emergencia si voy directo). */
   navigate() {
     const alert = this.$alert();
-    const target = this.$toScene() ? alert?.incident.location : (alert?.station?.location ?? alert?.incident.location);
+    const scene = this.$view()?.location ?? null;
+    const target = this.$toScene() ? scene : (alert?.station?.location ?? scene);
     if (target) window.open(wazeUrl(target), '_blank', 'noopener');
   }
 

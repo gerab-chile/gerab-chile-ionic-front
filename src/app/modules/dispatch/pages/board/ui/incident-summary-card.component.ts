@@ -40,6 +40,9 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
       } @else {
         <span class="text-caption text-warning font-bold">Sin carros despachados</span>
       }
+      @if (incident.respondersGoing) {
+        <span class="text-caption text-muted-foreground">{{ incident.respondersGoing }} {{ incident.respondersGoing === 1 ? 'voluntario va' : 'voluntarios van' }}</span>
+      }
       @if ($coverage(); as coverage) {
         <span class="text-body font-bold" [class]="coverage.covered ? 'text-success' : 'text-warning'">{{ coverage.text }}</span>
       }

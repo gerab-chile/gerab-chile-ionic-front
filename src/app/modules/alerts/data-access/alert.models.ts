@@ -1,54 +1,59 @@
-import { IncidentPriority } from 'src/app/core/api/operations/models';
+import type {
+  AlertResponseType,
+  AvailabilityReason,
+  AvailabilityResponseDto,
+  AvailabilityStatus,
+  GeoPointDto,
+  MyAlertAnswerResponseDto,
+  MyAlertResponseDto,
+  MyAlertVehicleResponseDto,
+} from 'src/app/core/api/operations/models';
 
-/*
- * Contrato 08-firefighter-alert (gerab-chile-backend/docs/contracts/08-firefighter-alert.md), tal como lo pidió el
- * front. Está SOLICITADO: cuando el backend lo implemente, estos tipos pasan a ser alias del cliente generado.
- */
+/* Contrato 08-firefighter-alert (gerab-chile-backend/docs/contracts/08-firefighter-alert.md): tipos del cliente generado. */
 
-export type AlertResponse = 'GOING_TO_STATION' | 'GOING_TO_SCENE' | 'NOT_AVAILABLE';
-/** ALERT = alarma (suena, pantalla completa) · PRE_ALERT = preaviso «Posible salida» (sin sonido de alarma). */
-export type AlertKind = 'ALERT' | 'PRE_ALERT';
-/** 0-9 = ON_DUTY · 0-8 = OFF_DUTY (glosario). */
-export type AvailabilityStatus = 'ON_DUTY' | 'OFF_DUTY';
+export type { AvailabilityReason, AvailabilityStatus };
+export type AlertResponse = AlertResponseType;
+export type GeoPoint = Readonly<GeoPointDto>;
+/** ALERT = alarma (con `incident`) · PRE_ALERT = preaviso «Posible salida» (con `preAlert`, sin respuestas). */
+export type MyAlert = Readonly<MyAlertResponseDto>;
+export type AlertVehicle = Readonly<MyAlertVehicleResponseDto>;
+export type AlertAnswer = Readonly<MyAlertAnswerResponseDto>;
+/** `status` null = sin reporte vigente. Vence sola en el cambio de guardia (`validUntil`). */
+export type Availability = Readonly<AvailabilityResponseDto>;
+export type AvailabilityInput = Readonly<{ id: string; status: AvailabilityStatus; reason: AvailabilityReason | null; note: string | null }>;
 
-export type GeoPoint = Readonly<{ lat: number; lng: number }>;
-
-export type AlertVehicle = Readonly<{ code: string; companyNumber: number; vehicleStatus: string; statusAt: string }>;
-
-export type MyAlert = Readonly<{
-  alertId: string;
-  kind: AlertKind;
-  sentAt: string;
-  /** Con 0-8 vigente: aviso silencioso. */
-  silent: boolean;
-  allowDirectToScene: boolean;
-  incident: Readonly<{
-    id: string;
-    number: number;
-    status: string;
-    priority: IncidentPriority;
-    type: Readonly<{ code: string; name: string }> | null;
-    address: Readonly<{ label: string | null; reference: string | null }>;
-    location: GeoPoint | null;
-    facts: string[];
-    createdAt: string;
-  }>;
-  company: Readonly<{ id: string; number: number }>;
-  station: Readonly<{ id: string; name: string; location: GeoPoint | null }> | null;
-  vehicles: AlertVehicle[];
-  companyResponders: Readonly<{ goingToStation: number; goingToScene: number }>;
-  myResponse: Readonly<{ response: AlertResponse; respondedAt: string }> | null;
+/** Lo que muestran la alarma, el preaviso y el inicio, venga de la emergencia o del preaviso. */
+export type AlertView = Readonly<{
+  number: number | null;
+  code: string | null;
+  name: string | null;
+  address: string | null;
+  reference: string | null;
+  location: GeoPoint | null;
+  facts: readonly string[];
 }>;
 
-export type Availability = Readonly<{
-  status: AvailabilityStatus;
-  reason: string | null;
-  since: string;
-  /** Vence sola: por defecto, el próximo cambio de guardia. */
-  until: string;
-  /** Hora del cambio de guardia del cuerpo («08:00»). */
-  shiftChange: string;
-  channel: 'APP' | 'KIOSK' | 'DISPATCH_CENTER';
-}>;
-
-export type AvailabilityInput = Readonly<{ id: string; status: AvailabilityStatus; until: string | null; reason: string | null }>;
+export function alertView(alert: MyAlert): AlertView {
+  const incident = alert.incident;
+  if (incident) {
+    return {
+      number: incident.number,
+      code: incident.type?.code ?? null,
+      name: incident.type?.name ?? null,
+      address: incident.address.label,
+      reference: incident.address.reference,
+      location: incident.location,
+      facts: incident.facts,
+    };
+  }
+  const pre = alert.preAlert;
+  return {
+    number: null,
+    code: pre?.type?.code ?? null,
+    name: pre?.type?.name ?? null,
+    address: pre?.addressLabel ?? null,
+    reference: null,
+    location: pre?.location ?? null,
+    facts: [],
+  };
+}

@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
-import { AlertResponse, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
+import { AlertResponse, alertView, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
 
 /**
  * Alarma a pantalla completa (T-040 · docs/diseno/pantallas/celular/*-02-alarma-voy-en-camino.jpg · contrato 08).
@@ -27,6 +27,11 @@ export class AlarmComponent {
   readonly alertId = input.required<string>();
   readonly alert = rxResource({ params: () => this.alertId(), stream: ({ params }) => this.#api.alert(params) });
   readonly $alert = computed(() => (this.alert.hasValue() ? this.alert.value() : null));
+  /** Lo que se muestra, venga de la emergencia o del preaviso. */
+  readonly $view = computed(() => {
+    const alert = this.$alert();
+    return alert ? alertView(alert) : null;
+  });
   readonly $now = signal(new Date());
   readonly $muted = signal(false);
   readonly $sending = signal<AlertResponse | null>(null);
@@ -35,7 +40,7 @@ export class AlarmComponent {
 
   readonly $since = computed(() => (this.alert.hasValue() ? sinceText(this.alert.value().sentAt, this.$now()) : ''));
   readonly $dispatch = computed(() => (this.alert.hasValue() ? dispatchText(this.alert.value()) : ''));
-  readonly $facts = computed(() => (this.alert.hasValue() ? factsText(this.alert.value().incident.facts) : ''));
+  readonly $facts = computed(() => factsText(this.$view()?.facts ?? []));
   /** «a 1,8 km» de mi cuartel; sin GPS no se muestra la distancia. */
   readonly $stationDistance = computed(() => {
     const station = this.alert.hasValue() ? this.alert.value().station : null;
@@ -43,6 +48,7 @@ export class AlarmComponent {
     return station?.location && here ? `a ${distanceText(here, station.location)}` : null;
   });
 
+  #confirmed = false;
   // Un id por respuesta: si la red falla y se reintenta, el backend no duplica.
   #ids = new Map<AlertResponse, string>();
 
@@ -54,8 +60,13 @@ export class AlarmComponent {
       () => undefined,
       { timeout: 8000, maximumAge: 60_000 },
     );
-    // Abrir la alarma también confirma que llegó (corta el SMS de respaldo).
-    queueMicrotask(() => this.#api.confirmReceipt(this.alertId(), 'APP').subscribe({ error: () => undefined }));
+    // Abrir la alarma también confirma que llegó (corta el SMS de respaldo). Solo una vez por alarma.
+    effect(() => {
+      const alert = this.$alert();
+      if (!alert?.receiptToken || this.#confirmed) return;
+      this.#confirmed = true;
+      this.#api.confirmReceipt(alert).subscribe({ error: () => undefined });
+    });
   }
 
   respond(response: AlertResponse) {
@@ -82,6 +93,7 @@ export class AlarmComponent {
         error: (error) => {
           const code = readApiError(error).code;
           if (code === 'INCIDENT_CLOSED') this.#toast.show('La emergencia ya terminó.', 'warning');
+          else if (code === 'DIRECT_TO_SCENE_NOT_ALLOWED') this.#toast.show('Tu cuerpo no permite ir directo al lugar.', 'warning');
           else this.#toast.show('No se pudo enviar tu respuesta. Vuelve a intentarlo.', 'error');
         },
       });

@@ -20,6 +20,11 @@
 }
 
 <div class="contents @6xl:col-start-3 @6xl:row-span-2 @6xl:row-start-2 @6xl:flex @6xl:flex-col @6xl:gap-3.5">
+  @if (store.$notLinked()) {
+    <app-notice variant="info" title="Tu cuenta aún no está ligada a un voluntario">
+      Sin eso no te llegan las alarmas. Pide a tu cuerpo que te invite desde «Voluntarios».
+    </app-notice>
+  }
   <app-availability-card [availability]="store.$availability()" (changed)="openAvailability($event)" />
 
   <nav class="grid grid-cols-4 content-start gap-2" aria-label="Accesos rápidos">

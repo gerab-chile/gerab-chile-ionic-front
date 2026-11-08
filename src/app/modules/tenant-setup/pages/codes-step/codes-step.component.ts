@@ -18,6 +18,7 @@ import {
   OptionCardComponent,
   RadioComponent,
   SectionLabelComponent,
+  ToggleComponent,
   SelectComponent,
   SkeletonComponent,
   ConfirmService,
@@ -69,6 +70,7 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
     OptionCardComponent,
     RadioComponent,
     SectionLabelComponent,
+    ToggleComponent,
     SkeletonComponent,
     FormSheetComponent,
     ...DATA_TABLE,
@@ -117,6 +119,34 @@ export class CodesStepComponent {
         this.$savingPolicy.set(false);
         this.settings.reload();
         this.#toast.show(setupErrorMessage(error, 'No pudimos guardar la opción. Inténtalo de nuevo.'), 'error');
+      },
+    });
+  }
+
+  // ---------- Alarma a los voluntarios (contrato 08) ----------
+  readonly preAlertPriorities = [
+    { value: 'LIFE_THREAT' as const, label: 'Solo riesgo de vida' },
+    { value: 'HIGH' as const, label: 'Alta y riesgo de vida' },
+  ];
+
+  /** Cambio de guardia, «Voy directo al lugar» y preaviso automático: se guardan al cambiar. */
+  saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0]) {
+    if (!this.canManage || !this.settings.hasValue()) return;
+    if (input.shiftChangeTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.shiftChangeTime)) {
+      this.#toast.show('Escribe la hora como 08:00.', 'warning');
+      return;
+    }
+    this.$savingPolicy.set(true);
+    this.#codes.updateSettings(input).subscribe({
+      next: (saved) => {
+        this.$savingPolicy.set(false);
+        this.settings.set(saved);
+        this.#toast.show('Guardado. Se aplica en la siguiente alarma.');
+      },
+      error: (error) => {
+        this.$savingPolicy.set(false);
+        this.settings.reload();
+        this.#toast.show(setupErrorMessage(error, 'No pudimos guardar el cambio. Inténtalo de nuevo.'), 'error');
       },
     });
   }

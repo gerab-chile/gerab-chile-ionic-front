@@ -1,6 +1,7 @@
 <!-- Cada espacio de la plantilla lleva su propio @if: un bloque con varias raíces no se proyecta a su espacio. -->
 @let current = $alert();
 @let pre = current?.kind === 'PRE_ALERT';
+@let view = $view();
 <app-tpl-fullscreen-alert>
   <div tplHeader class="flex items-center gap-2.5">
     @if (current) {
@@ -25,18 +26,18 @@
 
   @if (current) {
     <div class="flex flex-col gap-1">
-      @if (current.incident.type) {
-        <span app-heading level="alarm-code" class="whitespace-nowrap">{{ current.incident.type.code }}</span>
-        <h1 app-heading level="alarm-title">{{ current.incident.type.name }}</h1>
+      @if (view?.code) {
+        <span app-heading level="alarm-code" class="whitespace-nowrap">{{ view?.code }}</span>
+        <h1 app-heading level="alarm-title">{{ view?.name }}</h1>
       } @else {
-        <h1 app-heading level="alarm-title">Emergencia {{ current.incident.number }}</h1>
+        <h1 app-heading level="alarm-title">{{ view?.number ? 'Emergencia ' + view?.number : 'Posible salida' }}</h1>
       }
     </div>
 
     <div class="flex flex-col gap-1">
-      <p class="text-body-lg font-bold">{{ current.incident.address.label ?? 'Punto marcado en el mapa' }}</p>
-      @if (current.incident.address.reference) {
-        <p class="text-body">{{ current.incident.address.reference }}</p>
+      <p class="text-body-lg font-bold">{{ view?.address ?? 'Punto marcado en el mapa' }}</p>
+      @if (view?.reference) {
+        <p class="text-body">{{ view?.reference }}</p>
       }
     </div>
 

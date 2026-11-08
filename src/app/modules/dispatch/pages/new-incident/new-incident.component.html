@@ -65,7 +65,7 @@
       @if ($preAlert(); as sent) {
         <p class="text-body text-success flex items-center gap-2" role="status">
           <app-icon name="bell" [size]="18" />
-          Preaviso enviado {{ clock(sent.sentAt) }} a la {{ sent.companyNumber }}ª Cía · {{ sent.recipients }} voluntarios
+          Preaviso {{ sent.trigger === 'AUTOMATIC' ? 'automático' : 'enviado' }} {{ clock(sent.sentAt) }} · {{ preAlertCompanies(sent) }} · {{ sent.recipients }} {{ sent.recipients === 1 ? 'voluntario' : 'voluntarios' }}
         </p>
       } @else if ($preAlertTarget(); as target) {
         <button app-button variant="tonal" type="button" [loading]="$sendingPreAlert()" (click)="preAlert()">

@@ -35,6 +35,71 @@
       }
     </section>
 
+    @if (settings.hasValue()) {
+      <section class="flex flex-col gap-2" aria-labelledby="alert-settings-title">
+        <app-section-label id="alert-settings-title">Alarma a los voluntarios</app-section-label>
+        <div class="bg-card border-border rounded-card flex flex-col border">
+          <div class="flex flex-wrap items-center gap-3 px-4 py-3">
+            <label class="flex grow flex-col" for="shift-change">
+              <span class="text-body font-bold">Cambio de guardia</span>
+              <span class="text-caption text-muted-foreground">El 0-9 / 0-8 de cada voluntario vence a esta hora.</span>
+            </label>
+            <input
+              app-input
+              mono
+              id="shift-change"
+              type="time"
+              class="w-36"
+              [value]="settings.value().shiftChangeTime"
+              [disabled]="!canManage || $savingPolicy()"
+              (change)="saveAlertSetting({ shiftChangeTime: $any($event.target).value })" />
+          </div>
+          <div class="border-border flex items-center gap-3 border-t px-4 py-3">
+            <span class="flex grow flex-col">
+              <span class="text-body font-bold">«Voy directo al lugar»</span>
+              <span class="text-caption text-muted-foreground">Si se apaga, la alarma solo ofrece ir al cuartel o «No puedo».</span>
+            </span>
+            <app-toggle
+              ariaLabel="Permitir «Voy directo al lugar»"
+              [checked]="settings.value().allowDirectToScene"
+              [disabled]="!canManage || $savingPolicy()"
+              (changed)="saveAlertSetting({ allowDirectToScene: $event })" />
+          </div>
+          <div class="border-border flex flex-col gap-2 border-t px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="flex grow flex-col">
+                <span class="text-body font-bold">Preaviso automático</span>
+                <span class="text-caption text-muted-foreground">
+                  «Posible salida» sale solo a la compañía más cercana mientras la central toma el llamado. El botón «Preavisar» está siempre.
+                </span>
+              </span>
+              <app-toggle
+                ariaLabel="Preaviso automático"
+                [checked]="settings.value().autoPreAlert.enabled"
+                [disabled]="!canManage || $savingPolicy()"
+                (changed)="saveAlertSetting({ autoPreAlert: { enabled: $event } })" />
+            </div>
+            @if (settings.value().autoPreAlert.enabled) {
+              <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Desde qué prioridad">
+                @for (option of preAlertPriorities; track option.value) {
+                  <label class="text-body min-h-touch flex items-center gap-2 pr-3">
+                    <input
+                      app-radio
+                      type="radio"
+                      name="auto-pre-alert-priority"
+                      [checked]="settings.value().autoPreAlert.minPriority === option.value"
+                      [disabled]="!canManage || $savingPolicy()"
+                      (change)="saveAlertSetting({ autoPreAlert: { minPriority: option.value } })" />
+                    {{ option.label }}
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
     <section class="flex flex-col gap-2" aria-labelledby="types-title">
       <app-section-label id="types-title">Tipos de emergencia</app-section-label>
       <div app-table-card>

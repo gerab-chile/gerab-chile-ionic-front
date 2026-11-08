@@ -5,6 +5,7 @@ import { DuplicateIncidentResponseDto } from '../models/duplicate-incident-respo
 import { IncidentPriority } from '../models/incident-priority';
 import { MissingResourceResponseDto } from '../models/missing-resource-response-dto';
 import { NearestStationResponseDto } from '../models/nearest-station-response-dto';
+import { PreAlertSuggestionResponseDto } from '../models/pre-alert-suggestion-response-dto';
 import { SuggestedTypeResponseDto } from '../models/suggested-type-response-dto';
 import { SuggestedVehicleResponseDto } from '../models/suggested-vehicle-response-dto';
 export interface IncidentSuggestionsResponseDto {
@@ -25,6 +26,11 @@ export interface IncidentSuggestionsResponseDto {
    */
   missingResources: Array<MissingResourceResponseDto>;
   nearestStation: NearestStationResponseDto | null;
+
+  /**
+   * Contract 08: «Preavisar · 2ª Cía» (companies of the nearest station); auto: send it by itself. null without point
+   */
+  preAlert: PreAlertSuggestionResponseDto | null;
   priority: IncidentPriority;
 
   /**

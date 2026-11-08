@@ -1,5 +1,5 @@
 import { FACT_REASON_LABELS } from 'src/app/modules/dispatch/data-access/dispatch-labels';
-import { AlertResponse, AvailabilityStatus, GeoPoint, MyAlert } from './alert.models';
+import { AlertResponse, AvailabilityReason, AvailabilityStatus, GeoPoint, MyAlert } from './alert.models';
 
 export const RESPONSE_LABELS: Record<AlertResponse, string> = {
   GOING_TO_STATION: 'Voy en camino',
@@ -27,13 +27,20 @@ export function factsText(facts: readonly string[]): string {
   return text ? text[0].toUpperCase() + text.slice(1) : '';
 }
 
-/** «B-2 y Q-2 · J-1 ya en camino»: los de mi compañía y, aparte, los que ya van. */
+/** «B-2 y Q-2 · J-1 ya en camino»: los de mi compañía y, aparte, los de otras que ya van. */
 export function dispatchText(alert: MyAlert): string {
-  const mine = alert.vehicles.filter((v) => v.companyNumber === alert.company.number).map((v) => v.code);
-  const moving = alert.vehicles.filter((v) => v.companyNumber !== alert.company.number && ['EN_ROUTE', 'ON_SCENE'].includes(v.vehicleStatus)).map((v) => v.code);
+  const mine = alert.vehicles.filter((v) => v.isMyCompany).map((v) => v.code);
+  const moving = alert.vehicles.filter((v) => !v.isMyCompany && ['EN_ROUTE', 'ON_SCENE'].includes(v.vehicleStatus)).map((v) => v.code);
   const list = new Intl.ListFormat('es', { type: 'conjunction' });
   return [mine.length ? list.format(mine) : null, moving.length ? `${list.format(moving)} ya en camino` : null].filter(Boolean).join(' · ');
 }
+
+export const AVAILABILITY_REASON_LABELS: Record<AvailabilityReason, string> = {
+  WORK: 'Trabajo',
+  OUT_OF_TOWN: 'Fuera de la ciudad',
+  SICK: 'Enfermo',
+  OTHER: 'Otro',
+};
 
 /** Distancia en línea recta, «1,8 km» o «650 m». */
 export function distanceText(from: GeoPoint, to: GeoPoint): string {

@@ -18,6 +18,11 @@ export interface IncidentSummaryResponseDto {
   number: number;
   priority: IncidentPriority;
   receivedAt: string;
+
+  /**
+   * Firefighters going to the station or directly (contract 08)
+   */
+  respondersGoing: number;
   status: IncidentStatus;
   statusChangedAt: string;
 

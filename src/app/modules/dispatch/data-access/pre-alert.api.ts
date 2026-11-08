@@ -1,42 +1,36 @@
-import { Injectable } from '@angular/core';
-import { delay, Observable, of } from 'rxjs';
-import { GeoPoint } from './new-call.models';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { OperationsApi } from 'src/app/core/api/operations';
+import { createPreAlert, createPreAlertCancellation } from 'src/app/core/api/operations/functions';
+import { CreatedPreAlertResponseDto, ManualPreAlertCancellationReason, PreAlertTrigger } from 'src/app/core/api/operations/models';
+import { GeoPoint, IncidentPriority } from './new-call.models';
 
 export type PreAlertInput = Readonly<{
-  /** El mismo id que después va en `POST /incidents`: así el preaviso pasa a ser la alarma. */
+  /** El mismo id que después va en `POST /incidents`: crear la emergencia con él convierte el preaviso en alarma. */
   id: string;
   location: GeoPoint;
-  addressLabel: string;
+  addressLabel: string | null;
   incidentTypeId: string | null;
-  priority: string | null;
-  trigger: 'MANUAL' | 'AUTOMATIC';
+  priority: IncidentPriority | null;
+  trigger: PreAlertTrigger;
 }>;
 
-export type PreAlertSent = Readonly<{ id: string; companyNumber: number; recipients: number; sentAt: string }>;
+export type PreAlertSent = Readonly<CreatedPreAlertResponseDto>;
 
 /**
- * Preaviso a la compañía del cuartel más cercano (contrato 08, SOLICITADO). Mientras el backend no lo implemente,
- * dispatch.routes.ts lo resuelve con PreAlertMockApi.
+ * Preaviso a la compañía del cuartel más cercano (contrato 08). Idempotente por id.
+ * Errores: 422 AUTO_PRE_ALERT_DISABLED, PRIORITY_BELOW_THRESHOLD y NO_STATION_NEARBY; 409 INCIDENT_ALREADY_CREATED.
  */
-export abstract class PreAlertApi {
-  abstract send(input: PreAlertInput): Observable<PreAlertSent>;
-  /** Llamado sin emergencia o pantalla cerrada sin dar la alarma. */
-  abstract cancel(id: string): Observable<void>;
-}
-
-/* DATOS DE EJEMPLO: responde como si la compañía más cercana fuera la 2ª, con 12 voluntarios avisados. */
-@Injectable()
-export class PreAlertMockApi extends PreAlertApi {
-  readonly #sent = new Map<string, PreAlertSent>();
+@Injectable({ providedIn: 'root' })
+export class PreAlertApi {
+  readonly #api = inject(OperationsApi);
 
   send(input: PreAlertInput): Observable<PreAlertSent> {
-    const sent = this.#sent.get(input.id) ?? { id: input.id, companyNumber: 2, recipients: 12, sentAt: new Date().toISOString() };
-    this.#sent.set(input.id, sent);
-    return of(sent).pipe(delay(200));
+    return this.#api.invoke(createPreAlert, { body: { ...input } });
   }
 
-  cancel(id: string): Observable<void> {
-    this.#sent.delete(id);
-    return of(undefined).pipe(delay(200));
+  /** Llamado sin emergencia (NO_INCIDENT) o pantalla cerrada sin dar la alarma (SCREEN_CLOSED). */
+  cancel(id: string, reason: ManualPreAlertCancellationReason): Observable<unknown> {
+    return this.#api.invoke(createPreAlertCancellation, { id, body: { reason } });
   }
 }

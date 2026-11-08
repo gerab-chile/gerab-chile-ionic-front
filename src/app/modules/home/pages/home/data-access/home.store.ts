@@ -1,5 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { AlertResponse, Availability, AvailabilityInput, FirefighterAlertApi, MyAlert, VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
+import { AlertResponse, alertView, Availability, AvailabilityInput, FirefighterAlertApi, MyAlert, VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
+import { readApiError } from 'src/app/core/utils';
 import { DEMO_COMPANY, DEMO_MEETING_NOTICE } from './home-demo';
 import { ActiveIncident, CompanyNow, MeetingNotice, VehicleStatus } from './home.models';
 
@@ -29,14 +30,16 @@ export class HomeStore {
   readonly $incident = computed<ActiveIncident | null>(() => {
     const alert = this.$alert();
     if (!alert) return null;
+    const view = alertView(alert);
+    const responders = alert.companyResponders;
     return {
-      code: alert.incident.type?.code ?? `Emergencia ${alert.incident.number}`,
-      title: alert.incident.type?.name ?? '',
-      address: alert.incident.address.label ?? 'Punto marcado en el mapa',
+      code: view.code ?? `Emergencia ${view.number ?? ''}`.trim(),
+      title: view.name ?? '',
+      address: view.address ?? 'Punto marcado en el mapa',
       distance: `${alert.company.number}ª Cía`,
       startedAt: new Date(alert.sentAt),
       vehicles: alert.vehicles.map((v) => ({ code: v.code, label: VEHICLE_STATUS_LABELS[v.vehicleStatus] ?? v.vehicleStatus, state: VEHICLE_STATE[v.vehicleStatus] ?? 'inactive' })),
-      firefightersEnRoute: alert.companyResponders.goingToStation + alert.companyResponders.goingToScene,
+      firefightersEnRoute: responders ? responders.goingToStation + responders.goingToScene : 0,
     };
   });
   /** Ya respondí que voy (al cuartel o directo). */
@@ -61,9 +64,15 @@ export class HomeStore {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
+  /** 404 FIREFIGHTER_NOT_LINKED: la cuenta aún no está ligada a un voluntario (paso 7). */
+  readonly $notLinked = signal(false);
+
   reload() {
     this.#api.activeAlerts().subscribe({ next: (alerts) => this.$alerts.set(alerts), error: () => undefined });
-    this.#api.availability().subscribe({ next: (availability) => this.$availability.set(availability), error: () => undefined });
+    this.#api.availability().subscribe({
+      next: (availability) => this.$availability.set(availability),
+      error: (error) => this.$notLinked.set(readApiError(error).code === 'FIREFIGHTER_NOT_LINKED'),
+    });
   }
 
   respond(alertId: string, response: AlertResponse) {

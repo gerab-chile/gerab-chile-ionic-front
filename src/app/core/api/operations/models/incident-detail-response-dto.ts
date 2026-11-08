@@ -10,6 +10,7 @@ import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
+import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
 export interface IncidentDetailResponseDto {
   address: IncidentSummaryAddressResponseDto;
   agencyNotifications: Array<AgencyNotificationLineResponseDto>;
@@ -43,6 +44,16 @@ export interface IncidentDetailResponseDto {
   priority: IncidentPriority;
   receivedAt: string;
   reference: string | null;
+
+  /**
+   * Who goes, by company alerted (contract 08)
+   */
+  responders: Array<ResponderCompanyResponseDto>;
+
+  /**
+   * Firefighters going to the station or directly (contract 08)
+   */
+  respondersGoing: number;
   status: IncidentStatus;
   statusChangedAt: string;
 

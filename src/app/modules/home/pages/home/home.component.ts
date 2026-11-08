@@ -4,7 +4,7 @@ import { finalize } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityStatus } from 'src/app/modules/alerts/data-access';
-import { QuickActionComponent, ToastService } from 'src/ui';
+import { NoticeComponent, QuickActionComponent, ToastService } from 'src/ui';
 import { HomeStore } from './data-access';
 import {
   AvailabilityCardComponent,
@@ -35,6 +35,7 @@ import {
     AvailabilityCardComponent,
     AvailabilitySheetComponent,
     QuickActionComponent,
+    NoticeComponent,
     CompanyCardComponent,
     MeetingNoticeCardComponent,
   ],
@@ -67,7 +68,10 @@ export class HomeComponent {
       .respond(alert.alertId, 'GOING_TO_STATION')
       .pipe(finalize(() => this.$responding.set(false)))
       .subscribe({
-        next: () => this.#router.navigate(['/alerts', alert.alertId, 'en-route']),
+        next: () => {
+          this.store.reload();
+          this.#router.navigate(['/alerts', alert.alertId, 'en-route']);
+        },
         error: () => this.#toast.show('No se pudo enviar tu respuesta. Vuelve a intentarlo.', 'error'),
       });
   }
@@ -106,8 +110,8 @@ export class HomeComponent {
         next: (availability) => {
           this.store.$availability.set(availability);
           this.$sheetOpen.set(false);
-          const until = new Date(availability.until).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
-          this.#toast.show(report.status === 'ON_DUTY' ? `Reportaste 0-9 hasta las ${until}.` : `Reportaste 0-8 hasta las ${until}.`, 'success');
+          const until = availability.validUntil ? new Date(availability.validUntil).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) : availability.shiftChangeTime;
+          this.#toast.show(`Reportaste ${report.status === 'ON_DUTY' ? '0-9' : '0-8'} hasta las ${until}.`, 'success');
         },
         error: () => this.#toast.show('No se pudo reportar tu disponibilidad. Vuelve a intentarlo.', 'error'),
       });

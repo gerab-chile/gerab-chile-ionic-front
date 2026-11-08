@@ -261,13 +261,16 @@ export class NewIncidentComponent {
   readonly #preAlerts = inject(PreAlertApi);
   readonly $preAlert = signal<PreAlertSent | null>(null);
   readonly $sendingPreAlert = signal(false);
-  /** «2ª Cía» del cuartel más cercano: el preaviso se puede mandar en cuanto hay dirección con punto. */
+  #autoPreAlertTried = false;
+  /** «2ª Cía» (o «1ª y 2ª Cía»): las sugerencias traen `preAlert` cuando hay punto y un cuartel cerca. */
   readonly $preAlertTarget = computed(() => {
-    const station = this.$suggestions()?.nearestStation;
-    return this.$address()?.location && station ? this.#stationLabel(station) : null;
+    const suggestion = this.$suggestions()?.preAlert;
+    if (!suggestion || !this.$address()?.location) return null;
+    const numbers = suggestion.companies.map((c) => c.number).sort((a, b) => a - b);
+    return `${new Intl.ListFormat('es', { type: 'conjunction' }).format(numbers.map(companyLabel))} Cía`;
   });
 
-  preAlert() {
+  preAlert(trigger: 'MANUAL' | 'AUTOMATIC' = 'MANUAL') {
     const address = this.$address();
     if (!address?.location || this.$preAlert() || this.$sendingPreAlert()) return;
     this.$sendingPreAlert.set(true);
@@ -278,21 +281,26 @@ export class NewIncidentComponent {
         addressLabel: address.label,
         incidentTypeId: this.$type()?.id ?? null,
         priority: this.$priority(),
-        trigger: 'MANUAL',
+        trigger,
       })
       .pipe(finalize(() => this.$sendingPreAlert.set(false)))
       .subscribe({
         next: (sent) => this.$preAlert.set(sent),
-        error: () => this.#toast.show('No se pudo enviar el preaviso. Inténtalo de nuevo.', 'error'),
+        error: (error) => {
+          // El automático no molesta si el cuerpo lo apagó o la prioridad no alcanza: queda el botón manual.
+          if (trigger === 'AUTOMATIC') return;
+          const code = readApiError(error).code;
+          this.#toast.show(code === 'NO_STATION_NEARBY' ? 'No hay un cuartel con punto cerca para preavisar.' : 'No se pudo enviar el preaviso. Inténtalo de nuevo.', 'error');
+        },
       });
   }
 
   /** Llamado sin emergencia o pantalla cerrada sin alarma: llega «Preaviso cancelado». */
-  #cancelPreAlert() {
+  #cancelPreAlert(reason: 'NO_INCIDENT' | 'SCREEN_CLOSED') {
     const sent = this.$preAlert();
     if (!sent) return;
     this.$preAlert.set(null);
-    this.#preAlerts.cancel(sent.id).subscribe({ error: () => undefined });
+    this.#preAlerts.cancel(sent.id, reason).subscribe({ error: () => undefined });
   }
 
   private readonly form = viewChild.required(CallFormComponent);
@@ -303,7 +311,7 @@ export class NewIncidentComponent {
     destroyRef.onDestroy(() => {
       clearInterval(clock);
       // Se sale sin dar la alarma: el preaviso no queda colgado.
-      this.#cancelPreAlert();
+      this.#cancelPreAlert('SCREEN_CLOSED');
     });
 
     toObservable(this.#suggestionsInput)
@@ -321,7 +329,13 @@ export class NewIncidentComponent {
       .subscribe((result) => {
         this.$suggesting.set(false);
         // Sin respuesta se conserva la sugerencia anterior: la central igual puede dar la alarma.
-        if (result) this.#setSuggestions(result.input, result.suggestions);
+        if (!result) return;
+        this.#setSuggestions(result.input, result.suggestions);
+        // Preaviso automático: si el cuerpo lo activó y la clave alcanza la prioridad, sale solo una vez por llamado.
+        if (result.suggestions.preAlert?.auto && !this.#autoPreAlertTried) {
+          this.#autoPreAlertTried = true;
+          this.preAlert('AUTOMATIC');
+        }
       });
 
     this.#loadSummary();
@@ -479,7 +493,7 @@ export class NewIncidentComponent {
         next: () => {
           this.#toast.show(`Llamado guardado como ${CALL_OUTCOME_LABELS[outcome].toLowerCase()}.`);
           this.$sheet.set(null);
-          this.#cancelPreAlert();
+          this.#cancelPreAlert('NO_INCIDENT');
           this.reset();
         },
         error: (error) => this.#failed(error, 'No se pudo guardar el llamado. Inténtalo de nuevo.'),
@@ -490,6 +504,7 @@ export class NewIncidentComponent {
   reset() {
     // Con alarma, el preaviso ya pasó a ser la alarma (mismo id): solo se olvida aquí.
     this.$preAlert.set(null);
+    this.#autoPreAlertTried = false;
     this.#incidentId = crypto.randomUUID();
     this.#callId = crypto.randomUUID();
     this.$receivedAt.set(new Date());
@@ -509,6 +524,12 @@ export class NewIncidentComponent {
     this.$notes.set('');
     this.#loadSummary();
     this.form().focusAddress();
+  }
+
+  /** «2ª Cía» o «1ª y 2ª Cía». */
+  preAlertCompanies(sent: PreAlertSent): string {
+    const numbers = sent.companies.map((c) => c.number).sort((a, b) => a - b);
+    return `${new Intl.ListFormat('es', { type: 'conjunction' }).format(numbers.map(companyLabel))} Cía`;
   }
 
   /** «01:40» de una hora ISO. */

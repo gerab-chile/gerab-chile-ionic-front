@@ -16,7 +16,7 @@ import {
   ToastService,
   TplSetupWizardComponent,
 } from 'src/ui';
-import { SetupProgressService } from '../../data-access';
+import { companyLabel, FirefighterDto, FirefightersService, SetupProgressService, TenantStructureService } from '../../data-access';
 
 interface Invitation {
   name: string;
@@ -24,7 +24,11 @@ interface Invitation {
   role: string;
 }
 
-/** Paso 7 · Invitar a los voluntarios (POST /users): cada persona recibe un correo con un código para crear su contraseña. */
+/**
+ * Paso 7 · Invitar a los voluntarios (POST /users): cada persona recibe un correo con un código para crear su contraseña.
+ * Si se elige un voluntario del paso 4, la cuenta queda ligada a él (PATCH /firefighters/{id} { userCode }): sin eso
+ * no le llegan las alarmas (contrato 08).
+ */
 @Component({
   selector: 'app-invite-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +53,17 @@ interface Invitation {
       </div>
 
       <form id="invite-form" class="flex max-w-2xl flex-col gap-4" [formGroup]="form" (ngSubmit)="invite()" novalidate>
+        <app-field
+          label="Voluntario (recomendado)"
+          for="invite-firefighter"
+          [hint]="$withoutAccount().length ? $withoutAccount().length + ' voluntarios aún sin cuenta. Elegirlo liga la cuenta y le llegan las alarmas.' : 'Todos los voluntarios del paso 4 ya tienen cuenta.'">
+          <select app-select id="invite-firefighter" formControlName="firefighterId" (change)="pickFirefighter()">
+            <option [ngValue]="null">Sin voluntario (personal de la central u otro)</option>
+            @for (firefighter of $withoutAccount(); track firefighter.id) {
+              <option [ngValue]="firefighter.id">{{ firefighter.name }} {{ firefighter.fatherLastName }} · {{ companyOf(firefighter) }}</option>
+            }
+          </select>
+        </app-field>
         <div class="grid gap-4 md:grid-cols-2">
           <app-field label="Nombre" for="invite-name" [error]="error('name')">
             <input app-input id="invite-name" formControlName="name" autocomplete="off" [invalid]="!!error('name')" />
@@ -122,6 +137,12 @@ export class InviteStepComponent {
   readonly #toast = inject(ToastService);
 
   readonly roles = rxResource({ stream: () => this.#roles.options() });
+  readonly #firefighters = inject(FirefightersService);
+  readonly #structure = inject(TenantStructureService);
+  /** Voluntarios del paso 4 sin cuenta (GET /firefighters?withoutAccount=true). */
+  readonly withoutAccount = rxResource({ stream: () => this.#firefighters.list({ page: 1, perPage: 100, withoutAccount: true }) });
+  readonly $withoutAccount = computed(() => this.withoutAccount.value()?.data ?? []);
+  readonly companies = rxResource({ stream: () => this.#structure.companies() });
   // OWNER es del administrador del cuerpo: el backend no deja asignarlo.
   readonly $assignableRoles = computed(() => (this.roles.value() ?? []).filter((role) => role.code !== 'OWNER'));
 
@@ -141,21 +162,44 @@ export class InviteStepComponent {
     fatherLastName: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email]],
     roleId: [null as number | null, Validators.required],
+    firefighterId: [null as string | null],
   });
+
+  companyOf(firefighter: FirefighterDto): string {
+    const company = this.companies.value()?.find((c) => c.id === firefighter.companyId);
+    return company ? `${companyLabel(company.number)} Cía` : '';
+  }
+
+  /** Elegir al voluntario llena su nombre (se puede corregir). */
+  pickFirefighter() {
+    const firefighter = this.$withoutAccount().find((f) => f.id === this.form.controls.firefighterId.value);
+    if (firefighter) this.form.patchValue({ name: firefighter.name, fatherLastName: firefighter.fatherLastName });
+  }
 
   invite() {
     if (this.form.invalid) return this.form.markAllAsTouched();
-    const { name, fatherLastName, email, roleId } = this.form.getRawValue();
+    const { name, fatherLastName, email, roleId, firefighterId } = this.form.getRawValue();
     const input = { name: name!.trim(), fatherLastName: fatherLastName!.trim(), email: email!.trim().toLowerCase(), roleIds: [roleId!] };
     const role = this.$assignableRoles().find((r) => r.id === roleId)?.name ?? '';
     this.$error.set(null);
     this.$sending.set(true);
     this.#users.create(input).subscribe({
-      next: () => {
-        this.$sending.set(false);
-        this.$invited.update((list) => [...list, { name: `${input.name} ${input.fatherLastName}`, email: input.email, role }]);
-        this.#toast.show(`Invitación enviada a ${input.email}.`);
-        this.form.reset({ name: '', fatherLastName: '', email: '', roleId });
+      next: ({ code }) => {
+        const done = (linked: boolean) => {
+          this.$sending.set(false);
+          this.$invited.update((list) => [...list, { name: `${input.name} ${input.fatherLastName}`, email: input.email, role }]);
+          this.#toast.show(linked ? `Invitación enviada a ${input.email}. Quedó ligada a su voluntario.` : `Invitación enviada a ${input.email}.`);
+          this.form.reset({ name: '', fatherLastName: '', email: '', roleId, firefighterId: null });
+          this.withoutAccount.reload();
+        };
+        if (!firefighterId) return done(false);
+        this.#firefighters.update(firefighterId, { userCode: code }).subscribe({
+          next: () => done(true),
+          error: () => {
+            done(false);
+            this.#toast.show('La cuenta se creó, pero no se pudo ligar al voluntario. Lígala desde «Voluntarios».', 'warning');
+          },
+        });
       },
       error: (error) => {
         this.$sending.set(false);

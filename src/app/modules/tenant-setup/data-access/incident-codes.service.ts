@@ -10,6 +10,7 @@ import {
   updateRadioCode,
   updateTenantSettings,
 } from 'src/app/core/api/operations/functions';
+import type { UpdateTenantSettingsRequestDto } from 'src/app/core/api/operations';
 import { IncidentTypeDto, IncidentTypeInput, NoMinimumResourcesPolicy, RadioCodeDto, TenantSettingsDto } from './operations.models';
 
 /**
@@ -45,6 +46,10 @@ export class IncidentCodesService {
     return this.#api.invoke(findTenantSettings);
   }
   updateNoMinimumResourcesPolicy(policy: NoMinimumResourcesPolicy): Observable<TenantSettingsDto> {
-    return this.#api.invoke(updateTenantSettings, { body: { noMinimumResourcesPolicy: policy } });
+    return this.updateSettings({ noMinimumResourcesPolicy: policy });
+  }
+  /** Contrato 08: cambio de guardia («HH:mm»), «Voy directo al lugar» y preaviso automático. */
+  updateSettings(input: UpdateTenantSettingsRequestDto): Observable<TenantSettingsDto> {
+    return this.#api.invoke(updateTenantSettings, { body: input });
   }
 }

@@ -3642,6 +3642,625 @@
         ],
         "x-required-scope": "TENANT"
       }
+    },
+    "/operations/api/me/devices/{installationId}": {
+      "put": {
+        "description": "After the permission of notifications and every time the FCM token changes. installationId: a UUID that the app keeps in the phone. Without a linked firefighter it is accepted (the alarms arrive once linked).",
+        "operationId": "upsertMyDevice",
+        "parameters": [
+          {
+            "name": "installationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertMyDeviceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register my phone to receive alarms",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      },
+      "delete": {
+        "description": "204 also if it did not exist",
+        "operationId": "deleteMyDevice",
+        "parameters": [
+          {
+            "name": "installationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop receiving alarms on this phone (sign out)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/alerts": {
+      "get": {
+        "description": "When the app opens, in case the push did not arrive. Empty without a linked firefighter.",
+        "operationId": "findAllMyAlerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyAlertResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My alarms of open emergencies and my pre-alerts still valid (the newest first)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/alerts/{alertId}/responses": {
+      "post": {
+        "description": "GOING_TO_STATION, GOING_TO_SCENE (if the fire department allows it) or NOT_AVAILABLE. Changing it is a new response. Idempotent by id.",
+        "operationId": "createMyAlertResponse",
+        "parameters": [
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyAlertResponseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: what was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAlertAnswerResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAlertAnswerResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The alarm is not mine or does not exist · FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED { incidentId, status } · PRE_ALERT_NOT_RESPONDABLE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DIRECT_TO_SCENE_NOT_ALLOWED · INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer my alarm with one tap",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/availability": {
+      "get": {
+        "operationId": "findMyAvailability",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED: the account has no firefighter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My 0-9 / 0-8 still valid (status null: no report)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      },
+      "post": {
+        "description": "Valid until the next shift change of the fire department at least 1 hour later (in its time zone). Idempotent by id.",
+        "operationId": "createMyAvailabilityReport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyAvailabilityReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: what was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report my 0-9 / 0-8",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/alerts/{alertId}/receipts": {
+      "post": {
+        "description": "Sent when the push is received, not when it is opened. Without session: the receiptToken. Idempotent by alert and channel.",
+        "operationId": "createAlertReceipt",
+        "parameters": [
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAlertReceiptRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already confirmed by this channel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_RECEIPT_TOKEN (not valid, expired or of another alarm)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_OCCURRED_AT: receivedAt more than 5 min in the future",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm that the alarm arrived to the phone (stops the SMS)",
+        "tags": [
+          "Firefighter app"
+        ]
+      }
+    },
+    "/operations/api/pre-alerts": {
+      "post": {
+        "description": "Without the alarm sound nor SMS; with 0-8 it is not sent. POST /incidents with the same id turns it into the alarm; cancelled by itself in 5 min. Idempotent by id (one per call).",
+        "operationId": "createPreAlert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePreAlertRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Same id again: the saved one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPreAlertResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPreAlertResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The type of emergency does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_ALREADY_CREATED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "AUTO_PRE_ALERT_DISABLED · PRIORITY_BELOW_THRESHOLD { priority, minPriority } · NO_STATION_NEARBY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pre-alert the companies of the nearest station («Posible salida»)",
+        "tags": [
+          "Pre-alerts"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/pre-alerts/{id}/cancellation": {
+      "post": {
+        "description": "Already converted into the alarm, cancelled or expired: returns it as it is (200, no error).",
+        "operationId": "createPreAlertCancellation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePreAlertCancellationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreAlertResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The pre-alert does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel the pre-alert («Preaviso cancelado» to the firefighters)",
+        "tags": [
+          "Pre-alerts"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ],
+        "x-required-scope": "TENANT"
+      }
     }
   },
   "info": {
@@ -3709,6 +4328,14 @@
     },
     {
       "name": "Tenant settings",
+      "description": ""
+    },
+    {
+      "name": "Pre-alerts",
+      "description": ""
+    },
+    {
+      "name": "Firefighter app",
       "description": ""
     }
   ],
@@ -6129,6 +6756,48 @@
           "missing"
         ]
       },
+      "CompanyRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "PreAlertSuggestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "auto": {
+            "type": "boolean",
+            "description": "The fire department has the automatic pre-alert and the priority reaches it: send it"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companies": {
+            "description": "«Preavisar · 2ª Cía»",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyRefResponseDto"
+            }
+          }
+        },
+        "required": [
+          "auto",
+          "stationId",
+          "companies"
+        ]
+      },
       "IncidentSuggestionsResponseDto": {
         "type": "object",
         "properties": {
@@ -6193,6 +6862,15 @@
             "type": "number",
             "example": 0,
             "description": "Stations without point: their distances are unknown"
+          },
+          "preAlert": {
+            "nullable": true,
+            "description": "Contract 08: «Preavisar · 2ª Cía» (companies of the nearest station); auto: send it by itself. null without point",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertSuggestionResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -6204,7 +6882,8 @@
           "duplicates",
           "vehicles",
           "missingResources",
-          "stationsWithoutLocation"
+          "stationsWithoutLocation",
+          "preAlert"
         ]
       },
       "IncidentCallRequestDto": {
@@ -6733,6 +7412,11 @@
           },
           "coverage": {
             "$ref": "#/components/schemas/CoverageResponseDto"
+          },
+          "respondersGoing": {
+            "type": "number",
+            "example": 4,
+            "description": "Firefighters going to the station or directly (contract 08)"
           }
         },
         "required": [
@@ -6748,7 +7432,8 @@
           "createdAt",
           "statusChangedAt",
           "dispatchedVehicles",
-          "coverage"
+          "coverage",
+          "respondersGoing"
         ]
       },
       "CallOutcome": {
@@ -6878,6 +7563,35 @@
         ],
         "description": "What the suggestions select when the type of emergency has no minimum resources: the nearest available pump (default) or nothing"
       },
+      "AutoPreAlertMinPriority": {
+        "type": "string",
+        "enum": [
+          "LIFE_THREAT",
+          "HIGH"
+        ],
+        "description": "LIFE_THREAT: «riesgo de vida»; HIGH: «alta y riesgo de vida»"
+      },
+      "AutoPreAlertSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The pre-alert goes by itself (default false)"
+          },
+          "minPriority": {
+            "description": "LIFE_THREAT: «riesgo de vida»; HIGH: «alta y riesgo de vida»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AutoPreAlertMinPriority"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "minPriority"
+        ]
+      },
       "DispatchMode": {
         "type": "string",
         "enum": [
@@ -6897,6 +7611,18 @@
               }
             ]
           },
+          "shiftChangeTime": {
+            "type": "string",
+            "example": "08:00",
+            "description": "Shift change (HH:mm, local time): the 0-9 / 0-8 expires"
+          },
+          "allowDirectToScene": {
+            "type": "boolean",
+            "description": "«Voy directo al lugar» allowed (default true)"
+          },
+          "autoPreAlert": {
+            "$ref": "#/components/schemas/AutoPreAlertSettingsResponseDto"
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -6914,9 +7640,29 @@
         },
         "required": [
           "noMinimumResourcesPolicy",
+          "shiftChangeTime",
+          "allowDirectToScene",
+          "autoPreAlert",
           "dispatchMode",
           "updatedAt"
         ]
+      },
+      "UpdateAutoPreAlertRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The pre-alert goes by itself"
+          },
+          "minPriority": {
+            "description": "LIFE_THREAT: «riesgo de vida»; HIGH: «alta y riesgo de vida»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AutoPreAlertMinPriority"
+              }
+            ]
+          }
+        }
       },
       "UpdateTenantSettingsRequestDto": {
         "type": "object",
@@ -6928,6 +7674,18 @@
                 "$ref": "#/components/schemas/NoMinimumResourcesPolicy"
               }
             ]
+          },
+          "shiftChangeTime": {
+            "type": "string",
+            "example": "08:00",
+            "description": "Shift change, HH:mm in the local time of the fire department"
+          },
+          "allowDirectToScene": {
+            "type": "boolean",
+            "description": "«Voy directo al lugar» allowed"
+          },
+          "autoPreAlert": {
+            "$ref": "#/components/schemas/UpdateAutoPreAlertRequestDto"
           }
         }
       },
@@ -7117,6 +7875,117 @@
           "notification"
         ]
       },
+      "AlertResponseType": {
+        "type": "string",
+        "enum": [
+          "GOING_TO_STATION",
+          "GOING_TO_SCENE",
+          "NOT_AVAILABLE"
+        ],
+        "description": "null: no response"
+      },
+      "ResponderPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez Soto"
+          },
+          "response": {
+            "nullable": true,
+            "description": "null: no response",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Estimated minutes (calculated by the phone)"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "null: the phone did not confirm the arrival"
+          },
+          "silent": {
+            "type": "boolean",
+            "description": "Alerted with 0-8 (silent)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "response",
+          "respondedAt",
+          "etaMinutes",
+          "receivedAt",
+          "silent"
+        ]
+      },
+      "ResponderCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "goingToStation": {
+            "type": "number",
+            "example": 4
+          },
+          "goingToScene": {
+            "type": "number",
+            "example": 1
+          },
+          "notAvailable": {
+            "type": "number",
+            "example": 2
+          },
+          "noResponse": {
+            "type": "number",
+            "example": 6
+          },
+          "withoutAccount": {
+            "type": "number",
+            "example": 3,
+            "description": "Active firefighters without a linked account: no alarm"
+          },
+          "people": {
+            "description": "Going first, then without response",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponderPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "companyId",
+          "companyNumber",
+          "goingToStation",
+          "goingToScene",
+          "notAvailable",
+          "noResponse",
+          "withoutAccount",
+          "people"
+        ]
+      },
       "IncidentDetailResponseDto": {
         "type": "object",
         "properties": {
@@ -7187,6 +8056,11 @@
           "coverage": {
             "$ref": "#/components/schemas/CoverageResponseDto"
           },
+          "respondersGoing": {
+            "type": "number",
+            "example": 4,
+            "description": "Firefighters going to the station or directly (contract 08)"
+          },
           "reference": {
             "type": "string",
             "nullable": true
@@ -7249,6 +8123,13 @@
             "items": {
               "$ref": "#/components/schemas/AgencyNotificationLineResponseDto"
             }
+          },
+          "responders": {
+            "description": "Who goes, by company alerted (contract 08)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponderCompanyResponseDto"
+            }
           }
         },
         "required": [
@@ -7265,6 +8146,7 @@
           "statusChangedAt",
           "dispatchedVehicles",
           "coverage",
+          "respondersGoing",
           "reference",
           "communeId",
           "facts",
@@ -7274,7 +8156,8 @@
           "firstDepartureAt",
           "operationallyClosedAt",
           "dispatches",
-          "agencyNotifications"
+          "agencyNotifications",
+          "responders"
         ]
       },
       "IncidentEventType": {
@@ -7288,7 +8171,8 @@
           "DISPATCH_STATUS_CHANGED",
           "INCIDENT_STATUS_CHANGED",
           "INCIDENT_COVERED",
-          "AGENCY_NOTIFIED"
+          "AGENCY_NOTIFIED",
+          "PRE_ALERT_SENT"
         ]
       },
       "IncidentEventCategory": {
@@ -7873,6 +8757,1042 @@
         "required": [
           "id",
           "code"
+        ]
+      },
+      "DevicePlatform": {
+        "type": "string",
+        "enum": [
+          "ANDROID",
+          "IOS",
+          "WEB"
+        ]
+      },
+      "UpsertMyDeviceRequestDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DevicePlatform"
+              }
+            ]
+          },
+          "pushToken": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "FCM registration token (never returned)"
+          },
+          "appVersion": {
+            "type": "string",
+            "example": "1.4.0",
+            "maxLength": 30,
+            "nullable": true
+          }
+        },
+        "required": [
+          "platform",
+          "pushToken"
+        ]
+      },
+      "DeviceResponseDto": {
+        "type": "object",
+        "properties": {
+          "installationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "platform": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DevicePlatform"
+              }
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true,
+            "example": "1.4.0"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false: FCM said the token is not valid any more (register it again)"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "installationId",
+          "platform",
+          "appVersion",
+          "active",
+          "lastSeenAt"
+        ]
+      },
+      "AlertKind": {
+        "type": "string",
+        "enum": [
+          "PRE_ALERT",
+          "ALERT"
+        ],
+        "description": "PRE_ALERT: «Posible salida», without answers"
+      },
+      "MyAlertTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "MyAlertAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Calle X 1450"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "casa de dos pisos"
+          }
+        },
+        "required": [
+          "label",
+          "reference"
+        ]
+      },
+      "MyAlertIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "type": {
+            "nullable": true,
+            "description": "Confirmed or preliminary",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/MyAlertAddressResponseDto"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "facts": {
+            "example": [
+              "SMOKE_VISIBLE",
+              "PEOPLE_TRAPPED"
+            ],
+            "description": "IncidentFact",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "status",
+          "priority",
+          "type",
+          "address",
+          "location",
+          "facts",
+          "createdAt"
+        ]
+      },
+      "PreAlertStatus": {
+        "type": "string",
+        "enum": [
+          "SENT",
+          "CONVERTED",
+          "CANCELLED",
+          "EXPIRED"
+        ]
+      },
+      "MyAlertPreAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id that the emergency will have"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertStatus"
+              }
+            ]
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "addressLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertTypeResponseDto"
+              }
+            ]
+          },
+          "priority": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "expiresAt",
+          "addressLabel",
+          "location",
+          "type",
+          "priority"
+        ]
+      },
+      "MyAlertCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "Bomba Germania"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name"
+        ]
+      },
+      "MyAlertStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 2ª"
+          },
+          "location": {
+            "nullable": true,
+            "description": "The phone calculates the distance with its GPS",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "location"
+        ]
+      },
+      "MyAlertVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "vehicleStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "statusAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "isMyCompany": {
+            "type": "boolean",
+            "description": "A vehicle of my company"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "code",
+          "companyNumber",
+          "vehicleStatus",
+          "statusAt",
+          "isMyCompany"
+        ]
+      },
+      "MyAlertCompanyRespondersResponseDto": {
+        "type": "object",
+        "properties": {
+          "goingToStation": {
+            "type": "number",
+            "example": 4
+          },
+          "goingToScene": {
+            "type": "number",
+            "example": 1
+          },
+          "notAvailable": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "goingToStation",
+          "goingToScene",
+          "notAvailable"
+        ]
+      },
+      "MyAlertMyResponseResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "response",
+          "respondedAt",
+          "etaMinutes"
+        ]
+      },
+      "MyAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "PRE_ALERT: «Posible salida», without answers",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertKind"
+              }
+            ]
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "For «hace 0:32»"
+          },
+          "silent": {
+            "type": "boolean",
+            "description": "0-8 when it was sent: without the alarm sound"
+          },
+          "allowDirectToScene": {
+            "type": "boolean",
+            "description": "false: do not show «Voy directo al lugar»"
+          },
+          "receiptToken": {
+            "type": "string",
+            "nullable": true,
+            "description": "For POST /alerts/{alertId}/receipts (channel APP); null for a pre-alert"
+          },
+          "incident": {
+            "nullable": true,
+            "description": "null for a pre-alert",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertIncidentResponseDto"
+              }
+            ]
+          },
+          "preAlert": {
+            "nullable": true,
+            "description": "Only for a pre-alert",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertPreAlertResponseDto"
+              }
+            ]
+          },
+          "company": {
+            "description": "My company",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertCompanyResponseDto"
+              }
+            ]
+          },
+          "station": {
+            "nullable": true,
+            "description": "The station of the first vehicle of my company (where to board), or of my company",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertStationResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "description": "Every dispatch of the emergency",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyAlertVehicleResponseDto"
+            }
+          },
+          "companyResponders": {
+            "nullable": true,
+            "description": "Of my company",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertCompanyRespondersResponseDto"
+              }
+            ]
+          },
+          "myResponse": {
+            "nullable": true,
+            "description": "null: not answered",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertMyResponseResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "alertId",
+          "sentAt",
+          "silent",
+          "allowDirectToScene",
+          "receiptToken",
+          "incident",
+          "preAlert",
+          "company",
+          "station",
+          "vehicles",
+          "companyResponders",
+          "myResponse"
+        ]
+      },
+      "CreateMyAlertResponseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the tap"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 600,
+            "nullable": true,
+            "description": "Estimated minutes to the station or the scene (calculated by the phone)"
+          }
+        },
+        "required": [
+          "id",
+          "response",
+          "respondedAt"
+        ]
+      },
+      "MyAlertAnswerResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "current": {
+            "type": "boolean",
+            "description": "false: a newer response arrived before (this one stays in the history)"
+          }
+        },
+        "required": [
+          "id",
+          "alertId",
+          "response",
+          "respondedAt",
+          "etaMinutes",
+          "current"
+        ]
+      },
+      "AvailabilityStatus": {
+        "type": "string",
+        "enum": [
+          "ON_DUTY",
+          "OFF_DUTY"
+        ],
+        "description": "ON_DUTY 0-9, OFF_DUTY 0-8; null: no report still valid («sin reporte»)"
+      },
+      "AvailabilityReason": {
+        "type": "string",
+        "enum": [
+          "WORK",
+          "OUT_OF_TOWN",
+          "SICK",
+          "OTHER"
+        ],
+        "description": "Only with OFF_DUTY"
+      },
+      "AvailabilitySource": {
+        "type": "string",
+        "enum": [
+          "APP",
+          "RADIO",
+          "KIOSK"
+        ]
+      },
+      "AvailabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "nullable": true,
+            "description": "ON_DUTY 0-9, OFF_DUTY 0-8; null: no report still valid («sin reporte»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Only with OFF_DUTY",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "For the reason OTHER (up to 200)"
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilitySource"
+              }
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The shift change when it expires"
+          },
+          "shiftChangeTime": {
+            "type": "string",
+            "example": "08:00",
+            "description": "Shift change of the fire department (HH:mm, local time)"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "note",
+          "source",
+          "reportedAt",
+          "validUntil",
+          "shiftChangeTime",
+          "timeZone"
+        ]
+      },
+      "CreateMyAvailabilityReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again is not duplicated"
+          },
+          "status": {
+            "description": "ON_DUTY 0-9, OFF_DUTY 0-8",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Only for OFF_DUTY (ignored with ON_DUTY)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "description": "For OTHER. Never health data"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "AlertReceiptChannel": {
+        "type": "string",
+        "enum": [
+          "PUSH",
+          "SMS",
+          "APP"
+        ]
+      },
+      "CreateAlertReceiptRequestDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "receiptToken of the push (or of GET /me/alerts)"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertReceiptChannel"
+              }
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time of the phone when it arrived"
+          }
+        },
+        "required": [
+          "token",
+          "channel",
+          "receivedAt"
+        ]
+      },
+      "AlertReceiptResponseDto": {
+        "type": "object",
+        "properties": {
+          "alertId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertReceiptChannel"
+              }
+            ]
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alertId",
+          "channel",
+          "receivedAt"
+        ]
+      },
+      "PreAlertTrigger": {
+        "type": "string",
+        "enum": [
+          "MANUAL",
+          "AUTOMATIC"
+        ]
+      },
+      "CreatePreAlertRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same id that POST /incidents will have (it becomes the alarm)"
+          },
+          "location": {
+            "description": "The point of the address: the nearest station is chosen",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "addressLabel": {
+            "type": "string",
+            "example": "Calle X 1450",
+            "maxLength": 300,
+            "nullable": true
+          },
+          "incidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Suggested or chosen type"
+          },
+          "priority": {
+            "nullable": true,
+            "description": "Without it, the one of the type",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "trigger": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertTrigger"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "location",
+          "trigger"
+        ]
+      },
+      "PreAlertCancellationReason": {
+        "type": "string",
+        "enum": [
+          "NO_INCIDENT",
+          "SCREEN_CLOSED",
+          "NOT_DISPATCHED",
+          "EXPIRED"
+        ]
+      },
+      "PreAlertStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 2ª"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CreatedPreAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id that POST /incidents will have"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertStatus"
+              }
+            ]
+          },
+          "trigger": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertTrigger"
+              }
+            ]
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Cancelled by itself at this time without alarm"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancellationReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertCancellationReason"
+              }
+            ]
+          },
+          "station": {
+            "description": "The nearest station",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertStationResponseDto"
+              }
+            ]
+          },
+          "companies": {
+            "description": "Its companies (both if the station is shared)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyRefResponseDto"
+            }
+          },
+          "recipients": {
+            "type": "number",
+            "example": 9,
+            "description": "Firefighters that got it (0-8 and without account excluded)"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "false: the same id again (nothing sent again)"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "trigger",
+          "sentAt",
+          "expiresAt",
+          "cancelledAt",
+          "cancellationReason",
+          "station",
+          "companies",
+          "recipients",
+          "created"
+        ]
+      },
+      "ManualPreAlertCancellationReason": {
+        "type": "string",
+        "enum": [
+          "NO_INCIDENT",
+          "SCREEN_CLOSED"
+        ]
+      },
+      "CreatePreAlertCancellationRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualPreAlertCancellationReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PreAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id that POST /incidents will have"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertStatus"
+              }
+            ]
+          },
+          "trigger": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertTrigger"
+              }
+            ]
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Cancelled by itself at this time without alarm"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancellationReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertCancellationReason"
+              }
+            ]
+          },
+          "station": {
+            "description": "The nearest station",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreAlertStationResponseDto"
+              }
+            ]
+          },
+          "companies": {
+            "description": "Its companies (both if the station is shared)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyRefResponseDto"
+            }
+          },
+          "recipients": {
+            "type": "number",
+            "example": 9,
+            "description": "Firefighters that got it (0-8 and without account excluded)"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "trigger",
+          "sentAt",
+          "expiresAt",
+          "cancelledAt",
+          "cancellationReason",
+          "station",
+          "companies",
+          "recipients"
         ]
       },
       "ApiError": {

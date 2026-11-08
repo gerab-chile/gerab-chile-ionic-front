@@ -1,19 +1,61 @@
-import { Observable } from 'rxjs';
-import { AlertResponse, Availability, AvailabilityInput, MyAlert } from './alert.models';
+import { HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { OperationsApi } from 'src/app/core/api/operations';
+import {
+  createAlertReceipt,
+  createMyAlertResponse,
+  createMyAvailabilityReport,
+  findAllMyAlerts,
+  findMyAvailability,
+} from 'src/app/core/api/operations/functions';
+import { AlertAnswer, AlertResponse, Availability, AvailabilityInput, MyAlert } from './alert.models';
 
 /**
- * Lo que el celular del voluntario le pide al backend (contrato 08-firefighter-alert, SOLICITADO).
- * Mientras el backend no lo implemente responde AlertsMockApi (se provee en main.ts); al integrar, se cambia `useClass`
- * por la implementación con el cliente generado y el resto de la app no cambia.
+ * Lo que el celular del voluntario le pide al backend (contrato 08-firefighter-alert, permiso `alerts:respond`).
+ * Sin voluntario ligado, `GET /me/alerts` viene vacío y la disponibilidad responde 404 FIREFIGHTER_NOT_LINKED.
  */
-export abstract class FirefighterAlertApi {
-  /** Mis alarmas y preavisos de emergencias abiertas, lo más nuevo primero. */
-  abstract activeAlerts(): Observable<MyAlert[]>;
-  abstract alert(alertId: string): Observable<MyAlert>;
-  /** Confirmación de llegada (corta el SMS de respaldo). */
-  abstract confirmReceipt(alertId: string, channel: 'PUSH' | 'SMS' | 'APP'): Observable<void>;
-  /** Idempotente por `id`; se puede cambiar la respuesta. */
-  abstract respond(alertId: string, id: string, response: AlertResponse): Observable<MyAlert>;
-  abstract availability(): Observable<Availability>;
-  abstract reportAvailability(input: AvailabilityInput): Observable<Availability>;
+@Injectable({ providedIn: 'root' })
+export class FirefighterAlertApi {
+  readonly #api = inject(OperationsApi);
+
+  /** Alarmas de emergencias abiertas y preavisos vigentes. */
+  activeAlerts(): Observable<MyAlert[]> {
+    return this.#api.invoke(findAllMyAlerts);
+  }
+
+  /** No hay ruta por id: se busca en las activas (404 si ya no está). */
+  alert(alertId: string): Observable<MyAlert> {
+    return this.activeAlerts().pipe(
+      map((alerts) => {
+        const found = alerts.find((alert) => alert.alertId === alertId);
+        if (!found) throw new HttpErrorResponse({ status: 404, error: { code: 'NOT_FOUND' } });
+        return found;
+      }),
+    );
+  }
+
+  /**
+   * Confirmación de llegada, sin sesión: con el `receiptToken` de la alarma. Corta el SMS de respaldo (20 s).
+   * Con push la manda el código nativo; al abrir la app va con canal APP.
+   */
+  confirmReceipt(alert: MyAlert): Observable<unknown> {
+    return this.#api.invoke(createAlertReceipt, {
+      alertId: alert.alertId,
+      body: { token: alert.receiptToken!, channel: 'APP', receivedAt: new Date().toISOString() },
+    });
+  }
+
+  /** 201, o 200 si se repite el mismo id. Cambiar de opinión es otro id. */
+  respond(alertId: string, id: string, response: AlertResponse): Observable<AlertAnswer> {
+    return this.#api.invoke(createMyAlertResponse, { alertId, body: { id, response, respondedAt: new Date().toISOString() } });
+  }
+
+  availability(): Observable<Availability> {
+    return this.#api.invoke(findMyAvailability);
+  }
+
+  reportAvailability(input: AvailabilityInput): Observable<Availability> {
+    return this.#api.invoke(createMyAvailabilityReport, { body: input });
+  }
 }
