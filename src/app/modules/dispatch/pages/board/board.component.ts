@@ -58,6 +58,7 @@ import { FleetStripComponent } from './ui/fleet-strip.component';
 import { IncidentDetailComponent } from './ui/incident-detail.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
 import { ResponseCapacityComponent } from './ui/response-capacity.component';
+import { ShiftPendingComponent } from './ui/shift-pending.component';
 
 const REFRESH_MS = 5000;
 type AgencyLine = IncidentDetail['agencyNotifications'][number];
@@ -102,6 +103,7 @@ const REJECTION_LABELS: Record<string, string> = {
     EventLogComponent,
     FleetStripComponent,
     ResponseCapacityComponent,
+    ShiftPendingComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './board.component.html',

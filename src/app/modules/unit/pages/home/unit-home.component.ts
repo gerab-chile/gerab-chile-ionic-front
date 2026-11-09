@@ -1,0 +1,229 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { ChipVariant, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent } from 'src/ui';
+import {
+  CannotDepartReason,
+  clockTime,
+  CrewSelection,
+  duration,
+  EVENT_REJECTION_LABELS,
+  EventInput,
+  localEventText,
+  TabletRadioAction,
+  UnitDeviceStore,
+  UnitStore,
+  VEHICLE_TYPE_LABELS,
+} from '../../data-access';
+import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
+import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
+import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
+import { UnitOnSceneComponent } from '../../ui/unit-on-scene.component';
+import { UnitRestComponent } from '../../ui/unit-rest.component';
+
+type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
+
+/**
+ * Tablet del carro (`/unit`, M6 · T-044/T-045): una sola pantalla que cambia con el despacho en curso. En reposo pide
+ * quién conduce; con una alarma muestra la alarma a pantalla completa; en ruta y en el lugar, sus pantallas. Al marcar
+ * 6-10 lleva al cierre de la bitácora. Todo toque es un evento de la cola sin señal: se ve al instante y sale en lote.
+ */
+@Component({
+  selector: 'app-unit-home',
+  imports: [
+    IconComponent,
+    NoticeComponent,
+    TplTabletUnitComponent,
+    UnitAlarmComponent,
+    UnitEnRouteComponent,
+    UnitEventSheetComponent,
+    UnitHeaderComponent,
+    UnitOnSceneComponent,
+    UnitRestComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @let state = $state();
+    @let dispatch = $dispatch();
+    @if ($view() === 'alarm' && state && dispatch) {
+      <app-unit-alarm
+        [vehicleCode]="state.vehicle.code"
+        [incident]="dispatch.incident"
+        [dispatch]="dispatch"
+        [distanceMeters]="dispatch.distanceMeters"
+        [otherVehicles]="dispatch.otherVehicles"
+        [candidates]="dispatch.crewCandidates"
+        [alertedAt]="dispatch.alertedAt"
+        [now]="$now()"
+        [vehiclePosition]="$position()"
+        [declined]="$declined()"
+        (depart)="depart($event)"
+        (cannotDepart)="cannotDepart($event.reason, $event.note)" />
+    } @else {
+      <app-tpl-tablet-unit>
+        <app-unit-header
+          tplHeader
+          [tenantName]="$tenantName()"
+          [code]="state?.vehicle?.code ?? $pairingCode()"
+          [title]="$title()"
+          [detail]="$detail()"
+          [status]="$status().label"
+          [statusVariant]="$status().variant">
+          <ng-container unitHeaderEnd>
+            @if (dispatch?.incident?.type; as type) {
+              <span class="text-body-lg text-muted-foreground font-mono whitespace-nowrap">{{ type.code }} · {{ $elapsed() }}</span>
+            }
+            @if ($outbox.$pendingCount() || $outbox.$offline()) {
+              <span class="text-body text-warning flex items-center gap-1.5 whitespace-nowrap" role="status">
+                <app-icon [name]="$outbox.$offline() ? 'wifi-off' : 'clock'" [size]="18" />
+                {{ $outbox.$offline() ? 'Sin señal' : 'Enviando' }}{{ $outbox.$pendingCount() ? ' · ' + $outbox.$pendingCount() + ' por enviar' : '' }}
+              </span>
+            }
+            @if (dispatch && dispatch.crew.length) {
+              <button type="button" class="text-body text-muted-foreground min-h-touch truncate rounded-lg px-2 underline-offset-4 hover:underline" (click)="$sheet.set('operator')">
+                Opera: {{ $operatorName() }}
+              </button>
+            }
+          </ng-container>
+        </app-unit-header>
+
+        @for (rejection of $outbox.$rejections(); track rejection.event.id) {
+          <app-notice variant="warning" dismissible (dismissed)="$outbox.dismissRejections()">
+            «{{ text(rejection.event) }}» no se registró: {{ rejectionLabel(rejection.code) }}.
+          </app-notice>
+        }
+
+        @switch ($view()) {
+          @case ('rest') {
+            <app-unit-rest [state]="state!" />
+          }
+          @case ('en-route') {
+            <app-unit-en-route [dispatch]="dispatch!" [vehicleCode]="state!.vehicle.code" [vehiclePosition]="$position()" (openSheet)="$sheet.set($event)" (arrived)="radio('MARK_ON_SCENE')" />
+          }
+          @case ('on-scene') {
+            <app-unit-on-scene
+              [dispatch]="dispatch!"
+              [vehicleCode]="state!.vehicle.code"
+              [pumpHours]="state!.vehicle.pumpHours"
+              [tankLiters]="state!.vehicle.waterTankLiters"
+              [vehiclePosition]="$position()"
+              [now]="$now()"
+              (openSheet)="$sheet.set($event)"
+              (radio)="radio($event)"
+              (pump)="event({ type: $event })" />
+          }
+          @case ('error') {
+            <app-notice variant="critical">No hay conexión. La tablet sigue intentando; lo que marques se guarda y se enviará al recuperarla.</app-notice>
+          }
+          @default {
+            <p class="text-body-lg text-muted-foreground" role="status">Cargando…</p>
+          }
+        }
+      </app-tpl-tablet-unit>
+    }
+
+    <app-unit-event-sheet
+      [kind]="$sheet()"
+      [crew]="dispatch?.crew ?? []"
+      [operatorId]="$operatorId()"
+      (submitted)="event($event); $sheet.set(null)"
+      (radio)="radio($event); $sheet.set(null)"
+      (operatorChosen)="setOperator($event)"
+      (dismiss)="$sheet.set(null)" />
+  `,
+})
+export class UnitHomeComponent {
+  readonly #store = inject(UnitStore);
+  readonly #device = inject(UnitDeviceStore);
+  readonly #router = inject(Router);
+
+  protected readonly $outbox = this.#store.outbox;
+  protected readonly $state = this.#store.$state;
+  protected readonly $dispatch = this.#store.$dispatch;
+  protected readonly $now = this.#store.$now;
+  protected readonly $position = this.#store.$position;
+  protected readonly $sheet = signal<UnitSheetKind | null>(null);
+  protected readonly text = localEventText;
+
+  protected readonly $declined = computed<CannotDepartReason | null>(() => {
+    const dispatch = this.$dispatch();
+    return dispatch ? (this.#store.$declined()[dispatch.dispatchId] ?? null) : null;
+  });
+  protected readonly $view = computed<View>(() => {
+    const state = this.$state();
+    if (!state) return this.#store.$loadError() ? 'error' : 'loading';
+    const status = state.dispatch?.status;
+    if (status === 'ALERTED') return 'alarm';
+    if (status === 'EN_ROUTE') return 'en-route';
+    if (status === 'ON_SCENE' || status === 'LEAVING_SCENE') return 'on-scene';
+    return 'rest';
+  });
+
+  protected readonly $tenantName = computed(() => this.#device.$pairing()?.tenantName ?? '');
+  protected readonly $pairingCode = computed(() => this.#device.$pairing()?.vehicle.code ?? '');
+  protected readonly $title = computed(() => {
+    const vehicle = this.$state()?.vehicle ?? this.#device.$pairing()?.vehicle;
+    return vehicle ? `${VEHICLE_TYPE_LABELS[vehicle.type]}${vehicle.companyNumber ? ` · ${vehicle.companyNumber}ª Compañía` : ''}` : '';
+  });
+  protected readonly $detail = computed(() => {
+    const state = this.$state();
+    if (!state) return null;
+    const dispatch = state.dispatch;
+    if (!dispatch?.crew.length) return state.vehicle.station.name;
+    const driver = dispatch.crew.find((member) => member.role === 'DRIVER');
+    return `${driver ? `Maquinista: ${driver.name} · ` : ''}${dispatch.crew.length} a bordo`;
+  });
+  protected readonly $status = computed<{ label: string; variant: ChipVariant }>(() => {
+    const state = this.$state();
+    const dispatch = state?.dispatch;
+    if (!state) return { label: '', variant: 'neutral' };
+    switch (dispatch?.status) {
+      case 'EN_ROUTE':
+        return { label: `En ruta · salió ${clockTime(dispatch.departedAt ?? dispatch.statusAt)}`, variant: 'warning' };
+      case 'ON_SCENE':
+        return { label: `En el lugar · desde ${clockTime(dispatch.arrivedAt ?? dispatch.statusAt)}`, variant: 'critical' };
+      case 'LEAVING_SCENE':
+        return { label: `Retirándose · ${clockTime(dispatch.statusAt)}`, variant: 'info' };
+    }
+    return state.vehicle.status === 'OUT_OF_SERVICE' ? { label: 'Fuera de servicio', variant: 'neutral' } : { label: 'Disponible en el cuartel', variant: 'success' };
+  });
+  protected readonly $elapsed = computed(() => {
+    const createdAt = this.$dispatch()?.incident.createdAt;
+    return createdAt ? duration(createdAt, this.$now()) : '';
+  });
+  protected readonly $operatorId = computed(() => {
+    const dispatch = this.$dispatch();
+    const operator = this.#store.$operator();
+    return operator && operator.dispatchId === dispatch?.dispatchId ? operator.firefighterId : (dispatch?.crew.find((member) => member.role === 'DRIVER')?.firefighterId ?? null);
+  });
+  protected readonly $operatorName = computed(() => this.$dispatch()?.crew.find((member) => member.firefighterId === this.$operatorId())?.name ?? 'elige');
+
+  protected depart(crew: CrewSelection[]) {
+    const dispatch = this.$dispatch();
+    if (dispatch) this.#store.undoDecline(dispatch.dispatchId);
+    this.#store.depart(crew);
+  }
+
+  protected cannotDepart(reason: CannotDepartReason, note: string | undefined) {
+    this.#store.cannotDepart(reason, note);
+  }
+
+  protected radio(action: TabletRadioAction) {
+    const dispatchId = this.$dispatch()?.dispatchId;
+    this.#store.radio(action);
+    // 6-10: la salida terminó; se cierra la bitácora cuando el maquinista quiera, pero se le ofrece de inmediato.
+    if (action === 'MARK_IN_STATION' && dispatchId) void this.#router.navigate(['/unit/close', dispatchId]);
+  }
+
+  protected event(input: EventInput) {
+    this.#store.event(input);
+  }
+
+  protected setOperator(firefighterId: string) {
+    this.#store.setOperator(firefighterId);
+    this.$sheet.set(null);
+  }
+
+  protected rejectionLabel(code: string): string {
+    return EVENT_REJECTION_LABELS[code] ?? 'el backend lo rechazó';
+  }
+}

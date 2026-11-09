@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { ButtonComponent, IconComponent } from 'src/ui';
+import { ButtonComponent, IconComponent } from '../../atoms';
 
-/** El PIN del marcador es de 4 dígitos (contrato 09). */
+/** El PIN de marcaje es de 4 dígitos (contrato 09): marcador del cuartel y tablet del carro. */
 const MAX = 4;
 
 /**
- * Teclado del PIN del marcador (4 dígitos). Teclas grandes para el dedo y también el teclado físico.
- * Los dígitos no se muestran: solo los puntos.
+ * Teclado del PIN de marcaje (4 dígitos): marcador del cuartel y tablet del carro. Teclas grandes para el dedo y también
+ * el teclado físico. Los dígitos no se muestran: solo los puntos.
  */
 @Component({
   selector: 'app-pin-pad',
@@ -44,12 +44,14 @@ const MAX = 4;
         (click)="press('0')">
         0
       </button>
-      <button app-button type="button" variant="success" class="min-h-16!" [loading]="$busy()" [disabled]="!$ready()" (click)="submit()">Marcar</button>
+      <button app-button type="button" variant="success" class="min-h-16!" [loading]="$busy()" [disabled]="!$ready()" (click)="submit()">{{ $action() }}</button>
     </div>
   `,
 })
 export class PinPadComponent {
   readonly $busy = input(false, { alias: 'busy' });
+  /** Texto del botón: «Marcar» en el marcador, «Confirmar» o «Firmar» en la tablet. */
+  readonly $action = input('Marcar', { alias: 'action' });
   readonly $entered = output<string>({ alias: 'entered' });
   /** Cada tecla: el marcador reinicia la espera. */
   readonly $typed = output<void>({ alias: 'typed' });

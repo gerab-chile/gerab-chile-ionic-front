@@ -4,6 +4,8 @@ import { readApiError } from 'src/app/core/utils';
 import { catchError, EMPTY, filter, interval, startWith, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, TplSplitAuthComponent } from 'src/ui';
+import { UnitDeviceStore } from '../../../unit/data-access/unit-device.store';
+import { VehicleType } from '../../../unit/data-access/vehicle-tablet.models';
 import { clock, KioskApi, KioskDeviceStore, KioskPairingRequest } from '../../data-access';
 
 /**
@@ -58,6 +60,7 @@ import { clock, KioskApi, KioskDeviceStore, KioskPairingRequest } from '../../da
 export class KioskPairComponent {
   readonly #api = inject(KioskApi);
   readonly #device = inject(KioskDeviceStore);
+  readonly #unitDevice = inject(UnitDeviceStore);
   readonly #router = inject(Router);
   readonly #destroyRef = inject(DestroyRef);
 
@@ -89,8 +92,13 @@ export class KioskPairComponent {
       )
       .subscribe((status) => {
         if (status.status === 'EXPIRED') return this.$expired.set(true);
-        const { kioskToken, station, tenantName } = status;
+        const { kioskToken, station, tenantName, vehicle } = status;
         if (status.status !== 'PAIRED' || !kioskToken || !station || !tenantName) return;
+        // El código se canjeó para un carro (contrato 10): esta tablet pasa a ser la del carro.
+        if (status.kind === 'VEHICLE' && vehicle) {
+          this.#unitDevice.save({ kioskToken, vehicle: { ...vehicle, type: vehicle.type as VehicleType }, station, tenantName, pairedAt: new Date().toISOString() });
+          return void this.#router.navigate(['/unit/check'], { replaceUrl: true });
+        }
         this.#device.save({ kioskToken, station, tenantName });
         this.#router.navigate(['/kiosk'], { replaceUrl: true });
       });

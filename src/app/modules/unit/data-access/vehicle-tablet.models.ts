@@ -1,0 +1,158 @@
+import {
+  BatchEventResult as BatchEventResultEnum,
+  CannotDepartReason as CannotDepartReasonEnum,
+  CloseEquipmentRequestDto,
+  CloseSignerResponseDto,
+  CreateVehicleLogCloseRequestDto,
+  CrewCandidateResponseDto,
+  CrewMemberResponseDto,
+  CrewRole as CrewRoleEnum,
+  DeviceCheckItemRequestDto,
+  DeviceCheckKey as DeviceCheckKeyEnum,
+  DispatchMode as DispatchModeEnum,
+  DispatchVehicleStatus,
+  EquipmentMovementResponseDto,
+  EquipmentUnavailableReason as EquipmentUnavailableReasonEnum,
+  FuelLevel as FuelLevelEnum,
+  IncidentFact as IncidentFactEnum,
+  IncidentPriority as IncidentPriorityEnum,
+  IncidentStatus as IncidentStatusEnum,
+  KioskPairingRequestResponseDto,
+  KioskPairingStatusResponseDto,
+  PendingCloseResponseDto,
+  PersonTag,
+  PresenceState as PresenceStateEnum,
+  QualifiedDriverResponseDto,
+  SelfDispatchIncidentResponseDto,
+  TabletDispatchResponseDto,
+  TabletIncidentResponseDto,
+  VehicleDriverResponseDto,
+  VehicleEquipmentItemResponseDto,
+  VehicleLogCloseDraftResponseDto,
+  VehicleLogEntryResponseDto,
+  VehicleLogResponseDto,
+  VehicleLogSignerPolicy as VehicleLogSignerPolicyEnum,
+  VehicleLogStatus as VehicleLogStatusEnum,
+  VehicleLogWarningCode as VehicleLogWarningCodeEnum,
+  VehiclePositionRequestDto,
+  VehicleTabletEventResultResponseDto,
+  VehicleTabletEventType as VehicleTabletEventTypeEnum,
+  VehicleTabletStateResponseDto,
+  VehicleType as VehicleTypeEnum,
+} from 'src/app/core/api/operations/models';
+
+/**
+ * Tablet del carro (contrato 10, IMPLEMENTADO 2026-11-09). Nombres del front sobre los tipos generados desde el
+ * OpenAPI. Los eventos del lote se escriben como unión discriminada porque el DTO generado los junta en uno solo, y los
+ * `facts` de la emergencia llegan como `string[]`: la API los filtra a `IncidentFact`.
+ */
+
+export type VehicleType = `${VehicleTypeEnum}`;
+export type DispatchMode = `${DispatchModeEnum}`;
+export type DispatchStatus = `${DispatchVehicleStatus}`;
+export type IncidentStatus = `${IncidentStatusEnum}`;
+export type IncidentPriority = `${IncidentPriorityEnum}`;
+export type IncidentFact = `${IncidentFactEnum}`;
+export type PresenceState = `${PresenceStateEnum}`;
+
+export type DeviceCheckKey = `${DeviceCheckKeyEnum}`;
+export type VehicleTabletEventType = `${VehicleTabletEventTypeEnum}`;
+export type CannotDepartReason = `${CannotDepartReasonEnum}`;
+/** Las 5 claves que marca la tablet (de `RadioCodeAction`). */
+export type TabletRadioAction = 'MARK_ON_SCENE' | 'MARK_LEAVING_SCENE' | 'MARK_IN_STATION' | 'MARK_BREAKDOWN' | 'MARK_COLLISION';
+export type CrewRole = `${CrewRoleEnum}`;
+export type CrewTag = `${PersonTag}`;
+export type BatchEventResult = `${BatchEventResultEnum}`;
+export type FuelLevel = `${FuelLevelEnum}`;
+export type VehicleLogSignerPolicy = `${VehicleLogSignerPolicyEnum}`;
+export type VehicleLogStatus = `${VehicleLogStatusEnum}`;
+export type VehicleLogWarningCode = `${VehicleLogWarningCodeEnum}`;
+export type EquipmentUnavailableReason = `${EquipmentUnavailableReasonEnum}`;
+
+export type GeoPoint = Readonly<{ lat: number; lng: number }>;
+
+/** Vínculo de la tablet con su carro (`GET /kiosk-pairings/{id}` con `kind: VEHICLE`). */
+export type UnitPairing = Readonly<{
+  kioskToken: string;
+  tenantName: string;
+  vehicle: Readonly<{ id: string; code: string; type: VehicleType; companyNumber: number | null }>;
+  station: Readonly<{ id: string; name: string; companyNumbers: readonly number[] }>;
+  pairedAt: string;
+}>;
+
+export type UnitPairingRequest = Readonly<KioskPairingRequestResponseDto>;
+export type UnitPairingStatus = Readonly<KioskPairingStatusResponseDto>;
+
+export type DeviceCheckItem = Readonly<DeviceCheckItemRequestDto>;
+
+export type VehicleDriver = Readonly<VehicleDriverResponseDto>;
+export type QualifiedDriver = Readonly<QualifiedDriverResponseDto>;
+export type CrewCandidate = Readonly<CrewCandidateResponseDto>;
+export type CrewMember = Readonly<CrewMemberResponseDto>;
+export type VehicleEquipmentItem = Readonly<VehicleEquipmentItemResponseDto>;
+
+export type TabletIncident = Readonly<Omit<TabletIncidentResponseDto, 'facts'> & { facts: readonly IncidentFact[] }>;
+
+/** `GET /vehicle-tablet/incidents` (solo con salida libre). */
+export type SelfDispatchIncident = Readonly<Omit<SelfDispatchIncidentResponseDto, 'facts'> & { facts: readonly IncidentFact[] }>;
+
+export type TabletDispatch = Readonly<Omit<TabletDispatchResponseDto, 'incident'> & { incident: TabletIncident }>;
+export type CriticalEvent = TabletDispatch['criticalEvents'][number];
+
+export type PendingClose = Readonly<PendingCloseResponseDto>;
+
+/** `GET /vehicle-tablet/state` (ETag, cada 3 s). */
+export type VehicleTabletState = Readonly<Omit<VehicleTabletStateResponseDto, 'dispatch'> & { dispatch: TabletDispatch | null }>;
+
+export type CrewSelection = Readonly<{ firefighterId: string; role: CrewRole }>;
+
+/** Lo común de cada evento: lo crea la tablet con su id y su hora real, y sale en lote. */
+type EventBase = Readonly<{ id: string; occurredAt: string; dispatchId: string; reportedBy?: string }>;
+export type VehicleTabletEvent = EventBase &
+  (
+    | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>
+    | Readonly<{ type: 'SELF_DEPART'; incidentId: string; crew: readonly CrewSelection[]; odometerKm?: number }>
+    | Readonly<{ type: 'CANNOT_DEPART'; reason: CannotDepartReason; note?: string }>
+    | Readonly<{ type: 'RADIO_CODE'; action: TabletRadioAction }>
+    | Readonly<{ type: 'PUMP_STARTED' | 'PUMP_STOPPED' }>
+    | Readonly<{ type: 'HYDRANT_CONNECTED'; hydrant: string }>
+    | Readonly<{ type: 'WATER_LEVEL'; percent: number }>
+    | Readonly<{ type: 'SUPPLY_REQUESTED' | 'SUPPORT_REQUESTED'; note?: string }>
+    | Readonly<{ type: 'CREW_TO_ZONE'; count: number }>
+    | Readonly<{ type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean }>
+    | Readonly<{ type: 'CREW_CONFIRMED'; firefighterId: string }>
+  );
+
+/**
+ * `details` llega como objeto libre: con `VEHICLE_ALREADY_DISPATCHED` trae `dispatchId`. `code` suma `INVALID_EVENT`, que
+ * pone la cola cuando el backend no acepta un evento mal formado.
+ */
+export type VehicleTabletEventResult = Readonly<
+  Omit<VehicleTabletEventResultResponseDto, 'details' | 'code'> & { code: VehicleTabletEventResultResponseDto['code'] | 'INVALID_EVENT'; details: Readonly<Record<string, unknown>> | null }
+>;
+
+export type VehiclePosition = Readonly<VehiclePositionRequestDto>;
+
+export type VehicleLogEntry = Readonly<VehicleLogEntryResponseDto>;
+
+export type LogSigner = Readonly<CloseSignerResponseDto>;
+
+/** `GET /vehicle-tablet/dispatches/{id}/close-draft`; `vehicleLog` viene si ya se cerró. */
+export type VehicleLogCloseDraft = Readonly<VehicleLogCloseDraftResponseDto>;
+
+export type CloseEquipmentInput = Readonly<CloseEquipmentRequestDto>;
+export type VehicleLogCloseInput = Readonly<CreateVehicleLogCloseRequestDto>;
+
+export type VehicleLog = Readonly<VehicleLogResponseDto>;
+export type EquipmentMovement = Readonly<EquipmentMovementResponseDto>;
+/** `POST /vehicle-tablet/equipment-movements`: la tablet solo marca no disponible o disponible (no cambia lo asignado). */
+export type EquipmentMovementInput = Readonly<{
+  id: string;
+  itemId: string;
+  kind: 'MARK_UNAVAILABLE' | 'MARK_AVAILABLE';
+  quantity: number;
+  reason?: EquipmentUnavailableReason;
+  note?: string;
+  occurredAt: string;
+  reportedBy?: string;
+}>;

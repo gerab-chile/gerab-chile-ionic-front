@@ -1,0 +1,123 @@
+import { inject, Injectable } from '@angular/core';
+import { map, Observable, throwError } from 'rxjs';
+import { OperationsApi } from 'src/app/core/api/operations';
+import {
+  createKioskPairingRequest,
+  createVehicleLogClose,
+  createVehicleTabletDeviceCheck,
+  createVehicleTabletEquipmentMovement,
+  createVehicleTabletEvents,
+  createVehicleTabletPositions,
+  deleteVehicleTabletDriver,
+  findAllVehicleTabletIncidents,
+  findKioskPairingStatus,
+  findVehicleLogCloseDraft,
+  findVehicleTabletDispatchLog,
+  findVehicleTabletState,
+  updateVehicleTabletDriver,
+} from 'src/app/core/api/operations/functions';
+import { VehicleTabletEventRequestDto } from 'src/app/core/api/operations/models';
+import { withEtag, withKioskToken } from 'src/app/core/interceptor';
+import { FACT_LABELS } from './vehicle-tablet.labels';
+import { UnitDeviceStore } from './unit-device.store';
+import { VehicleTabletApi } from './vehicle-tablet.api';
+import {
+  DeviceCheckItem,
+  EquipmentMovement,
+  EquipmentMovementInput,
+  IncidentFact,
+  SelfDispatchIncident,
+  UnitPairingRequest,
+  UnitPairingStatus,
+  VehicleDriver,
+  VehicleLog,
+  VehicleLogCloseDraft,
+  VehicleLogCloseInput,
+  VehicleLogEntry,
+  VehiclePosition,
+  VehicleTabletEvent,
+  VehicleTabletEventResult,
+  VehicleTabletState,
+} from './vehicle-tablet.models';
+
+/**
+ * La tablet contra el backend (contrato 10, IMPLEMENTADO): rutas `/vehicle-tablet/*` con el token del equipo
+ * (`X-Kiosk-Token`), sin sesión de usuario. `state` e `incidents` van con ETag. Un 401 KIOSK_REVOKED o
+ * KIOSK_TOKEN_INVALID lo atiende `UnitStore`, que borra el vínculo y vuelve a `/unit/pair`.
+ */
+@Injectable()
+export class HttpVehicleTabletApi extends VehicleTabletApi {
+  readonly #api = inject(OperationsApi);
+  readonly #device = inject(UnitDeviceStore);
+
+  requestPairing(deviceName: string): Observable<UnitPairingRequest> {
+    return this.#api.invoke(createKioskPairingRequest, { body: { deviceName } });
+  }
+
+  pairingStatus(pairingId: string): Observable<UnitPairingStatus> {
+    return this.#api.invoke(findKioskPairingStatus, { pairingId });
+  }
+
+  saveDeviceCheck(id: string, checkedAt: string, items: readonly DeviceCheckItem[]): Observable<void> {
+    return this.#withToken((context) => this.#api.invoke(createVehicleTabletDeviceCheck, { body: { id, checkedAt, items: [...items] } }, context));
+  }
+
+  state(): Observable<VehicleTabletState> {
+    return this.#withToken(
+      (context) => this.#api.invoke(findVehicleTabletState, {}, context),
+      true,
+    ).pipe(map((state) => ({ ...state, dispatch: state.dispatch && { ...state.dispatch, incident: { ...state.dispatch.incident, facts: knownFacts(state.dispatch.incident.facts) } } })));
+  }
+
+  setDriver(firefighterId: string, pin: string): Observable<VehicleDriver> {
+    return this.#withToken((context) => this.#api.invoke(updateVehicleTabletDriver, { body: { firefighterId, pin } }, context));
+  }
+
+  releaseDriver(): Observable<void> {
+    return this.#withToken((context) => this.#api.invoke(deleteVehicleTabletDriver, {}, context));
+  }
+
+  incidents(): Observable<readonly SelfDispatchIncident[]> {
+    return this.#withToken(
+      (context) => this.#api.invoke(findAllVehicleTabletIncidents, {}, context),
+      true,
+    ).pipe(map((incidents) => incidents.map((incident) => ({ ...incident, facts: knownFacts(incident.facts) }))));
+  }
+
+  sendEvents(events: readonly VehicleTabletEvent[]): Observable<readonly VehicleTabletEventResult[]> {
+    // El DTO generado junta todos los tipos en uno con campos opcionales; la unión del front es más estricta.
+    const body = { events: events.map((event) => ({ ...event, ...('crew' in event ? { crew: [...event.crew] } : {}) }) as VehicleTabletEventRequestDto) };
+    return this.#withToken((context) => this.#api.invoke(createVehicleTabletEvents, { body }, context)).pipe(map((response) => response.results));
+  }
+
+  sendPositions(positions: readonly VehiclePosition[]): Observable<{ accepted: number; duplicates: number }> {
+    return this.#withToken((context) => this.#api.invoke(createVehicleTabletPositions, { body: { positions: [...positions] } }, context));
+  }
+
+  log(dispatchId: string): Observable<readonly VehicleLogEntry[]> {
+    return this.#withToken((context) => this.#api.invoke(findVehicleTabletDispatchLog, { dispatchId }, context));
+  }
+
+  closeDraft(dispatchId: string): Observable<VehicleLogCloseDraft> {
+    return this.#withToken((context) => this.#api.invoke(findVehicleLogCloseDraft, { dispatchId }, context));
+  }
+
+  close(dispatchId: string, input: VehicleLogCloseInput): Observable<VehicleLog> {
+    const body = { ...input, ...(input.equipment ? { equipment: [...input.equipment] } : {}) };
+    return this.#withToken((context) => this.#api.invoke(createVehicleLogClose, { dispatchId, body }, context));
+  }
+
+  equipmentMovement(input: EquipmentMovementInput): Observable<EquipmentMovement> {
+    return this.#withToken((context) => this.#api.invoke(createVehicleTabletEquipmentMovement, { body: input }, context));
+  }
+
+  #withToken<T>(request: (context: ReturnType<typeof withKioskToken>) => Observable<T>, etag = false): Observable<T> {
+    const token = this.#device.$pairing()?.kioskToken;
+    return token ? request(withKioskToken(token, etag ? withEtag() : undefined)) : throwError(() => new Error('KIOSK_NOT_PAIRED'));
+  }
+}
+
+/** Los hechos llegan como texto: se quedan los que la tablet sabe mostrar. */
+function knownFacts(facts: readonly string[]): IncidentFact[] {
+  return facts.filter((fact): fact is IncidentFact => fact in FACT_LABELS);
+}

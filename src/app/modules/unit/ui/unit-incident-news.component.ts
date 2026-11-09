@@ -1,0 +1,64 @@
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch } from '../data-access';
+
+const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
+
+/** Lo que marca el mando o la central sobre la emergencia; el carro solo lo muestra (los hitos son del oficial a cargo). */
+const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' }> = {
+  CONTROLLED: { text: 'Emergencia controlada · informado por el mando.', variant: 'success' },
+  WITHDRAWING: { text: 'El mando ordenó el retiro de las unidades.', variant: 'info' },
+  OPERATIONALLY_CLOSED: { text: 'La central dio el cierre operativo de la emergencia.', variant: 'info' },
+  CLOSED: { text: 'La central cerró la emergencia.', variant: 'info' },
+};
+
+/**
+ * Lo que llega de la emergencia mientras el carro va o está en el lugar: su estado según el mando, los avisos críticos y
+ * los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
+ */
+@Component({
+  selector: 'app-unit-incident-news',
+  imports: [IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-3' },
+  template: `
+    @let dispatch = $dispatch();
+    @if ($news(); as news) {
+      <app-notice [variant]="news.variant">{{ news.text }}</app-notice>
+    }
+
+    @for (event of dispatch.criticalEvents; track event.id) {
+      <div class="border-accent bg-primary-muted rounded-card flex flex-col gap-1.5 border" [class]="$compact() ? 'p-3' : 'p-4'" role="note">
+        <p class="text-label text-accent flex items-center gap-2 tracking-widest uppercase">
+          <app-icon name="triangle-alert" [size]="18" />
+          Crítico · {{ clock(event.occurredAt) }}
+        </p>
+        <p [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ event.text }}</p>
+      </div>
+    }
+
+    @if (dispatch.otherVehicles.length) {
+      <section class="flex flex-col gap-2" aria-labelledby="other-vehicles">
+        <h2 id="other-vehicles"><app-section-label>Otros carros</app-section-label></h2>
+        <ul class="flex gap-x-6 gap-y-2" [class]="$compact() ? 'flex-row flex-wrap' : 'flex-col'">
+          @for (other of dispatch.otherVehicles; track other.code) {
+            <li class="flex items-center gap-3" [class]="$compact() ? 'text-body' : 'text-body-lg'">
+              <app-status-dot [state]="dot[other.status] ?? 'inactive'" />
+              <span class="font-mono" [class.w-14]="!$compact()">{{ other.code }}</span>
+              <span class="text-muted-foreground">{{ statusLabels[other.status] }} · {{ clock(other.statusAt) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  `,
+})
+export class UnitIncidentNewsComponent {
+  readonly $dispatch = input.required<TabletDispatch>({ alias: 'dispatch' });
+  readonly $compact = input(false, { alias: 'compact', transform: booleanAttribute });
+
+  protected readonly clock = clockTime;
+  protected readonly dot = DOT;
+  protected readonly statusLabels = DISPATCH_STATUS_LABELS;
+  protected readonly $news = computed(() => INCIDENT_NEWS[this.$dispatch().incident.status] ?? null);
+}

@@ -1,0 +1,51 @@
+import { Observable } from 'rxjs';
+import {
+  DeviceCheckItem,
+  EquipmentMovement,
+  EquipmentMovementInput,
+  SelfDispatchIncident,
+  UnitPairingRequest,
+  UnitPairingStatus,
+  VehicleDriver,
+  VehicleLog,
+  VehicleLogCloseDraft,
+  VehicleLogCloseInput,
+  VehicleLogEntry,
+  VehiclePosition,
+  VehicleTabletEvent,
+  VehicleTabletEventResult,
+  VehicleTabletState,
+} from './vehicle-tablet.models';
+
+/**
+ * Lo que la tablet le pide al backend (contrato 10). La implementa `HttpVehicleTabletApi`; las pantallas y la cola
+ * dependen de esta clase, así que en pruebas se reemplaza sin tocarlas.
+ */
+export abstract class VehicleTabletApi {
+  /** `POST /kiosk-pairings` (contrato 09). */
+  abstract requestPairing(deviceName: string): Observable<UnitPairingRequest>;
+  /** `GET /kiosk-pairings/{id}`: con `kind: VEHICLE` trae el carro. */
+  abstract pairingStatus(pairingId: string): Observable<UnitPairingStatus>;
+  /** `POST /vehicle-tablet/device-checks` → 204. */
+  abstract saveDeviceCheck(id: string, checkedAt: string, items: readonly DeviceCheckItem[]): Observable<void>;
+  /** `GET /vehicle-tablet/state` (ETag, cada 3 s). */
+  abstract state(): Observable<VehicleTabletState>;
+  /** `PUT /vehicle-tablet/driver`. */
+  abstract setDriver(firefighterId: string, pin: string): Observable<VehicleDriver>;
+  /** `DELETE /vehicle-tablet/driver`. */
+  abstract releaseDriver(): Observable<void>;
+  /** `GET /vehicle-tablet/incidents` (solo con salida libre). */
+  abstract incidents(): Observable<readonly SelfDispatchIncident[]>;
+  /** `POST /vehicle-tablet/events/batch` (1 a 100, en orden de `occurredAt`). */
+  abstract sendEvents(events: readonly VehicleTabletEvent[]): Observable<readonly VehicleTabletEventResult[]>;
+  /** `POST /vehicle-tablet/positions/batch` (1 a 500). */
+  abstract sendPositions(positions: readonly VehiclePosition[]): Observable<{ accepted: number; duplicates: number }>;
+  /** `GET /vehicle-tablet/dispatches/{id}/log`. */
+  abstract log(dispatchId: string): Observable<readonly VehicleLogEntry[]>;
+  /** `GET /vehicle-tablet/dispatches/{id}/close-draft`. */
+  abstract closeDraft(dispatchId: string): Observable<VehicleLogCloseDraft>;
+  /** `POST /vehicle-tablet/dispatches/{id}/close` (201, o 200 si se repite el id). */
+  abstract close(dispatchId: string, input: VehicleLogCloseInput): Observable<VehicleLog>;
+  /** `POST /vehicle-tablet/equipment-movements` (201, o 200 si se repite el id); `EQUIPMENT_QUANTITY_CLAMPED` si se pasa del tope. */
+  abstract equipmentMovement(input: EquipmentMovementInput): Observable<EquipmentMovement>;
+}

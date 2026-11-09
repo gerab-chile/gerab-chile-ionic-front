@@ -11,6 +11,7 @@ import {
   IconComponent,
   InputComponent,
   NoticeComponent,
+  PinPadComponent,
   SectionLabelComponent,
   SegmentedComponent,
   SegmentedOption,
@@ -28,7 +29,7 @@ import {
   PRESENCE_STATE_LABELS,
   StationPerson,
 } from '../../data-access';
-import { CapacityListComponent, PersonTileComponent, PinPadComponent } from '../../ui';
+import { CapacityListComponent, PersonTileComponent } from '../../ui';
 
 const REFRESH_MS = 5000;
 const RESULT_MS = 3000;

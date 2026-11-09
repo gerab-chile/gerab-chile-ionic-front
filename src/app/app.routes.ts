@@ -25,6 +25,11 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/kiosk/kiosk.routes'),
   },
   {
+    // Tablet del carro: vinculada a un carro, sin sesión de usuario (contrato 10).
+    path: 'unit',
+    loadChildren: () => import('./modules/unit/unit.routes'),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

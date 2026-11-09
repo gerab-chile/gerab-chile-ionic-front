@@ -4339,7 +4339,7 @@
     },
     "/operations/api/kiosks": {
       "post": {
-        "description": "The tablet collects its token in GET /kiosk-pairings/{id}. The code is used once.",
+        "description": "The tablet collects its token in GET /kiosk-pairings/{id}. The code is used once. With vehicleId, the tablet the vehicle had is revoked (one active per vehicle).",
         "operationId": "createKiosk",
         "parameters": [],
         "requestBody": {
@@ -4363,6 +4363,16 @@
               }
             }
           },
+          "400": {
+            "description": "KIOSK_TARGET_REQUIRED: stationId or vehicleId, one of the two",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
             "content": {
@@ -4374,7 +4384,7 @@
             }
           },
           "404": {
-            "description": "STATION_NOT_FOUND",
+            "description": "STATION_NOT_FOUND or VEHICLE_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -4409,7 +4419,7 @@
             "bearer": []
           }
         ],
-        "summary": "Pair a kiosk: the code shown by the tablet and its station",
+        "summary": "Pair a tablet: the code it shows and its station (kiosk) or its vehicle (vehicle tablet)",
         "tags": [
           "Kiosks"
         ],
@@ -5006,6 +5016,1387 @@
           "availability:register"
         ]
       }
+    },
+    "/operations/api/vehicle-tablet/device-checks": {
+      "post": {
+        "description": "The last one is shown in GET /kiosks (lastDeviceCheck, pendingKeys). The same id again, or an older one, does not replace it.",
+        "operationId": "createVehicleTabletDeviceCheck",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleTabletDeviceCheckRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Shape of the check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Save the check of the device (GPS, internet, sound, charger…)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/state": {
+      "get": {
+        "description": "The vehicle, who drives, the qualified drivers with their presence, the alarm or departure in course, the logs to close and the equipment. Every 3 s with If-None-Match: 304.",
+        "operationId": "findVehicleTabletState",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTabletStateResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Everything the tablet of the vehicle shows (its vehicle only)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/driver": {
+      "put": {
+        "description": "Until the next shift change, or until another driver takes it. Also 401 INVALID_PIN { remainingAttempts }.",
+        "operationId": "updateVehicleTabletDriver",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleTabletDriverRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDriverResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DRIVER_NOT_QUALIFIED (for this vehicle) or PIN_NOT_SET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { scope: FIREFIGHTER | KIOSK, lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Who drives the vehicle: their name and their PIN",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteVehicleTabletDriver",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Leave the vehicle without driver",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/incidents": {
+      "get": {
+        "description": "Without caller data. With If-None-Match: 304.",
+        "operationId": "findAllVehicleTabletIncidents",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SelfDispatchIncidentResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "SELF_DISPATCH_NOT_ALLOWED: the fire department dispatches from the dispatch center",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Self dispatch: the open emergencies without this vehicle",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/events/batch": {
+      "post": {
+        "description": "DEPART, SELF_DEPART, CANNOT_DEPART, RADIO_CODE (6-3, 6-9, 6-10, 6-11, 6-12) and the operational events, in order of occurredAt. Always 200: one result per event (CREATED, DUPLICATE or REJECTED with code and warnings).",
+        "operationId": "createVehicleTabletEvents",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleTabletEventsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTabletEventsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Shape of the batch (1 to 100 events)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The events of the departure, in batch (offline queue)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/positions/batch": {
+      "post": {
+        "description": "A resend does not duplicate (same time). The newest is shown in GET /vehicles and GET /incidents/{id}.",
+        "operationId": "createVehicleTabletPositions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleTabletPositionsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePositionsResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "1 to 500 positions; coordinates out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The GPS positions of the vehicle, in batch",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/dispatches/{dispatchId}/log": {
+      "get": {
+        "operationId": "findVehicleTabletDispatchLog",
+        "parameters": [
+          {
+            "name": "dispatchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleLogEntryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_DISPATCHED: the dispatch is not of this vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The log of this vehicle in the departure, in order, with who did it (insert only)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/dispatches/{dispatchId}/close-draft": {
+      "get": {
+        "description": "Readings of the departure, times, pump minutes, water used, hydrants, the equipment of the vehicle and who may sign (signerPolicy). Closed already: vehicleLog.",
+        "operationId": "findVehicleLogCloseDraft",
+        "parameters": [
+          {
+            "name": "dispatchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogCloseDraftResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_DISPATCHED: the dispatch is not of this vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "What the close of the log shows",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/dispatches/{dispatchId}/close": {
+      "post": {
+        "description": "Odometer, pump hours, fuel, equipment and notes; signed as the fire department decides (CREW_PIN, DRIVER_PIN or CREW_NO_PIN). Brings the vehicle back (6-10) if it was not. The warnings never reject. Also 401 INVALID_PIN.",
+        "operationId": "createVehicleLogClose",
+        "parameters": [
+          {
+            "name": "dispatchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleLogCloseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_DISPATCHED, FIREFIGHTER_NOT_FOUND or EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VEHICLE_LOG_ALREADY_CLOSED { closedAt, closedVia } or ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "SIGNER_NOT_IN_CREW, DRIVER_NOT_QUALIFIED, PIN_REQUIRED, PIN_NOT_SET or INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { scope, lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Close the log of the departure and send it to validation",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/equipment-movements": {
+      "post": {
+        "description": "At any time, with or without departure. Out of range: up to the limit with EQUIPMENT_QUANTITY_CLAMPED.",
+        "operationId": "createVehicleTabletEquipmentMovement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleTabletEquipmentMovementRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentMovementResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentMovementResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "EQUIPMENT_ITEM_NOT_FOUND (the vehicle does not carry it) or FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Report the equipment of the vehicle: not available (to recharge, refuel, clean, repair) or available again",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/dispatches/{dispatchId}/vehicle-log": {
+      "get": {
+        "description": "The same draft as the tablet (readings, times, pump, water, equipment). Closed already: vehicleLog.",
+        "operationId": "findDispatchVehicleLog",
+        "parameters": [
+          {
+            "name": "dispatchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogCloseDraftResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_DISPATCHED: the dispatch does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The log of the vehicle in the departure: the draft to close it, or the log closed",
+        "tags": [
+          "Vehicle logs"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/dispatches/{dispatchId}/vehicle-log/close": {
+      "post": {
+        "description": "Same data as the tablet, without signature: closedVia DISPATCH_CENTER. The warnings never reject.",
+        "operationId": "createDispatchVehicleLogClose",
+        "parameters": [
+          {
+            "name": "dispatchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDispatchVehicleLogCloseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_DISPATCHED, FIREFIGHTER_NOT_FOUND or EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VEHICLE_NOT_IN_STATION { status } (mark the 6-10 first), VEHICLE_LOG_ALREADY_CLOSED { closedAt, closedVia } or ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The dispatch center closes the log of a vehicle back in its station",
+        "tags": [
+          "Vehicle logs"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/equipment-items": {
+      "get": {
+        "description": "The quick report ones first, the archived ones last.",
+        "operationId": "findAllEquipmentItems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentItemResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The catalog of the equipment of the fire department",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "post": {
+        "operationId": "createEquipmentItem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentItemRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentItemResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE: the name exists (ignoring case)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A new item of the catalog of the equipment",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/equipment-items/{itemId}": {
+      "patch": {
+        "operationId": "updateEquipmentItem",
+        "parameters": [
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquipmentItemRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentItemResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an item of the catalog, or archive it",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles/{vehicleId}/equipment": {
+      "get": {
+        "description": "The quick report ones first, with what is not available by reason.",
+        "operationId": "findVehicleEquipment",
+        "parameters": [
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleEquipmentItemResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment of the vehicle",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "put": {
+        "description": "Replaces the list: an item left out stops being carried. Each change stays as an ADJUST movement.",
+        "operationId": "updateVehicleEquipment",
+        "parameters": [
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleEquipmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleEquipmentItemResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_FOUND or EQUIPMENT_ITEM_NOT_FOUND (not in the catalog or archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Define what the vehicle carries",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/vehicles/{vehicleId}/equipment-movements": {
+      "post": {
+        "description": "Idempotent by id. Out of range: up to the limit with EQUIPMENT_QUANTITY_CLAMPED.",
+        "operationId": "createVehicleEquipmentMovement",
+        "parameters": [
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleEquipmentMovementRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentMovementResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentMovementResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_FOUND or EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report the equipment of a vehicle (not available, available again or the quantity assigned)",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "get": {
+        "operationId": "findAllVehicleEquipmentMovements",
+        "parameters": [
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "The cursor of the previous page (older ones)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentMovementsPageResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VEHICLE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of the equipment of a vehicle (newest first, 100 per page)",
+        "tags": [
+          "Equipment"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/vehicle-logs": {
+      "get": {
+        "description": "OPEN: the departures of the last 30 days that came back and whose log is not closed (vehicleLogId null: left without the tablet).",
+        "operationId": "findAllVehicleLogs",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VehicleLogStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleLogSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The logs of the vehicles: to close (OPEN) or to validate (PENDING_VALIDATION)",
+        "tags": [
+          "Vehicle logs"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:close"
+        ]
+      }
     }
   },
   "info": {
@@ -5093,6 +6484,18 @@
     },
     {
       "name": "Availability",
+      "description": ""
+    },
+    {
+      "name": "Vehicle tablet (device)",
+      "description": ""
+    },
+    {
+      "name": "Vehicle logs",
+      "description": ""
+    },
+    {
+      "name": "Equipment",
       "description": ""
     }
   ],
@@ -5413,6 +6816,17 @@
           "OUT_OF_SERVICE"
         ]
       },
+      "FuelLevel": {
+        "type": "string",
+        "enum": [
+          "RESERVE",
+          "QUARTER",
+          "HALF",
+          "THREE_QUARTERS",
+          "FULL"
+        ],
+        "description": "At the last close; RESERVE or QUARTER: to refuel"
+      },
       "DispatchVehicleStatus": {
         "type": "string",
         "enum": [
@@ -5475,12 +6889,19 @@
           "at": {
             "format": "date-time",
             "type": "string"
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 8,
+            "description": "GPS accuracy (m)"
           }
         },
         "required": [
           "lat",
           "lng",
-          "at"
+          "at",
+          "accuracyMeters"
         ]
       },
       "VehicleListItemResponseDto": {
@@ -5548,6 +6969,36 @@
             "nullable": true,
             "description": "Minimum crew to leave (only a warning); null: not defined"
           },
+          "odometerKm": {
+            "type": "number",
+            "example": 48212,
+            "description": "Last odometer (km): the initial reading, then each close of the log"
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1284.6,
+            "description": "Last pump hours: the initial reading, then each close of the log"
+          },
+          "waterTankLiters": {
+            "type": "number",
+            "example": 3000,
+            "nullable": true,
+            "description": "Capacity of the water tank (liters); null: not defined"
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "description": "At the last close; RESERVE or QUARTER: to refuel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "equipmentUnavailable": {
+            "type": "number",
+            "example": 2,
+            "description": "Units of the equipment not available (to recharge, clean, repair)"
+          },
           "qualifiedDriversCount": {
             "type": "number",
             "example": 4,
@@ -5564,7 +7015,7 @@
           },
           "position": {
             "nullable": true,
-            "description": "GPS position: null until the tablet (M6); put the vehicle in its station or emergency",
+            "description": "Last GPS position of the tablet of the vehicle (contract 10); null: put the vehicle in its station or emergency",
             "allOf": [
               {
                 "$ref": "#/components/schemas/VehiclePositionResponseDto"
@@ -5583,6 +7034,11 @@
           "status",
           "outOfServiceReason",
           "minimumCrew",
+          "odometerKm",
+          "pumpHours",
+          "waterTankLiters",
+          "fuelLevel",
+          "equipmentUnavailable",
           "qualifiedDriversCount",
           "currentDispatch",
           "position"
@@ -5639,6 +7095,27 @@
             "maximum": 20,
             "example": 4,
             "description": "Minimum crew to leave (contract 09): only a warning in the kiosk. null or absent = not defined"
+          },
+          "odometerKm": {
+            "type": "number",
+            "example": 48212,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Odometer (km): the initial reading; then each close of the log updates it"
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1284.6,
+            "minimum": 0,
+            "description": "Pump hours (one decimal): the initial reading; then each close of the log"
+          },
+          "waterTankLiters": {
+            "type": "number",
+            "example": 3000,
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 50000,
+            "description": "Capacity of the water tank (liters). null removes it"
           }
         },
         "required": [
@@ -5736,6 +7213,36 @@
             "nullable": true,
             "description": "Minimum crew to leave (only a warning); null: not defined"
           },
+          "odometerKm": {
+            "type": "number",
+            "example": 48212,
+            "description": "Last odometer (km): the initial reading, then each close of the log"
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1284.6,
+            "description": "Last pump hours: the initial reading, then each close of the log"
+          },
+          "waterTankLiters": {
+            "type": "number",
+            "example": 3000,
+            "nullable": true,
+            "description": "Capacity of the water tank (liters); null: not defined"
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "description": "At the last close; RESERVE or QUARTER: to refuel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "equipmentUnavailable": {
+            "type": "number",
+            "example": 2,
+            "description": "Units of the equipment not available (to recharge, clean, repair)"
+          },
           "qualifiedDriversCount": {
             "type": "number",
             "example": 4,
@@ -5759,6 +7266,11 @@
           "status",
           "outOfServiceReason",
           "minimumCrew",
+          "odometerKm",
+          "pumpHours",
+          "waterTankLiters",
+          "fuelLevel",
+          "equipmentUnavailable",
           "qualifiedDriversCount",
           "warnings"
         ]
@@ -5812,6 +7324,27 @@
             "maximum": 20,
             "example": 4,
             "description": "Minimum crew to leave (contract 09): only a warning in the kiosk. null removes it"
+          },
+          "odometerKm": {
+            "type": "number",
+            "example": 48212,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Odometer (km): the initial reading; then each close of the log updates it"
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1284.6,
+            "minimum": 0,
+            "description": "Pump hours (one decimal): the initial reading; then each close of the log"
+          },
+          "waterTankLiters": {
+            "type": "number",
+            "example": 3000,
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 50000,
+            "description": "Capacity of the water tank (liters). null removes it"
           }
         }
       },
@@ -5893,6 +7426,36 @@
             "nullable": true,
             "description": "Minimum crew to leave (only a warning); null: not defined"
           },
+          "odometerKm": {
+            "type": "number",
+            "example": 48212,
+            "description": "Last odometer (km): the initial reading, then each close of the log"
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1284.6,
+            "description": "Last pump hours: the initial reading, then each close of the log"
+          },
+          "waterTankLiters": {
+            "type": "number",
+            "example": 3000,
+            "nullable": true,
+            "description": "Capacity of the water tank (liters); null: not defined"
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "description": "At the last close; RESERVE or QUARTER: to refuel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "equipmentUnavailable": {
+            "type": "number",
+            "example": 2,
+            "description": "Units of the equipment not available (to recharge, clean, repair)"
+          },
           "qualifiedDriversCount": {
             "type": "number",
             "example": 4,
@@ -5910,6 +7473,11 @@
           "status",
           "outOfServiceReason",
           "minimumCrew",
+          "odometerKm",
+          "pumpHours",
+          "waterTankLiters",
+          "fuelLevel",
+          "equipmentUnavailable",
           "qualifiedDriversCount"
         ]
       },
@@ -8450,6 +10018,15 @@
           "maxExtraKm"
         ]
       },
+      "VehicleLogSignerPolicy": {
+        "type": "string",
+        "enum": [
+          "CREW_PIN",
+          "DRIVER_PIN",
+          "CREW_NO_PIN"
+        ],
+        "description": "Who signs the close of the log of a vehicle: CREW_PIN (default), DRIVER_PIN or CREW_NO_PIN (contract 10)"
+      },
       "DispatchMode": {
         "type": "string",
         "enum": [
@@ -8484,6 +10061,14 @@
           "crewPreference": {
             "$ref": "#/components/schemas/CrewPreferenceSettingsResponseDto"
           },
+          "vehicleLogSigner": {
+            "description": "Who signs the close of the log of a vehicle: CREW_PIN (default), DRIVER_PIN or CREW_NO_PIN (contract 10)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogSignerPolicy"
+              }
+            ]
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -8505,6 +10090,7 @@
           "allowDirectToScene",
           "autoPreAlert",
           "crewPreference",
+          "vehicleLogSigner",
           "dispatchMode",
           "updatedAt"
         ]
@@ -8575,8 +10161,45 @@
                 "$ref": "#/components/schemas/UpdateCrewPreferenceRequestDto"
               }
             ]
+          },
+          "vehicleLogSigner": {
+            "description": "Who signs the close of the log of a vehicle: CREW_PIN (any of the crew, with PIN), DRIVER_PIN (a qualified driver, with PIN) or CREW_NO_PIN (any of the crew, without PIN)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogSignerPolicy"
+              }
+            ]
           }
         }
+      },
+      "DispatchPositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.44
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.65
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 8,
+            "description": "GPS accuracy (m)"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "at",
+          "accuracyMeters"
+        ]
       },
       "DispatchDetailResponseDto": {
         "type": "object",
@@ -8655,6 +10278,20 @@
             "items": {
               "$ref": "#/components/schemas/DispatchWarningCode"
             }
+          },
+          "position": {
+            "nullable": true,
+            "description": "Last GPS position of the tablet of the vehicle (contract 10); null if it never sent one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchPositionResponseDto"
+              }
+            ]
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 5,
+            "description": "Crew on board, from the vehicle tablet (contract 10)"
           }
         },
         "required": [
@@ -8671,7 +10308,9 @@
           "arrivedAt",
           "etaMinutes",
           "task",
-          "warnings"
+          "warnings",
+          "position",
+          "crewCount"
         ]
       },
       "AgencyNotificationResponseDto": {
@@ -9061,7 +10700,17 @@
           "INCIDENT_STATUS_CHANGED",
           "INCIDENT_COVERED",
           "AGENCY_NOTIFIED",
-          "PRE_ALERT_SENT"
+          "PRE_ALERT_SENT",
+          "VEHICLE_CANNOT_DEPART",
+          "PUMP_STARTED",
+          "PUMP_STOPPED",
+          "HYDRANT_CONNECTED",
+          "WATER_LEVEL_REPORTED",
+          "SUPPLY_REQUESTED",
+          "CREW_TO_ZONE",
+          "SUPPORT_REQUESTED",
+          "CREW_CONFIRMED",
+          "VEHICLE_LOG_CLOSED"
         ]
       },
       "IncidentEventCategory": {
@@ -10863,6 +12512,44 @@
           "companyNumbers"
         ]
       },
+      "KioskKind": {
+        "type": "string",
+        "enum": [
+          "STATION",
+          "VEHICLE"
+        ],
+        "description": "Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10)"
+      },
+      "KioskVehicleRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "type": {
+            "type": "string",
+            "example": "PUMP",
+            "description": "VehicleType"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2,
+            "description": "null: vehicle of the fire department"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "companyNumber"
+        ]
+      },
       "KioskPairingStatusResponseDto": {
         "type": "object",
         "properties": {
@@ -10883,10 +12570,27 @@
             "description": "Only with PAIRED"
           },
           "station": {
-            "description": "Only with PAIRED",
+            "description": "Only with PAIRED: its station, or the station of the vehicle",
             "allOf": [
               {
                 "$ref": "#/components/schemas/StationRefResponseDto"
+              }
+            ]
+          },
+          "kind": {
+            "description": "Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
+          },
+          "vehicle": {
+            "nullable": true,
+            "description": "Only with PAIRED: the vehicle of a vehicle tablet; null in a kiosk",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskVehicleRefResponseDto"
               }
             ]
           }
@@ -10905,7 +12609,13 @@
           },
           "stationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "A kiosk of a station (contract 09). Send this or vehicleId"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The tablet of a vehicle (contract 10): revokes the active tablet of the vehicle. Send this or stationId"
           },
           "name": {
             "type": "string",
@@ -10915,8 +12625,71 @@
         },
         "required": [
           "pairingCode",
-          "stationId",
           "name"
+        ]
+      },
+      "DeviceCheckKey": {
+        "type": "string",
+        "enum": [
+          "GPS",
+          "INTERNET",
+          "OFFLINE",
+          "SOUND",
+          "SCREEN",
+          "KIOSK_MODE",
+          "CHARGER"
+        ]
+      },
+      "DeviceCheckItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeviceCheckKey"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sin cargador"
+          }
+        },
+        "required": [
+          "key",
+          "ok",
+          "detail"
+        ]
+      },
+      "LastDeviceCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceCheckItemResponseDto"
+            }
+          },
+          "pendingKeys": {
+            "type": "array",
+            "description": "Pending for the fleet",
+            "items": {
+              "$ref": "#/components/schemas/DeviceCheckKey"
+            }
+          }
+        },
+        "required": [
+          "checkedAt",
+          "items",
+          "pendingKeys"
         ]
       },
       "KioskResponseDto": {
@@ -10930,8 +12703,30 @@
             "type": "string",
             "example": "Tablet hall"
           },
+          "kind": {
+            "description": "STATION: kiosk of a station; VEHICLE: tablet of a vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
+          },
           "station": {
-            "$ref": "#/components/schemas/StationRefResponseDto"
+            "description": "Its station, or the station of the vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationRefResponseDto"
+              }
+            ]
+          },
+          "vehicle": {
+            "nullable": true,
+            "description": "null in a kiosk of a station",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskVehicleRefResponseDto"
+              }
+            ]
           },
           "pairedAt": {
             "type": "string",
@@ -10952,16 +12747,28 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "lastDeviceCheck": {
+            "nullable": true,
+            "description": "The last check of the device (vehicle tablet); null if never",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastDeviceCheckResponseDto"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "name",
+          "kind",
           "station",
+          "vehicle",
           "pairedAt",
           "pairedBy",
           "lastSeenAt",
-          "revokedAt"
+          "revokedAt",
+          "lastDeviceCheck"
         ]
       },
       "KioskListItemResponseDto": {
@@ -10975,8 +12782,30 @@
             "type": "string",
             "example": "Tablet hall"
           },
+          "kind": {
+            "description": "STATION: kiosk of a station; VEHICLE: tablet of a vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
+          },
           "station": {
-            "$ref": "#/components/schemas/StationRefResponseDto"
+            "description": "Its station, or the station of the vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationRefResponseDto"
+              }
+            ]
+          },
+          "vehicle": {
+            "nullable": true,
+            "description": "null in a kiosk of a station",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskVehicleRefResponseDto"
+              }
+            ]
           },
           "pairedAt": {
             "type": "string",
@@ -10997,16 +12826,28 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "lastDeviceCheck": {
+            "nullable": true,
+            "description": "The last check of the device (vehicle tablet); null if never",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastDeviceCheckResponseDto"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "name",
+          "kind",
           "station",
+          "vehicle",
           "pairedAt",
           "pairedBy",
           "lastSeenAt",
-          "revokedAt"
+          "revokedAt",
+          "lastDeviceCheck"
         ]
       },
       "PersonTag": {
@@ -11115,7 +12956,7 @@
           "support"
         ]
       },
-      "VehicleDriverResponseDto": {
+      "CapacityDriverResponseDto": {
         "type": "object",
         "properties": {
           "firefighterId": {
@@ -11180,7 +13021,7 @@
             "description": "The driver at the station that takes it",
             "allOf": [
               {
-                "$ref": "#/components/schemas/VehicleDriverResponseDto"
+                "$ref": "#/components/schemas/CapacityDriverResponseDto"
               }
             ]
           },
@@ -11901,6 +13742,2423 @@
           "reportedAt",
           "validUntil",
           "reportedBy"
+        ]
+      },
+      "DeviceCheckItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeviceCheckKey"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Sin cargador"
+          }
+        },
+        "required": [
+          "key",
+          "ok"
+        ]
+      },
+      "CreateVehicleTabletDeviceCheckRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceCheckItemRequestDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "checkedAt",
+          "items"
+        ]
+      },
+      "TabletStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel general"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TabletVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "station": {
+            "$ref": "#/components/schemas/TabletStationResponseDto"
+          },
+          "status": {
+            "description": "Of the fleet (AVAILABLE or OUT_OF_SERVICE)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "odometerKm": {
+            "type": "number",
+            "example": 48212
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1284.6
+          },
+          "waterTankLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 3000
+          },
+          "qualifiedDrivers": {
+            "type": "number",
+            "example": 6
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "companyId",
+          "companyNumber",
+          "station",
+          "status",
+          "outOfServiceReason",
+          "odometerKm",
+          "pumpHours",
+          "waterTankLiters",
+          "qualifiedDrivers"
+        ]
+      },
+      "VehicleDriverResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "P. Rojas"
+          },
+          "initials": {
+            "type": "string",
+            "example": "PR"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The next shift change: then the vehicle stays without driver"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "initials",
+          "since",
+          "validUntil"
+        ]
+      },
+      "QualifiedDriverResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "P. Rojas"
+          },
+          "initials": {
+            "type": "string",
+            "example": "PR"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PresenceState"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The station where they are (AT_STATION)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "initials",
+          "state",
+          "since",
+          "stationId"
+        ]
+      },
+      "TabletIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "TabletLocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.44
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.65
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "TabletIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Av. Grecia 1234, Ñuñoa"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "Entre Pedro de Valdivia y Los Orientales"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletLocationResponseDto"
+              }
+            ]
+          },
+          "facts": {
+            "example": [
+              "SMOKE_VISIBLE",
+              "PEOPLE_TRAPPED"
+            ],
+            "description": "IncidentFact codes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "priority",
+          "type",
+          "address",
+          "reference",
+          "location",
+          "facts",
+          "createdAt"
+        ]
+      },
+      "TabletOtherVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "J-1"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "statusAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "statusAt"
+        ]
+      },
+      "TabletCriticalEventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "example": "Vecinos indican adulta mayor postrada"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "text"
+        ]
+      },
+      "CrewCandidateResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "V. A"
+          },
+          "initials": {
+            "type": "string",
+            "example": "VA"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonTag"
+            }
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Check-in at the station of the vehicle; null: the assigned driver, away"
+          },
+          "isAssignedDriver": {
+            "type": "boolean"
+          },
+          "onOtherVehicle": {
+            "type": "boolean",
+            "description": "Already in the crew of another dispatch in course"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "initials",
+          "tags",
+          "checkedInAt",
+          "isAssignedDriver",
+          "onOtherVehicle"
+        ]
+      },
+      "CrewRole": {
+        "type": "string",
+        "enum": [
+          "DRIVER",
+          "OFFICER",
+          "CREW"
+        ]
+      },
+      "CrewSource": {
+        "type": "string",
+        "enum": [
+          "DEPART",
+          "CONFIRMED"
+        ]
+      },
+      "CrewMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "V. A"
+          },
+          "initials": {
+            "type": "string",
+            "example": "VA"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewSource"
+              }
+            ]
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "initials",
+          "role",
+          "source",
+          "joinedAt"
+        ]
+      },
+      "TabletPumpResponseDto": {
+        "type": "object",
+        "properties": {
+          "inUseSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "In use since; null: stopped"
+          },
+          "totalMinutes": {
+            "type": "number",
+            "example": 12
+          }
+        },
+        "required": [
+          "inUseSince",
+          "totalMinutes"
+        ]
+      },
+      "TabletWaterResponseDto": {
+        "type": "object",
+        "properties": {
+          "liters": {
+            "type": "number",
+            "nullable": true,
+            "example": 1200,
+            "description": "null without the capacity of the tank"
+          },
+          "percent": {
+            "type": "number",
+            "example": 40
+          },
+          "hydrant": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-114",
+            "description": "The last hydrant connected"
+          }
+        },
+        "required": [
+          "liters",
+          "percent",
+          "hydrant"
+        ]
+      },
+      "TabletDispatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMode"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "statusAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alertedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "incident": {
+            "$ref": "#/components/schemas/TabletIncidentResponseDto"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 2400,
+            "description": "In a straight line, from the vehicle (or its station)"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "null until there is a route provider"
+          },
+          "otherVehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabletOtherVehicleResponseDto"
+            }
+          },
+          "criticalEvents": {
+            "description": "The 10 newest critical events of the emergency",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabletCriticalEventResponseDto"
+            }
+          },
+          "crewCandidates": {
+            "description": "Who can go on board: at the station of the vehicle, and the assigned driver",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewCandidateResponseDto"
+            }
+          },
+          "crew": {
+            "description": "The crew on board after the departure",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewMemberResponseDto"
+            }
+          },
+          "pump": {
+            "$ref": "#/components/schemas/TabletPumpResponseDto"
+          },
+          "water": {
+            "$ref": "#/components/schemas/TabletWaterResponseDto"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The log of the vehicle, opened with the departure"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "mode",
+          "status",
+          "statusAt",
+          "alertedAt",
+          "departedAt",
+          "arrivedAt",
+          "incident",
+          "distanceMeters",
+          "etaMinutes",
+          "otherVehicles",
+          "criticalEvents",
+          "crewCandidates",
+          "crew",
+          "pump",
+          "water",
+          "vehicleLogId"
+        ]
+      },
+      "PendingCloseResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 11
+          },
+          "returnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleLogId",
+          "incidentId",
+          "incidentNumber",
+          "returnedAt"
+        ]
+      },
+      "EquipmentUnavailableReason": {
+        "type": "string",
+        "enum": [
+          "RECHARGE",
+          "REFUEL",
+          "CLEANING",
+          "REPAIR",
+          "LOST",
+          "OTHER"
+        ]
+      },
+      "UnavailableByReasonResponseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "reason",
+          "quantity"
+        ]
+      },
+      "VehicleEquipmentItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cilindro ERA"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "example": "ERA"
+          },
+          "unit": {
+            "type": "string",
+            "example": "cilindro"
+          },
+          "quickReport": {
+            "type": "boolean",
+            "description": "Reported the most: first and with big − / + buttons"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 8,
+            "description": "Assigned to the vehicle"
+          },
+          "unavailableQuantity": {
+            "type": "number",
+            "example": 3
+          },
+          "availableQuantity": {
+            "type": "number",
+            "example": 5
+          },
+          "unavailableByReason": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableByReasonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "category",
+          "unit",
+          "quickReport",
+          "quantity",
+          "unavailableQuantity",
+          "availableQuantity",
+          "unavailableByReason"
+        ]
+      },
+      "VehicleTabletStateResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicle": {
+            "$ref": "#/components/schemas/TabletVehicleResponseDto"
+          },
+          "dispatchMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMode"
+              }
+            ]
+          },
+          "driver": {
+            "nullable": true,
+            "description": "null: without driver (the tablet receives the alarms anyway)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDriverResponseDto"
+              }
+            ]
+          },
+          "drivers": {
+            "description": "The drivers qualified for this vehicle, with their presence",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualifiedDriverResponseDto"
+            }
+          },
+          "dispatch": {
+            "nullable": true,
+            "description": "The alarm or the departure in course; null: at rest",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletDispatchResponseDto"
+              }
+            ]
+          },
+          "pendingCloses": {
+            "description": "Departures that came back with the log to close",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingCloseResponseDto"
+            }
+          },
+          "equipment": {
+            "description": "«Material del carro», the quick report ones first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleEquipmentItemResponseDto"
+            }
+          },
+          "shiftChangeAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "vehicle",
+          "dispatchMode",
+          "driver",
+          "drivers",
+          "dispatch",
+          "pendingCloses",
+          "equipment",
+          "shiftChangeAt"
+        ]
+      },
+      "UpdateVehicleTabletDriverRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The driver touched in the tablet"
+          },
+          "pin": {
+            "type": "string",
+            "example": "2222",
+            "description": "PIN of 4 digits (never in logs)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "pin"
+        ]
+      },
+      "SelfDispatchVehicleRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "J-1"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SelfDispatchIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Av. Grecia 1234, Ñuñoa"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "Entre Pedro de Valdivia y Los Orientales"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletLocationResponseDto"
+              }
+            ]
+          },
+          "facts": {
+            "example": [
+              "SMOKE_VISIBLE",
+              "PEOPLE_TRAPPED"
+            ],
+            "description": "IncidentFact codes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 2400
+          },
+          "dispatchedVehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfDispatchVehicleRefResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "priority",
+          "type",
+          "address",
+          "reference",
+          "location",
+          "facts",
+          "createdAt",
+          "distanceMeters",
+          "dispatchedVehicles"
+        ]
+      },
+      "VehicleTabletEventType": {
+        "type": "string",
+        "enum": [
+          "DEPART",
+          "SELF_DEPART",
+          "CANNOT_DEPART",
+          "RADIO_CODE",
+          "PUMP_STARTED",
+          "PUMP_STOPPED",
+          "HYDRANT_CONNECTED",
+          "WATER_LEVEL",
+          "SUPPLY_REQUESTED",
+          "CREW_TO_ZONE",
+          "SUPPORT_REQUESTED",
+          "NOTE",
+          "CREW_CONFIRMED"
+        ]
+      },
+      "CrewInputRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "role"
+        ]
+      },
+      "CannotDepartReason": {
+        "type": "string",
+        "enum": [
+          "NO_DRIVER",
+          "NO_CREW",
+          "BREAKDOWN",
+          "OTHER"
+        ],
+        "description": "CANNOT_DEPART"
+      },
+      "VehicleTabletEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the tablet: the same id again is DUPLICATE"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleTabletEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the event (offline: when it happened)"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet)"
+          },
+          "reportedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who operates the tablet (the officer or the copilot): of the crew"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "SELF_DEPART: the emergency"
+          },
+          "crew": {
+            "description": "DEPART and SELF_DEPART: the crew on board",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewInputRequestDto"
+            }
+          },
+          "odometerKm": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "DEPART: odometer at the departure (if not, the last close)"
+          },
+          "reason": {
+            "description": "CANNOT_DEPART",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CannotDepartReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "action": {
+            "description": "RADIO_CODE: MARK_ON_SCENE (6-3), MARK_LEAVING_SCENE (6-9), MARK_IN_STATION (6-10), MARK_BREAKDOWN (6-11), MARK_COLLISION (6-12)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RadioCodeAction"
+              }
+            ]
+          },
+          "hydrant": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "G-114",
+            "description": "HYDRANT_CONNECTED"
+          },
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "example": 40,
+            "description": "WATER_LEVEL"
+          },
+          "count": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50,
+            "example": 3,
+            "description": "CREW_TO_ZONE"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "NOTE"
+          },
+          "dictated": {
+            "type": "boolean",
+            "description": "NOTE: dictated (voice to text in the device)"
+          },
+          "critical": {
+            "type": "boolean",
+            "description": "NOTE: critical"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "CREW_CONFIRMED: who joins the crew"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "dispatchId"
+        ]
+      },
+      "CreateVehicleTabletEventsRequestDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "description": "1 to 100, in order of occurredAt",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleTabletEventRequestDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "VehicleTabletEventRejection": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_NOT_DISPATCHED",
+          "VEHICLE_ALREADY_DISPATCHED",
+          "SELF_DISPATCH_NOT_ALLOWED",
+          "INCIDENT_NOT_FOUND",
+          "INCIDENT_CLOSED",
+          "INVALID_OCCURRED_AT",
+          "ID_CONFLICT",
+          "RADIO_CODE_MISMATCH"
+        ],
+        "description": "With REJECTED"
+      },
+      "VehicleTabletEventWarning": {
+        "type": "string",
+        "enum": [
+          "OUT_OF_ORDER",
+          "SKIPPED_STATUS",
+          "BACKWARD_STATUS",
+          "SAME_STATUS",
+          "DRIVER_NOT_QUALIFIED",
+          "CREW_MEMBER_UNKNOWN",
+          "MORE_THAN_ONE_DRIVER",
+          "MORE_THAN_ONE_OFFICER",
+          "VEHICLE_LOG_CLOSED",
+          "PUMP_ALREADY_RUNNING",
+          "PUMP_NOT_RUNNING",
+          "REPORTER_NOT_IN_CREW"
+        ]
+      },
+      "VehicleTabletEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BatchEventResult"
+              }
+            ]
+          },
+          "code": {
+            "nullable": true,
+            "description": "With REJECTED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleTabletEventRejection"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleTabletEventWarning"
+            }
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "example": {
+              "dispatchId": "…"
+            },
+            "description": "VEHICLE_ALREADY_DISPATCHED: { dispatchId } to use in the queued events"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "code",
+          "warnings",
+          "details"
+        ]
+      },
+      "VehicleTabletEventsResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "One per event, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleTabletEventResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "VehiclePositionRequestDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lat": {
+            "type": "number",
+            "example": -33.44,
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.65,
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          },
+          "speedKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 45
+          },
+          "headingDeg": {
+            "type": "number",
+            "nullable": true,
+            "example": 180
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateVehicleTabletPositionsRequestDto": {
+        "type": "object",
+        "properties": {
+          "positions": {
+            "description": "1 to 500",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehiclePositionRequestDto"
+            }
+          }
+        },
+        "required": [
+          "positions"
+        ]
+      },
+      "VehiclePositionsResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "number",
+            "example": 12
+          },
+          "duplicates": {
+            "type": "number",
+            "example": 0,
+            "description": "Already saved (same time) or more than 2 minutes in the future"
+          }
+        },
+        "required": [
+          "accepted",
+          "duplicates"
+        ]
+      },
+      "VehicleLogEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventType"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-2 · Bomba en uso"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventCategory"
+              }
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "example": "P. Rojas",
+            "description": "Who did it, «Central» or «Automático»"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "type",
+          "text",
+          "category",
+          "actor"
+        ]
+      },
+      "PersonRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Empty when the dispatch center closed it"
+          },
+          "name": {
+            "type": "string",
+            "example": "P. Rojas"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name"
+        ]
+      },
+      "CloseSignerResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "P. Rojas"
+          },
+          "role": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          },
+          "hasPin": {
+            "type": "boolean",
+            "description": "false: cannot sign with PIN (sets it in «Mi perfil»)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "role",
+          "hasPin"
+        ]
+      },
+      "VehicleLogStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "PENDING_VALIDATION",
+          "APPROVED"
+        ]
+      },
+      "VehicleLogClosedVia": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_TABLET",
+          "DISPATCH_CENTER"
+        ]
+      },
+      "LogEquipmentItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Manguera 70 mm"
+          },
+          "used": {
+            "type": "boolean"
+          },
+          "usedQuantity": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "unavailableQuantity": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "unavailableReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Usadas · a lavado"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "used",
+          "usedQuantity",
+          "unavailableQuantity",
+          "unavailableReason",
+          "note"
+        ]
+      },
+      "VehicleLogWarningCode": {
+        "type": "string",
+        "enum": [
+          "ODOMETER_BACKWARDS",
+          "ODOMETER_JUMP",
+          "PUMP_HOURS_BACKWARDS",
+          "PUMP_HOURS_JUMP",
+          "WATER_OVER_CAPACITY",
+          "LOW_FUEL"
+        ],
+        "description": "Saved, never rejected"
+      },
+      "VehicleLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogStatus"
+              }
+            ]
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedVia": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogClosedVia"
+              }
+            ]
+          },
+          "odometerStartKm": {
+            "type": "number",
+            "example": 48212
+          },
+          "odometerEndKm": {
+            "type": "number",
+            "nullable": true,
+            "example": 48230
+          },
+          "pumpHoursStart": {
+            "type": "number",
+            "example": 1284.6
+          },
+          "pumpHoursEnd": {
+            "type": "number",
+            "nullable": true,
+            "example": 1285.4
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "pumpMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 42
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 4800
+          },
+          "hydrants": {
+            "example": [
+              "G-114"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogEquipmentItemResponseDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "maintenanceRequested": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Saved, never rejected",
+            "items": {
+              "$ref": "#/components/schemas/VehicleLogWarningCode"
+            }
+          },
+          "closedBy": {
+            "nullable": true,
+            "description": "Who signed (tablet) or who closed (dispatch center)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefResponseDto"
+              }
+            ]
+          },
+          "reportedBy": {
+            "nullable": true,
+            "description": "Who gave the data to the dispatch center",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefResponseDto"
+              }
+            ]
+          },
+          "signedWithPin": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "false: CREW_NO_PIN or the dispatch center"
+          }
+        },
+        "required": [
+          "id",
+          "dispatchId",
+          "status",
+          "closedAt",
+          "closedVia",
+          "odometerStartKm",
+          "odometerEndKm",
+          "pumpHoursStart",
+          "pumpHoursEnd",
+          "fuelLevel",
+          "pumpMinutes",
+          "waterUsedLiters",
+          "hydrants",
+          "equipment",
+          "notes",
+          "maintenanceRequested",
+          "warnings",
+          "closedBy",
+          "reportedBy",
+          "signedWithPin"
+        ]
+      },
+      "VehicleLogCloseDraftResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 12
+          },
+          "incidentType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "dispatchStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "leftSceneAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "returnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 5
+          },
+          "odometerStartKm": {
+            "type": "number",
+            "example": 48212,
+            "description": "Of the departure, or the last close"
+          },
+          "pumpHoursStart": {
+            "type": "number",
+            "example": 1284.6
+          },
+          "pumpMinutes": {
+            "type": "number",
+            "example": 42
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 4800
+          },
+          "hydrants": {
+            "example": [
+              "G-114"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "equipment": {
+            "description": "The equipment of the vehicle, the quick report ones first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleEquipmentItemResponseDto"
+            }
+          },
+          "officer": {
+            "nullable": true,
+            "description": "The officer of the crew: validates it (M7)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefResponseDto"
+              }
+            ]
+          },
+          "driver": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefResponseDto"
+              }
+            ]
+          },
+          "signerPolicy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogSignerPolicy"
+              }
+            ]
+          },
+          "signers": {
+            "description": "Who may sign by the policy of the fire department",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloseSignerResponseDto"
+            }
+          },
+          "vehicleLog": {
+            "nullable": true,
+            "description": "Closed already: the log",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleLogId",
+          "vehicleId",
+          "vehicleCode",
+          "incidentId",
+          "incidentNumber",
+          "incidentType",
+          "dispatchStatus",
+          "departedAt",
+          "arrivedAt",
+          "leftSceneAt",
+          "returnedAt",
+          "crewCount",
+          "odometerStartKm",
+          "pumpHoursStart",
+          "pumpMinutes",
+          "waterUsedLiters",
+          "hydrants",
+          "equipment",
+          "officer",
+          "driver",
+          "signerPolicy",
+          "signers",
+          "vehicleLog"
+        ]
+      },
+      "CloseEquipmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An item the vehicle carries"
+          },
+          "used": {
+            "type": "boolean"
+          },
+          "usedQuantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 3
+          },
+          "unavailableQuantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 4,
+            "description": "Not available until recharged, cleaned or repaired: updates the equipment of the vehicle"
+          },
+          "unavailableReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Usadas · a lavado"
+          }
+        },
+        "required": [
+          "itemId",
+          "used"
+        ]
+      },
+      "CreateVehicleLogCloseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same log"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the close"
+          },
+          "odometerKm": {
+            "type": "number",
+            "example": 48230,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Odometer at the arrival (km)"
+          },
+          "pumpHours": {
+            "type": "number",
+            "nullable": true,
+            "example": 1285.4,
+            "description": "Pump hours at the arrival"
+          },
+          "fuelLevel": {
+            "description": "RESERVE or QUARTER: pending of the fleet (LOW_FUEL)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "equipment": {
+            "description": "The equipment used and what is not available",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloseEquipmentRequestDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "Novedades del carro"
+          },
+          "maintenanceRequested": {
+            "type": "boolean",
+            "description": "Asks a maintenance order (T-050)"
+          },
+          "signerFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Who signs (see signers of the draft)"
+          },
+          "signerPin": {
+            "type": "string",
+            "nullable": true,
+            "example": "2222",
+            "description": "PIN of the signer (not with CREW_NO_PIN); never in logs"
+          }
+        },
+        "required": [
+          "id",
+          "closedAt",
+          "odometerKm",
+          "fuelLevel",
+          "maintenanceRequested",
+          "signerFirefighterId"
+        ]
+      },
+      "EquipmentMovementKind": {
+        "type": "string",
+        "enum": [
+          "MARK_UNAVAILABLE",
+          "MARK_AVAILABLE"
+        ],
+        "description": "The tablet does not change the quantity assigned"
+      },
+      "CreateVehicleTabletEquipmentMovementRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same movement"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 4,
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Units (MARK_*), or the new quantity assigned (ADJUST)"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "With MARK_UNAVAILABLE (OTHER if not sent)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time (offline: when it happened)"
+          },
+          "kind": {
+            "description": "The tablet does not change the quantity assigned",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentMovementKind"
+              }
+            ]
+          },
+          "reportedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who operates the tablet"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "quantity",
+          "occurredAt",
+          "kind"
+        ]
+      },
+      "EquipmentMovementWarning": {
+        "type": "string",
+        "enum": [
+          "EQUIPMENT_QUANTITY_CLAMPED"
+        ]
+      },
+      "EquipmentMovementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentMovementKind"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "example": 4,
+            "description": "As applied (MARK_*: units; ADJUST: the new quantity assigned)"
+          },
+          "reason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "example": "P. Rojas"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The close of the log that reported it"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentMovementWarning"
+            }
+          },
+          "item": {
+            "description": "The item of the vehicle after the movement",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleEquipmentItemResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "kind",
+          "quantity",
+          "reason",
+          "note",
+          "occurredAt",
+          "by",
+          "vehicleLogId",
+          "warnings",
+          "item"
+        ]
+      },
+      "CreateDispatchVehicleLogCloseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same log"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the close"
+          },
+          "odometerKm": {
+            "type": "number",
+            "example": 48230,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Odometer at the arrival (km)"
+          },
+          "pumpHours": {
+            "type": "number",
+            "nullable": true,
+            "example": 1285.4,
+            "description": "Pump hours at the arrival"
+          },
+          "fuelLevel": {
+            "description": "RESERVE or QUARTER: pending of the fleet (LOW_FUEL)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "equipment": {
+            "description": "The equipment used and what is not available",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloseEquipmentRequestDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "Novedades del carro"
+          },
+          "maintenanceRequested": {
+            "type": "boolean",
+            "description": "Asks a maintenance order (T-050)"
+          },
+          "reportedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who gave the data (by radio or at the station)"
+          }
+        },
+        "required": [
+          "id",
+          "closedAt",
+          "odometerKm",
+          "fuelLevel",
+          "maintenanceRequested"
+        ]
+      },
+      "EquipmentItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cilindro ERA"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "example": "ERA"
+          },
+          "unit": {
+            "type": "string",
+            "example": "cilindro"
+          },
+          "quickReport": {
+            "type": "boolean",
+            "description": "Reported the most (cylinders, motor pumps): first and with big − / + buttons"
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "unit",
+          "quickReport",
+          "archivedAt"
+        ]
+      },
+      "CreateEquipmentItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Cilindro ERA"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "ERA"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "cilindro",
+            "description": "unidad by default"
+          },
+          "quickReport": {
+            "type": "boolean",
+            "description": "Reported the most (cylinders, motor pumps, hoses): first and with big − / + buttons"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateEquipmentItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Cilindro ERA"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "ERA"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "cilindro",
+            "description": "unidad by default"
+          },
+          "quickReport": {
+            "type": "boolean",
+            "description": "Reported the most (cylinders, motor pumps, hoses): first and with big − / + buttons"
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "true archives it (not offered to new vehicles); false brings it back"
+          }
+        }
+      },
+      "VehicleEquipmentLineRequestDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 8,
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity"
+        ]
+      },
+      "UpdateVehicleEquipmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Up to 100",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleEquipmentLineRequestDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateVehicleEquipmentMovementRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same movement"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 4,
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Units (MARK_*), or the new quantity assigned (ADJUST)"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "With MARK_UNAVAILABLE (OTHER if not sent)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time (offline: when it happened)"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentMovementKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "quantity",
+          "occurredAt",
+          "kind"
+        ]
+      },
+      "EquipmentMovementsPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentMovementResponseDto"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "For ?after= (older ones)"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "movements",
+          "cursor",
+          "hasMore"
+        ]
+      },
+      "VehicleLogSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: left without the tablet (no log yet)"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 12
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogStatus"
+              }
+            ]
+          },
+          "returnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedVia": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogClosedVia"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleLogWarningCode"
+            }
+          },
+          "maintenanceRequested": {
+            "type": "boolean"
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleLogId",
+          "vehicleId",
+          "vehicleCode",
+          "incidentId",
+          "incidentNumber",
+          "status",
+          "returnedAt",
+          "closedAt",
+          "closedVia",
+          "warnings",
+          "maintenanceRequested",
+          "fuelLevel"
         ]
       },
       "ApiError": {

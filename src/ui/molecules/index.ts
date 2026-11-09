@@ -15,3 +15,5 @@ export * from './inactive-table-skeleton';
 export * from './empty-state';
 export * from './option-card';
 export * from './autocomplete';
+export * from './pin-pad';
+export * from './check-row';

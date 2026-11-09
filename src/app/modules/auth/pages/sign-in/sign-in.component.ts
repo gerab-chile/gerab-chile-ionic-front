@@ -6,6 +6,7 @@ import {
   ButtonComponent,
   FieldComponent,
   HeadingComponent,
+  IconComponent,
   InputComponent,
   NoticeComponent,
   PasswordFieldComponent,
@@ -30,6 +31,7 @@ import { AUTH_BRAND_TEXT } from '../shared/auth-brand-text';
     PasswordFieldComponent,
     NoticeComponent,
     ButtonComponent,
+    IconComponent,
   ],
 })
 export class SignInComponent {

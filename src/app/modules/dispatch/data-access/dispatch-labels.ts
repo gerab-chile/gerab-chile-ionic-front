@@ -146,9 +146,9 @@ export function duration(fromIso: string, to: Date | string, withHours = true): 
 }
 
 /** Secciones del encabezado de la central (las que aún no existen se muestran apagadas). */
-export const CENTRAL_NAV: { label: string; link?: string }[] = [
-  { label: 'Operación', link: '/dispatch' },
+export const CENTRAL_NAV: { label: string; link?: string; exact?: boolean }[] = [
+  { label: 'Operación', link: '/dispatch', exact: true },
   { label: 'Disponibilidad', link: '/dispatch/availability' },
-  { label: 'Material mayor' },
+  { label: 'Material mayor', link: '/dispatch/material' },
   { label: 'Informes' },
 ];

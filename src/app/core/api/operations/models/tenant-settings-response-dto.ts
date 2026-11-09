@@ -5,6 +5,7 @@ import { AutoPreAlertSettingsResponseDto } from '../models/auto-pre-alert-settin
 import { CrewPreferenceSettingsResponseDto } from '../models/crew-preference-settings-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
 import { NoMinimumResourcesPolicy } from '../models/no-minimum-resources-policy';
+import { VehicleLogSignerPolicy } from '../models/vehicle-log-signer-policy';
 export interface TenantSettingsResponseDto {
 
   /**
@@ -33,4 +34,9 @@ export interface TenantSettingsResponseDto {
    * null: never changed (the defaults)
    */
   updatedAt: string | null;
+
+  /**
+   * Who signs the close of the log of a vehicle: CREW_PIN (default), DRIVER_PIN or CREW_NO_PIN (contract 10)
+   */
+  vehicleLogSigner: VehicleLogSignerPolicy;
 }

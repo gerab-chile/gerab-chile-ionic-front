@@ -4,6 +4,7 @@
 import { NoMinimumResourcesPolicy } from '../models/no-minimum-resources-policy';
 import { UpdateAutoPreAlertRequestDto } from '../models/update-auto-pre-alert-request-dto';
 import { UpdateCrewPreferenceRequestDto } from '../models/update-crew-preference-request-dto';
+import { VehicleLogSignerPolicy } from '../models/vehicle-log-signer-policy';
 export interface UpdateTenantSettingsRequestDto {
 
   /**
@@ -26,4 +27,9 @@ export interface UpdateTenantSettingsRequestDto {
    * Shift change, HH:mm in the local time of the fire department
    */
   shiftChangeTime?: string;
+
+  /**
+   * Who signs the close of the log of a vehicle: CREW_PIN (any of the crew, with PIN), DRIVER_PIN (a qualified driver, with PIN) or CREW_NO_PIN (any of the crew, without PIN)
+   */
+  vehicleLogSigner?: VehicleLogSignerPolicy;
 }

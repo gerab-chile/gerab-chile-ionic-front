@@ -17,20 +17,23 @@ import {
   InputComponent,
   NoticeComponent,
   SectionLabelComponent,
+  SelectComponent,
   SkeletonComponent,
   ToastService,
   TplAdminMasterDetailComponent,
 } from 'src/ui';
-import { Company, Kiosk, Station, StationsService } from '../../data-access';
+import { DEVICE_CHECKS } from '../../../unit/data-access/vehicle-tablet.labels';
+import { Company, Kiosk, Station, StationsService, StationVehicle } from '../../data-access';
 import { adminErrorMessage } from '../../shared/admin-error-message';
 
-type DetailMode = 'view' | 'pair';
+type DetailMode = 'view' | 'pair' | 'pair-vehicle';
 /** El backend anota el último uso como máximo una vez por minuto y la tablet consulta cada 5 s. */
 const ONLINE_MS = 3 * 60_000;
 
 /**
- * Cuarteles del cuerpo y sus marcadores (contrato 09). La tablet sin vincular muestra un código en `/kiosk/pair`;
- * aquí se escribe, se elige el cuartel y la tablet queda vinculada sola. Desvincular corta su token.
+ * Cuarteles del cuerpo, sus marcadores (contrato 09) y las tablets de sus carros (contrato 10). La tablet sin vincular
+ * muestra un código en `/kiosk/pair` o `/unit/pair`; aquí se escribe, se elige el cuartel (y el carro) y la tablet queda
+ * vinculada sola. Desvincular corta su token.
  */
 @Component({
   selector: 'app-stations',
@@ -48,6 +51,7 @@ const ONLINE_MS = 3 * 60_000;
     FieldComponent,
     NoticeComponent,
     SectionLabelComponent,
+    SelectComponent,
     SkeletonComponent,
     EmptyStateComponent,
   ],
@@ -62,6 +66,7 @@ export class StationsComponent {
   readonly $list = signal<Station[]>([]);
   readonly $companies = signal<Company[]>([]);
   readonly $kiosks = signal<Kiosk[]>([]);
+  readonly $vehicles = signal<StationVehicle[]>([]);
   readonly $loading = signal(true);
   readonly $listError = signal<string | null>(null);
 
@@ -75,17 +80,22 @@ export class StationsComponent {
     return this.#access.can(PERMISSIONS.TENANT_SETTINGS.MANAGE);
   });
 
-  /** Marcadores por cuartel: los activos y los desvinculados. */
+  /** Equipos por cuartel: marcadores activos, tablets de carro activas y los desvinculados de ambos. */
   readonly $kiosksByStation = computed(() => {
-    const map = new Map<string, { active: Kiosk[]; revoked: Kiosk[] }>();
+    const map = new Map<string, { active: Kiosk[]; tablets: Kiosk[]; revoked: Kiosk[] }>();
     for (const kiosk of this.$kiosks()) {
-      const entry = map.get(kiosk.station.id) ?? { active: [], revoked: [] };
-      (kiosk.revokedAt ? entry.revoked : entry.active).push(kiosk);
+      const entry = map.get(kiosk.station.id) ?? { active: [], tablets: [], revoked: [] };
+      (kiosk.revokedAt ? entry.revoked : kiosk.kind === 'VEHICLE' ? entry.tablets : entry.active).push(kiosk);
       map.set(kiosk.station.id, entry);
     }
     return map;
   });
-  readonly $selectedKiosks = computed(() => this.$kiosksByStation().get(this.$selected()?.id ?? '') ?? { active: [], revoked: [] });
+  readonly $selectedKiosks = computed(() => this.$kiosksByStation().get(this.$selected()?.id ?? '') ?? { active: [], tablets: [], revoked: [] });
+  readonly $selectedVehicles = computed(() => this.$vehicles().filter((vehicle) => vehicle.stationId === this.$selected()?.id));
+  /** El carro elegido ya tiene tablet: vincular otra la desvincula. */
+  readonly $replacedTablet = computed(() => this.$selectedKiosks().tablets.find((kiosk) => kiosk.vehicle?.id === this.$vehicleId()) ?? null);
+  readonly $vehicleId = signal('');
+  readonly $vehicleMissing = signal(false);
 
   readonly form = inject(FormBuilder).nonNullable.group({
     code: ['', [Validators.required, Validators.pattern(/^\s*[A-Za-z0-9]{3}-?[A-Za-z0-9]{3}\s*$/)]],
@@ -101,13 +111,15 @@ export class StationsComponent {
     this.$listError.set(null);
     // Los marcadores solo con tenant-settings:manage (con «see», GET /kiosks responde 403).
     const kiosks = this.$canManage() ? this.#stations.kiosks() : of([]);
-    forkJoin({ stations: this.#stations.stations(), companies: this.#stations.companies(), kiosks })
+    const vehicles = this.$canManage() ? this.#stations.vehicles() : of([]);
+    forkJoin({ stations: this.#stations.stations(), companies: this.#stations.companies(), kiosks, vehicles })
       .pipe(finalize(() => this.$loading.set(false)))
       .subscribe({
-        next: ({ stations, companies, kiosks }) => {
+        next: ({ stations, companies, kiosks, vehicles }) => {
           this.$list.set(stations);
           this.$companies.set(companies);
           this.$kiosks.set(kiosks);
+          this.$vehicles.set([...vehicles].sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })));
           // El detalle abierto se queda con los datos nuevos.
           const selected = this.$selected();
           if (selected) this.$selected.set(stations.find((station) => station.id === selected.id) ?? null);
@@ -146,19 +158,42 @@ export class StationsComponent {
     this.$mode.set('pair');
   }
 
+  startPairVehicle() {
+    // Sin carro elegido de entrada: equivocarse de carro deja a otro sin su tablet.
+    this.$vehicleId.set('');
+    this.$vehicleMissing.set(false);
+    this.form.reset({ code: '', name: '' });
+    this.$formError.set(null);
+    this.$mode.set('pair-vehicle');
+  }
+
+  pickVehicle(vehicleId: string) {
+    const previous = this.$vehicles().find((vehicle) => vehicle.id === this.$vehicleId());
+    const next = this.$vehicles().find((vehicle) => vehicle.id === vehicleId);
+    this.$vehicleId.set(vehicleId);
+    this.$vehicleMissing.set(false);
+    // El nombre sugerido sigue al carro mientras nadie lo haya cambiado.
+    if (next && (!this.form.controls.name.value || this.form.controls.name.value === `Tablet ${previous?.code}`)) this.form.controls.name.setValue(`Tablet ${next.code}`);
+  }
+
   pair() {
     const station = this.$selected();
     if (!station) return;
-    if (this.form.invalid) return this.form.markAllAsTouched();
+    const vehicle = this.$mode() === 'pair-vehicle' ? this.$vehicles().find((item) => item.id === this.$vehicleId()) : null;
+    this.$vehicleMissing.set(this.$mode() === 'pair-vehicle' && !vehicle);
+    if (this.form.invalid || this.$vehicleMissing()) return this.form.markAllAsTouched();
     const { code, name } = this.form.getRawValue();
     this.$saving.set(true);
     this.$formError.set(null);
-    this.#stations
-      .pairKiosk(station.id, code.trim().toUpperCase(), name.trim())
+    const request = vehicle
+      ? this.#stations.pairVehicleTablet(vehicle.id, code.trim().toUpperCase(), name.trim())
+      : this.#stations.pairKiosk(station.id, code.trim().toUpperCase(), name.trim());
+    request
       .pipe(finalize(() => this.$saving.set(false)))
       .subscribe({
         next: (kiosk) => {
-          this.#toast.show(`«${kiosk.name}» quedó vinculado a ${station.name}. La tablet se abre sola en unos segundos.`, 'success');
+          const target = vehicle ? `vinculada a ${vehicle.code}` : `vinculado a ${station.name}`;
+          this.#toast.show(`«${kiosk.name}» quedó ${target}. La tablet se abre sola en unos segundos.`, 'success');
           this.$mode.set('view');
           this.load();
         },
@@ -167,16 +202,19 @@ export class StationsComponent {
   }
 
   async revoke(kiosk: Kiosk) {
+    const tablet = kiosk.kind === 'VEHICLE';
     const accepted = await this.#confirm.ask({
-      title: 'Desvincular marcador',
-      message: `«${kiosk.name}» deja de funcionar en ${kiosk.station.name} y vuelve a pedir un código. Las marcas que ya hizo se conservan.`,
+      title: tablet ? 'Desvincular tablet' : 'Desvincular marcador',
+      message: tablet
+        ? `«${kiosk.name}» deja de funcionar en ${kiosk.vehicle?.code ?? 'el carro'} y vuelve a pedir un código. Lo que ya registró se conserva.`
+        : `«${kiosk.name}» deja de funcionar en ${kiosk.station.name} y vuelve a pedir un código. Las marcas que ya hizo se conservan.`,
       confirmText: 'Desvincular',
       destructive: true,
     });
     if (!accepted) return;
     this.#stations.revokeKiosk(kiosk.id).subscribe({
       next: () => {
-        this.#toast.show(`«${kiosk.name}» quedó desvinculado.`, 'success');
+        this.#toast.show(`«${kiosk.name}» quedó ${tablet ? 'desvinculada' : 'desvinculado'}.`, 'success');
         this.load();
       },
       error: (error) => {
@@ -192,6 +230,20 @@ export class StationsComponent {
     if (!kiosk.lastSeenAt) return { label: 'Sin uso todavía', variant: 'neutral' };
     if (Date.now() - new Date(kiosk.lastSeenAt).getTime() < ONLINE_MS) return { label: 'En línea', variant: 'success' };
     return { label: `Último uso ${dateTime(kiosk.lastSeenAt)}`, variant: 'warning' };
+  }
+
+  /** La tablet activa del carro, si tiene. */
+  tabletOf(vehicleId: string): Kiosk | null {
+    return this.$selectedKiosks().tablets.find((kiosk) => kiosk.vehicle?.id === vehicleId) ?? null;
+  }
+
+  /** «Pendiente: cargador del carro y modo kiosko», de la última revisión de la tablet. */
+  pendingCheck(kiosk: Kiosk): string | null {
+    const check = kiosk.lastDeviceCheck;
+    if (!check) return 'Sin revisión del equipo todavía.';
+    if (!check.pendingKeys.length) return null;
+    const titles = check.pendingKeys.map((key) => DEVICE_CHECKS.find((item) => item.key === key)?.title.toLowerCase() ?? key);
+    return `Pendiente: ${new Intl.ListFormat('es', { type: 'conjunction' }).format(titles)}.`;
   }
 
   readonly dateTime = dateTime;
@@ -216,6 +268,8 @@ export class StationsComponent {
       }
       case 'STATION_NOT_FOUND':
         return 'Ese cuartel ya no existe. Actualiza la lista.';
+      case 'VEHICLE_NOT_FOUND':
+        return 'Ese carro ya no existe. Actualiza la lista.';
     }
     return adminErrorMessage(error);
   }

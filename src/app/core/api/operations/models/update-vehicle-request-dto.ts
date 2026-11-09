@@ -21,9 +21,24 @@ export interface UpdateVehicleRequestDto {
   minimumCrew?: number | null;
 
   /**
+   * Odometer (km): the initial reading; then each close of the log updates it
+   */
+  odometerKm?: number;
+
+  /**
    * Chilean plate: BBCL12 (new) or AB1234 (old). Spaces, dots and dashes are removed. null = without plate
    */
   plate?: string | null;
+
+  /**
+   * Pump hours (one decimal): the initial reading; then each close of the log
+   */
+  pumpHours?: number;
   stationId?: string;
   type?: VehicleType;
+
+  /**
+   * Capacity of the water tank (liters). null removes it
+   */
+  waterTankLiters?: number | null;
 }

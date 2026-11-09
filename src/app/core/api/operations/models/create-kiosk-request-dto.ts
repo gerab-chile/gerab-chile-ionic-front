@@ -8,5 +8,14 @@ export interface CreateKioskRequestDto {
    * The code shown by the tablet (with or without hyphen, any case)
    */
   pairingCode: string;
-  stationId: string;
+
+  /**
+   * A kiosk of a station (contract 09). Send this or vehicleId
+   */
+  stationId?: string;
+
+  /**
+   * The tablet of a vehicle (contract 10): revokes the active tablet of the vehicle. Send this or stationId
+   */
+  vehicleId?: string;
 }

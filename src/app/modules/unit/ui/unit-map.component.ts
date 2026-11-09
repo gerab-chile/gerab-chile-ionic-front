@@ -1,0 +1,48 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ThemeService } from 'src/app/core/services/theme.service';
+import { environment } from 'src/environments/environment';
+import { IconComponent, MapComponent, MapMarker } from 'src/ui';
+import { GeoPoint } from '../data-access';
+
+/**
+ * Mapa de la salida (decisión del usuario 1: «el mapa nunca desaparece de la tablet»): la emergencia y el carro, con
+ * «Abrir en Waze» (T-046). Sin ruta paso a paso: la navegación la hace Waze.
+ */
+@Component({
+  selector: 'app-unit-map',
+  imports: [IconComponent, MapComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'rounded-card border-border relative block min-h-64 overflow-hidden border' },
+  template: `
+    <app-map class="absolute! inset-0" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" label="Mapa de la salida" />
+    @if ($incident(); as incident) {
+      <a
+        class="bg-card text-card-foreground border-border text-body min-h-touch absolute bottom-3 left-3 flex items-center gap-2 rounded-full border px-4 font-bold shadow"
+        [href]="'https://waze.com/ul?ll=' + incident.lat + ',' + incident.lng + '&navigate=yes'"
+        target="_blank"
+        rel="noopener">
+        <app-icon name="external-link" [size]="18" />
+        Abrir en Waze
+      </a>
+    }
+  `,
+})
+export class UnitMapComponent {
+  readonly #theme = inject(ThemeService);
+  readonly $incident = input<GeoPoint | null>(null, { alias: 'incident' });
+  readonly $incidentLabel = input<string>('Emergencia', { alias: 'incidentLabel' });
+  readonly $vehicle = input<GeoPoint | null>(null, { alias: 'vehicle' });
+  readonly $vehicleCode = input<string>('', { alias: 'vehicleCode' });
+
+  protected readonly tilesUrl = environment.mapTilesUrl;
+  protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
+  protected readonly $center = computed<GeoPoint>(() => this.$vehicle() ?? this.$incident() ?? { lat: -39.4523, lng: -72.7747 });
+  protected readonly $markers = computed<MapMarker[]>(() => {
+    const markers: MapMarker[] = [];
+    const incident = this.$incident();
+    const vehicle = this.$vehicle();
+    if (incident) markers.push({ id: 'incident', kind: 'incident', point: incident, label: '!', title: this.$incidentLabel(), tone: 'alarm' });
+    if (vehicle) markers.push({ id: 'vehicle', kind: 'vehicle', point: vehicle, label: this.$vehicleCode(), title: `${this.$vehicleCode()}, este carro`, tone: 'warning' });
+    return markers;
+  });
+}

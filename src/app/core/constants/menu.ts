@@ -6,10 +6,16 @@ import { PERMISSIONS } from '../permissions';
  * sin `permission` se ven siempre.
  */
 
-/** Arriba de todo: la acción principal de la central, como botón rojo. */
+/**
+ * Arriba de todo: la acción principal de la central, como botón rojo, y el tablero de la central. Desde su encabezado se
+ * llega a Disponibilidad y a Material mayor › Bitácoras.
+ */
 const DISPATCH_CENTER: SideNavGroup = {
   label: 'Central de alarmas',
-  items: [{ label: 'Nueva emergencia', icon: 'siren', route: '/dispatch/new', permission: PERMISSIONS.DISPATCH_CENTER.OPERATE, cta: true }],
+  items: [
+    { label: 'Nueva emergencia', icon: 'siren', route: '/dispatch/new', permission: PERMISSIONS.DISPATCH_CENTER.OPERATE, cta: true },
+    { label: 'Tablero de la central', icon: 'radio', route: '/dispatch', permission: PERMISSIONS.DISPATCH_CENTER.OPERATE },
+  ],
 };
 
 const OPERATION: SideNavGroup = {

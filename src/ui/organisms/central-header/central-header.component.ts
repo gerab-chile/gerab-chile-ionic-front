@@ -3,7 +3,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { BrandComponent, CrestComponent } from '../../atoms';
 
 /** Sección de la central. Sin `link` la sección aún no existe: se muestra apagada, con «Próximamente». */
-export type CentralNavItem = Readonly<{ label: string; link?: string }>;
+/** `exact`: activa solo en su ruta, no en las de más abajo (la central en `/dispatch` no se marca en `/dispatch/vehicle-logs`). */
+export type CentralNavItem = Readonly<{ label: string; link?: string; exact?: boolean }>;
 
 /**
  * Encabezado de la central de alarmas (docs/diseno/pantallas/escritorio/escritorio-0*): insignia y nombre del cuerpo
@@ -34,6 +35,7 @@ export type CentralNavItem = Readonly<{ label: string; link?: string }>;
               class="text-body-lg min-h-touch flex items-center rounded-lg px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
               [routerLink]="item.link"
               routerLinkActive="bg-muted text-foreground! font-bold"
+              [routerLinkActiveOptions]="{ exact: !!item.exact }"
               ariaCurrentWhenActive="page">
               {{ item.label }}
             </a>

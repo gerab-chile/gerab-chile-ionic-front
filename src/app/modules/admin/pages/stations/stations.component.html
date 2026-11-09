@@ -59,15 +59,34 @@
         <p class="text-body text-muted-foreground">{{ companiesOf(selected) }} · {{ selected.address }}</p>
       </div>
 
-      @if (mode === 'pair') {
+      @if (mode === 'pair' || mode === 'pair-vehicle') {
+        @let vehicleMode = mode === 'pair-vehicle';
         <section class="flex flex-col gap-4" aria-labelledby="pair-title">
-          <app-section-label id="pair-title">Vincular marcador</app-section-label>
+          <app-section-label id="pair-title">{{ vehicleMode ? 'Vincular tablet de carro' : 'Vincular marcador' }}</app-section-label>
           <ol class="text-body text-muted-foreground flex list-decimal flex-col gap-1 pl-5">
-            <li>En la tablet del cuartel, abre GERAB en <b class="text-foreground">/kiosk</b>.</li>
-            <li>La tablet muestra un código de 6 letras y números. Escríbelo aquí.</li>
-            <li>La tablet queda como marcador de {{ selected.name }} y se abre sola.</li>
+            @if (vehicleMode) {
+              <li>En la tablet del carro, abre GERAB en <b class="text-foreground">/unit</b>.</li>
+              <li>La tablet muestra un código de 6 letras y números. Escríbelo aquí y elige el carro.</li>
+              <li>La tablet queda en modo carro y se abre sola en la revisión del equipo.</li>
+            } @else {
+              <li>En la tablet del cuartel, abre GERAB en <b class="text-foreground">/kiosk</b>.</li>
+              <li>La tablet muestra un código de 6 letras y números. Escríbelo aquí.</li>
+              <li>La tablet queda como marcador de {{ selected.name }} y se abre sola.</li>
+            }
           </ol>
           <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="pair()" novalidate>
+            @if (vehicleMode) {
+              <app-field label="Carro" for="tablet-vehicle" [error]="$vehicleMissing() ? 'Elige el carro de esta tablet.' : null" [hint]="$replacedTablet() ? '«' + $replacedTablet()!.name + '» quedará desvinculada: cada carro tiene una sola tablet.' : null">
+                <select app-select id="tablet-vehicle" [value]="$vehicleId()" [invalid]="$vehicleMissing()" (change)="pickVehicle($any($event.target).value)">
+                  <option value="" disabled>Elige el carro</option>
+                  @for (vehicle of $selectedVehicles(); track vehicle.id) {
+                    <option [value]="vehicle.id">
+                      {{ vehicle.code }}{{ tabletOf(vehicle.id) ? ' · ya tiene tablet' : ' · sin tablet' }}{{ vehicle.status === 'OUT_OF_SERVICE' ? ' · fuera de servicio' : '' }}
+                    </option>
+                  }
+                </select>
+              </app-field>
+            }
             <app-field label="Código de la tablet" for="kiosk-code" [error]="error('code')" hint="Vence a los 10 minutos. Si venció, la tablet muestra otro.">
               <input
                 app-input
@@ -81,7 +100,7 @@
                 spellcheck="false"
                 [invalid]="!!error('code')" />
             </app-field>
-            <app-field label="Nombre del marcador" for="kiosk-name" [error]="error('name')" hint="Para reconocerlo en la lista. Ejemplo: Marcador de la entrada.">
+            <app-field [label]="vehicleMode ? 'Nombre de la tablet' : 'Nombre del marcador'" for="kiosk-name" [error]="error('name')" [hint]="vehicleMode ? 'Para reconocerla en la lista. Ejemplo: Tablet B-1.' : 'Para reconocerlo en la lista. Ejemplo: Marcador de la entrada.'">
               <input app-input id="kiosk-name" formControlName="name" maxlength="60" [invalid]="!!error('name')" />
             </app-field>
             @if ($formError()) {
@@ -117,12 +136,46 @@
           </button>
         </section>
 
+        <section class="flex flex-col gap-3" aria-labelledby="tablets-title">
+          <app-section-label id="tablets-title">Tablets de carro</app-section-label>
+          @for (kiosk of $selectedKiosks().tablets; track kiosk.id) {
+            @let status = kioskStatus(kiosk);
+            @let pending = pendingCheck(kiosk);
+            <div class="border-border rounded-tile flex items-start gap-3 border p-3">
+              <app-icon name="truck" [size]="24" class="text-muted-foreground mt-0.5 shrink-0" />
+              <div class="flex min-w-0 grow flex-col gap-1">
+                <b class="text-body truncate">{{ kiosk.vehicle?.code }} · {{ kiosk.name }}</b>
+                <span class="text-caption text-muted-foreground">Vinculada el {{ dateTime(kiosk.pairedAt) }}{{ kiosk.pairedBy ? ' por ' + kiosk.pairedBy : '' }}</span>
+                <app-chip class="self-start" [variant]="status.variant" dot>{{ status.label }}</app-chip>
+                @if (pending) {
+                  <span class="text-caption text-warning flex items-center gap-1.5"><app-icon name="triangle-alert" [size]="14" />{{ pending }}</span>
+                }
+              </div>
+              <button app-button variant="text" type="button" [attr.aria-label]="'Desvincular ' + kiosk.name" (click)="revoke(kiosk)">Desvincular</button>
+            </div>
+          } @empty {
+            <p class="text-body text-muted-foreground">
+              @if ($selectedVehicles().length) {
+                Ningún carro de este cuartel tiene tablet. La tablet recibe la alarma, registra la salida y lleva la bitácora sin papel.
+              } @else {
+                Este cuartel no tiene carros. Agrégalos en la configuración del cuerpo para vincular sus tablets.
+              }
+            </p>
+          }
+          @if ($selectedVehicles().length) {
+            <button app-button variant="tonal" type="button" (click)="startPairVehicle()">
+              <app-icon name="plus" [size]="20" />
+              Vincular tablet de carro
+            </button>
+          }
+        </section>
+
         @if ($selectedKiosks().revoked.length) {
           <section class="flex flex-col gap-2" aria-labelledby="revoked-title">
             <app-section-label id="revoked-title">Desvinculados</app-section-label>
             @for (kiosk of $selectedKiosks().revoked; track kiosk.id) {
               <div class="text-caption text-muted-foreground flex justify-between gap-3">
-                <span class="truncate">{{ kiosk.name }}</span>
+                <span class="truncate">{{ kiosk.vehicle ? kiosk.vehicle.code + ' · ' : '' }}{{ kiosk.name }}</span>
                 <span class="shrink-0 font-mono">{{ dateTime(kiosk.revokedAt ?? kiosk.pairedAt) }}</span>
               </div>
             }

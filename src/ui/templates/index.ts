@@ -10,3 +10,4 @@ export * from './tpl-setup-wizard';
 export * from './tpl-ops-3col';
 export * from './tpl-fullscreen-alert';
 export * from './tpl-station-screen';
+export * from './tpl-tablet-unit';

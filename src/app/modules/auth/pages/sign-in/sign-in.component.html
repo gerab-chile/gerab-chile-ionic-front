@@ -41,4 +41,19 @@
   </div>
 
   <p class="text-caption text-muted-foreground text-center">¿Problemas para entrar? Llama al administrador del cuerpo.</p>
+
+  <!-- Equipos del cuerpo: no usan la sesión de una persona, sino su propio vínculo (contratos 09 y 10). -->
+  <section class="border-border flex flex-col items-center gap-1 border-t pt-4" aria-labelledby="device-title">
+    <p class="text-caption text-muted-foreground" id="device-title">¿Es una tablet del cuerpo? Configúrala como:</p>
+    <div class="flex flex-wrap justify-center gap-2">
+      <a app-button variant="text" routerLink="/unit">
+        <app-icon name="truck" [size]="18" />
+        Tablet de carro
+      </a>
+      <a app-button variant="text" routerLink="/kiosk">
+        <app-icon name="tablet" [size]="18" />
+        Marcador del cuartel
+      </a>
+    </div>
+  </section>
 </app-tpl-split-auth>
