@@ -5,6 +5,11 @@ import { VehicleType } from '../models/vehicle-type';
 export interface CreateVehicleRequestDto {
 
   /**
+   * Contract 12: the record of the vehicle. null removes it
+   */
+  brand?: string | null;
+
+  /**
    * Free tags of the fire department (up to 20, 40 characters each). Stored in lower case
    */
   capabilities?: Array<string>;
@@ -23,6 +28,7 @@ export interface CreateVehicleRequestDto {
    * Minimum crew to leave (contract 09): only a warning in the kiosk. null or absent = not defined
    */
   minimumCrew?: number | null;
+  model?: string | null;
 
   /**
    * Odometer (km): the initial reading; then each close of the log updates it
@@ -49,4 +55,5 @@ export interface CreateVehicleRequestDto {
    * Capacity of the water tank (liters). null removes it
    */
   waterTankLiters?: number | null;
+  year?: number | null;
 }

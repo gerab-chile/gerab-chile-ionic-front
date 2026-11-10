@@ -5,6 +5,11 @@ import { VehicleType } from '../models/vehicle-type';
 export interface UpdateVehicleRequestDto {
 
   /**
+   * Contract 12: the record of the vehicle. null removes it
+   */
+  brand?: string | null;
+
+  /**
    * Replaces the list
    */
   capabilities?: Array<string>;
@@ -19,6 +24,7 @@ export interface UpdateVehicleRequestDto {
    * Minimum crew to leave (contract 09): only a warning in the kiosk. null removes it
    */
   minimumCrew?: number | null;
+  model?: string | null;
 
   /**
    * Odometer (km): the initial reading; then each close of the log updates it
@@ -41,4 +47,5 @@ export interface UpdateVehicleRequestDto {
    * Capacity of the water tank (liters). null removes it
    */
   waterTankLiters?: number | null;
+  year?: number | null;
 }

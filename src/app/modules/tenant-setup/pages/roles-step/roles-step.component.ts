@@ -39,7 +39,7 @@ import { nextSetupStep, SetupProgressService, setupStepLink } from '../../data-a
         <ul class="bg-card border-border rounded-card flex max-w-3xl flex-col border" aria-label="Cargos del cuerpo">
           @if (roles.isLoading()) {
             @for (i of [1, 2, 3, 4]; track i) {
-              <li class="border-border flex items-center gap-4 border-t px-4.5 py-3.5 first:border-t-0"><app-skeleton class="max-w-48" /></li>
+              <li class="border-border flex items-center gap-4 border-t px-4.5 py-3.5 first:border-t-0"><app-skeleton class="w-full max-w-48" /></li>
             }
           } @else {
             @for (role of roles.value(); track role.id) {

@@ -102,9 +102,11 @@
           <input app-radio type="radio" name="incident-type" [checked]="$type()?.id === type.id" (change)="pickType(type)" />
         </label>
       } @empty {
-        <p class="text-body text-muted-foreground" role="status">
-          {{ $types() === null ? 'Cargando claves…' : 'No hay claves con «' + $typeQuery() + '».' }}
-        </p>
+        @if ($types() === null) {
+          <app-list-skeleton [rows]="5" label="Cargando las claves…" />
+        } @else {
+          <p class="text-body text-muted-foreground" role="status">No hay claves con «{{ $typeQuery() }}».</p>
+        }
       }
     </div>
     <ng-container sheetActions>

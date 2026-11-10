@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ChipVariant, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent } from 'src/ui';
+import { ChipVariant, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
 import {
   CannotDepartReason,
   clockTime,
@@ -29,7 +29,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
  */
 @Component({
   selector: 'app-unit-home',
-  imports: [
+  imports: [...SKELETONS, 
     IconComponent,
     NoticeComponent,
     TplTabletUnitComponent,
@@ -115,7 +115,15 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
             <app-notice variant="critical">No hay conexión. La tablet sigue intentando; lo que marques se guarda y se enviará al recuperarla.</app-notice>
           }
           @default {
-            <p class="text-body-lg text-muted-foreground" role="status">Cargando…</p>
+            <div class="flex flex-col gap-4" role="status">
+              <span class="sr-only">Cargando el carro…</span>
+              <app-skeleton size="2xl" shape="card" />
+              <div class="grid grid-cols-3 gap-3">
+                @for (tile of [1, 2, 3]; track tile) {
+                  <app-skeleton size="lg" shape="tile" />
+                }
+              </div>
+            </div>
           }
         }
       </app-tpl-tablet-unit>

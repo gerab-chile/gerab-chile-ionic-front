@@ -1,5 +1,5 @@
 import { SideNavGroup, TabBarItem } from 'src/ui';
-import { PERMISSIONS } from '../permissions';
+import { MATERIAL_ACCESS, PERMISSIONS } from '../permissions';
 
 /*
  * Módulos de la app. Las entradas con `permission` solo se muestran a quien lo tiene (AccessService);
@@ -15,6 +15,9 @@ const DISPATCH_CENTER: SideNavGroup = {
   items: [
     { label: 'Nueva emergencia', icon: 'siren', route: '/dispatch/new', permission: PERMISSIONS.DISPATCH_CENTER.OPERATE, cta: true },
     { label: 'Tablero de la central', icon: 'radio', route: '/dispatch', permission: PERMISSIONS.DISPATCH_CENTER.OPERATE },
+    // La flota, las bitácoras y el material: también para el teniente de máquinas y el capitán, sin la central.
+    { label: 'Material mayor', icon: 'truck', route: '/dispatch/material', permission: [...MATERIAL_ACCESS.FLEET, ...MATERIAL_ACCESS.LOGS] },
+    { label: 'Informes', icon: 'file-text', route: '/dispatch/reports', permission: PERMISSIONS.REPORTS.SEE },
   ],
 };
 

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, switchMap, timer } from 'rxjs';
-import { IconComponent, SectionLabelComponent } from 'src/ui';
+import { IconComponent, SectionLabelComponent, SKELETONS} from 'src/ui';
 import { VehicleLogsApi, VehicleLogSummary } from '../../../data-access';
 
 const REFRESH_MS = 30_000;
@@ -14,7 +14,7 @@ const REFRESH_MS = 30_000;
  */
 @Component({
   selector: 'app-shift-pending',
-  imports: [IconComponent, RouterLink, SectionLabelComponent],
+  imports: [...SKELETONS, IconComponent, RouterLink, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-2 border p-4' },
   template: `
@@ -29,7 +29,11 @@ const REFRESH_MS = 30_000;
         <app-icon name="chevron-right" [size]="20" class="text-muted-foreground shrink-0" />
       </a>
     } @empty {
-      <p class="text-body text-muted-foreground" role="status">{{ $failed() ? 'No pudimos cargar los pendientes.' : 'Cargando…' }}</p>
+      @if ($failed()) {
+        <p class="text-body text-muted-foreground" role="status">No pudimos cargar los pendientes.</p>
+      } @else {
+        <app-list-skeleton [rows]="3" icon label="Cargando los pendientes…" />
+      }
     }
   `,
 })

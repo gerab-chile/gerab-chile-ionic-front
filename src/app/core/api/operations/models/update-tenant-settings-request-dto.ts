@@ -4,6 +4,7 @@
 import { NoMinimumResourcesPolicy } from '../models/no-minimum-resources-policy';
 import { UpdateAutoPreAlertRequestDto } from '../models/update-auto-pre-alert-request-dto';
 import { UpdateCrewPreferenceRequestDto } from '../models/update-crew-preference-request-dto';
+import { UpdateResponseTimeTargetsRequestDto } from '../models/update-response-time-targets-request-dto';
 import { VehicleLogSignerPolicy } from '../models/vehicle-log-signer-policy';
 export interface UpdateTenantSettingsRequestDto {
 
@@ -22,6 +23,11 @@ export interface UpdateTenantSettingsRequestDto {
    * If the type of emergency has no minimum resources: select the nearest available pump, or nothing
    */
   noMinimumResourcesPolicy?: NoMinimumResourcesPolicy;
+
+  /**
+   * Targets of the response times (contract 12): only the segments sent change; null removes one
+   */
+  responseTimeTargets?: UpdateResponseTimeTargetsRequestDto;
 
   /**
    * Shift change, HH:mm in the local time of the fire department

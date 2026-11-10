@@ -10,7 +10,6 @@ import { UNAVAILABLE_REASON_COUNT } from 'src/app/modules/unit/data-access/vehic
 import {
   ButtonComponent,
   CentralHeaderComponent,
-  CentralNavItem,
   ChipComponent,
   ConfirmService,
   DATA_TABLE,
@@ -23,8 +22,9 @@ import {
   SelectComponent,
   ToastService,
   TplStationScreenComponent,
+  SKELETONS,
 } from 'src/ui';
-import { CENTRAL_NAV, EquipmentApi, VehicleEquipmentItem } from '../../data-access';
+import { centralNavFor, EquipmentApi, VehicleEquipmentItem } from '../../data-access';
 import { MaterialNavComponent } from '../shared/material-nav.component';
 import { EquipmentCatalogComponent } from './ui/equipment-catalog.component';
 
@@ -38,7 +38,7 @@ interface Line { itemId: string; name: string; quickReport: boolean; current: Ve
  */
 @Component({
   selector: 'app-equipment',
-  imports: [
+  imports: [...SKELETONS, 
     TplStationScreenComponent,
     CentralHeaderComponent,
     ...DATA_TABLE,
@@ -57,7 +57,7 @@ interface Line { itemId: string; name: string; quickReport: boolean; current: Ve
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-tpl-station-screen asideAt="end">
-      <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" subtitle="Material mayor · material de los carros" [nav]="nav" homeLink="/dispatch" />
+      <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" subtitle="Material mayor · material de los carros" [nav]="$central().nav" [homeLink]="$central().homeLink" />
 
       <app-material-nav active="equipment" />
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -79,7 +79,7 @@ interface Line { itemId: string; name: string; quickReport: boolean; current: Ve
         @if (equipmentResource.error()) {
           <app-notice variant="critical">No pudimos cargar el material de {{ vehicle.code }}.</app-notice>
         } @else if (equipmentResource.isLoading() && !$lines().length) {
-          <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+          <app-table-skeleton [rows]="6" [columns]="4" label="Cargando el material…" />
         } @else if ($lines().length) {
           <div app-table-card>
             <table app-table>
@@ -168,7 +168,7 @@ interface Line { itemId: string; name: string; quickReport: boolean; current: Ve
       } @else if (vehiclesResource.hasValue()) {
         <app-empty-state icon="truck" title="El cuerpo no tiene carros" description="Los carros se agregan en la configuración del cuerpo." />
       } @else {
-        <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+        <app-table-skeleton [rows]="6" [columns]="4" label="Cargando los carros…" />
       }
 
       <ng-container tplAside>
@@ -193,7 +193,8 @@ export class EquipmentComponent {
   readonly #confirm = inject(ConfirmService);
   readonly #router = inject(Router);
 
-  readonly nav: CentralNavItem[] = CENTRAL_NAV;
+  /** El encabezado de la central, o solo Material mayor para quien no opera la central. */
+  readonly $central = computed(() => centralNavFor(this.#whoami.$permissions()));
   readonly $tenantName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#auth.$user()?.tenantName ?? '');
   readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
   /** Catálogo y lo asignado: solo quien configura el cuerpo (`GET /equipment-items` y `PUT` lo exigen). */

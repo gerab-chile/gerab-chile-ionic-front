@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, CheckboxComponent, ChipComponent, FieldComponent, HeadingComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService } from 'src/ui';
+import { ButtonComponent, CheckboxComponent, ChipComponent, FieldComponent, HeadingComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService, SKELETONS} from 'src/ui';
 import { EquipmentApi, EquipmentItem } from '../../../data-access';
 
 interface Form { name: string; category: string; unit: string; quickReport: boolean }
@@ -14,7 +14,7 @@ const BLANK: Form = { name: '', category: '', unit: 'unidad', quickReport: false
  */
 @Component({
   selector: 'app-equipment-catalog',
-  imports: [ButtonComponent, CheckboxComponent, ChipComponent, FieldComponent, HeadingComponent, InputComponent, NoticeComponent, SectionLabelComponent],
+  imports: [...SKELETONS, ButtonComponent, CheckboxComponent, ChipComponent, FieldComponent, HeadingComponent, InputComponent, NoticeComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-4 border p-4' },
   template: `
@@ -57,7 +57,7 @@ const BLANK: Form = { name: '', category: '', unit: 'unidad', quickReport: false
     @if ($failed()) {
       <app-notice variant="critical">No pudimos cargar el catálogo.</app-notice>
     } @else if ($loading() && !$items().length) {
-      <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+      <app-list-skeleton [rows]="5" action label="Cargando el catálogo…" />
     } @else {
       <ul class="flex flex-col">
         @for (item of $active(); track item.id; let first = $first) {

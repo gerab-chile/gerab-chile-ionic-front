@@ -31,6 +31,7 @@ import {
   SegmentedOption,
   ToastService,
   TplOps3colComponent,
+  SKELETONS,
 } from 'src/ui';
 import {
   AGENCY_LABELS,
@@ -81,7 +82,7 @@ const REJECTION_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'app-dispatch-board',
-  imports: [
+  imports: [...SKELETONS, 
     RouterLink,
     TplOps3colComponent,
     CentralHeaderComponent,

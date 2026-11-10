@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { CodeComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption } from 'src/ui';
+import { CodeComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption, SKELETONS} from 'src/ui';
 import { Availability, availabilityCode, AvailabilityStatus } from 'src/app/modules/alerts/data-access';
 
 const CHANNEL: Record<string, string> = { KIOSK: 'marcador', RADIO: 'radio', PHONE: 'teléfono', WHATSAPP: 'WhatsApp', APP: 'app' };
@@ -10,7 +10,7 @@ const CHANNEL: Record<string, string> = { KIOSK: 'marcador', RADIO: 'radio', PHO
  */
 @Component({
   selector: 'app-availability-card',
-  imports: [SectionLabelComponent, CodeComponent, SegmentedComponent],
+  imports: [...SKELETONS, SectionLabelComponent, CodeComponent, SegmentedComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs' },
   template: `
@@ -46,7 +46,11 @@ const CHANNEL: Record<string, string> = { KIOSK: 'marcador', RADIO: 'radio', PHO
         <app-segmented label="Reportar disponibilidad" [options]="options" [value]="reported.status ?? $none" (valueChange)="$changed.emit($event)" />
       }
     } @else {
-      <p class="text-body text-muted-foreground" role="status">Cargando tu disponibilidad…</p>
+      <div class="flex flex-col gap-3" role="status">
+        <span class="sr-only">Cargando tu disponibilidad…</span>
+        <app-skeleton size="xs" class="w-1/2" />
+        <app-skeleton size="sm" shape="pill" />
+      </div>
     }
   `,
 })

@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { environment } from 'src/environments/environment';
-import { MapComponent, MapMarker, MapMarkerTone, NoticeComponent, TopBarComponent } from 'src/ui';
+import { MapComponent, MapMarker, MapMarkerTone, NoticeComponent, TopBarComponent, SKELETONS} from 'src/ui';
 import { OfficerPanelStore } from '../../data-access';
 
 const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'warning', ON_SCENE: 'alarm', LEAVING_SCENE: 'neutral', IN_STATION: 'success', OUT_OF_SERVICE: 'inactive' };
@@ -11,7 +11,7 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
 /** «Mapa» del panel del oficial: la emergencia y los carros con su última posición (se actualiza cada 5 s). */
 @Component({
   selector: 'app-officer-map',
-  imports: [MapComponent, NoticeComponent, TopBarComponent],
+  imports: [...SKELETONS, MapComponent, NoticeComponent, TopBarComponent],
   providers: [OfficerPanelStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
@@ -22,7 +22,7 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
     } @else if (store.$panel()) {
       <app-notice class="m-4" variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
     } @else {
-      <p class="text-body text-muted-foreground p-4" role="status">Cargando…</p>
+      <div class="flex-1 p-4" role="status"><span class="sr-only">Cargando el mapa…</span><app-skeleton size="3xl" shape="card" /></div>
     }
   `,
 })

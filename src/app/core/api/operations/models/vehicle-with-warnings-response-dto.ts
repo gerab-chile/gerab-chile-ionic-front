@@ -8,6 +8,11 @@ import { VehicleWarningResponseDto } from '../models/vehicle-warning-response-dt
 export interface VehicleWithWarningsResponseDto {
 
   /**
+   * Contract 12: the record of the vehicle
+   */
+  brand: string | null;
+
+  /**
    * Tags of the fire department, lower case
    */
   capabilities: Array<string>;
@@ -37,6 +42,7 @@ export interface VehicleWithWarningsResponseDto {
    * Minimum crew to leave (only a warning); null: not defined
    */
   minimumCrew: number | null;
+  model: string | null;
 
   /**
    * Last odometer (km): the initial reading, then each close of the log
@@ -71,4 +77,5 @@ export interface VehicleWithWarningsResponseDto {
    * Capacity of the water tank (liters); null: not defined
    */
   waterTankLiters: number | null;
+  year: number | null;
 }

@@ -1,37 +1,52 @@
 import { Routes } from '@angular/router';
 import { tenantGuard } from 'src/app/core';
-import { PERMISSIONS, permissionGuard } from 'src/app/core/permissions';
+import { MATERIAL_ACCESS, PERMISSIONS, permissionGuard } from 'src/app/core/permissions';
 import { AvailabilityComponent } from './pages/availability/availability.component';
 import { BoardComponent } from './pages/board/board.component';
 import { NewIncidentComponent } from './pages/new-incident/new-incident.component';
 import { EquipmentComponent } from './pages/equipment/equipment.component';
+import { FleetComponent } from './pages/fleet/fleet.component';
+import { ReportsComponent } from './pages/reports/reports.component';
 import { VehicleLogsComponent } from './pages/vehicle-logs/vehicle-logs.component';
 
-/** Central de alarmas (M2). Permiso `dispatch-center:operate` (dueño y operador de central). Contrato 06-new-call. */
+/**
+ * Central de alarmas (M2). Permiso `dispatch-center:operate` (dueño y operador de central). Contrato 06-new-call.
+ * Material mayor va aparte, con los permisos de cada sección (`MATERIAL_ACCESS`).
+ */
 const routes: Routes = [
   {
     path: '',
-    canActivate: [tenantGuard, permissionGuard],
-    data: { permission: PERMISSIONS.DISPATCH_CENTER.OPERATE },
+    canActivate: [tenantGuard],
     children: [
-      { path: '', pathMatch: 'full', component: BoardComponent },
-      { path: 'new', component: NewIncidentComponent },
       {
-        path: 'availability',
-        component: AvailabilityComponent,
-        // Contrato 09 SOLICITADO: datos simulados, compartidos con el marcador (/kiosk) en el mismo navegador.
-      },
-      {
-        // Material mayor: bitácoras de los carros (sin cerrar y por validar) y su material (contrato 10).
+        // Material mayor: la flota y su hoja de vida (contrato 12), las bitácoras (sin cerrar y por validar) y el material
+        // (contrato 10). No pide la central: el teniente de máquinas y el capitán entran con su propio permiso.
         path: 'material',
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'logs' },
-          { path: 'logs', component: VehicleLogsComponent },
-          { path: 'equipment', component: EquipmentComponent },
+          { path: '', pathMatch: 'full', redirectTo: 'fleet' },
+          { path: 'fleet', component: FleetComponent, canActivate: [permissionGuard], data: { permission: MATERIAL_ACCESS.FLEET } },
+          { path: 'logs', component: VehicleLogsComponent, canActivate: [permissionGuard], data: { permission: MATERIAL_ACCESS.LOGS } },
+          { path: 'equipment', component: EquipmentComponent, canActivate: [permissionGuard], data: { permission: MATERIAL_ACCESS.EQUIPMENT } },
         ],
       },
-      { path: 'vehicle-logs', redirectTo: 'material/logs' },
-      { path: '**', redirectTo: '' },
+      // Informes (contrato 12): tiempos clave y emergencias, con `reports:see`.
+      { path: 'reports', component: ReportsComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.REPORTS.SEE } },
+      {
+        path: '',
+        canActivate: [permissionGuard],
+        data: { permission: PERMISSIONS.DISPATCH_CENTER.OPERATE },
+        children: [
+          { path: '', pathMatch: 'full', component: BoardComponent },
+          { path: 'new', component: NewIncidentComponent },
+          {
+            path: 'availability',
+            component: AvailabilityComponent,
+            // Contrato 09 SOLICITADO: datos simulados, compartidos con el marcador (/kiosk) en el mismo navegador.
+          },
+          { path: 'vehicle-logs', redirectTo: 'material/logs' },
+          { path: '**', redirectTo: '' },
+        ],
+      },
     ],
   },
 ];

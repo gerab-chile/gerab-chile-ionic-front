@@ -5,6 +5,7 @@ import { AutoPreAlertSettingsResponseDto } from '../models/auto-pre-alert-settin
 import { CrewPreferenceSettingsResponseDto } from '../models/crew-preference-settings-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
 import { NoMinimumResourcesPolicy } from '../models/no-minimum-resources-policy';
+import { ResponseTimeTargetsResponseDto } from '../models/response-time-targets-response-dto';
 import { VehicleLogSignerPolicy } from '../models/vehicle-log-signer-policy';
 export interface TenantSettingsResponseDto {
 
@@ -24,6 +25,11 @@ export interface TenantSettingsResponseDto {
    * What the suggestions select when the type of emergency has no minimum resources: the nearest available pump (default) or nothing
    */
   noMinimumResourcesPolicy: NoMinimumResourcesPolicy;
+
+  /**
+   * Targets of the response times (contract 12)
+   */
+  responseTimeTargets: ResponseTimeTargetsResponseDto;
 
   /**
    * Shift change (HH:mm, local time): the 0-9 / 0-8 expires

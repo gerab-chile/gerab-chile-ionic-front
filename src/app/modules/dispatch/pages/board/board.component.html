@@ -65,7 +65,7 @@
         (closeIncident)="openClose()" />
       <app-event-log class="grow" [events]="$events()" [dispatches]="incident.dispatches" [incidentNumber]="incident.number" [sending]="$recording()" (record)="record($event)" />
     } @else if ($selectedId()) {
-      <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4" role="status">Cargando la emergencia…</p>
+      <app-card-skeleton [lines]="8" label="Cargando la emergencia…" />
     } @else {
       @if ($incidents()?.length) {
         <p class="text-body text-muted-foreground bg-card border-border rounded-card border p-4">Elige una emergencia de la lista o del mapa para ver su detalle.</p>

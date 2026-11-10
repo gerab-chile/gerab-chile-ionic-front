@@ -57,6 +57,27 @@ export const PERMISSIONS = {
     SEE: 'dispatch-center:see-module',
     OPERATE: 'dispatch-center:operate',
   },
+  INCIDENTS: {
+    COMMAND: 'incidents:command',
+    CLOSE: 'incidents:close',
+  },
+  FLEET: {
+    SEE_MODULE: 'fleet:see-module',
+    MANAGE: 'fleet:manage',
+  },
+  REPORTS: {
+    SEE: 'reports:see',
+  },
+} as const;
+
+/** Material mayor (contratos 10 y 12): cada sección con quién la ve. */
+export const MATERIAL_ACCESS = {
+  /** La flota y la hoja de vida: el teniente de máquinas, el capitán, la administración y la central. */
+  FLEET: [PERMISSIONS.FLEET.MANAGE, PERMISSIONS.REPORTS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.DISPATCH_CENTER.OPERATE],
+  /** Las bitácoras: la central (las cierra) y los oficiales que las validan. */
+  LOGS: [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.INCIDENTS.CLOSE],
+  /** El material de los carros: la central y quien administra los carros. */
+  EQUIPMENT: [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.FLEET.MANAGE],
 } as const;
 
 export const SUPERADMIN_ROLE = 'SUPERADMIN';

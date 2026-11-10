@@ -15,6 +15,7 @@ import {
   SelectComponent,
   TplTabletUnitComponent,
   UnitHeaderComponent,
+  SKELETONS,
 } from 'src/ui';
 import {
   CLOSE_WARNING_LABELS,
@@ -45,7 +46,7 @@ interface EquipmentForm { used: boolean; usedQuantity: string; unavailableQuanti
  */
 @Component({
   selector: 'app-unit-close',
-  imports: [
+  imports: [...SKELETONS, 
     ButtonComponent,
     FieldComponent,
     FormSheetComponent,
@@ -211,7 +212,10 @@ interface EquipmentForm { used: boolean; usedQuantity: string; unavailableQuanti
           <a app-button variant="outline" routerLink="/unit">Volver</a>
         </div>
       } @else {
-        <p class="text-body-lg text-muted-foreground" role="status">Cargando…</p>
+        <div class="grid gap-5 lg:grid-cols-[1fr_26rem]">
+          <div class="bg-card border-border rounded-card border p-6"><app-form-skeleton [fields]="5" label="Cargando el cierre…" /></div>
+          <app-card-skeleton [lines]="6" />
+        </div>
       }
     </app-tpl-tablet-unit>
 

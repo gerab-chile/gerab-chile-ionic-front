@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, IconComponent, NoticeComponent, ProgressBarComponent, SectionLabelComponent, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, IconComponent, NoticeComponent, ProgressBarComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import { FieldReport, FieldValue, OfficerApi, OfficerOutbox, OfficerPhotos, TypeOption } from '../../data-access';
 import { OfficerTypeSheetComponent } from '../../ui/officer-type-sheet.component';
 import { FieldReportFieldComponent } from '../../ui/field-report-field.component';
@@ -13,7 +13,7 @@ import { FieldReportFieldComponent } from '../../ui/field-report-field.component
  */
 @Component({
   selector: 'app-officer-field-report',
-  imports: [ButtonComponent, FieldReportFieldComponent, IconComponent, NoticeComponent, OfficerTypeSheetComponent, ProgressBarComponent, SectionLabelComponent, TopBarComponent],
+  imports: [...SKELETONS, ButtonComponent, FieldReportFieldComponent, IconComponent, NoticeComponent, OfficerTypeSheetComponent, ProgressBarComponent, SectionLabelComponent, TopBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -82,7 +82,9 @@ import { FieldReportFieldComponent } from '../../ui/field-report-field.component
           <app-notice [variant]="error.offline ? 'warning' : 'critical'">{{ error.text }}</app-notice>
           <button app-button variant="tonal" type="button" class="self-start" (click)="load()">Reintentar</button>
         } @else {
-          <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+          <app-skeleton size="text" class="w-1/2" />
+          <app-skeleton size="text" shape="pill" />
+          <div class="bg-card border-border rounded-card border p-4"><app-form-skeleton [fields]="5" long label="Cargando la toma de datos…" /></div>
         }
       </div>
     </div>

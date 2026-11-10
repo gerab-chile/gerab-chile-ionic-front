@@ -150,5 +150,15 @@ export const CENTRAL_NAV: { label: string; link?: string; exact?: boolean }[] = 
   { label: 'Operación', link: '/dispatch', exact: true },
   { label: 'Disponibilidad', link: '/dispatch/availability' },
   { label: 'Material mayor', link: '/dispatch/material' },
-  { label: 'Informes' },
+  { label: 'Informes', link: '/dispatch/reports' },
 ];
+
+/**
+ * El encabezado según los permisos: con la central, todas sus secciones; sin ella (teniente de máquinas, capitán), solo
+ * Material mayor e Informes (si tiene `reports:see`), y el logo vuelve al inicio.
+ */
+export function centralNavFor(permissions: ReadonlySet<string>): Readonly<{ nav: { label: string; link?: string; exact?: boolean }[]; homeLink: string }> {
+  if (permissions.has('dispatch-center:operate')) return { nav: CENTRAL_NAV, homeLink: '/dispatch' };
+  const nav = [{ label: 'Material mayor', link: '/dispatch/material' }, ...(permissions.has('reports:see') ? [{ label: 'Informes', link: '/dispatch/reports' }] : [])];
+  return { nav, homeLink: '/home' };
+}

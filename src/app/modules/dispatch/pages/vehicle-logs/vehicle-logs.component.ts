@@ -9,7 +9,6 @@ import { CLOSE_WARNING_LABELS } from 'src/app/modules/unit/data-access/vehicle-t
 import {
   ButtonComponent,
   CentralHeaderComponent,
-  CentralNavItem,
   ChipComponent,
   DATA_TABLE,
   EmptyStateComponent,
@@ -20,9 +19,10 @@ import {
   SegmentedOption,
   ToastService,
   TplStationScreenComponent,
+  SKELETONS,
 } from 'src/ui';
 import { VehicleLogStatus } from 'src/app/core/api/operations/models';
-import { CENTRAL_NAV, clockTime, VehicleLogsApi, VehicleLogSummary } from '../../data-access';
+import { centralNavFor, clockTime, VehicleLogsApi, VehicleLogSummary } from '../../data-access';
 import { MaterialNavComponent } from '../shared/material-nav.component';
 import { CentralCloseFormComponent } from './ui/central-close-form.component';
 import { VehicleLogDetailComponent } from './ui/vehicle-log-detail.component';
@@ -38,7 +38,7 @@ const REFRESH_MS = 30_000;
  */
 @Component({
   selector: 'app-vehicle-logs',
-  imports: [
+  imports: [...SKELETONS, 
     TplStationScreenComponent,
     CentralHeaderComponent,
     ...DATA_TABLE,
@@ -57,7 +57,7 @@ const REFRESH_MS = 30_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-tpl-station-screen asideAt="end">
-      <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" subtitle="Material mayor · bitácoras de los carros" [nav]="nav" homeLink="/dispatch" />
+      <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" subtitle="Material mayor · bitácoras de los carros" [nav]="$central().nav" [homeLink]="$central().homeLink" />
 
       <app-material-nav active="logs" />
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -116,7 +116,7 @@ const REFRESH_MS = 30_000;
             [description]="$tab() === 'OPEN' ? 'Cada carro que vuelve al cuartel (6-10) aparece aquí hasta que se cierra su bitácora.' : 'Las bitácoras cerradas esperan aquí la validación del oficial.'" />
         }
       } @else if (!$loadError()) {
-        <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+        <app-table-skeleton [rows]="5" [columns]="4" label="Cargando las bitácoras…" />
       }
 
       <ng-container tplAside>
@@ -142,15 +142,19 @@ const REFRESH_MS = 30_000;
                 @if (draft.returned; as returned) {
                   <app-notice variant="warning" [title]="'Devuelta por ' + (returned.by ?? 'el oficial') + ' · ' + when(returned.at)">«{{ returned.reason }}»</app-notice>
                 }
-                <app-section-label>Cerrar desde la central</app-section-label>
-                <p class="text-body text-muted-foreground">{{ row.vehicleCode }} ya está en el cuartel. Revisa los datos con la tripulación y cierra.</p>
-                <app-central-close-form [draft]="draft" [saving]="$saving()" [error]="$closeError()" (submitClose)="close(row, $event)" />
+                @if ($central().homeLink === '/dispatch') {
+                  <app-section-label>Cerrar desde la central</app-section-label>
+                  <p class="text-body text-muted-foreground">{{ row.vehicleCode }} ya está en el cuartel. Revisa los datos con la tripulación y cierra.</p>
+                  <app-central-close-form [draft]="draft" [saving]="$saving()" [error]="$closeError()" (submitClose)="close(row, $event)" />
+                } @else {
+                  <p class="text-body text-muted-foreground">{{ row.vehicleCode }} todavía no cierra su bitácora. Se cierra en la tablet del carro o en la central.</p>
+                }
               }
             } @else if (draftResource.error()) {
               <app-notice variant="critical">No pudimos cargar la bitácora. Vuelve a intentarlo.</app-notice>
               <button app-button variant="tonal" type="button" (click)="draftResource.reload()">Reintentar</button>
             } @else {
-              <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+              <app-list-skeleton [rows]="6" label="Cargando la bitácora…" />
             }
           </section>
         } @else {
@@ -173,7 +177,8 @@ export class VehicleLogsComponent {
   readonly #router = inject(Router);
   readonly #route = inject(ActivatedRoute);
 
-  readonly nav: CentralNavItem[] = CENTRAL_NAV;
+  /** El encabezado de la central, o solo Material mayor para quien no opera la central. */
+  readonly $central = computed(() => centralNavFor(this.#whoami.$permissions()));
   protected readonly warningLabels = CLOSE_WARNING_LABELS;
   readonly $tenantName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? this.#auth.$user()?.tenantName ?? '');
   readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);

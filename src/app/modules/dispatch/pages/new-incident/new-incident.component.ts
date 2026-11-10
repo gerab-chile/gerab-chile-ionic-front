@@ -30,6 +30,7 @@ import {
   RadioComponent,
   ToastService,
   TplOps3colComponent,
+  SKELETONS,
 } from 'src/ui';
 import {
   CENTRAL_NAV,
@@ -79,7 +80,7 @@ const NO_SEARCH: SearchState = { options: [], searching: false, error: null };
  */
 @Component({
   selector: 'app-new-incident',
-  imports: [
+  imports: [...SKELETONS, 
     TplOps3colComponent,
     CentralHeaderComponent,
     ChipComponent,

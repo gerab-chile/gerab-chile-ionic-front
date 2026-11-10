@@ -1,4 +1,6 @@
 export const SkeletonSize = {
+  /** Una línea de texto. */
+  TEXT: 'text',
   XS: 'xs',
   SM: 'sm',
   MD: 'md',
@@ -11,6 +13,7 @@ export const SkeletonSize = {
 export type SkeletonSize = (typeof SkeletonSize)[keyof typeof SkeletonSize];
 
 export const SkeletonSizeClass = {
+  [SkeletonSize.TEXT]: 'h-3.5',
   [SkeletonSize.XS]: 'h-6',
   [SkeletonSize.SM]: 'h-10',
   [SkeletonSize.MD]: 'h-16',

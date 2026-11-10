@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, ConfirmService, IconComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, ConfirmService, IconComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import {
   clockTime,
   COMMAND_REJECTION_LABELS,
@@ -33,7 +33,7 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [
+  imports: [...SKELETONS, 
     ButtonComponent,
     IconComponent,
     MilestoneGridComponent,

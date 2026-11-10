@@ -53,6 +53,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-scrim: var(--scrim);
+  --color-chart: var(--chart);
 
   --text-alarm-code: 112px;   --text-alarm-code--line-height: 100px;
   --text-alarm-title: 38px;   --text-alarm-title--line-height: 40px;
@@ -98,6 +99,8 @@
     --destructive: #B3161B; --destructive-foreground: #FFFFFF;
     /* Velo bajo hojas y modales (sólido semitransparente, sin desenfoque). Token agregado. */
     --scrim: rgb(22 22 22 / 0.5);
+    /* Serie de los gráficos (validada con la guía de dataviz: banda de luminosidad y contraste 3:1 sobre card). Token agregado. */
+    --chart: #1F5FBF;
 
     /* Plataforma: Android y web por defecto */
     --radius-card-value: 20px; --radius-button-value: 9999px; --radius-tile-value: 18px;
@@ -124,6 +127,7 @@
     --inactive: #8E877C;
     --destructive: #FF6A5C; --destructive-foreground: #161616;
     --scrim: rgb(0 0 0 / 0.6);
+    --chart: #4F8FEA;
   }
 
   *,

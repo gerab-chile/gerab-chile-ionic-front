@@ -58,6 +58,8 @@ La interfaz se arma en seis niveles. Cada nivel usa solo piezas del nivel anteri
 | `app-notice` | ícono + título + texto + acciones; aviso, crítico, éxito, info | «Q-2 espera maquinista», llamado duplicado |
 | `app-quick-action` | ícono en cuadro + etiqueta | Accesos rápidos del inicio |
 | `app-stat` | cifra en mono + etiqueta | Mi compañía, hoja de vida |
+| `app-column-chart` | columnas de una serie (`--chart`) + recuadro al pasar el cursor + tabla oculta para el lector | Salidas por mes, emergencias por mes. Crecen desde la base; sin animación con «reducir movimiento». Pieza agregada |
+| `app-line-chart` | línea de una serie + meta punteada + puntos (rojos sobre la meta) + guía y recuadro | Tendencia de un tiempo clave. Aparece de izquierda a derecha; sin animación con «reducir movimiento». Pieza agregada |
 | `app-otp-input` | 6 casillas | Código SMS, segundo paso |
 | `app-step-indicator` | puntos + «N de M» | Puesta en marcha |
 | `app-permission-row` | ícono + título + etiqueta + `app-toggle` | Permisos del celular |

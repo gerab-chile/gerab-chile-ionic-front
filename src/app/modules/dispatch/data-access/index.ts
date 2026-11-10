@@ -9,3 +9,7 @@ export * from './pre-alert.api';
 export * from './availability-board.api';
 export * from './vehicle-logs.api';
 export * from './equipment.api';
+export * from './fleet.models';
+export * from './fleet.api';
+export * from './fleet-labels';
+export * from './reports.api';

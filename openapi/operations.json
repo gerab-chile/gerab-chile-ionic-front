@@ -790,7 +790,7 @@
     },
     "/operations/api/vehicles/{id}/out-of-service": {
       "post": {
-        "description": "status OUT_OF_SERVICE with its reason (6-11 / 6-12). Again on a vehicle out of service: updates the reason",
+        "description": "status OUT_OF_SERVICE with its reason (6-11 / 6-12). Again on a vehicle out of service: updates the reason. By hand it takes over a maintenance order: closing the order does not return it (contract 12). fleet:manage of a company: only its vehicles",
         "operationId": "setVehicleOutOfService",
         "parameters": [
           {
@@ -824,7 +824,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `fleet:manage`",
             "content": {
               "application/json": {
                 "schema": {
@@ -854,14 +854,14 @@
           "Vehicles"
         ],
         "x-required-permissions": [
-          "tenant-settings:manage"
-        ],
-        "x-required-scope": "TENANT"
+          "tenant-settings:manage",
+          "fleet:manage"
+        ]
       }
     },
     "/operations/api/vehicles/{id}/return-to-service": {
       "post": {
-        "description": "status AVAILABLE, without reason. Idempotent",
+        "description": "status AVAILABLE, without reason. Idempotent. Also with an open maintenance order that keeps it out of service (it warns in the fleet, never blocks). fleet:manage of a company: only its vehicles",
         "operationId": "returnVehicleToService",
         "parameters": [
           {
@@ -885,7 +885,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `fleet:manage`",
             "content": {
               "application/json": {
                 "schema": {
@@ -915,9 +915,9 @@
           "Vehicles"
         ],
         "x-required-permissions": [
-          "tenant-settings:manage"
-        ],
-        "x-required-scope": "TENANT"
+          "tenant-settings:manage",
+          "fleet:manage"
+        ]
       }
     },
     "/operations/api/vehicles/import": {
@@ -7531,6 +7531,1555 @@
           "incidents:close"
         ]
       }
+    },
+    "/operations/api/fleet": {
+      "get": {
+        "description": "summary only by companyId (the chips do not change when filtering). Each row: status (AVAILABLE, ON_INCIDENT, OUT_OF_SERVICE), km, pump hours, the document that expires first and the alerts (the first is the main one). Every 30 s with If-None-Match (304).",
+        "operationId": "findFleet",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FleetVehicleStatus"
+            }
+          },
+          {
+            "name": "withAlerts",
+            "required": false,
+            "in": "query",
+            "description": "Only the vehicles with an alert",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Code or plate",
+            "schema": {
+              "example": "B-2",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The fleet: summary and a row per vehicle",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/history": {
+      "get": {
+        "description": "The vehicle (brand, model, year), the figures (km and pump hours of the last close of a log, departures and km of the month, next maintenance), departures by month (6), «Requiere atención», the documents and the open orders.",
+        "operationId": "findVehicleHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleHistoryResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The record of a vehicle (hoja de vida)",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/vehicle-logs": {
+      "get": {
+        "description": "The newest first, with km, pump hours, fuel, water, notes and status (OPEN with returnedReason: returned). The detail: GET /dispatches/{dispatchId}/vehicle-log.",
+        "operationId": "findAllVehicleHistoryLogs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Number page",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "description": "Per page (max 100)",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Default: all",
+            "schema": {
+              "$ref": "#/components/schemas/VehicleLogStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful paginated response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VehicleHistoryLogResponseDto"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/PaginationMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The logs of a vehicle (tab «Bitácoras» of its record)",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/history/export": {
+      "get": {
+        "description": "The logs of the vehicle between from and to (local dates; default the last 12 months): date, emergency, type, departure, return, km, pump hours and minutes, water, fuel, maintenance asked, notes and status. Up to 5000 rows.",
+        "operationId": "exportVehicleHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Local date of the fire department",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Included",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · DATE_RANGE_TOO_LONG",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "EXPORT_TOO_LARGE { rows, limit }: more than 5000 rows, choose a shorter period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export the record of a vehicle (spreadsheet)",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/maintenance-orders": {
+      "get": {
+        "description": "Default the open ones (NEW, SCHEDULED, IN_SHOP); status=CLOSED for the closed ones. The open ones first, the newest first.",
+        "operationId": "findAllMaintenanceOrders",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "One or more (repeated or separated by commas). Default: the open ones (NEW, SCHEDULED, IN_SHOP)",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/MaintenanceOrderStatus"
+              }
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaintenanceOrderResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The maintenance orders of the fleet",
+        "tags": [
+          "Maintenance orders"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/maintenance-orders": {
+      "post": {
+        "description": "NEW, or SCHEDULED with dueKm or dueOn. takesOutOfService: the vehicle is OUT_OF_SERVICE at once with the reason «Mantención: <title>» (the same path as POST /vehicles/{id}/out-of-service): not offered to the dispatch. Warns, never blocks: VEHICLE_ON_INCIDENT (its dispatch goes on), VEHICLE_ALREADY_OUT_OF_SERVICE. Idempotent by id (200).",
+        "operationId": "createMaintenanceOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMaintenanceOrderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrderResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrderResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The vehicle does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a maintenance order of the vehicle",
+        "tags": [
+          "Maintenance orders"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/maintenance-orders/{id}": {
+      "patch": {
+        "description": "Title, description, priority, takesOutOfService, dueKm and dueOn (the fields sent; null clears). takesOutOfService true puts the vehicle out of service; false returns it if no other order keeps it out (VEHICLE_RETURNED_TO_SERVICE). The status: POST /maintenance-orders/{id}/status.",
+        "operationId": "updateMaintenanceOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMaintenanceOrderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrderResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · a SCHEDULED order without dueKm nor dueOn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAINTENANCE_ORDER_CLOSED { closedAt, closedBy }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a maintenance order",
+        "tags": [
+          "Maintenance orders"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/maintenance-orders/{id}/status": {
+      "post": {
+        "description": "NEW → SCHEDULED (needs dueKm or dueOn) / IN_SHOP / CLOSED; SCHEDULED → IN_SHOP / CLOSED; IN_SHOP → CLOSED. The same status again: 200 without changes. CLOSED with shop and note: the vehicle returns to service if no other open order keeps it out and it was out by an order (VEHICLE_RETURNED_TO_SERVICE).",
+        "operationId": "createMaintenanceOrderStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMaintenanceOrderStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrderResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · SCHEDULED without dueKm nor dueOn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAINTENANCE_ORDER_CLOSED { closedAt, closedBy } · INVALID_STATUS_TRANSITION { from, to }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the status of a maintenance order",
+        "tags": [
+          "Maintenance orders"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/documents": {
+      "get": {
+        "description": "Technical inspection, circulation permit, insurance and others, the one that expires first first. state OK, DUE (30 days or less) or EXPIRED; superseded: renewed by another (it does not alert). fileUrl: signed of 10 minutes.",
+        "operationId": "findAllVehicleDocuments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleDocumentResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The documents of a vehicle",
+        "tags": [
+          "Vehicle documents"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "post": {
+        "description": "Type, expiry (YYYY-MM-DD, between 2000-01-01 and today + 15 years) and label (required in OTHER). The file: POST /vehicle-documents/{id}/file. Idempotent by id (200).",
+        "operationId": "createVehicleDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleDocumentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDocumentResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDocumentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · OTHER without label · a date out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The vehicle does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a document to a vehicle",
+        "tags": [
+          "Vehicle documents"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-documents/{id}": {
+      "patch": {
+        "description": "Type, label, expiry and notes (the fields sent).",
+        "operationId": "updateVehicleDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleDocumentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDocumentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · OTHER without label · a date out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a document of a vehicle",
+        "tags": [
+          "Vehicle documents"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "delete": {
+        "description": "It is hidden (deleted_at) and the file stays: nothing is deleted.",
+        "operationId": "deleteVehicleDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hidden"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a document of a vehicle",
+        "tags": [
+          "Vehicle documents"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-documents/{id}/file": {
+      "post": {
+        "description": "Then PUT the file to uploadUrl with uploadHeaders, and confirm it with its fileId (POST /vehicle-documents/{id}/file/confirm). PDF, JPEG, PNG, WebP or HEIC up to 10 MB. Another file later replaces it.",
+        "operationId": "createVehicleDocumentFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleDocumentFileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED · FILE_TOO_LARGE (up to 10 MB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The file of a document (1/3): the URL to upload it",
+        "tags": [
+          "Vehicle documents"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-documents/{id}/file/confirm": {
+      "post": {
+        "description": "Checks in S3 the type and the size; the file replaces the previous one. The document with fileUrl (signed, 10 minutes). Again with the same fileId: 200.",
+        "operationId": "createVehicleDocumentFileConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleDocumentFileConfirmationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDocumentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED: the uploaded file is not an allowed PDF or image of up to 10 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The document or the file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED: PUT the file to uploadUrl first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The file of a document (3/3): confirm the upload",
+        "tags": [
+          "Vehicle documents"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/reports/response-times": {
+      "get": {
+        "description": "The emergencies received in the period (default this month), by type (with its subtypes) and company: call → alarm, alarm → first departure, first departure → 6-3 and 6-3 → 6-7, with count, average and median, against the target of the fire department. The same times of the incident report. An emergency counts in a segment only with both times; a false alarm does not reach 6-3 → 6-7. With reports:see of a company: only its emergencies.",
+        "operationId": "findResponseTimesReport",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Local date of the fire department; default: the first day of this month",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Included; default: the last day of this month (or today with from). Up to 366 days",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "incidentTypeId",
+            "required": false,
+            "in": "query",
+            "description": "The type (confirmed or else preliminary) with its subtypes",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "description": "The emergencies where a vehicle of the company went",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseTimesReportResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · DATE_RANGE_TOO_LONG (up to 366 days)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Response times (tiempos clave)",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-permissions": [
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/reports/incidents": {
+      "get": {
+        "description": "By period (default this month), type with its subtypes, company and status, the newest first: number, date, type (confirmed or preliminary), address, companies, vehicles, status, the four times (the same of the incident report), the segments over the target and the signed report. Also the table of «Tiempos clave».",
+        "operationId": "findAllReportIncidents",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Number page",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "description": "Per page (max 100)",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "incidentTypeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "One or more (repeated or separated by commas). Default: all",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful paginated response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ReportIncidentResponseDto"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/PaginationMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · DATE_RANGE_TOO_LONG (up to 366 days)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The emergencies of a period (list of the reports)",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-permissions": [
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/reports/incidents/export": {
+      "get": {
+        "description": "The same filters of GET /reports/incidents, without the page. Up to 5000 rows. Without personal data of the affected people (the field report is not exported).",
+        "operationId": "exportReportIncidents",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Local date of the fire department; default: the first day of this month",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Included; default: the last day of this month (or today with from). Up to 366 days",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "incidentTypeId",
+            "required": false,
+            "in": "query",
+            "description": "The type (confirmed or else preliminary) with its subtypes",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "description": "The emergencies where a vehicle of the company went",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · DATE_RANGE_TOO_LONG",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "EXPORT_TOO_LARGE { rows, limit }: more than 5000 rows, choose a shorter period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export the emergencies of a period (spreadsheet)",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-permissions": [
+          "reports:see"
+        ]
+      }
     }
   },
   "info": {
@@ -7638,6 +9187,22 @@
     },
     {
       "name": "Incident reports",
+      "description": ""
+    },
+    {
+      "name": "Fleet",
+      "description": ""
+    },
+    {
+      "name": "Maintenance orders",
+      "description": ""
+    },
+    {
+      "name": "Vehicle documents",
+      "description": ""
+    },
+    {
+      "name": "Reports",
       "description": ""
     }
   ],
@@ -8146,6 +9711,22 @@
             "example": 4,
             "description": "Drivers with a qualification valid today (0 until stage C)"
           },
+          "brand": {
+            "type": "string",
+            "example": "Mercedes-Benz",
+            "nullable": true,
+            "description": "Contract 12: the record of the vehicle"
+          },
+          "model": {
+            "type": "string",
+            "example": "Atego 1726",
+            "nullable": true
+          },
+          "year": {
+            "type": "number",
+            "example": 2018,
+            "nullable": true
+          },
           "currentDispatch": {
             "nullable": true,
             "description": "The open emergency where the vehicle is now; null: not dispatched",
@@ -8182,6 +9763,9 @@
           "fuelLevel",
           "equipmentUnavailable",
           "qualifiedDriversCount",
+          "brand",
+          "model",
+          "year",
           "currentDispatch",
           "position"
         ]
@@ -8258,6 +9842,26 @@
             "minimum": 0,
             "maximum": 50000,
             "description": "Capacity of the water tank (liters). null removes it"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Mercedes-Benz",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "Contract 12: the record of the vehicle. null removes it"
+          },
+          "model": {
+            "type": "string",
+            "example": "Atego 1726",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "year": {
+            "type": "number",
+            "example": 2018,
+            "nullable": true,
+            "minimum": 1950,
+            "maximum": 2100
           }
         },
         "required": [
@@ -8390,6 +9994,22 @@
             "example": 4,
             "description": "Drivers with a qualification valid today (0 until stage C)"
           },
+          "brand": {
+            "type": "string",
+            "example": "Mercedes-Benz",
+            "nullable": true,
+            "description": "Contract 12: the record of the vehicle"
+          },
+          "model": {
+            "type": "string",
+            "example": "Atego 1726",
+            "nullable": true
+          },
+          "year": {
+            "type": "number",
+            "example": 2018,
+            "nullable": true
+          },
           "warnings": {
             "type": "array",
             "items": {
@@ -8414,6 +10034,9 @@
           "fuelLevel",
           "equipmentUnavailable",
           "qualifiedDriversCount",
+          "brand",
+          "model",
+          "year",
           "warnings"
         ]
       },
@@ -8487,6 +10110,26 @@
             "minimum": 0,
             "maximum": 50000,
             "description": "Capacity of the water tank (liters). null removes it"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Mercedes-Benz",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "Contract 12: the record of the vehicle. null removes it"
+          },
+          "model": {
+            "type": "string",
+            "example": "Atego 1726",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "year": {
+            "type": "number",
+            "example": 2018,
+            "nullable": true,
+            "minimum": 1950,
+            "maximum": 2100
           }
         }
       },
@@ -8602,6 +10245,22 @@
             "type": "number",
             "example": 4,
             "description": "Drivers with a qualification valid today (0 until stage C)"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Mercedes-Benz",
+            "nullable": true,
+            "description": "Contract 12: the record of the vehicle"
+          },
+          "model": {
+            "type": "string",
+            "example": "Atego 1726",
+            "nullable": true
+          },
+          "year": {
+            "type": "number",
+            "example": 2018,
+            "nullable": true
           }
         },
         "required": [
@@ -8620,7 +10279,10 @@
           "waterTankLiters",
           "fuelLevel",
           "equipmentUnavailable",
-          "qualifiedDriversCount"
+          "qualifiedDriversCount",
+          "brand",
+          "model",
+          "year"
         ]
       },
       "ImportVehicleRowRequestDto": {
@@ -11170,6 +12832,41 @@
         ],
         "description": "Who signs the close of the log of a vehicle: CREW_PIN (default), DRIVER_PIN or CREW_NO_PIN (contract 10)"
       },
+      "ResponseTimeTargetsResponseDto": {
+        "type": "object",
+        "properties": {
+          "callToAlarm": {
+            "type": "number",
+            "nullable": true,
+            "example": 60,
+            "description": "Call → alarm, seconds (null: without a target)"
+          },
+          "alarmToDeparture": {
+            "type": "number",
+            "nullable": true,
+            "example": 120,
+            "description": "Alarm → first departure, seconds"
+          },
+          "departureToOnScene": {
+            "type": "number",
+            "nullable": true,
+            "example": 480,
+            "description": "First departure → 6-3, seconds"
+          },
+          "onSceneToControlled": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "6-3 → 6-7, seconds"
+          }
+        },
+        "required": [
+          "callToAlarm",
+          "alarmToDeparture",
+          "departureToOnScene",
+          "onSceneToControlled"
+        ]
+      },
       "DispatchMode": {
         "type": "string",
         "enum": [
@@ -11212,6 +12909,14 @@
               }
             ]
           },
+          "responseTimeTargets": {
+            "description": "Targets of the response times (contract 12)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseTimeTargetsResponseDto"
+              }
+            ]
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -11234,6 +12939,7 @@
           "autoPreAlert",
           "crewPreference",
           "vehicleLogSigner",
+          "responseTimeTargets",
           "dispatchMode",
           "updatedAt"
         ]
@@ -11274,6 +12980,39 @@
           }
         }
       },
+      "UpdateResponseTimeTargetsRequestDto": {
+        "type": "object",
+        "properties": {
+          "callToAlarm": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 86400,
+            "description": "Call → alarm, seconds (null: remove the target)"
+          },
+          "alarmToDeparture": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 86400,
+            "description": "Alarm → first departure, seconds (null: remove the target)"
+          },
+          "departureToOnScene": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 86400,
+            "description": "First departure → 6-3, seconds (null: remove the target)"
+          },
+          "onSceneToControlled": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 86400,
+            "description": "6-3 → 6-7, seconds (null: remove the target)"
+          }
+        }
+      },
       "UpdateTenantSettingsRequestDto": {
         "type": "object",
         "properties": {
@@ -11310,6 +13049,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/VehicleLogSignerPolicy"
+              }
+            ]
+          },
+          "responseTimeTargets": {
+            "description": "Targets of the response times (contract 12): only the segments sent change; null removes one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateResponseTimeTargetsRequestDto"
               }
             ]
           }
@@ -19279,6 +21026,1520 @@
           "returnedReason",
           "approvedAt",
           "approvedBy"
+        ]
+      },
+      "FleetVehicleStatus": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "ON_INCIDENT",
+          "OUT_OF_SERVICE"
+        ]
+      },
+      "FleetSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 11
+          },
+          "available": {
+            "type": "number",
+            "example": 7
+          },
+          "onIncident": {
+            "type": "number",
+            "example": 2
+          },
+          "outOfService": {
+            "type": "number",
+            "example": 2,
+            "description": "Out of service (in the shop, 6-11…)"
+          },
+          "maintenanceDue": {
+            "type": "number",
+            "example": 1,
+            "description": "Vehicles with a scheduled order due (30 days or 500 km) or overdue"
+          },
+          "documentsDue": {
+            "type": "number",
+            "example": 3,
+            "description": "Vehicles with a current document DUE (30 days) or EXPIRED"
+          }
+        },
+        "required": [
+          "total",
+          "available",
+          "onIncident",
+          "outOfService",
+          "maintenanceDue",
+          "documentsDue"
+        ]
+      },
+      "FleetIncidentRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 21
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "VehicleDocumentType": {
+        "type": "string",
+        "enum": [
+          "TECHNICAL_INSPECTION",
+          "CIRCULATION_PERMIT",
+          "INSURANCE",
+          "OTHER"
+        ]
+      },
+      "VehicleDocumentState": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "DUE",
+          "EXPIRED"
+        ]
+      },
+      "NextDocumentResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDocumentType"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only in OTHER"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-15"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDocumentState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "expiresOn",
+          "state"
+        ]
+      },
+      "FleetAlertKind": {
+        "type": "string",
+        "enum": [
+          "MAINTENANCE_OPEN",
+          "MAINTENANCE_DUE",
+          "DOCUMENT_EXPIRED",
+          "DOCUMENT_DUE",
+          "LOW_FUEL",
+          "EQUIPMENT_UNAVAILABLE"
+        ]
+      },
+      "FleetAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetAlertKind"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "En taller: Cambio de embrague"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "FleetVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "plate": {
+            "type": "string",
+            "nullable": true,
+            "example": "BBCL12"
+          },
+          "status": {
+            "description": "OUT_OF_SERVICE wins over ON_INCIDENT (an emergency not closed, still out of the station)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetVehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "nullable": true,
+            "example": "Mantención: Cambio de embrague"
+          },
+          "incident": {
+            "nullable": true,
+            "description": "The emergency it is in",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetIncidentRefResponseDto"
+              }
+            ]
+          },
+          "odometerKm": {
+            "type": "number",
+            "example": 48210
+          },
+          "pumpHours": {
+            "type": "number",
+            "example": 1520.5
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "description": "At the last close of a log",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "nextDocument": {
+            "nullable": true,
+            "description": "The current document that expires first (null: none)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextDocumentResponseDto"
+              }
+            ]
+          },
+          "alerts": {
+            "description": "From the most serious; the first is the main one",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetAlertResponseDto"
+            }
+          },
+          "openOrders": {
+            "type": "number",
+            "example": 1,
+            "description": "Orders not closed"
+          }
+        },
+        "required": [
+          "vehicleId",
+          "code",
+          "type",
+          "companyId",
+          "companyNumber",
+          "plate",
+          "status",
+          "outOfServiceReason",
+          "incident",
+          "odometerKm",
+          "pumpHours",
+          "fuelLevel",
+          "nextDocument",
+          "alerts",
+          "openOrders"
+        ]
+      },
+      "FleetResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/FleetSummaryResponseDto"
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetVehicleResponseDto"
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "vehicles"
+        ]
+      },
+      "VehicleHistoryVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "example": "Mercedes-Benz"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "Atego 1726"
+          },
+          "year": {
+            "type": "number",
+            "nullable": true,
+            "example": 2018
+          },
+          "plate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "outOfServiceOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The order that put it out of service (null: by hand or 6-11)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "companyId",
+          "companyNumber",
+          "brand",
+          "model",
+          "year",
+          "plate",
+          "status",
+          "outOfServiceReason",
+          "outOfServiceOrderId"
+        ]
+      },
+      "NextMaintenanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "kmLeft": {
+            "type": "number",
+            "nullable": true,
+            "description": "Negative: overdue"
+          },
+          "daysLeft": {
+            "type": "number",
+            "nullable": true,
+            "description": "Negative: overdue"
+          }
+        },
+        "required": [
+          "orderId",
+          "title",
+          "dueKm",
+          "dueOn",
+          "kmLeft",
+          "daysLeft"
+        ]
+      },
+      "VehicleFiguresResponseDto": {
+        "type": "object",
+        "properties": {
+          "odometerKm": {
+            "type": "number",
+            "description": "Updated by each close of a log"
+          },
+          "pumpHours": {
+            "type": "number"
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "departuresThisMonth": {
+            "type": "number",
+            "description": "Departures of the local month"
+          },
+          "kmThisMonth": {
+            "type": "number",
+            "description": "Km of the closed logs of those departures"
+          },
+          "nextMaintenance": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextMaintenanceResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "odometerKm",
+          "pumpHours",
+          "fuelLevel",
+          "departuresThisMonth",
+          "kmThisMonth",
+          "nextMaintenance"
+        ]
+      },
+      "DeparturesByMonthResponseDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "departures": {
+            "type": "number",
+            "example": 14
+          },
+          "km": {
+            "type": "number",
+            "example": 182
+          }
+        },
+        "required": [
+          "month",
+          "departures",
+          "km"
+        ]
+      },
+      "VehicleAttentionKind": {
+        "type": "string",
+        "enum": [
+          "MAINTENANCE",
+          "DOCUMENT",
+          "FUEL",
+          "EQUIPMENT",
+          "LOG_NOTE"
+        ]
+      },
+      "VehicleAttentionResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleAttentionKind"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "En taller: Cambio de embrague"
+          },
+          "since": {
+            "type": "string",
+            "nullable": true,
+            "description": "Date-time (orders, logs) or date (the expiry of a document)"
+          },
+          "refId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The order, document or log"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "since",
+          "refId"
+        ]
+      },
+      "VehicleDocumentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDocumentType"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Required in OTHER"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-15"
+          },
+          "state": {
+            "description": "In the time zone of the fire department: EXPIRED, DUE (30 days or less) or OK",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDocumentState"
+              }
+            ]
+          },
+          "superseded": {
+            "type": "boolean",
+            "description": "Renewed by another of the same type (and label): it does not alert"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL of 10 minutes (null: without a file)"
+          },
+          "fileContentType": {
+            "type": "string",
+            "nullable": true,
+            "example": "application/pdf"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vehicleId",
+          "type",
+          "label",
+          "expiresOn",
+          "state",
+          "superseded",
+          "notes",
+          "fileUrl",
+          "fileContentType",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MaintenanceOrderPriority": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "NORMAL",
+          "HIGH"
+        ]
+      },
+      "MaintenanceOrderStatus": {
+        "type": "string",
+        "enum": [
+          "NEW",
+          "SCHEDULED",
+          "IN_SHOP",
+          "CLOSED"
+        ]
+      },
+      "MaintenanceOrderSource": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_LOG",
+          "MANUAL"
+        ]
+      },
+      "MaintenanceOrderIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 21
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year"
+        ]
+      },
+      "MaintenanceOrderResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "title": {
+            "type": "string",
+            "example": "Cambio de embrague"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderPriority"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderStatus"
+              }
+            ]
+          },
+          "takesOutOfService": {
+            "type": "boolean",
+            "description": "While open, the vehicle is OUT_OF_SERVICE (not offered to the dispatch)"
+          },
+          "dueKm": {
+            "type": "number",
+            "nullable": true,
+            "example": 50000
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-12-01"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderSource"
+              }
+            ]
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "With source VEHICLE_LOG"
+          },
+          "incident": {
+            "nullable": true,
+            "description": "The emergency of the log",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderIncidentResponseDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Pérez",
+            "description": "The name of who created it (or of who closed the log)"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "inShopAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "shop": {
+            "type": "string",
+            "nullable": true,
+            "example": "Taller Diesel Sur"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "closeNote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "vehicleId",
+          "vehicleCode",
+          "title",
+          "description",
+          "priority",
+          "status",
+          "takesOutOfService",
+          "dueKm",
+          "dueOn",
+          "source",
+          "vehicleLogId",
+          "incident",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "inShopAt",
+          "shop",
+          "closedAt",
+          "closedBy",
+          "closeNote"
+        ]
+      },
+      "VehicleHistoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicle": {
+            "$ref": "#/components/schemas/VehicleHistoryVehicleResponseDto"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/VehicleFiguresResponseDto"
+          },
+          "departuresByMonth": {
+            "description": "The last 6 months, the oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeparturesByMonthResponseDto"
+            }
+          },
+          "attention": {
+            "description": "«Requiere atención», the most urgent first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleAttentionResponseDto"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleDocumentResponseDto"
+            }
+          },
+          "openOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceOrderResponseDto"
+            }
+          }
+        },
+        "required": [
+          "vehicle",
+          "figures",
+          "departuresByMonth",
+          "attention",
+          "documents",
+          "openOrders"
+        ]
+      },
+      "VehicleHistoryLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The detail: GET /dispatches/{dispatchId}/vehicle-log"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number"
+          },
+          "incidentYear": {
+            "type": "number"
+          },
+          "status": {
+            "description": "OPEN with returnedReason: returned",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogStatus"
+              }
+            ]
+          },
+          "departedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "returnedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedVia": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogClosedVia"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleLogWarningCode"
+            }
+          },
+          "version": {
+            "type": "number"
+          },
+          "returnedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "odometerStartKm": {
+            "type": "number"
+          },
+          "odometerEndKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "kmTraveled": {
+            "type": "number",
+            "nullable": true,
+            "description": "odometerEndKm − odometerStartKm (0 if backwards)"
+          },
+          "pumpHoursStart": {
+            "type": "number"
+          },
+          "pumpHoursEnd": {
+            "type": "number",
+            "nullable": true
+          },
+          "pumpMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "maintenanceRequested": {
+            "type": "boolean"
+          },
+          "maintenanceOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The order created by this log"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleLogId",
+          "vehicleId",
+          "vehicleCode",
+          "incidentId",
+          "incidentNumber",
+          "incidentYear",
+          "status",
+          "departedAt",
+          "returnedAt",
+          "closedAt",
+          "closedVia",
+          "warnings",
+          "version",
+          "returnedReason",
+          "approvedAt",
+          "approvedBy",
+          "odometerStartKm",
+          "odometerEndKm",
+          "kmTraveled",
+          "pumpHoursStart",
+          "pumpHoursEnd",
+          "pumpMinutes",
+          "waterUsedLiters",
+          "fuelLevel",
+          "notes",
+          "maintenanceRequested",
+          "maintenanceOrderId"
+        ]
+      },
+      "CreateMaintenanceOrderRequestDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "description": "Default NORMAL",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderPriority"
+              }
+            ]
+          },
+          "takesOutOfService": {
+            "type": "boolean",
+            "description": "While open, the vehicle stays OUT_OF_SERVICE (default false)"
+          },
+          "dueKm": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Scheduled at this km"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Scheduled on this date"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: a retry returns the same order"
+          },
+          "title": {
+            "type": "string",
+            "example": "Cambio de embrague",
+            "maxLength": 120,
+            "description": "With dueKm or dueOn the order is SCHEDULED"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "MaintenanceOrderWarningCode": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_ON_INCIDENT",
+          "VEHICLE_ALREADY_OUT_OF_SERVICE",
+          "VEHICLE_RETURNED_TO_SERVICE"
+        ],
+        "description": "They never block: VEHICLE_ON_INCIDENT (out of service, its dispatch goes on), VEHICLE_ALREADY_OUT_OF_SERVICE, VEHICLE_RETURNED_TO_SERVICE"
+      },
+      "MaintenanceOrderResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/MaintenanceOrderResponseDto"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "They never block: VEHICLE_ON_INCIDENT (out of service, its dispatch goes on), VEHICLE_ALREADY_OUT_OF_SERVICE, VEHICLE_RETURNED_TO_SERVICE",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceOrderWarningCode"
+            }
+          }
+        },
+        "required": [
+          "order",
+          "warnings"
+        ]
+      },
+      "UpdateMaintenanceOrderRequestDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "description": "Default NORMAL",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderPriority"
+              }
+            ]
+          },
+          "takesOutOfService": {
+            "type": "boolean",
+            "description": "While open, the vehicle stays OUT_OF_SERVICE (default false)"
+          },
+          "dueKm": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2000000,
+            "description": "Scheduled at this km"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Scheduled on this date"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "CreateMaintenanceOrderStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "SCHEDULED, IN_SHOP or CLOSED. NEW → SCHEDULED / IN_SHOP / CLOSED; SCHEDULED → IN_SHOP / CLOSED; IN_SHOP → CLOSED. The same status: no change",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceOrderStatus"
+              }
+            ]
+          },
+          "shop": {
+            "type": "string",
+            "maxLength": 120,
+            "example": "Taller Diesel Sur",
+            "description": "With IN_SHOP or CLOSED"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Note of the close"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateVehicleDocumentRequestDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Required in OTHER"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: a retry returns the same document"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDocumentType"
+              }
+            ]
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-15",
+            "description": "Between 2000-01-01 and today + 15 years"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "expiresOn"
+        ]
+      },
+      "UpdateVehicleDocumentRequestDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Required in OTHER"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleDocumentType"
+              }
+            ]
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-12-15"
+          }
+        }
+      },
+      "CreateVehicleDocumentFileRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf",
+            "description": "application/pdf, image/jpeg, image/png, image/webp or image/heic"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 245000,
+            "description": "Up to 10 MB"
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "DocumentFileUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Send it to POST /vehicle-documents/{id}/file/confirm"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "PUT of the file here, with uploadHeaders"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "Content-Type": "application/pdf"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "CreateVehicleDocumentFileConfirmationRequestDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fileId of POST /vehicle-documents/{id}/file"
+          }
+        },
+        "required": [
+          "fileId"
+        ]
+      },
+      "ResponseTimeSegment": {
+        "type": "string",
+        "enum": [
+          "CALL_TO_ALARM",
+          "ALARM_TO_DEPARTURE",
+          "DEPARTURE_TO_ON_SCENE",
+          "ON_SCENE_TO_CONTROLLED"
+        ]
+      },
+      "ResponseTimeSegmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "segment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponseTimeSegment"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "Llamado → alarma"
+          },
+          "count": {
+            "type": "number",
+            "example": 37,
+            "description": "Emergencies with both times"
+          },
+          "averageSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "medianSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "targetSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "The target of the fire department (null: without one)"
+          },
+          "overTarget": {
+            "type": "boolean",
+            "description": "The average is over the target: the bar in red"
+          }
+        },
+        "required": [
+          "segment",
+          "label",
+          "count",
+          "averageSeconds",
+          "medianSeconds",
+          "targetSeconds",
+          "overTarget"
+        ]
+      },
+      "ResponseTimesReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago"
+          },
+          "segments": {
+            "description": "The four segments, in order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseTimeSegmentResponseDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "timeZone",
+          "segments"
+        ]
+      },
+      "ReportIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio en casa habitación"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "false: the preliminary one (not confirmed yet)"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "confirmed"
+        ]
+      },
+      "SegmentTimesResponseDto": {
+        "type": "object",
+        "properties": {
+          "callToAlarm": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "alarmToDeparture": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "departureToOnScene": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "onSceneToControlled": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          }
+        },
+        "required": [
+          "callToAlarm",
+          "alarmToDeparture",
+          "departureToOnScene",
+          "onSceneToControlled"
+        ]
+      },
+      "ReportIncidentReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "GET /incident-reports/{id}/pdf"
+          },
+          "status": {
+            "type": "string",
+            "example": "READY"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "ReportIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 21
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "commune": {
+            "type": "string",
+            "nullable": true
+          },
+          "companies": {
+            "example": [
+              1,
+              3
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "vehicles": {
+            "example": [
+              "B-1",
+              "Q-3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "falseAlarm": {
+            "type": "boolean",
+            "description": "6-16: it does not reach 6-3 → 6-7"
+          },
+          "times": {
+            "description": "The same times of the incident report",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SegmentTimesResponseDto"
+              }
+            ]
+          },
+          "overTarget": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponseTimeSegment"
+            }
+          },
+          "report": {
+            "nullable": true,
+            "description": "The signed report (null: not signed)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportIncidentReportResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "receivedAt",
+          "type",
+          "address",
+          "commune",
+          "companies",
+          "vehicles",
+          "status",
+          "falseAlarm",
+          "times",
+          "overTarget",
+          "report"
         ]
       },
       "ApiError": {

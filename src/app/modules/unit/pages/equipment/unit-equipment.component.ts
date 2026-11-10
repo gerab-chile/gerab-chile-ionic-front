@@ -13,6 +13,7 @@ import {
   SectionLabelComponent,
   TplTabletUnitComponent,
   UnitHeaderComponent,
+  SKELETONS,
 } from 'src/ui';
 import {
   EquipmentUnavailableReason,
@@ -40,7 +41,7 @@ const DEFAULT_REASON = (item: VehicleEquipmentItem): EquipmentUnavailableReason 
  */
 @Component({
   selector: 'app-unit-equipment',
-  imports: [
+  imports: [...SKELETONS, 
     ButtonComponent,
     FieldComponent,
     FormSheetComponent,
@@ -125,7 +126,7 @@ const DEFAULT_REASON = (item: VehicleEquipmentItem): EquipmentUnavailableReason 
           <app-notice variant="info">{{ state.vehicle.code }} no tiene material registrado. Lo carga material mayor en la configuración del cuerpo.</app-notice>
         }
       } @else {
-        <p class="text-body-lg text-muted-foreground" role="status">Cargando…</p>
+        <app-list-skeleton [rows]="6" icon action label="Cargando el material…" />
       }
     </app-tpl-tablet-unit>
 

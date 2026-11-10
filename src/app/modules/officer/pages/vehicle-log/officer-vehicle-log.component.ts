@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { VehicleLogsApi } from 'src/app/modules/dispatch/data-access/vehicle-logs.api';
 import { VehicleLogDetailComponent } from 'src/app/modules/dispatch/pages/vehicle-logs/ui/vehicle-log-detail.component';
 import { reviewError, VehicleLogReview, VehicleLogReviewComponent } from 'src/app/modules/dispatch/pages/vehicle-logs/ui/vehicle-log-review.component';
-import { ButtonComponent, HeadingComponent, NoticeComponent, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, HeadingComponent, NoticeComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 
 /**
  * Validar una bitácora desde el celular del oficial (contrato 11): el mismo detalle que ve la central (Material mayor ›
@@ -12,7 +12,7 @@ import { ButtonComponent, HeadingComponent, NoticeComponent, ToastService, TopBa
  */
 @Component({
   selector: 'app-officer-vehicle-log',
-  imports: [ButtonComponent, HeadingComponent, NoticeComponent, TopBarComponent, VehicleLogDetailComponent, VehicleLogReviewComponent],
+  imports: [...SKELETONS, ButtonComponent, HeadingComponent, NoticeComponent, TopBarComponent, VehicleLogDetailComponent, VehicleLogReviewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -42,7 +42,8 @@ import { ButtonComponent, HeadingComponent, NoticeComponent, ToastService, TopBa
           <app-notice variant="critical">No pudimos cargar la bitácora. Vuelve a intentarlo.</app-notice>
           <button app-button variant="tonal" type="button" class="self-start" (click)="draftResource.reload()">Reintentar</button>
         } @else {
-          <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+          <app-skeleton size="xs" class="w-2/3" />
+          <div class="bg-card border-border rounded-card border p-4"><app-list-skeleton [rows]="7" label="Cargando la bitácora…" /></div>
         }
       </div>
     </div>

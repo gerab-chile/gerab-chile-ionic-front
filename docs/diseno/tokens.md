@@ -34,6 +34,7 @@ La central y las tablets deben forzar `.dark` (no dependen de la preferencia del
 | `--alarm-foreground` | `text-alarm-foreground` | #161616 | #161616 | Texto sobre amarillo |
 | `--success` | `text-success` | #1C7A45 | #4CC27E | 0-9, en el cuartel, hito cumplido |
 | `--success-muted` | `bg-success-muted` | #DDEFE3 | #173226 | Fondo de estado disponible |
+| `--chart` | `bg-chart`, `stroke-chart` | #1F5FBF | #4F8FEA | Serie de los gráficos (columnas y líneas). Validado con la guía de dataviz: banda de luminosidad y contraste 3:1 sobre `card`. Token agregado |
 | `--warning` | `text-warning` | #7A4F00 | #F2A33A | En ruta, pendiente, falta algo |
 | `--warning-muted` | `bg-warning-muted` | #FBEBC4 | #33270F | Fondo de aviso |
 | `--info` | `text-info` | #1F5FBF | #6FA8FF | 0-9 fuera del cuartel, mi ubicación, ruta |

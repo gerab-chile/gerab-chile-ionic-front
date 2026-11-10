@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ButtonComponent, CheckRowComponent, CheckRowState, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, TplTabletUnitComponent, UnitHeaderComponent } from 'src/ui';
+import { ButtonComponent, CheckRowComponent, CheckRowState, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
 import { clockTime, DeviceCheckKey, DEVICE_CHECKS, KioskState, thousands, UnitDeviceStore, UnitNativeDevice, UnitStore, VEHICLE_TYPE_LABELS, VehicleTabletApi } from '../../data-access';
 
 interface Check { state: CheckRowState; detail: string; manual?: boolean }
@@ -12,7 +12,7 @@ interface Check { state: CheckRowState; detail: string; manual?: boolean }
  */
 @Component({
   selector: 'app-unit-check',
-  imports: [ButtonComponent, CheckRowComponent, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, TplTabletUnitComponent, UnitHeaderComponent],
+  imports: [...SKELETONS, ButtonComponent, CheckRowComponent, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, TplTabletUnitComponent, UnitHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let pairing = $pairing();
@@ -74,7 +74,7 @@ interface Check { state: CheckRowState; detail: string; manual?: boolean }
             } @else if ($loadError()) {
               <p class="text-body text-muted-foreground">No hay conexión. Los datos del carro aparecen al recuperarla.</p>
             } @else {
-              <p class="text-body text-muted-foreground">Cargando…</p>
+              <app-list-skeleton [rows]="4" label="Cargando los datos del carro…" />
             }
           </section>
           <span class="grow"></span>

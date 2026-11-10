@@ -67,7 +67,19 @@
         }}
       </app-notice>
     } @else {
-      <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+      <div class="flex flex-col gap-3.5" role="status">
+        <span class="sr-only">Cargando el panel…</span>
+        <app-skeleton size="xl" shape="card" />
+        <app-skeleton size="text" class="w-1/3" />
+        <div class="grid grid-cols-3 gap-2">
+          @for (tile of [1, 2, 3, 4, 5, 6]; track tile) {
+            <app-skeleton size="lg" shape="tile" />
+          }
+        </div>
+        <div class="bg-card border-border rounded-card border px-3.5">
+          <app-list-skeleton [rows]="3" icon action />
+        </div>
+      </div>
     }
   </div>
 </div>

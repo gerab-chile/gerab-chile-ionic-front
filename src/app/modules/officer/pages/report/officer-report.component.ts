@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, PinPadComponent, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, PinPadComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import { blockerText, IncidentReport, OfficerApi, ReportPdf, ReportPreview } from '../../data-access';
 import { ReportPreviewComponent } from '../../ui/report-preview.component';
 
@@ -14,7 +14,7 @@ const PDF_POLL_MS = 3000;
  */
 @Component({
   selector: 'app-officer-report',
-  imports: [ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, PinPadComponent, ReportPreviewComponent, TopBarComponent],
+  imports: [...SKELETONS, ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, PinPadComponent, ReportPreviewComponent, TopBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -65,7 +65,8 @@ const PDF_POLL_MS = 3000;
           <app-notice variant="critical">{{ $loadError() }}</app-notice>
           <button app-button variant="tonal" type="button" class="self-start" (click)="load()">Reintentar</button>
         } @else {
-          <p class="text-body text-muted-foreground" role="status">Cargando…</p>
+          <app-card-skeleton [lines]="3" />
+          <app-card-skeleton [lines]="10" label="Cargando el parte…" />
         }
       </div>
     </div>

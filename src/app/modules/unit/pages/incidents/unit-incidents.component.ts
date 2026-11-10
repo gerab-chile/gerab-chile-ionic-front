@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent } from 'src/ui';
+import { ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
 import { clockTime, CrewCandidate, CrewSelection, distanceLabel, FACT_LABELS, SelfDispatchIncident, UnitDeviceStore, UnitStore, VEHICLE_TYPE_LABELS, VehicleTabletApi } from '../../data-access';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 
@@ -14,7 +14,7 @@ import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
  */
 @Component({
   selector: 'app-unit-incidents',
-  imports: [ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, RouterLink, TplTabletUnitComponent, UnitAlarmComponent, UnitHeaderComponent],
+  imports: [...SKELETONS, ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, RouterLink, TplTabletUnitComponent, UnitAlarmComponent, UnitHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let state = $state();
@@ -56,7 +56,13 @@ import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
               </button>
             </li>
           } @empty {
-            <li class="text-body-lg text-muted-foreground">{{ $loading() ? 'Cargando…' : 'No hay emergencias activas sin ' + (state?.vehicle?.code ?? 'este carro') + '.' }}</li>
+            <li>
+              @if ($loading()) {
+                <app-list-skeleton [rows]="3" action label="Cargando las emergencias…" />
+              } @else {
+                <span class="text-body-lg text-muted-foreground">No hay emergencias activas sin {{ state?.vehicle?.code ?? 'este carro' }}.</span>
+              }
+            </li>
           }
         </ul>
       </app-tpl-tablet-unit>
