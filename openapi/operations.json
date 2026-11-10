@@ -11153,6 +11153,25 @@
           "count"
         ]
       },
+      "AlarmTone": {
+        "type": "string",
+        "enum": [
+          "SIREN",
+          "TRIPLE",
+          "DOUBLE",
+          "CHIME"
+        ],
+        "description": "Its own tone (contract 13); null inherits from the parent and then from the priority"
+      },
+      "AlarmToneSource": {
+        "type": "string",
+        "enum": [
+          "TYPE",
+          "PARENT",
+          "PRIORITY"
+        ],
+        "description": "TYPE: its own; PARENT: inherited from a parent; PRIORITY: the one of its priority in the settings"
+      },
       "IncidentTypeNodeResponseDto": {
         "type": "object",
         "properties": {
@@ -11217,6 +11236,31 @@
               "type": "string"
             }
           },
+          "alarmTone": {
+            "nullable": true,
+            "description": "Its own tone (contract 13); null inherits from the parent and then from the priority",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "effectiveAlarmTone": {
+            "description": "The tone an emergency of this type rings with",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "alarmToneSource": {
+            "description": "TYPE: its own; PARENT: inherited from a parent; PRIORITY: the one of its priority in the settings",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmToneSource"
+              }
+            ]
+          },
           "children": {
             "description": "Sub codes, sorted by code",
             "type": "array",
@@ -11236,6 +11280,9 @@
           "minimumResourcesCustomized",
           "autoNotifications",
           "callerInstructions",
+          "alarmTone",
+          "effectiveAlarmTone",
+          "alarmToneSource",
           "children"
         ]
       },
@@ -11311,6 +11358,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "alarmTone": {
+            "nullable": true,
+            "description": "Its own tone of the alarm (contract 13); null inherits from the parent and then from the priority",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
           }
         },
         "required": [
@@ -11382,6 +11438,31 @@
             "items": {
               "type": "string"
             }
+          },
+          "alarmTone": {
+            "nullable": true,
+            "description": "Its own tone (contract 13); null inherits from the parent and then from the priority",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "effectiveAlarmTone": {
+            "description": "The tone an emergency of this type rings with",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "alarmToneSource": {
+            "description": "TYPE: its own; PARENT: inherited from a parent; PRIORITY: the one of its priority in the settings",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmToneSource"
+              }
+            ]
           }
         },
         "required": [
@@ -11394,7 +11475,10 @@
           "minimumResources",
           "minimumResourcesCustomized",
           "autoNotifications",
-          "callerInstructions"
+          "callerInstructions",
+          "alarmTone",
+          "effectiveAlarmTone",
+          "alarmToneSource"
         ]
       },
       "UpdateIncidentTypeRequestDto": {
@@ -11447,6 +11531,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "alarmTone": {
+            "nullable": true,
+            "description": "Its own tone of the alarm (contract 13); null inherits from the parent and then from the priority",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
           }
         }
       },
@@ -12867,6 +12960,53 @@
           "onSceneToControlled"
         ]
       },
+      "AlarmTonesResponseDto": {
+        "type": "object",
+        "properties": {
+          "LIFE_THREAT": {
+            "example": "SIREN",
+            "description": "Default SIREN",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "HIGH": {
+            "example": "TRIPLE",
+            "description": "Default TRIPLE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "MEDIUM": {
+            "example": "DOUBLE",
+            "description": "Default DOUBLE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "LOW": {
+            "example": "CHIME",
+            "description": "Default CHIME",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          }
+        },
+        "required": [
+          "LIFE_THREAT",
+          "HIGH",
+          "MEDIUM",
+          "LOW"
+        ]
+      },
       "DispatchMode": {
         "type": "string",
         "enum": [
@@ -12917,6 +13057,14 @@
               }
             ]
           },
+          "alarmTones": {
+            "description": "The tone of each priority, with the defaults (contract 13). A type with its own tone wins over it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTonesResponseDto"
+              }
+            ]
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -12940,6 +13088,7 @@
           "crewPreference",
           "vehicleLogSigner",
           "responseTimeTargets",
+          "alarmTones",
           "dispatchMode",
           "updatedAt"
         ]
@@ -13013,6 +13162,47 @@
           }
         }
       },
+      "UpdateAlarmTonesRequestDto": {
+        "type": "object",
+        "properties": {
+          "LIFE_THREAT": {
+            "nullable": true,
+            "description": "null: back to the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "HIGH": {
+            "nullable": true,
+            "description": "null: back to the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "MEDIUM": {
+            "nullable": true,
+            "description": "null: back to the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
+          "LOW": {
+            "nullable": true,
+            "description": "null: back to the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          }
+        }
+      },
       "UpdateTenantSettingsRequestDto": {
         "type": "object",
         "properties": {
@@ -13057,6 +13247,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/UpdateResponseTimeTargetsRequestDto"
+              }
+            ]
+          },
+          "alarmTones": {
+            "description": "The tone of each priority (contract 13): only the ones sent change; null goes back to the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateAlarmTonesRequestDto"
               }
             ]
           }
@@ -14671,6 +14869,14 @@
             "type": "boolean",
             "description": "false: do not show «Voy directo al lugar»"
           },
+          "alarmTone": {
+            "description": "The tone of the alarm, already resolved (contract 13): the one of the type (or its closest parent), else the one of the priority of the emergency in the settings, else the default. A pre-alert: CHIME. A silent alert (0-8) brings it too, but it does not ring",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
           "receiptToken": {
             "type": "string",
             "nullable": true,
@@ -14743,6 +14949,7 @@
           "sentAt",
           "silent",
           "allowDirectToScene",
+          "alarmTone",
           "receiptToken",
           "incident",
           "preAlert",
@@ -19103,6 +19310,14 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "alarmTone": {
+            "description": "The tone of the alarm, already resolved (contract 13): the one of the type (or its closest parent), else the one of the priority in the settings, else the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
           }
         },
         "required": [
@@ -19115,7 +19330,8 @@
           "reference",
           "location",
           "facts",
-          "createdAt"
+          "createdAt",
+          "alarmTone"
         ]
       },
       "TabletOtherVehicleResponseDto": {
@@ -19708,6 +19924,14 @@
             "type": "string",
             "format": "date-time"
           },
+          "alarmTone": {
+            "description": "The tone of the alarm, already resolved (contract 13): the one of the type (or its closest parent), else the one of the priority in the settings, else the default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmTone"
+              }
+            ]
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -19731,6 +19955,7 @@
           "location",
           "facts",
           "createdAt",
+          "alarmTone",
           "distanceMeters",
           "dispatchedVehicles"
         ]

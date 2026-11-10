@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AlarmToneService, DEFAULT_TONES } from 'src/app/core/services/alarm-tone';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
 import { AlertResponse, alertView, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
@@ -9,8 +10,9 @@ import { AlertResponse, alertView, dispatchText, distanceText, factsText, Firefi
 /**
  * Alarma a pantalla completa (T-040 · docs/diseno/pantallas/celular/*-02-alarma-voy-en-camino.jpg · contrato 08).
  * Clave enorme, dirección, carros, mi cuartel con su distancia (GPS del teléfono, si lo permite) y tres respuestas de
- * un toque. Al abrirla confirma que la alarma llegó. El sonido y la pantalla con el teléfono bloqueado son nativos
- * (push de Firebase, T-038); aquí «Silenciar» queda listo para ese sonido.
+ * un toque. Al abrirla confirma que la alarma llegó. Suena el tono que manda el backend (T-041 · contrato 13: según la clave o la prioridad)
+ * hasta responder o silenciar; el preaviso, una campana una sola vez. Con el teléfono bloqueado, el sonido es el de la
+ * notificación nativa (push de Firebase, T-038).
  */
 @Component({
   selector: 'app-alarm',
@@ -22,6 +24,7 @@ export class AlarmComponent {
   readonly #api = inject(FirefighterAlertApi);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
+  readonly tones = inject(AlarmToneService);
 
   /** Parámetro de la ruta `/alerts/:alertId`. */
   readonly alertId = input.required<string>();
@@ -49,6 +52,7 @@ export class AlarmComponent {
   });
 
   #confirmed = false;
+  #preChimed = false;
   // Un id por respuesta: si la red falla y se reintenta, el backend no duplica.
   #ids = new Map<AlertResponse, string>();
 
@@ -60,6 +64,24 @@ export class AlarmComponent {
       () => undefined,
       { timeout: 8000, maximumAge: 60_000 },
     );
+    // El tono: suena hasta que respondo o silencio.
+    effect(() => {
+      const alert = this.$alert();
+      const muted = this.$muted();
+      untracked(() => {
+        // 0-8 (`silent`): la alarma llega, pero no suena.
+        if (!alert || muted || alert.myResponse || alert.silent) return this.tones.stop();
+        if (alert.kind === 'PRE_ALERT') {
+          if (!this.#preChimed) void this.tones.play('CHIME', { repeat: false });
+          this.#preChimed = true;
+          return;
+        }
+        // El tono ya resuelto por el backend (clave con herencia → prioridad del cuerpo → por defecto · contrato 13).
+        const tone = alert.alarmTone ?? DEFAULT_TONES[alert.incident?.priority ?? 'MEDIUM'];
+        if (this.tones.$playing() !== tone) void this.tones.play(tone);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.tones.stop());
     // Abrir la alarma también confirma que llegó (corta el SMS de respaldo). Solo una vez por alarma.
     effect(() => {
       const alert = this.$alert();
@@ -77,6 +99,7 @@ export class AlarmComponent {
       this.#ids.set(response, id);
     }
     this.$sending.set(response);
+    this.tones.stop();
     this.#api
       .respond(this.alertId(), id, response)
       .pipe(finalize(() => this.$sending.set(null)))

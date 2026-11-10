@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { AlarmTone, AlarmToneService, TONE_NAMES, TONES } from 'src/app/core/services/alarm-tone';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -86,6 +87,10 @@ export class CodesStepComponent {
   readonly #fb = inject(FormBuilder).nonNullable;
 
   readonly priorityLabels = PRIORITY_LABELS;
+  // ---------- Tonos de alarma (T-041 · contrato 13) ----------
+  readonly tonesService = inject(AlarmToneService);
+  readonly toneOptions = TONES;
+  readonly toneNames = TONE_NAMES;
   readonly priorities = Object.keys(PRIORITY_LABELS) as IncidentPriority[];
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly backLink = setupStepLink(previousSetupStep('codes')!);
@@ -151,6 +156,27 @@ export class CodesStepComponent {
       return;
     }
     this.saveAlertSetting({ crewPreference: input }, 'Guardado. Se aplica en la siguiente emergencia.');
+  }
+
+  /** Escuchar un ciclo del tono. */
+  listen(tone: AlarmTone) {
+    void this.tonesService.play(tone, { repeat: false });
+  }
+
+  /** El tono de una prioridad en los ajustes del cuerpo. */
+  saveAlarmTone(priority: IncidentPriority, tone: AlarmTone) {
+    this.saveAlertSetting({ alarmTones: { [priority]: tone } }, `Tono de ${PRIORITY_LABELS[priority].toLowerCase()}: ${TONE_NAMES[tone]}.`);
+  }
+
+  /** En la tabla: «Tono: Sirena» o «Tono: Sirena (heredado)», cuando no sale de la prioridad. */
+  toneOf(type: IncidentTypeDto): string {
+    return `Tono: ${TONE_NAMES[type.effectiveAlarmTone]}${type.alarmToneSource === 'PARENT' ? ' (heredado)' : ''}`;
+  }
+
+  /** «Sirena, de la clave padre» o «Tres pitidos, según la prioridad»: lo que suena si la clave no tiene tono propio. */
+  inheritedTone(type: IncidentTypeDto): string {
+    if (type.alarmToneSource === 'TYPE') return 'de la clave padre o, si no tiene, de la prioridad';
+    return `${TONE_NAMES[type.effectiveAlarmTone]}, ${type.alarmToneSource === 'PARENT' ? 'de la clave padre' : 'según la prioridad'}`;
   }
 
   saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0], message = 'Guardado. Se aplica en la siguiente alarma.') {
@@ -233,6 +259,8 @@ export class CodesStepComponent {
     code: ['', [Validators.required, Validators.maxLength(20)]],
     name: ['', [Validators.required, Validators.maxLength(100)]],
     priority: ['MEDIUM' as IncidentPriority],
+    /** '' = hereda de la clave padre o de la prioridad. */
+    alarmTone: ['' as AlarmTone | ''],
     autoNotifications: [''],
     callerInstructions: [''],
     // Material mínimo: cantidad por tipo de carro (0 = no se pide).
@@ -254,6 +282,7 @@ export class CodesStepComponent {
       code: type.code,
       name: type.name,
       priority: type.priority,
+      alarmTone: type.alarmTone ?? '',
       autoNotifications: type.autoNotifications.join(', '),
       callerInstructions: type.callerInstructions.join('\n'),
       minimum: this.#minimumCounts(type),
@@ -271,6 +300,7 @@ export class CodesStepComponent {
       code: raw.code.trim(),
       name: raw.name.trim(),
       priority: raw.priority,
+      ...((raw.alarmTone || null) === type.alarmTone ? {} : { alarmTone: raw.alarmTone || null }),
       autoNotifications: raw.autoNotifications.split(',').map((s) => s.trim()).filter(Boolean),
       callerInstructions: raw.callerInstructions.split('\n').map((s) => s.trim()).filter(Boolean),
       // Mandarlo lo marca «Editado por el cuerpo»: solo si cambió, para no perder la plantilla al editar otra cosa.

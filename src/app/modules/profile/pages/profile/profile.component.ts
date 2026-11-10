@@ -24,6 +24,7 @@ import {
   ToastService,
 } from 'src/ui';
 import { ProfileDto, ProfileService } from './data-access';
+import { AlarmTonesComponent } from './ui/alarm-tones.component';
 import { userStatusLabel } from 'src/app/modules/admin/shared/user-status';
 
 /** Ancla de la sección de contraseña (la usa el menú de la cuenta). */
@@ -35,6 +36,7 @@ const PASSWORD_SECTION = 'change-password';
   templateUrl: './profile.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AlarmTonesComponent,
     ReactiveFormsModule,
     HeadingComponent,
     AvatarComponent,

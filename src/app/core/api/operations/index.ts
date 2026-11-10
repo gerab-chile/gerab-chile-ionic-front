@@ -11,6 +11,9 @@ export type { AddressCandidateResponseDto } from './models/address-candidate-res
 export type { AddressSource } from './models/address-source';
 export type { AgencyNotificationLineResponseDto } from './models/agency-notification-line-response-dto';
 export type { AgencyNotificationResponseDto } from './models/agency-notification-response-dto';
+export type { AlarmTone } from './models/alarm-tone';
+export type { AlarmToneSource } from './models/alarm-tone-source';
+export type { AlarmTonesResponseDto } from './models/alarm-tones-response-dto';
 export type { AlertKind } from './models/alert-kind';
 export type { AlertReceiptChannel } from './models/alert-receipt-channel';
 export type { AlertReceiptResponseDto } from './models/alert-receipt-response-dto';
@@ -322,6 +325,7 @@ export type { TenantSettingsResponseDto } from './models/tenant-settings-respons
 export type { TenantSetupStep } from './models/tenant-setup-step';
 export type { TypeOptionResponseDto } from './models/type-option-response-dto';
 export type { UnavailableByReasonResponseDto } from './models/unavailable-by-reason-response-dto';
+export type { UpdateAlarmTonesRequestDto } from './models/update-alarm-tones-request-dto';
 export type { UpdateAutoPreAlertRequestDto } from './models/update-auto-pre-alert-request-dto';
 export type { UpdateCompanyRequestDto } from './models/update-company-request-dto';
 export type { UpdateCrewPreferenceRequestDto } from './models/update-crew-preference-request-dto';

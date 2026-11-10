@@ -24,6 +24,13 @@
     }
   </div>
 
+  @if (current && tones.$blocked() && !$muted()) {
+    <button type="button" class="bg-primary-deep rounded-card text-body-lg flex min-h-touch items-center justify-center gap-2 px-4 font-bold" (click)="tones.unlock()">
+      <app-icon name="volume-2" [size]="22" />
+      Toca para activar el sonido
+    </button>
+  }
+
   @if (current) {
     <div class="flex flex-col gap-1">
       @if (view?.code) {

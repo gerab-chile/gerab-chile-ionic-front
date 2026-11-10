@@ -120,6 +120,28 @@
               [disabled]="!canManage || $savingPolicy()"
               (changed)="saveAlertSetting({ allowDirectToScene: $event })" />
           </div>
+          <div class="border-border flex flex-col gap-3 border-t px-4 py-3">
+            <span class="flex flex-col">
+              <span class="text-body font-bold">Tonos de alarma</span>
+              <span class="text-caption text-muted-foreground">Cómo suena la alarma en el celular y la tablet según la prioridad. Una clave puede tener su propio tono (en «Editar»).</span>
+            </span>
+            <div class="grid gap-3 sm:grid-cols-2">
+              @for (p of priorities; track p) {
+                <div class="flex items-end gap-2">
+                  <app-field class="grow" [label]="priorityLabels[p]" [for]="'tone-' + p">
+                    <select app-select [id]="'tone-' + p" [disabled]="!canManage || $savingPolicy()" (change)="saveAlarmTone(p, $any($event.target).value)">
+                      @for (tone of toneOptions; track tone) {
+                        <option [value]="tone" [selected]="settings.value().alarmTones[p] === tone">{{ toneNames[tone] }}</option>
+                      }
+                    </select>
+                  </app-field>
+                  <button app-button variant="tonal" type="button" class="shrink-0" [attr.aria-label]="'Escuchar el tono de ' + priorityLabels[p]" (click)="listen(settings.value().alarmTones[p])">
+                    <app-icon name="volume-2" [size]="20" />
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
           <div class="border-border flex flex-col gap-2 border-t px-4 py-3">
             <div class="flex items-center gap-3">
               <span class="flex grow flex-col">
@@ -246,7 +268,14 @@
           <span class="text-caption text-muted-foreground">· {{ type.children.length }} subclaves</span>
         }
       </td>
-      <td app-td class="hidden md:table-cell"><app-chip [variant]="priorityChipOf(type)">{{ priorityLabelOf(type) }}</app-chip></td>
+      <td app-td class="hidden md:table-cell">
+        <span class="flex flex-col items-start gap-1">
+          <app-chip [variant]="priorityChipOf(type)">{{ priorityLabelOf(type) }}</app-chip>
+          @if (type.alarmToneSource !== 'PRIORITY') {
+            <span class="text-caption text-muted-foreground">{{ toneOf(type) }}</span>
+          }
+        </span>
+      </td>
       <td app-td class="hidden lg:table-cell">
         <span class="flex flex-col items-start gap-1">
           <span [class.text-muted-foreground]="!type.minimumResources.length">{{ minimumOf(type) }}</span>
@@ -298,13 +327,30 @@
         <input app-input id="type-name" formControlName="name" [invalid]="!!required('type', 'name')" />
       </app-field>
     </div>
-    <app-field label="Prioridad" for="type-priority">
-      <select app-select id="type-priority" formControlName="priority">
-        @for (p of priorities; track p) {
-          <option [value]="p">{{ priorityLabels[p] }}</option>
-        }
-      </select>
-    </app-field>
+    <div class="grid gap-4 md:grid-cols-2">
+      <app-field label="Prioridad" for="type-priority">
+        <select app-select id="type-priority" formControlName="priority">
+          @for (p of priorities; track p) {
+            <option [value]="p">{{ priorityLabels[p] }}</option>
+          }
+        </select>
+      </app-field>
+      @if ($typeSheet(); as sheetType) {
+        <div class="flex items-end gap-2">
+          <app-field class="grow" label="Tono de alarma" for="type-tone" [hint]="'Heredar: ' + inheritedTone(sheetType) + '.'">
+            <select app-select id="type-tone" formControlName="alarmTone">
+              <option value="">Heredar</option>
+              @for (tone of toneOptions; track tone) {
+                <option [value]="tone">{{ toneNames[tone] }}</option>
+              }
+            </select>
+          </app-field>
+          <button app-button variant="tonal" type="button" class="mb-6 shrink-0" aria-label="Escuchar el tono de esta clave" (click)="listen(typeForm.controls.alarmTone.value || sheetType.effectiveAlarmTone)">
+            <app-icon name="volume-2" [size]="20" />
+          </button>
+        </div>
+      }
+    </div>
     <fieldset class="flex flex-col gap-2">
       <legend class="text-body text-muted-foreground mb-1">Material mínimo · carros que la central despacha con esta clave</legend>
       <div class="grid grid-cols-2 gap-3 md:grid-cols-3" formGroupName="minimum">

@@ -1,4 +1,5 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { AlarmToneService, DEFAULT_TONES } from 'src/app/core/services/alarm-tone';
 import { ButtonComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, RadioComponent, SectionLabelComponent } from 'src/ui';
 import {
   CANNOT_DEPART_LABELS,
@@ -42,7 +43,24 @@ type CrewRow = CrewCandidate & { selected: boolean; role: CrewSelection['role'];
             {{ $badge() }}
           </span>
           <span class="text-body-lg font-mono">hace {{ $since() }}</span>
+          @if ($ring()) {
+            <span class="grow"></span>
+            <button
+              type="button"
+              class="bg-primary-deep flex size-14 items-center justify-center rounded-full"
+              [attr.aria-label]="$muted() ? 'Activar el sonido de la alarma' : 'Silenciar la alarma'"
+              [attr.aria-pressed]="$muted()"
+              (click)="$muted.set(!$muted())">
+              <app-icon [name]="$muted() ? 'volume-2' : 'volume-x'" [size]="26" />
+            </button>
+          }
         </div>
+        @if ($ring() && tones.$blocked() && !$muted()) {
+          <button type="button" class="bg-primary-deep rounded-card text-body-lg flex min-h-touch items-center justify-center gap-2 px-4 font-bold" (click)="tones.unlock()">
+            <app-icon name="volume-2" [size]="22" />
+            Toca para activar el sonido
+          </button>
+        }
         <div class="flex flex-col">
           @if (incident.type) {
             <span app-heading level="alarm-code" class="whitespace-nowrap">{{ incident.type.code }}</span>
@@ -162,6 +180,8 @@ type CrewRow = CrewCandidate & { selected: boolean; role: CrewSelection['role'];
   `,
 })
 export class UnitAlarmComponent {
+  protected readonly tones = inject(AlarmToneService);
+  protected readonly $muted = signal(false);
   readonly $vehicleCode = input.required<string>({ alias: 'vehicleCode' });
   readonly $incident = input.required<TabletIncident>({ alias: 'incident' });
   /** null en una salida libre: no hay despacho todavía. */
@@ -175,9 +195,24 @@ export class UnitAlarmComponent {
   readonly $declined = input<CannotDepartReason | null>(null, { alias: 'declined' });
   readonly $busy = input(false, { alias: 'busy' });
   readonly $canGoBack = input(false, { alias: 'canGoBack', transform: booleanAttribute });
+  /** Suena el tono de la emergencia (T-041 · contrato 13) hasta salir, decir que no se puede o silenciar. */
+  readonly $ring = input(false, { alias: 'ring', transform: booleanAttribute });
   readonly $depart = output<CrewSelection[]>({ alias: 'depart' });
   readonly $cannotDepart = output<{ reason: CannotDepartReason; note: string | undefined }>({ alias: 'cannotDepart' });
   readonly $back = output<void>({ alias: 'back' });
+
+  constructor() {
+    effect(() => {
+      const ring = this.$ring() && !this.$muted() && !this.$declined() && !this.$busy();
+      const incident = this.$incident();
+      const tone = incident.alarmTone ?? DEFAULT_TONES[incident.priority];
+      untracked(() => {
+        if (!ring) return this.tones.stop();
+        if (this.tones.$playing() !== tone) void this.tones.play(tone);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.tones.stop());
+  }
 
   protected readonly factLabels = FACT_LABELS;
   protected readonly statusLabels = DISPATCH_STATUS_LABELS;

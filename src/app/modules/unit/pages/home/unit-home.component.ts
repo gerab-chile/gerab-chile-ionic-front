@@ -56,6 +56,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
         [now]="$now()"
         [vehiclePosition]="$position()"
         [declined]="$declined()"
+        ring
         (depart)="depart($event)"
         (cannotDepart)="cannotDepart($event.reason, $event.note)" />
     } @else {
