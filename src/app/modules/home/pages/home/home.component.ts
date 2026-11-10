@@ -18,13 +18,13 @@ import {
   HomeHeaderComponent,
   IncidentCardComponent,
   IncidentStatusCardComponent,
-  MeetingNoticeCardComponent,
   PreAlertCardComponent,
 } from './ui';
 
 /**
  * 3. Inicio del voluntario (docs/diseno/pantallas/celular/*-03-inicio.jpg). La emergencia en curso, el preaviso y la
- * disponibilidad salen del contrato 08; «Ver» abre la alarma o, si ya respondí, «En camino».
+ * disponibilidad salen del contrato 08; «Mi compañía ahora» y «Llamar a la central», del contrato 14. «Ver» abre la alarma
+ * o, si ya respondí, «En camino».
  */
 @Component({
   selector: 'app-home',
@@ -42,7 +42,6 @@ import {
     QuickActionComponent,
     NoticeComponent,
     CompanyCardComponent,
-    MeetingNoticeCardComponent,
     StationCheckInSheetComponent,
   ],
   host: { class: 'grid items-start gap-3.5 @2xl:grid-cols-2 @6xl:grid-cols-3' },
@@ -55,13 +54,6 @@ export class HomeComponent {
   readonly #whoami = inject(WhoamiService);
   readonly $company = computed(() => this.#whoami.$roles().map((role) => role.name).join(' · '));
   readonly $firstName = computed(() => (this.#whoami.$whoami()?.user ?? this.#user())?.name ?? '');
-
-  readonly quickActions = [
-    { icon: 'qr-code', label: 'Marcar en el cuartel' },
-    { icon: 'phone', label: 'Llamar a la central' },
-    { icon: 'droplet', label: 'Grifos cercanos' },
-    { icon: 'clock', label: 'Mis horas' },
-  ];
 
   // ---------- Emergencia en curso ----------
   readonly $responding = signal(false);
@@ -140,11 +132,6 @@ export class HomeComponent {
   // ---------- Marcar en el cuartel (contrato 09) ----------
   readonly $checkInOpen = signal(false);
 
-  quickAction(icon: string) {
-    if (icon === 'qr-code') this.$checkInOpen.set(true);
-    else this.comingSoon();
-  }
-
   marked(result: CheckInResult) {
     this.$checkInOpen.set(false);
     this.store.reload();
@@ -152,10 +139,5 @@ export class HomeComponent {
       result.direction === 'IN' ? `Entrada ${clock(result.at)}. Quedas 0-9 en el cuartel.` : `Salida ${clock(result.at)}. Sigues 0-9, fuera del cuartel.`,
       'success',
     );
-  }
-
-  // TODO: estas pantallas todavía no existen.
-  comingSoon() {
-    this.#toast.show('Disponible pronto.', 'warning');
   }
 }

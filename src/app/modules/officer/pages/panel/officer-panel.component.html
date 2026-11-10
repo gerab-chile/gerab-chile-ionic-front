@@ -12,6 +12,10 @@
 
       @if ($closed()) {
         <app-notice variant="success" title="Emergencia cerrada">El parte está firmado. Lo marcado ya no se puede cambiar.</app-notice>
+      } @else if ($operationallyClosed()) {
+        <app-notice variant="info" title="Cierre operativo">
+          Ya no se marcan hitos ni se dicta a la bitácora. Quedan abiertas las fotos, la toma de datos y la firma del parte.
+        </app-notice>
       } @else if (!store.$isCommander()) {
         <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="command-title">
           <h2 id="command-title" class="text-body-lg font-bold">{{ $otherCommander() ? 'A cargo: ' + $otherCommander()!.name : 'Nadie ha tomado el mando' }}</h2>
@@ -34,8 +38,8 @@
         <app-notice variant="info" dismissible (dismissed)="outbox.dismissWarnings()">{{ warningLabels[code] }}</app-notice>
       }
 
-      <app-milestone-grid [marks]="store.$milestones()" [disabled]="!store.$isCommander() || $closed()" (mark)="mark($event)" (void)="void($event)" />
-      @if (store.$isCommander() && !$closed()) {
+      <app-milestone-grid [marks]="store.$milestones()" [disabled]="!store.$isCommander() || $closed() || $operationallyClosed()" (mark)="mark($event)" (void)="void($event)" />
+      @if (store.$isCommander() && !$closed() && !$operationallyClosed()) {
         <div class="-mt-1.5 flex justify-end">
           @if ($falseAlarm(); as falseAlarm) {
             <button app-button variant="text" type="button" (click)="void('FALSE_ALARM')">Falsa alarma · 6-16 · {{ clock(falseAlarm.occurredAt) }}</button>
@@ -90,7 +94,7 @@
       <app-icon name="camera" [size]="22" />
     </button>
     <input #photoInput type="file" accept="image/*" capture="environment" hidden (change)="photoPicked($event)" />
-    <button app-button size="lg" class="flex-1" type="button" [disabled]="!store.$isCommander()" (click)="$noteOpen.set(true)">
+    <button app-button size="lg" class="flex-1" type="button" [disabled]="!store.$isCommander() || $operationallyClosed()" (click)="$noteOpen.set(true)">
       <app-icon name="mic" [size]="22" />
       Dictar a la bitácora
     </button>

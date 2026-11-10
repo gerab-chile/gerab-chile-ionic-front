@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, tenantGuard } from 'src/app/core';
 import { LayoutComponent } from './layout.component';
-import { ComingSoonComponent } from './pages/coming-soon/coming-soon.component';
 
 const routes: Routes = [
   {
@@ -15,10 +14,11 @@ const routes: Routes = [
       { path: 'home', loadChildren: () => import('../home/home.routes') },
       { path: 'profile', loadChildren: () => import('../profile/profile.routes') },
       { path: 'admin', loadChildren: () => import('../admin/admin.routes') },
-      // TODO: pantallas de emergencias, cuartel y citaciones.
-      { path: 'incidents', component: ComingSoonComponent, data: { title: 'Emergencias', icon: 'siren' } },
-      { path: 'station', component: ComingSoonComponent, data: { title: 'Cuartel', icon: 'landmark' } },
-      { path: 'meetings', component: ComingSoonComponent, data: { title: 'Citaciones', icon: 'calendar' } },
+      // «Emergencias» y «Cuartel» del voluntario (contrato 14).
+      { path: 'incidents', loadChildren: () => import('../company/company.routes').then((m) => m.INCIDENT_ROUTES) },
+      { path: 'station', loadChildren: () => import('../company/company.routes').then((m) => m.STATION_ROUTES) },
+      // Las citaciones son de la Fase 3: un enlace viejo vuelve al inicio.
+      { path: 'meetings', redirectTo: 'home' },
     ],
   },
 ];

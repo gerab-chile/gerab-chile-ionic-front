@@ -23,6 +23,11 @@ export interface TenantSettingsResponseDto {
   crewPreference: CrewPreferenceSettingsResponseDto;
 
   /**
+   * «Llamar a la central» in the phone of the firefighter (contract 14), E.164; null: hidden
+   */
+  dispatchCenterPhone: string | null;
+
+  /**
    * Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)
    */
   dispatchMode: DispatchMode;

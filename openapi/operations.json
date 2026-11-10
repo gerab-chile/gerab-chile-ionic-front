@@ -7532,6 +7532,309 @@
         ]
       }
     },
+    "/operations/api/me/company": {
+      "get": {
+        "description": "Of the company of my firefighter: at the station, 0-9 away and drivers 0-9; its vehicles with the status of the fleet, the emergency they are in and the capacity to leave (contract 09); the phone of the dispatch center. Every 30 s with If-None-Match (304).",
+        "operationId": "findMyCompany",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCompanyResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED: the account has no firefighter linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My company now (home of the phone)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/station": {
+      "get": {
+        "description": "The station of my company: who checked in (short name, since, driver or officer; also of another company of a shared station, as the kiosk shows them) and the capacity of each vehicle (contract 09). Without sensitive data. Every 30 s with If-None-Match (304).",
+        "operationId": "findMyStation",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyStationResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED: the account has no firefighter linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My station now",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/incidents": {
+      "get": {
+        "description": "Received in the period (default the last 30 days, up to 366): the ones where a vehicle of my company went, and the ones I answered «voy» or went in a vehicle, of any company. The newest first.",
+        "operationId": "findAllMyIncidents",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Number page",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "description": "Per page (max 100)",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Local date; default: 30 days before to",
+            "schema": {
+              "format": "date",
+              "example": "2026-10-12",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Included; default today. Up to 366 days",
+            "schema": {
+              "format": "date",
+              "example": "2026-11-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful paginated response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MyIncidentResponseDto"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/PaginationMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · DATE_RANGE_TOO_LONG",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED: the account has no firefighter linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The emergencies of my company and mine",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/incidents/{id}": {
+      "get": {
+        "description": "The key times (the same of the incident report), the vehicles with their crew (short names), the officer in charge and the public log (without notes, calls, field report, photos nor the report). reportSigned: the PDF is only for the officers and the dispatch center.",
+        "operationId": "findMyIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyIncidentDetailResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "My company did not go and I did not answer, or of another fire department · FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An emergency of my company, read only",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/fleet": {
       "get": {
         "description": "summary only by companyId (the chips do not change when filtering). Each row: status (AVAILABLE, ON_INCIDENT, OUT_OF_SERVICE), km, pump hours, the document that expires first and the alerts (the first is the main one). Every 30 s with If-None-Match (304).",
@@ -13065,6 +13368,12 @@
               }
             ]
           },
+          "dispatchCenterPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56223456789",
+            "description": "«Llamar a la central» in the phone of the firefighter (contract 14), E.164; null: hidden"
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -13089,6 +13398,7 @@
           "vehicleLogSigner",
           "responseTimeTargets",
           "alarmTones",
+          "dispatchCenterPhone",
           "dispatchMode",
           "updatedAt"
         ]
@@ -13257,6 +13567,12 @@
                 "$ref": "#/components/schemas/UpdateAlarmTonesRequestDto"
               }
             ]
+          },
+          "dispatchCenterPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "2 2345 6789",
+            "description": "The phone of the dispatch center (contract 14): a Chilean number or one with +; null removes it"
           }
         }
       },
@@ -21253,12 +21569,760 @@
           "approvedBy"
         ]
       },
+      "MyCompanyRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Bomba Santiago"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name"
+        ]
+      },
+      "MyCompanyTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "atStation": {
+            "type": "number",
+            "example": 4,
+            "description": "Of my company, checked in at a station"
+          },
+          "onDutyAway": {
+            "type": "number",
+            "example": 6,
+            "description": "0-9 away from the station"
+          },
+          "driversOnDuty": {
+            "type": "number",
+            "example": 3,
+            "description": "Drivers 0-9, at the station or away"
+          },
+          "offDuty": {
+            "type": "number",
+            "example": 10
+          }
+        },
+        "required": [
+          "atStation",
+          "onDutyAway",
+          "driversOnDuty",
+          "offDuty"
+        ]
+      },
       "FleetVehicleStatus": {
         "type": "string",
         "enum": [
           "AVAILABLE",
           "ON_INCIDENT",
           "OUT_OF_SERVICE"
+        ],
+        "description": "As the fleet (contract 12)"
+      },
+      "FleetIncidentRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 21
+          },
+          "departedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The departure of the vehicle (contract 14); null: not left yet"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "departedAt"
+        ]
+      },
+      "MyCompanyVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "status": {
+            "description": "As the fleet (contract 12)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetVehicleStatus"
+              }
+            ]
+          },
+          "outOfServiceReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "incident": {
+            "nullable": true,
+            "description": "«En emergencia N° 21 · salió 14:32»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetIncidentRefResponseDto"
+              }
+            ]
+          },
+          "readiness": {
+            "description": "The capacity to leave of contract 09: READY «Sale ya», DELAYED «Con demora», NO_DRIVER, OUT_OF_SERVICE, DISPATCHED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleReadiness"
+              }
+            ]
+          },
+          "driversAtStation": {
+            "type": "number",
+            "example": 2,
+            "description": "Qualified drivers of the vehicle checked in at its station"
+          },
+          "crewAtStation": {
+            "type": "number",
+            "example": 5,
+            "description": "Checked in at its station"
+          },
+          "minimumCrew": {
+            "type": "number",
+            "nullable": true
+          },
+          "crewShort": {
+            "type": "boolean",
+            "description": "Fewer at the station than the minimum crew (only a warning)"
+          }
+        },
+        "required": [
+          "vehicleId",
+          "code",
+          "type",
+          "status",
+          "outOfServiceReason",
+          "incident",
+          "readiness",
+          "driversAtStation",
+          "crewAtStation",
+          "minimumCrew",
+          "crewShort"
+        ]
+      },
+      "MyCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/MyCompanyRefResponseDto"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MyCompanyTotalsResponseDto"
+          },
+          "summary": {
+            "description": "The same of the dispatch center",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanySummary"
+              }
+            ]
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyCompanyVehicleResponseDto"
+            }
+          },
+          "dispatchCenterPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56223456789",
+            "description": "«Llamar a la central» (tel:); null: hidden"
+          },
+          "shiftChangeAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The next shift change"
+          }
+        },
+        "required": [
+          "company",
+          "totals",
+          "summary",
+          "vehicles",
+          "dispatchCenterPhone",
+          "shiftChangeAt"
+        ]
+      },
+      "MyStationRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel General"
+          },
+          "companyNumbers": {
+            "example": [
+              1,
+              3
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "companyNumbers"
+        ]
+      },
+      "MyStationPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "J. Pérez",
+            "description": "Only the short name: never the RUT, the phone nor the license"
+          },
+          "initials": {
+            "type": "string",
+            "example": "JP"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Checked in at"
+          },
+          "isDriver": {
+            "type": "boolean"
+          },
+          "isOfficer": {
+            "type": "boolean"
+          },
+          "support": {
+            "type": "boolean",
+            "description": "Of another company (shared station or support)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "shortName",
+          "initials",
+          "companyNumber",
+          "since",
+          "isDriver",
+          "isOfficer",
+          "support"
+        ]
+      },
+      "MyStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "station": {
+            "nullable": true,
+            "description": "null: my company has no station",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyStationRefResponseDto"
+              }
+            ]
+          },
+          "present": {
+            "description": "Checked in at my station now",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyStationPersonResponseDto"
+            }
+          },
+          "vehicles": {
+            "description": "The capacity of each vehicle of the station (contract 09)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleCapacityResponseDto"
+            }
+          },
+          "shiftChangeAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "station",
+          "present",
+          "vehicles",
+          "shiftChangeAt"
+        ]
+      },
+      "ReportIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio en casa habitación"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "false: the preliminary one (not confirmed yet)"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "confirmed"
+        ]
+      },
+      "MyIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 21
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "falseAlarm": {
+            "type": "boolean"
+          },
+          "companyVehicles": {
+            "example": [
+              "B-1"
+            ],
+            "description": "The vehicles of my company that went",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "iWent": {
+            "type": "boolean",
+            "description": "I answered «voy» or went in a vehicle"
+          },
+          "myResponse": {
+            "nullable": true,
+            "description": "My last answer to the alarm",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "receivedAt",
+          "type",
+          "address",
+          "status",
+          "falseAlarm",
+          "companyVehicles",
+          "iWent",
+          "myResponse"
+        ]
+      },
+      "MyIncidentTimesResponseDto": {
+        "type": "object",
+        "properties": {
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "alarmAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "firstDepartureAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "firstOnSceneAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "controlledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "operationallyClosedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "receivedAt",
+          "alarmAt",
+          "firstDepartureAt",
+          "firstOnSceneAt",
+          "controlledAt",
+          "operationallyClosedAt"
+        ]
+      },
+      "SegmentTimesResponseDto": {
+        "type": "object",
+        "properties": {
+          "callToAlarm": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "alarmToDeparture": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "departureToOnScene": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          },
+          "onSceneToControlled": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds (null: a time is missing)"
+          }
+        },
+        "required": [
+          "callToAlarm",
+          "alarmToDeparture",
+          "departureToOnScene",
+          "onSceneToControlled"
+        ]
+      },
+      "MyIncidentCommanderResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "roleName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Capitán"
+          }
+        },
+        "required": [
+          "name",
+          "roleName"
+        ]
+      },
+      "MyIncidentCrewMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "shortName": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "shortName",
+          "role"
+        ]
+      },
+      "MyIncidentVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "departedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "returnedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Back in its station (6-10) or out of service"
+          },
+          "crew": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyIncidentCrewMemberResponseDto"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "companyNumber",
+          "status",
+          "departedAt",
+          "arrivedAt",
+          "returnedAt",
+          "crew"
+        ]
+      },
+      "PublicLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventType"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "B-1 en el lugar (6-3)",
+            "description": "Made by the backend from the event, without free notes"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "origin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventOrigin"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "type",
+          "text",
+          "vehicleCode",
+          "origin"
+        ]
+      },
+      "MyIncidentDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 21
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "falseAlarm": {
+            "type": "boolean"
+          },
+          "companyVehicles": {
+            "example": [
+              "B-1"
+            ],
+            "description": "The vehicles of my company that went",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "iWent": {
+            "type": "boolean",
+            "description": "I answered «voy» or went in a vehicle"
+          },
+          "myResponse": {
+            "nullable": true,
+            "description": "My last answer to the alarm",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          },
+          "times": {
+            "description": "The same times of the incident report",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyIncidentTimesResponseDto"
+              }
+            ]
+          },
+          "segments": {
+            "description": "The same seconds of GET /reports/incidents",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SegmentTimesResponseDto"
+              }
+            ]
+          },
+          "commander": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyIncidentCommanderResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "description": "Every vehicle dispatched, of any company",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyIncidentVehicleResponseDto"
+            }
+          },
+          "log": {
+            "description": "The public log, newest first: creation, dispatch, 6-x, status, 7-0, milestones, sub code and agencies. Never notes, calls, field report, photos nor the report",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicLogLineResponseDto"
+            }
+          },
+          "reportSigned": {
+            "type": "boolean",
+            "description": "The report is signed (the PDF is only for the officers and the dispatch center)"
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "receivedAt",
+          "type",
+          "address",
+          "status",
+          "falseAlarm",
+          "companyVehicles",
+          "iWent",
+          "myResponse",
+          "times",
+          "segments",
+          "commander",
+          "vehicles",
+          "log",
+          "reportSigned"
         ]
       },
       "FleetSummaryResponseDto": {
@@ -21299,23 +22363,6 @@
           "outOfService",
           "maintenanceDue",
           "documentsDue"
-        ]
-      },
-      "FleetIncidentRefResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "number": {
-            "type": "number",
-            "example": 21
-          }
-        },
-        "required": [
-          "id",
-          "number"
         ]
       },
       "VehicleDocumentType": {
@@ -22587,59 +23634,6 @@
           "to",
           "timeZone",
           "segments"
-        ]
-      },
-      "ReportIncidentTypeResponseDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "10-0-1"
-          },
-          "name": {
-            "type": "string",
-            "example": "Incendio en casa habitación"
-          },
-          "confirmed": {
-            "type": "boolean",
-            "description": "false: the preliminary one (not confirmed yet)"
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "confirmed"
-        ]
-      },
-      "SegmentTimesResponseDto": {
-        "type": "object",
-        "properties": {
-          "callToAlarm": {
-            "type": "number",
-            "nullable": true,
-            "description": "Seconds (null: a time is missing)"
-          },
-          "alarmToDeparture": {
-            "type": "number",
-            "nullable": true,
-            "description": "Seconds (null: a time is missing)"
-          },
-          "departureToOnScene": {
-            "type": "number",
-            "nullable": true,
-            "description": "Seconds (null: a time is missing)"
-          },
-          "onSceneToControlled": {
-            "type": "number",
-            "nullable": true,
-            "description": "Seconds (null: a time is missing)"
-          }
-        },
-        "required": [
-          "callToAlarm",
-          "alarmToDeparture",
-          "departureToOnScene",
-          "onSceneToControlled"
         ]
       },
       "ReportIncidentReportResponseDto": {

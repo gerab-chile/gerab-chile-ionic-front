@@ -1,10 +1,14 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, interval, startWith, switchMap } from 'rxjs';
+import { CompanyApi, MyCompany } from 'src/app/modules/company/data-access';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { CommandIncident, OfficerApi } from 'src/app/modules/officer/data-access';
 import { AlertResponse, alertView, Availability, AvailabilityInput, FirefighterAlertApi, MyAlert, VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { readApiError } from 'src/app/core/utils';
-import { DEMO_COMPANY, DEMO_MEETING_NOTICE } from './home-demo';
-import { ActiveIncident, CompanyNow, MeetingNotice, VehicleStatus } from './home.models';
+import { ActiveIncident, VehicleStatus } from './home.models';
+
+const COMPANY_REFRESH_MS = 30_000;
 
 const VEHICLE_STATE: Record<string, VehicleStatus['state']> = {
   ALERTED: 'en-route',
@@ -17,14 +21,15 @@ const VEHICLE_STATE: Record<string, VehicleStatus['state']> = {
 
 /**
  * Estado del inicio del voluntario. La emergencia en curso, el preaviso y la disponibilidad salen de
- * FirefighterAlertApi (contrato 08, hoy con datos simulados). Mi compañía y la citación siguen en home-demo.ts
- * hasta que tengan contrato.
+ * FirefighterAlertApi (contrato 08); «Mi compañía ahora» y el teléfono de la central, de CompanyApi (contrato 14, cada
+ * 30 s con ETag). La citación es de la Fase 3.
  */
 @Injectable()
 export class HomeStore {
   readonly #api = inject(FirefighterAlertApi);
   readonly #officer = inject(OfficerApi);
   readonly #whoami = inject(WhoamiService);
+  readonly #company = inject(CompanyApi);
 
   readonly $alerts = signal<MyAlert[]>([]);
   /** La alarma de verdad más reciente (sale en la tarjeta roja). */
@@ -58,8 +63,8 @@ export class HomeStore {
     const permissions = this.#whoami.$permissions();
     return permissions.has('incidents:command') || permissions.has('incidents:close');
   });
-  readonly $company = signal<CompanyNow>(DEMO_COMPANY);
-  readonly $meetingNotice = signal<MeetingNotice | null>(DEMO_MEETING_NOTICE);
+  /** Mi compañía ahora (null mientras carga o sin voluntario ligado). */
+  readonly $company = signal<MyCompany | null>(null);
   /** Segundos desde el despacho (cronómetro de la tarjeta de emergencia). */
   readonly $elapsed = signal(0);
 
@@ -76,6 +81,13 @@ export class HomeStore {
     tick();
     const timer = setInterval(tick, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    interval(COMPANY_REFRESH_MS)
+      .pipe(
+        startWith(0),
+        switchMap(() => this.#company.company().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((company) => this.$company.set(company));
   }
 
   /** 404 FIREFIGHTER_NOT_LINKED: la cuenta aún no está ligada a un voluntario (paso 7). */

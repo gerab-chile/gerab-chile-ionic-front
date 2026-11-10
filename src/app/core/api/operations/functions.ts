@@ -125,6 +125,14 @@ export type { CreateAlertReceipt$Params as CreateAlertReceipt$Params } from './f
 export { createAlertReceipt as createAlertReceipt } from './fn/firefighter-app/create-alert-receipt';
 export type { CreateMyStationCheckIn$Params as CreateMyStationCheckIn$Params } from './fn/firefighter-app/create-my-station-check-in';
 export { createMyStationCheckIn as createMyStationCheckIn } from './fn/firefighter-app/create-my-station-check-in';
+export type { FindMyCompany$Params as FindMyCompany$Params } from './fn/firefighter-app/find-my-company';
+export { findMyCompany as findMyCompany } from './fn/firefighter-app/find-my-company';
+export type { FindMyStation$Params as FindMyStation$Params } from './fn/firefighter-app/find-my-station';
+export { findMyStation as findMyStation } from './fn/firefighter-app/find-my-station';
+export type { FindAllMyIncidents$Params as FindAllMyIncidents$Params } from './fn/firefighter-app/find-all-my-incidents';
+export { findAllMyIncidents as findAllMyIncidents } from './fn/firefighter-app/find-all-my-incidents';
+export type { FindMyIncident$Params as FindMyIncident$Params } from './fn/firefighter-app/find-my-incident';
+export { findMyIncident as findMyIncident } from './fn/firefighter-app/find-my-incident';
 export type { CreatePreAlert$Params as CreatePreAlert$Params } from './fn/pre-alerts/create-pre-alert';
 export { createPreAlert as createPreAlert } from './fn/pre-alerts/create-pre-alert';
 export type { CreatePreAlertCancellation$Params as CreatePreAlertCancellation$Params } from './fn/pre-alerts/create-pre-alert-cancellation';

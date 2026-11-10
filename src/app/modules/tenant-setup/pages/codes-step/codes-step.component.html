@@ -109,6 +109,24 @@
               [disabled]="!canManage || $savingPolicy()"
               (change)="saveAlertSetting({ shiftChangeTime: $any($event.target).value })" />
           </div>
+          <div class="border-border flex flex-wrap items-center gap-3 border-t px-4 py-3">
+            <label class="flex grow flex-col" for="dispatch-phone">
+              <span class="text-body font-bold">Teléfono de la central</span>
+              <span class="text-caption text-muted-foreground">Para «Llamar a la central» en el celular. Vacío, el botón no aparece.</span>
+            </label>
+            <input
+              app-input
+              mono
+              id="dispatch-phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="off"
+              placeholder="+56 2 2345 6789"
+              class="w-48"
+              [value]="settings.value().dispatchCenterPhone ?? ''"
+              [disabled]="!canManage || $savingPolicy()"
+              (change)="saveDispatchPhone($any($event.target).value)" />
+          </div>
           <div class="border-border flex items-center gap-3 border-t px-4 py-3">
             <span class="flex grow flex-col">
               <span class="text-body font-bold">«Voy directo al lugar»</span>

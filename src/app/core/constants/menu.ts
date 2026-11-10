@@ -27,7 +27,7 @@ const OPERATION: SideNavGroup = {
     { label: 'Inicio', icon: 'house', route: '/home' },
     { label: 'Emergencias', icon: 'siren', route: '/incidents' },
     { label: 'Cuartel', icon: 'landmark', route: '/station' },
-    { label: 'Citaciones', icon: 'calendar', route: '/meetings' },
+    // Las citaciones son de la Fase 3 (alcance).
   ],
 };
 

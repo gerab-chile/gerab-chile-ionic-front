@@ -66,6 +66,8 @@ export class OfficerPanelComponent {
   protected readonly clock = clockTime;
   protected readonly warningLabels = COMMAND_WARNING_LABELS;
   protected readonly $closed = computed(() => this.store.$panel()?.incident.status === 'CLOSED');
+  /** Cierre operativo: ya no entran hitos, notas ni el mando (contrato 11); siguen abiertas las fotos, la toma de datos y la firma. */
+  protected readonly $operationallyClosed = computed(() => this.store.$panel()?.incident.status === 'OPERATIONALLY_CLOSED');
   protected readonly $falseAlarm = computed(() => this.store.$milestones().get('FALSE_ALARM') ?? null);
   /** Otro oficial está a cargo: tomar el mando deja la transferencia en la bitácora. */
   protected readonly $otherCommander = computed(() => {

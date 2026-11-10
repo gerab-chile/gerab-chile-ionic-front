@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { readApiError } from 'src/app/core/utils';
 import { AlarmTone, AlarmToneService, TONE_NAMES, TONES } from 'src/app/core/services/alarm-tone';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -179,7 +180,18 @@ export class CodesStepComponent {
     return `${TONE_NAMES[type.effectiveAlarmTone]}, ${type.alarmToneSource === 'PARENT' ? 'de la clave padre' : 'según la prioridad'}`;
   }
 
-  saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0], message = 'Guardado. Se aplica en la siguiente alarma.') {
+  /** Teléfono de «Llamar a la central» (contrato 14): vacío lo borra. El backend lo deja en E.164 o responde 400. */
+  saveDispatchPhone(value: string) {
+    const phone = value.trim();
+    if (phone === (this.settings.value()?.dispatchCenterPhone ?? '')) return;
+    this.saveAlertSetting(
+      { dispatchCenterPhone: phone || null },
+      phone ? 'Teléfono guardado. Aparece en «Llamar a la central».' : 'Teléfono borrado. «Llamar a la central» ya no aparece.',
+      'Ese teléfono no es válido. Escríbelo como +56 2 2345 6789.',
+    );
+  }
+
+  saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0], message = 'Guardado. Se aplica en la siguiente alarma.', invalidMessage?: string) {
     if (!this.canManage || !this.settings.hasValue()) return;
     if (input.shiftChangeTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.shiftChangeTime)) {
       this.#toast.show('Escribe la hora como 08:00.', 'warning');
@@ -195,7 +207,8 @@ export class CodesStepComponent {
       error: (error) => {
         this.$savingPolicy.set(false);
         this.settings.reload();
-        this.#toast.show(setupErrorMessage(error, 'No pudimos guardar el cambio. Inténtalo de nuevo.'), 'error');
+        const invalid = invalidMessage && readApiError(error).status === 400;
+        this.#toast.show(invalid ? invalidMessage : setupErrorMessage(error, 'No pudimos guardar el cambio. Inténtalo de nuevo.'), 'error');
       },
     });
   }

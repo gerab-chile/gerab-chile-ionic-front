@@ -22,11 +22,4 @@ export type ActiveIncident = Readonly<{
   firefightersEnRoute: number;
 }>;
 
-export type CompanyNow = Readonly<{
-  atStation: number;
-  availableOutside: number;
-  drivers: number;
-  vehicles: Readonly<{ code: string; type: string; detail: string; state: StatusDotState }>[];
-}>;
-
 export type MeetingNotice = Readonly<{ weekday: string; day: number; title: string; detail: string }>;

@@ -12,7 +12,7 @@ import { CodeComponent, IconComponent, StatusDotComponent, StatusDotState } from
   host: { class: 'border-border flex min-h-touch w-full items-center gap-2.5 border-t pt-2.5 text-left' },
   template: `
     @if ($code()) {
-      <app-code class="w-10.5 shrink-0 font-bold">{{ $code() }}</app-code>
+      <app-code class="min-w-10.5 shrink-0 font-bold whitespace-nowrap">{{ $code() }}</app-code>
     }
     <span class="flex min-w-0 grow flex-col">
       <span class="text-body truncate">{{ $title() }}</span>

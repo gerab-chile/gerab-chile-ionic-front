@@ -161,7 +161,12 @@ export class OfficerFieldReportComponent {
       photos = pending;
     });
     effect(() => {
-      if (this.outbox.$rejections().some((rejection) => rejection.incidentId === this.incidentId() && rejection.code === 'INCIDENT_CLOSED')) this.$closed.set(true);
+      // Solo el rechazo de la toma de datos: en el cierre operativo los hitos ya no entran, pero la toma de datos sí
+      // (contrato 11); se cierra con la emergencia CLOSED.
+      const closed = this.outbox.$rejections().some(
+        (rejection) => rejection.incidentId === this.incidentId() && rejection.what === 'field' && rejection.code === 'INCIDENT_CLOSED',
+      );
+      if (closed) this.$closed.set(true);
     });
   }
 

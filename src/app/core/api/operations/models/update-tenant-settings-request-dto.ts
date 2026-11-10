@@ -26,6 +26,11 @@ export interface UpdateTenantSettingsRequestDto {
   crewPreference?: UpdateCrewPreferenceRequestDto;
 
   /**
+   * The phone of the dispatch center (contract 14): a Chilean number or one with +; null removes it
+   */
+  dispatchCenterPhone?: string | null;
+
+  /**
    * If the type of emergency has no minimum resources: select the nearest available pump, or nothing
    */
   noMinimumResourcesPolicy?: NoMinimumResourcesPolicy;

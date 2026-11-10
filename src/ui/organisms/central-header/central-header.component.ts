@@ -9,7 +9,7 @@ export type CentralNavItem = Readonly<{ label: string; link?: string; exact?: bo
 /**
  * Encabezado de la central de alarmas (docs/diseno/pantallas/escritorio/escritorio-0*): insignia y nombre del cuerpo
  * primero, secciones de la central, estado ([centralStatus]: «2 activas», «5 de 11 carros»), logo «Siempre 0-9»
- * (tablero claro u oscuro según el modo, 120 px) y la hora en IBM Plex Mono.
+ * (tablero claro u oscuro según el modo, 120 px; símbolo en el celular) y la hora en IBM Plex Mono (desde sm).
  */
 @Component({
   selector: 'app-central-header',
@@ -17,10 +17,11 @@ export type CentralNavItem = Readonly<{ label: string; link?: string; exact?: bo
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'pt-safe bg-card border-border block shrink-0 border-b' },
   template: `
-    <div class="flex min-h-18 items-center gap-3 px-5">
+    <div class="flex min-h-18 items-center gap-2 px-3 sm:gap-3 sm:px-5">
       <a [routerLink]="$homeLink()" class="flex min-w-0 shrink items-center gap-3 rounded-lg" [attr.aria-label]="$tenantName() + ', ir al inicio'">
         <app-crest [src]="$crestUrl()" [name]="$tenantName()" [size]="48" />
-        <span class="flex min-w-0 flex-col">
+        <!-- En el celular no cabe: la insignia y la etiqueta nombran al cuerpo. -->
+        <span class="hidden min-w-0 flex-col sm:flex">
           <span class="font-display text-card-title truncate font-bold uppercase">{{ $tenantName() }}</span>
           @if ($subtitle()) {
             <span class="text-caption text-muted-foreground truncate">{{ $subtitle() }}</span>
@@ -49,9 +50,12 @@ export type CentralNavItem = Readonly<{ label: string; link?: string; exact?: bo
 
       <span class="grow"></span>
       <div class="flex shrink-0 items-center gap-2"><ng-content select="[centralStatus]" /></div>
-      <span class="flex shrink-0 dark:hidden"><app-brand variant="tablero-claro" [width]="120" /></span>
-      <span class="hidden shrink-0 dark:flex"><app-brand variant="tablero-oscuro" [width]="120" /></span>
-      <time class="font-mono text-card-title shrink-0 tabular-nums" [attr.datetime]="$now().toISOString()">{{ time($now()) }}</time>
+      <!-- Logo: símbolo en el celular, «tablero» desde md (marca.md, como app-app-header). -->
+      <span class="flex shrink-0 md:hidden"><app-brand variant="simbolo-color" [height]="28" /></span>
+      <span class="hidden shrink-0 md:flex dark:md:hidden"><app-brand variant="tablero-claro" [width]="120" /></span>
+      <span class="hidden shrink-0 dark:md:flex"><app-brand variant="tablero-oscuro" [width]="120" /></span>
+      <!-- La hora ya está en la barra del teléfono. -->
+      <time class="font-mono text-card-title hidden shrink-0 tabular-nums sm:block" [attr.datetime]="$now().toISOString()">{{ time($now()) }}</time>
     </div>
   `,
 })
