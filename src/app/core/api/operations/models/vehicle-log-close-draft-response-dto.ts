@@ -7,6 +7,7 @@ import { PersonRefResponseDto } from '../models/person-ref-response-dto';
 import { TabletIncidentTypeResponseDto } from '../models/tablet-incident-type-response-dto';
 import { VehicleEquipmentItemResponseDto } from '../models/vehicle-equipment-item-response-dto';
 import { VehicleLogResponseDto } from '../models/vehicle-log-response-dto';
+import { VehicleLogReturnResponseDto } from '../models/vehicle-log-return-response-dto';
 import { VehicleLogSignerPolicy } from '../models/vehicle-log-signer-policy';
 export interface VehicleLogCloseDraftResponseDto {
   arrivedAt: string | null;
@@ -37,6 +38,11 @@ export interface VehicleLogCloseDraftResponseDto {
   officer: PersonRefResponseDto | null;
   pumpHoursStart: number;
   pumpMinutes: number;
+
+  /**
+   * Returned with observations (contract 11)
+   */
+  returned: VehicleLogReturnResponseDto | null;
   returnedAt: string | null;
   signerPolicy: VehicleLogSignerPolicy;
 

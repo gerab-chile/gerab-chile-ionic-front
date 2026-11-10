@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablet del carro en modo kiosko: no pide políticas extra, solo ser propietaria del equipo (Lock Task). -->
+<device-admin>
+    <uses-policies />
+</device-admin>

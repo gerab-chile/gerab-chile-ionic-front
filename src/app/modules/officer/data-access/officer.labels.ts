@@ -1,0 +1,82 @@
+import { CloseBlocker, CloseBlockerCode, CommandEventRejection, CommandEventWarningCode, IncidentMilestoneType } from './officer.models';
+
+/** Grilla de hitos «un toque», en el orden del mockup (`*-06-panel-oficial`). La falsa alarma va aparte, en «Otras claves». */
+export const MILESTONE_TILES: readonly Readonly<{ type: IncidentMilestoneType; label: string; icon: string }>[] = [
+  { type: 'CONTROLLED', label: 'Controlado', icon: 'shield-check' },
+  { type: 'PERSON_RESCUED', label: 'Persona rescatada', icon: 'heart' },
+  { type: 'SUPPORT_REQUESTED', label: 'Solicitar apoyo', icon: 'megaphone' },
+  { type: 'INJURED', label: 'Lesionado', icon: 'square-plus' },
+  { type: 'EXTINGUISHED', label: 'Extinguido', icon: 'droplet' },
+  { type: 'WITHDRAWAL', label: 'Retiro de carros', icon: 'undo-2' },
+];
+
+export const MILESTONE_LABELS: Record<IncidentMilestoneType, string> = {
+  CONTROLLED: 'Controlado · 6-7',
+  PERSON_RESCUED: 'Persona rescatada',
+  SUPPORT_REQUESTED: 'Solicitar apoyo',
+  INJURED: 'Lesionado',
+  EXTINGUISHED: 'Extinguido',
+  WITHDRAWAL: 'Retiro de carros',
+  FALSE_ALARM: 'Falsa alarma · 6-16',
+};
+
+/** Estos tres cambian el estado de la emergencia (lo ve la central). */
+export const STATUS_MILESTONES: readonly IncidentMilestoneType[] = ['CONTROLLED', 'WITHDRAWAL', 'FALSE_ALARM'];
+
+export const COMMAND_WARNING_LABELS: Record<CommandEventWarningCode, string> = {
+  NOT_IN_INCIDENT: 'Tomaste el mando sin haber respondido «voy» ni ir en un carro. Quedó registrado igual.',
+  OUT_OF_ORDER: 'Llegó después de otro cambio de estado: quedó en la bitácora, pero el estado de la emergencia no retrocede.',
+  SAME_COMMANDER: 'Ya estabas a cargo.',
+  SAME_STATUS: 'La emergencia ya estaba en ese estado. El hito quedó en la bitácora.',
+  SKIPPED_STATUS: 'La emergencia saltó un estado intermedio.',
+  STATUS_NOT_REVERTED: 'El hito quedó anulado, pero el estado de la emergencia no vuelve atrás: pídeselo a la central.',
+  ALREADY_VOIDED: 'Ese hito ya estaba anulado.',
+};
+
+export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT', string> = {
+  INCIDENT_CLOSED: 'La emergencia ya está cerrada.',
+  MILESTONE_NOT_FOUND: 'El hito que querías anular ya no está.',
+  FIREFIGHTER_NOT_LINKED: 'Tu cuenta no está ligada a un voluntario. Pide a tu cuerpo que te invite desde «Voluntarios».',
+  INVALID_OCCURRED_AT: 'La hora del celular no calza. Revisa la fecha y hora del equipo.',
+  ID_CONFLICT: 'Se repitió un identificador. Vuelve a marcarlo.',
+  INVALID_EVENT: 'El dato no es válido.',
+};
+
+const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {
+  NOT_OPERATIONALLY_CLOSED: 'Falta el cierre operativo de la central.',
+  TYPE_NOT_CONFIRMED: 'Falta confirmar la clave.',
+  FIELD_REPORT_INCOMPLETE: 'Faltan datos obligatorios en la toma de datos.',
+  VEHICLE_LOGS_PENDING: 'Faltan bitácoras por validar.',
+};
+
+/** «Faltan bitácoras por validar: B-2, R-1.» */
+export function blockerText(blocker: CloseBlocker): string {
+  const vehicles = blocker.details?.['vehicles'];
+  if (blocker.code === 'VEHICLE_LOGS_PENDING' && Array.isArray(vehicles) && vehicles.length) {
+    const codes = vehicles.map((vehicle: unknown) => (typeof vehicle === 'string' ? vehicle : ((vehicle as { vehicleCode?: string; code?: string }).vehicleCode ?? (vehicle as { code?: string }).code ?? ''))).filter(Boolean);
+    if (codes.length) return `Faltan bitácoras por validar: ${codes.join(', ')}.`;
+  }
+  const missing = blocker.details?.['missing'];
+  if (blocker.code === 'FIELD_REPORT_INCOMPLETE' && Array.isArray(missing)) {
+    return `Faltan ${missing.length} ${missing.length === 1 ? 'dato obligatorio' : 'datos obligatorios'} en la toma de datos.`;
+  }
+  return BLOCKER_LABELS[blocker.code] ?? blocker.code;
+}
+
+/** «Tte.» para «Teniente», como en la radio; el resto del cargo va completo. */
+export function rankPrefix(roleName: string | null): string {
+  if (!roleName) return '';
+  const short: Record<string, string> = { teniente: 'Tte.', capitán: 'Cap.', capitan: 'Cap.', comandante: 'Cmdte.', director: 'Dir.' };
+  return short[roleName.split(' ')[0]!.toLowerCase()] ?? roleName;
+}
+
+/** «00:19:02» desde la alarma. */
+export function stopwatch(seconds: number): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+}
+
+/** «14:38», en la hora del equipo. */
+export function clockTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+}

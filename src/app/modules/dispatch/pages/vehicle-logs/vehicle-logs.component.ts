@@ -26,6 +26,7 @@ import { CENTRAL_NAV, clockTime, VehicleLogsApi, VehicleLogSummary } from '../..
 import { MaterialNavComponent } from '../shared/material-nav.component';
 import { CentralCloseFormComponent } from './ui/central-close-form.component';
 import { VehicleLogDetailComponent } from './ui/vehicle-log-detail.component';
+import { reviewError, VehicleLogReview, VehicleLogReviewComponent } from './ui/vehicle-log-review.component';
 
 type Tab = Extract<VehicleLogStatus, 'OPEN' | 'PENDING_VALIDATION'>;
 const REFRESH_MS = 30_000;
@@ -51,6 +52,7 @@ const REFRESH_MS = 30_000;
     CentralCloseFormComponent,
     MaterialNavComponent,
     VehicleLogDetailComponent,
+    VehicleLogReviewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -88,6 +90,9 @@ const REFRESH_MS = 30_000;
                       <div class="flex flex-wrap gap-1.5">
                         @if ($tab() === 'OPEN') {
                           <app-chip [variant]="row.vehicleLogId ? 'warning' : 'neutral'" dot>{{ row.vehicleLogId ? 'Abierta en la tablet' : 'Salió sin tablet' }}</app-chip>
+                          @if (row.returnedReason) {
+                            <app-chip variant="critical" [attr.title]="row.returnedReason">Devuelta · {{ row.returnedReason }}</app-chip>
+                          }
                         } @else {
                           <app-chip>{{ row.closedVia === 'DISPATCH_CENTER' ? 'Central' : 'Tablet' }}</app-chip>
                           @for (warning of row.warnings; track warning) {
@@ -130,7 +135,13 @@ const REFRESH_MS = 30_000;
             @if ($draft(); as draft) {
               @if (draft.vehicleLog; as log) {
                 <app-vehicle-log-detail [draft]="draft" [log]="log" />
+                @if (log.status === 'PENDING_VALIDATION') {
+                  <app-vehicle-log-review [logId]="log.id" [saving]="$saving()" [error]="$reviewError()" (reviewed)="review(row, log.id, $event)" />
+                }
               } @else {
+                @if (draft.returned; as returned) {
+                  <app-notice variant="warning" [title]="'Devuelta por ' + (returned.by ?? 'el oficial') + ' · ' + when(returned.at)">«{{ returned.reason }}»</app-notice>
+                }
                 <app-section-label>Cerrar desde la central</app-section-label>
                 <p class="text-body text-muted-foreground">{{ row.vehicleCode }} ya está en el cuartel. Revisa los datos con la tripulación y cierra.</p>
                 <app-central-close-form [draft]="draft" [saving]="$saving()" [error]="$closeError()" (submitClose)="close(row, $event)" />
@@ -146,7 +157,7 @@ const REFRESH_MS = 30_000;
           <section class="bg-card border-border rounded-card flex flex-col gap-2 border p-4">
             <app-section-label>Bitácoras de los carros</app-section-label>
             <p class="text-body text-muted-foreground">
-              Elige una salida. Las «sin cerrar» se pueden cerrar aquí cuando el carro está en el cuartel; las «por validar» las revisa el oficial.
+              Elige una salida. Las «sin cerrar» se pueden cerrar aquí cuando el carro está en el cuartel; las «por validar» las aprueba o devuelve el oficial o la central.
             </p>
           </section>
         }
@@ -174,6 +185,7 @@ export class VehicleLogsComponent {
   readonly $loadError = signal(false);
   readonly $saving = signal(false);
   readonly $closeError = signal<string | null>(null);
+  readonly $reviewError = signal<string | null>(null);
   #closeId = crypto.randomUUID();
 
   readonly $tabs = computed<SegmentedOption<Tab>[]>(() => {
@@ -219,6 +231,7 @@ export class VehicleLogsComponent {
   select(dispatchId: string | null) {
     this.$selectedId.set(dispatchId);
     this.$closeError.set(null);
+    this.$reviewError.set(null);
     this.#closeId = crypto.randomUUID();
     void this.#router.navigate([], { queryParams: { status: this.$tab(), dispatch: dispatchId }, replaceUrl: true });
   }
@@ -249,6 +262,39 @@ export class VehicleLogsComponent {
                 ? 'No hay conexión. Lo escrito sigue en pantalla; vuelve a intentarlo.'
                 : 'No pudimos cerrar la bitácora. Vuelve a intentarlo.',
         );
+      },
+    });
+  }
+
+  /** Aprobar o devolver (contrato 11): sale de «Por validar»; devuelta, vuelve a «Sin cerrar» con el motivo. */
+  review(row: VehicleLogSummary, vehicleLogId: string, review: VehicleLogReview) {
+    this.$saving.set(true);
+    this.$reviewError.set(null);
+    const request =
+      review.action === 'approve'
+        ? this.#api.approve(vehicleLogId, { id: this.#closeId, ...(review.note ? { note: review.note } : {}) })
+        : this.#api.returnLog(vehicleLogId, { id: this.#closeId, reason: review.reason });
+    request.subscribe({
+      next: () => {
+        this.$saving.set(false);
+        this.#toast.show(review.action === 'approve' ? `Bitácora de ${row.vehicleCode} aprobada.` : `Bitácora de ${row.vehicleCode} devuelta a la tripulación.`, 'success');
+        this.#reloadLists();
+      },
+      error: (error) => {
+        this.$saving.set(false);
+        const { text, taken } = reviewError(error);
+        if (!taken) return this.$reviewError.set(text);
+        this.#toast.show(text, 'warning');
+        this.#reloadLists();
+      },
+    });
+  }
+
+  #reloadLists() {
+    forkJoin({ OPEN: this.#api.list('OPEN'), PENDING_VALIDATION: this.#api.list('PENDING_VALIDATION') }).subscribe({
+      next: (lists) => {
+        this.$lists.set(lists);
+        this.select(null);
       },
     });
   }

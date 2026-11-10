@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonComponent, CheckRowComponent, CheckRowState, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, TplTabletUnitComponent, UnitHeaderComponent } from 'src/ui';
-import { clockTime, DeviceCheckKey, DEVICE_CHECKS, thousands, UnitDeviceStore, UnitStore, VEHICLE_TYPE_LABELS, VehicleTabletApi } from '../../data-access';
+import { clockTime, DeviceCheckKey, DEVICE_CHECKS, KioskState, thousands, UnitDeviceStore, UnitNativeDevice, UnitStore, VEHICLE_TYPE_LABELS, VehicleTabletApi } from '../../data-access';
 
 interface Check { state: CheckRowState; detail: string; manual?: boolean }
 
@@ -38,6 +38,8 @@ interface Check { state: CheckRowState; detail: string; manual?: boolean }
               <app-check-row [icon]="check.icon" [title]="check.title" [detail]="result.detail" [state]="result.state" [class]="check.key === 'CHARGER' ? 'md:col-span-2' : ''">
                 @if (check.key === 'SOUND') {
                   <button app-button type="button" variant="tonal" (click)="testSound()">Probar</button>
+                } @else if (check.key === 'KIOSK_MODE' && $kioskNative() && result.state !== 'ok') {
+                  <button app-button type="button" variant="tonal" [loading]="$locking()" (click)="lockKiosk()">Activar</button>
                 } @else if (result.manual && result.state !== 'ok') {
                   <button app-button type="button" variant="tonal" (click)="confirm(check.key)">Listo</button>
                 }
@@ -96,6 +98,7 @@ export class UnitCheckComponent {
   readonly #device = inject(UnitDeviceStore);
   readonly #store = inject(UnitStore);
   readonly #router = inject(Router);
+  readonly #native = inject(UnitNativeDevice);
 
   protected readonly checks = DEVICE_CHECKS;
   protected readonly thousands = thousands;
@@ -127,6 +130,9 @@ export class UnitCheckComponent {
       .join(', ')
       .replace(/, ([^,]*)$/, ' y $1'),
   );
+  /** En la app nativa el kiosko se activa desde aquí (Lock Task); en el navegador es un paso manual. */
+  protected readonly $kioskNative = signal(false);
+  protected readonly $locking = signal(false);
   protected readonly $saving = signal(false);
   protected readonly $error = signal<string | null>(null);
 
@@ -136,6 +142,12 @@ export class UnitCheckComponent {
 
   protected confirm(key: DeviceCheckKey) {
     this.#set(key, { state: 'ok', detail: key === 'KIOSK_MODE' ? 'Solo se puede usar GERAB' : 'Confirmado', manual: true });
+  }
+
+  protected async lockKiosk() {
+    this.$locking.set(true);
+    this.#setKiosk(await this.#native.lockKiosk());
+    this.$locking.set(false);
   }
 
   /** Un tono de alarma corto con Web Audio; quien revisa confirma que se escuchó. */
@@ -176,46 +188,52 @@ export class UnitCheckComponent {
   }
 
   async #run() {
-    this.#set('INTERNET', navigator.onLine ? { state: 'ok', detail: connectionLabel() } : { state: 'pending', detail: 'Sin internet. Conecta un chip con datos o el Wi-Fi del carro.' });
+    const connection = await this.#native.connection();
+    this.#set(
+      'INTERNET',
+      connection.connected
+        ? { state: 'ok', detail: connection.type ? `Conectada · ${connection.type}` : 'Conectada' }
+        : { state: 'pending', detail: 'Sin internet. Conecta un chip con datos o el Wi-Fi del carro.' },
+    );
     this.#set('OFFLINE', 'indexedDB' in window ? { state: 'ok', detail: 'Guarda hasta 72 horas de bitácora' } : { state: 'pending', detail: 'Este equipo no puede guardar sin conexión.' });
 
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => this.#set('GPS', { state: 'ok', detail: `Precisión de ${Math.round(coords.accuracy)} metros` }),
-        () => this.#set('GPS', { state: 'pending', detail: 'Activa la ubicación y permite que GERAB la use.' }),
-        { enableHighAccuracy: true, timeout: 15000 },
-      );
+    const position = await this.#native.currentPosition();
+    this.#set('GPS', position ? { state: 'ok', detail: `Precisión de ${Math.round(position.accuracy)} metros` } : { state: 'pending', detail: 'Activa la ubicación y permite que GERAB la use.' });
+
+    this.#set(
+      'SCREEN',
+      (await this.#native.keepAwake())
+        ? { state: 'ok', detail: 'No se apaga mientras GERAB esté abierta' }
+        : { state: 'pending', detail: 'Deja la pantalla siempre encendida en los ajustes del equipo.', manual: true },
+    );
+
+    const battery = await this.#native.battery();
+    this.#set(
+      'CHARGER',
+      !battery
+        ? { state: 'pending', detail: 'Conecta la tablet al 12 V del carro y confirma.', manual: true }
+        : battery.charging
+          ? { state: 'ok', detail: `Conectada al cargador · ${battery.level} %` }
+          : { state: 'pending', detail: `Conecta la tablet al 12 V del carro. Ahora está a batería (${battery.level} %).`, manual: true },
+    );
+
+    const kiosk = await this.#native.kiosk();
+    this.$kioskNative.set(kiosk.supported);
+    if (kiosk.supported) this.#setKiosk(kiosk);
+  }
+
+  #setKiosk(kiosk: KioskState) {
+    if (kiosk.locked) {
+      this.#set('KIOSK_MODE', { state: 'ok', detail: kiosk.deviceOwner ? 'Solo se puede usar GERAB · tablet provista' : 'Pantalla fijada en GERAB' });
     } else {
-      this.#set('GPS', { state: 'pending', detail: 'Este equipo no tiene GPS.' });
-    }
-
-    try {
-      await (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<unknown> } }).wakeLock!.request('screen');
-      this.#set('SCREEN', { state: 'ok', detail: 'No se apaga mientras GERAB esté abierta' });
-    } catch {
-      this.#set('SCREEN', { state: 'pending', detail: 'Deja la pantalla siempre encendida en los ajustes del equipo.', manual: true });
-    }
-
-    try {
-      const battery = await (navigator as Navigator & { getBattery?(): Promise<{ charging: boolean; level: number }> }).getBattery!();
-      const level = Math.round(battery.level * 100);
-      this.#set(
-        'CHARGER',
-        battery.charging
-          ? { state: 'ok', detail: `Conectada al cargador · ${level} %` }
-          : { state: 'pending', detail: `Conecta la tablet al 12 V del carro. Ahora está a batería (${level} %).`, manual: true },
-      );
-    } catch {
-      this.#set('CHARGER', { state: 'pending', detail: 'Conecta la tablet al 12 V del carro y confirma.', manual: true });
+      this.#set('KIOSK_MODE', {
+        state: 'pending',
+        detail: kiosk.deviceOwner ? 'Toca «Activar» para dejar solo GERAB.' : 'Toca «Activar» y confirma la fijación de pantalla de Android.',
+      });
     }
   }
 
   #set(key: DeviceCheckKey, check: Check) {
     this.$results.update((results) => ({ ...results, [key]: check }));
   }
-}
-
-function connectionLabel(): string {
-  const type = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType;
-  return type ? `Conectada · ${type.toUpperCase()}` : 'Conectada';
 }

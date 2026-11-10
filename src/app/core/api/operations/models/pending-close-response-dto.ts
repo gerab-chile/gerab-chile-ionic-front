@@ -6,5 +6,10 @@ export interface PendingCloseResponseDto {
   incidentId: string;
   incidentNumber: number;
   returnedAt: string | null;
+
+  /**
+   * Returned with observations (contract 11): close it again
+   */
+  returnedReason: string | null;
   vehicleLogId: string | null;
 }

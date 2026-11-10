@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { SessionStorageService } from 'src/app/core/services/session-storage';
+import { UnitNativeDevice } from './unit-native';
 import { UnitPairing } from './vehicle-tablet.models';
 
 const KEY = 'gerab.unit';
@@ -12,6 +13,7 @@ const CHECK_KEY = 'gerab.unit.check';
 @Injectable({ providedIn: 'root' })
 export class UnitDeviceStore {
   readonly #storage = inject(SessionStorageService);
+  readonly #native = inject(UnitNativeDevice);
   readonly $pairing = signal<UnitPairing | null>(null);
   /** Cuándo se terminó la revisión del equipo; sin ella la tablet pide hacerla. */
   readonly $checkedAt = signal<string | null>(null);
@@ -35,8 +37,12 @@ export class UnitDeviceStore {
     this.#storage.set(CHECK_KEY, at);
   }
 
-  /** Tablet revocada (401 KIOSK_REVOKED / KIOSK_TOKEN_INVALID): vuelve a vincularse y a revisarse. */
+  /**
+   * Tablet revocada (401 KIOSK_REVOKED / KIOSK_TOKEN_INVALID): vuelve a vincularse y a revisarse. Suelta el kiosko: una
+   * tablet provista como propietaria del equipo no tiene otra salida.
+   */
   clear() {
+    void this.#native.unlockKiosk();
     this.$pairing.set(null);
     this.$checkedAt.set(null);
     this.#storage.remove(KEY);

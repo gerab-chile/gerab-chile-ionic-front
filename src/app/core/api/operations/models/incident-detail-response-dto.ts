@@ -6,6 +6,7 @@ import { CoverageResponseDto } from '../models/coverage-response-dto';
 import { DispatchDetailResponseDto } from '../models/dispatch-detail-response-dto';
 import { DispatchedVehicleResponseDto } from '../models/dispatched-vehicle-response-dto';
 import { GeoPointDto } from '../models/geo-point-dto';
+import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
@@ -16,10 +17,9 @@ export interface IncidentDetailResponseDto {
   agencyNotifications: Array<AgencyNotificationLineResponseDto>;
 
   /**
-   * The officer in charge: null until M7
+   * The officer in charge (7-0, contract 11)
    */
-  commander: {
-} | null;
+  commander: IncidentCommanderResponseDto | null;
   communeId: number | null;
   confirmedType: IncidentSummaryTypeResponseDto | null;
   coverage: CoverageResponseDto;

@@ -6,6 +6,8 @@ import { VehicleLogClosedVia } from '../models/vehicle-log-closed-via';
 import { VehicleLogStatus } from '../models/vehicle-log-status';
 import { VehicleLogWarningCode } from '../models/vehicle-log-warning-code';
 export interface VehicleLogSummaryResponseDto {
+  approvedAt: string | null;
+  approvedBy: string | null;
   closedAt: string | null;
   closedVia: VehicleLogClosedVia | null;
   dispatchId: string;
@@ -14,6 +16,11 @@ export interface VehicleLogSummaryResponseDto {
   incidentNumber: number;
   maintenanceRequested: boolean;
   returnedAt: string | null;
+
+  /**
+   * Returned with observations: why
+   */
+  returnedReason: string | null;
   status: VehicleLogStatus;
   vehicleCode: string;
   vehicleId: string;
@@ -22,5 +29,6 @@ export interface VehicleLogSummaryResponseDto {
    * null: left without the tablet (no log yet)
    */
   vehicleLogId: string | null;
+  version: number;
   warnings: Array<VehicleLogWarningCode>;
 }

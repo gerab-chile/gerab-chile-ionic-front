@@ -8,6 +8,9 @@ import { VehicleLogClosedVia } from '../models/vehicle-log-closed-via';
 import { VehicleLogStatus } from '../models/vehicle-log-status';
 import { VehicleLogWarningCode } from '../models/vehicle-log-warning-code';
 export interface VehicleLogResponseDto {
+  approvalNote: string | null;
+  approvedAt: string | null;
+  approvedBy: string | null;
   closedAt: string | null;
 
   /**
@@ -38,6 +41,11 @@ export interface VehicleLogResponseDto {
    */
   signedWithPin: boolean | null;
   status: VehicleLogStatus;
+
+  /**
+   * 2 or more: closed again after being returned
+   */
+  version: number;
 
   /**
    * Saved, never rejected

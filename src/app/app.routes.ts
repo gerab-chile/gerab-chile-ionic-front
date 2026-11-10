@@ -20,6 +20,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/alerts/alerts.routes'),
   },
   {
+    // Celular del oficial a cargo: pantalla completa, fuera del marco con menú (contrato 11).
+    path: 'officer',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/officer/officer.routes'),
+  },
+  {
     // Marcador del cuartel: tablet fija vinculada a un cuartel, sin sesión de usuario.
     path: 'kiosk',
     loadChildren: () => import('./modules/kiosk/kiosk.routes'),

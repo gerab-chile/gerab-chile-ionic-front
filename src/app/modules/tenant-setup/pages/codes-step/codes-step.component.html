@@ -74,6 +74,23 @@
         }
       </section>
 
+      <section class="flex flex-col gap-2" aria-labelledby="signer-title">
+        <app-section-label id="signer-title">Quién firma el cierre de la bitácora del carro</app-section-label>
+        <div class="grid gap-2 md:grid-cols-3" role="radiogroup" aria-labelledby="signer-title">
+          @for (policy of signerPolicies; track policy.value) {
+            <label app-option-card [heading]="policy.heading" [description]="policy.description">
+              <input
+                app-radio
+                type="radio"
+                name="vehicle-log-signer"
+                [checked]="settings.value().vehicleLogSigner === policy.value"
+                [disabled]="!canManage || $savingPolicy()"
+                (change)="saveAlertSetting({ vehicleLogSigner: policy.value }, 'Guardado. Se aplica en el próximo cierre.')" />
+            </label>
+          }
+        </div>
+      </section>
+
       <section class="flex flex-col gap-2" aria-labelledby="alert-settings-title">
         <app-section-label id="alert-settings-title">Alarma a los voluntarios</app-section-label>
         <div class="bg-card border-border rounded-card flex flex-col border">

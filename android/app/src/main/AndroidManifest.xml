@@ -24,6 +24,19 @@
 
         </activity>
 
+        <!-- Tablet del carro: administrador para el modo kiosko completo (KioskPlugin, T-045). -->
+        <receiver
+            android:name=".KioskAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -38,4 +51,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Tablet del carro (T-045): señal para la cola sin señal. La ubicación, el servicio en primer plano y las
+         notificaciones los agregan @capacitor/geolocation y @capacitor-community/background-geolocation. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>

@@ -8,10 +8,12 @@ import { CheckInResult, clock } from 'src/app/modules/kiosk/data-access';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { NoticeComponent, QuickActionComponent, ToastService } from 'src/ui';
 import { HomeStore } from './data-access';
+import { OfficerOutbox } from 'src/app/modules/officer/data-access';
 import {
   AvailabilityCardComponent,
   AvailabilityReport,
   AvailabilitySheetComponent,
+  CommandCardComponent,
   CompanyCardComponent,
   HomeHeaderComponent,
   IncidentCardComponent,
@@ -36,6 +38,7 @@ import {
     PreAlertCardComponent,
     AvailabilityCardComponent,
     AvailabilitySheetComponent,
+    CommandCardComponent,
     QuickActionComponent,
     NoticeComponent,
     CompanyCardComponent,
@@ -85,6 +88,20 @@ export class HomeComponent {
     if (!alert) return;
     const going = alert.kind === 'ALERT' && this.store.$enRoute();
     this.#router.navigate(going ? ['/alerts', alert.alertId, 'en-route'] : ['/alerts', alert.alertId]);
+  }
+
+  // ---------- Oficial a cargo (contrato 11) ----------
+  readonly #officerOutbox = inject(OfficerOutbox);
+
+  openCommand(incidentId: string) {
+    void this.#router.navigate(['/officer', incidentId]);
+  }
+
+  /** 7-0 desde el inicio: sale por la cola sin señal y abre el panel. */
+  async takeCommand(incidentId: string) {
+    await this.#officerOutbox.enqueue(incidentId, { type: 'TAKE_COMMAND' });
+    this.#toast.show('Tomaste el mando (7-0). La central lo ve en la emergencia.', 'success');
+    this.openCommand(incidentId);
   }
 
   // ---------- Disponibilidad ----------

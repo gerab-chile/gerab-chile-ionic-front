@@ -5,6 +5,10 @@
 -->
 <app-home-header class="col-span-full" [company]="$company()" [firstName]="$firstName()" />
 
+@for (command of store.$commands(); track command.incidentId) {
+  <app-command-card class="@2xl:col-span-2" [incident]="command" (open)="openCommand(command.incidentId)" (take)="takeCommand(command.incidentId)" />
+}
+
 @if (store.$incident(); as incident) {
   <app-incident-card
     class="@2xl:col-span-2"

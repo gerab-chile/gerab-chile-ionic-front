@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { speechRecognitionClass, SpeechRecognitionLike } from 'src/app/core/utils';
 import { ButtonComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent } from 'src/ui';
 import { CrewMember, EventInput, TabletRadioAction } from '../data-access';
 
@@ -14,8 +15,6 @@ const TITLES: Record<UnitSheetKind, string> = {
   codes: 'Otras claves',
   operator: '¿Quién opera la tablet?',
 };
-
-interface Recognition { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null }
 
 /**
  * Hoja de cada evento que necesita un dato (agua, grifo, personal, nota dictada) o una confirmación (abastecimiento,
@@ -106,7 +105,7 @@ export class UnitEventSheetComponent {
   readonly $dismiss = output<void>({ alias: 'dismiss' });
 
   protected readonly waterLevels = [100, 75, 50, 25, 0];
-  protected readonly canDictate = !!recognitionClass();
+  protected readonly canDictate = !!speechRecognitionClass();
   protected readonly $title = computed(() => {
     const kind = this.$kind();
     return kind ? TITLES[kind] : '';
@@ -116,7 +115,7 @@ export class UnitEventSheetComponent {
   protected readonly $critical = signal(false);
   protected readonly $listening = signal(false);
   #dictated = false;
-  #recognition: Recognition | null = null;
+  #recognition: SpeechRecognitionLike | null = null;
 
   protected readonly $valid = computed(() => {
     const text = this.$text().trim();
@@ -171,7 +170,7 @@ export class UnitEventSheetComponent {
 
   protected dictate() {
     if (this.$listening()) return this.#recognition?.stop();
-    const Recognition = recognitionClass();
+    const Recognition = speechRecognitionClass();
     if (!Recognition) return;
     const recognition = new Recognition();
     recognition.lang = 'es-CL';
@@ -187,9 +186,4 @@ export class UnitEventSheetComponent {
     this.$listening.set(true);
     recognition.start();
   }
-}
-
-function recognitionClass(): (new () => Recognition) | null {
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }

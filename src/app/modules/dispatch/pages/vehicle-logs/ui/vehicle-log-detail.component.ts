@@ -5,8 +5,8 @@ import { clockTime, VehicleLog, VehicleLogCloseDraft } from '../../../data-acces
 
 /**
  * Una bitácora cerrada, solo lectura: tiempos de la salida, lecturas del carro, agua y bomba, material que quedó no
- * disponible, novedades y quién la cerró. Las advertencias se muestran pero no bloquearon el cierre. La validación del
- * oficial llega con M7.
+ * disponible, novedades y quién la cerró. Las advertencias se muestran pero no bloquearon el cierre. Aprobada, dice por
+ * quién (contrato 11); los botones de validar van aparte (`app-vehicle-log-review`).
  */
 @Component({
   selector: 'app-vehicle-log-detail',
@@ -17,7 +17,14 @@ import { clockTime, VehicleLog, VehicleLogCloseDraft } from '../../../data-acces
     @let draft = $draft();
     @let log = $log();
     <div class="flex flex-wrap items-center gap-2">
-      <app-chip variant="warning" dot>Por validar</app-chip>
+      @if (log.status === 'APPROVED') {
+        <app-chip variant="success" dot>Aprobada</app-chip>
+      } @else {
+        <app-chip variant="warning" dot>Por validar</app-chip>
+      }
+      @if (log.version > 1) {
+        <app-chip>Versión {{ log.version }} · corregida</app-chip>
+      }
       <app-chip>{{ log.closedVia === 'DISPATCH_CENTER' ? 'Cerrada en la central' : 'Cerrada en la tablet' }}</app-chip>
       @if (log.maintenanceRequested) {
         <app-chip variant="info">Orden de mantención</app-chip>
@@ -75,9 +82,13 @@ import { clockTime, VehicleLog, VehicleLogCloseDraft } from '../../../data-acces
       </section>
     }
 
-    <p class="text-caption text-muted-foreground">
-      La valida el oficial{{ draft.officer ? ' (' + draft.officer.name + ')' : '' }}. La aprobación todavía no está disponible.
-    </p>
+    @if (log.status === 'APPROVED') {
+      <p class="text-body text-muted-foreground">
+        Aprobada{{ log.approvedBy ? ' por ' + log.approvedBy : '' }}{{ log.approvedAt ? ' el ' + dateTime(log.approvedAt) : '' }}.{{ log.approvalNote ? ' «' + log.approvalNote + '»' : '' }}
+      </p>
+    } @else {
+      <p class="text-caption text-muted-foreground">La valida el oficial{{ draft.officer ? ' (' + draft.officer.name + ')' : '' }} o la central.</p>
+    }
   `,
 })
 export class VehicleLogDetailComponent {
@@ -86,6 +97,7 @@ export class VehicleLogDetailComponent {
 
   protected readonly warningLabels = CLOSE_WARNING_LABELS;
   protected readonly reasonLabels = UNAVAILABLE_REASON_LABELS;
+  protected readonly dateTime = dateTime;
 
   protected readonly $closedLine = computed(() => {
     const log = this.$log();

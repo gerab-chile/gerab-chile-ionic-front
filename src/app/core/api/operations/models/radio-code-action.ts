@@ -5,5 +5,5 @@
 /**
  * What the code does in the system (fixed, not editable); null = informative
  */
-export type RadioCodeAction = 'MARK_ON_SCENE' | 'MARK_CONTROLLED' | 'MARK_LEAVING_SCENE' | 'MARK_IN_STATION' | 'MARK_BREAKDOWN' | 'MARK_COLLISION' | 'MARK_FALSE_ALARM';
+export type RadioCodeAction = 'MARK_ON_SCENE' | 'MARK_CONTROLLED' | 'MARK_LEAVING_SCENE' | 'MARK_IN_STATION' | 'MARK_BREAKDOWN' | 'MARK_COLLISION' | 'MARK_FALSE_ALARM' | 'TAKE_COMMAND';
 

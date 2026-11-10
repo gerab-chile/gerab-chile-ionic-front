@@ -4,7 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { CrewPreferenceMode } from 'src/app/core/api/operations/models';
+import { CrewPreferenceMode, VehicleLogSignerPolicy } from 'src/app/core/api/operations/models';
 import {
   ButtonComponent,
   ChipComponent,
@@ -136,6 +136,13 @@ export class CodesStepComponent {
     { value: 'ALWAYS', heading: 'Siempre primero', description: 'Se sugieren primero los carros con maquinista en el cuartel, aunque estén más lejos.' },
     { value: 'WITHIN_DISTANCE', heading: 'Si no están mucho más lejos', description: 'Primero los que tienen maquinista, solo si están cerca del más cercano.' },
     { value: 'NEVER', heading: 'Solo por distancia', description: 'Se sugiere el carro más cercano, tenga o no maquinista en el cuartel.' },
+  ];
+
+  /** Contrato 10, decisión 3: quién firma el cierre en la tablet del carro (la central cierra sin firma). */
+  readonly signerPolicies: { value: VehicleLogSignerPolicy; heading: string; description: string }[] = [
+    { value: 'CREW_PIN', heading: 'Un tripulante, con su PIN', description: 'Firma cualquiera que haya ido en el carro. Recomendado.' },
+    { value: 'DRIVER_PIN', heading: 'Un maquinista, con su PIN', description: 'Solo un maquinista habilitado para ese carro.' },
+    { value: 'CREW_NO_PIN', heading: 'Un tripulante, sin PIN', description: 'Mientras se capacita a quienes les cuesta más. Queda quién firmó, sin verificar.' },
   ];
 
   saveCrewPreference(input: { mode?: CrewPreferenceMode; maxExtraKm?: number }) {

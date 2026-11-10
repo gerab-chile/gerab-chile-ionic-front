@@ -98,7 +98,7 @@ function finish(state: VehicleTabletState, dispatch: TabletDispatch, status: 'IN
     pendingCloses:
       pending || !dispatch.departedAt
         ? state.pendingCloses
-        : [...state.pendingCloses, { vehicleLogId: dispatch.vehicleLogId, dispatchId: dispatch.dispatchId, incidentId: dispatch.incident.id, incidentNumber: dispatch.incident.number, returnedAt: at }],
+        : [...state.pendingCloses, { vehicleLogId: dispatch.vehicleLogId, dispatchId: dispatch.dispatchId, incidentId: dispatch.incident.id, incidentNumber: dispatch.incident.number, returnedAt: at, returnedReason: null }],
   };
 }
 

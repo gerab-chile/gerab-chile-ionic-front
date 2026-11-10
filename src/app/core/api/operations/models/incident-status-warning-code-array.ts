@@ -8,5 +8,6 @@ import { IncidentStatusWarningCode } from './incident-status-warning-code';
  */
 export const INCIDENT_STATUS_WARNING_CODE: IncidentStatusWarningCode[] = [
   'SKIPPED_STATUS',
-  'SAME_STATUS'
+  'SAME_STATUS',
+  'OUT_OF_ORDER'
 ];

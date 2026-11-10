@@ -62,6 +62,14 @@ const VEHICLE_COLUMNS = {
 };
 
 /** Paso 3 · Carros (docs/diseno/pantallas/ingreso/escritorio-03-configurar-el-cuerpo.jpg; contrato 02, etapa B). */
+/** Qué escribir en cada campo con número. */
+const PATTERN_ERRORS: Partial<Record<string, string>> = {
+  minimumCrew: 'Escribe un número de 1 a 20, o déjalo vacío.',
+  odometerKm: 'Escribe los km sin decimales, por ejemplo 48.212.',
+  pumpHours: 'Escribe las horas con un decimal, por ejemplo 1.284,6.',
+  waterTankLiters: 'Escribe los litros, por ejemplo 3.000 (hasta 50.000).',
+};
+
 @Component({
   selector: 'app-vehicles-step',
   templateUrl: './vehicles-step.component.html',
@@ -140,6 +148,13 @@ export class VehiclesStepComponent {
     capabilities: [''],
     /** Dotación mínima para salir (contrato 09): vacía = sin mínimo. Solo avisa en el marcador y en la central. */
     minimumCrew: ['', Validators.pattern(/^([1-9]|1\d|20)?$/)],
+    /**
+     * Lecturas iniciales del carro (contrato 10, punto 9): kilometraje y horómetro de la bomba los actualiza después cada
+     * cierre de bitácora; el estanque sirve para el agua de la tablet. Vacíos: sin lectura (0) o sin estanque.
+     */
+    odometerKm: ['', Validators.pattern(/^(\d{1,3}(\.?\d{3}){0,2})?$/)],
+    pumpHours: ['', Validators.pattern(/^(\d{1,3}(\.?\d{3})?(,\d)?)?$/)],
+    waterTankLiters: ['', Validators.pattern(/^(\d{1,2}(\.?\d{3})?)?$/)],
     outOfServiceReason: ['', Validators.maxLength(200)],
   });
 
@@ -153,6 +168,9 @@ export class VehiclesStepComponent {
       stationId: vehicle?.stationId ?? this.$stations()[0]?.id ?? '',
       capabilities: vehicle?.capabilities.join(', ') ?? '',
       minimumCrew: vehicle?.minimumCrew ? String(vehicle.minimumCrew) : '',
+      odometerKm: vehicle?.odometerKm ? String(vehicle.odometerKm) : '',
+      pumpHours: vehicle?.pumpHours ? String(vehicle.pumpHours).replace('.', ',') : '',
+      waterTankLiters: vehicle?.waterTankLiters ? String(vehicle.waterTankLiters) : '',
       outOfServiceReason: vehicle?.outOfServiceReason ?? '',
     });
     this.$error.set(null);
@@ -162,12 +180,21 @@ export class VehiclesStepComponent {
   save() {
     if (this.form.invalid) return this.form.markAllAsTouched();
     const vehicle = this.$sheet()?.vehicle;
-    const { code, plate, type, company, stationId, capabilities, minimumCrew: crewText } = this.form.getRawValue();
+    const { code, plate, type, company, stationId, capabilities, minimumCrew: crewText, odometerKm: kmText, pumpHours: hoursText, waterTankLiters: tankText } = this.form.getRawValue();
     const minimumCrew = crewText ? Number(crewText) : null;
+    const odometerKm = kmText ? Number(kmText.replace(/\./g, '')) : 0;
+    const pumpHours = hoursText ? Number(hoursText.replace(/\./g, '').replace(',', '.')) : 0;
+    const waterTankLiters = tankText ? Number(tankText.replace(/\./g, '')) : null;
+    // Al editar, las lecturas van solo si cambiaron: así no se pisa lo que actualizó un cierre de bitácora.
+    const readings = {
+      ...(!vehicle || odometerKm !== vehicle.odometerKm ? { odometerKm } : {}),
+      ...(!vehicle || pumpHours !== vehicle.pumpHours ? { pumpHours } : {}),
+      ...(!vehicle || waterTankLiters !== vehicle.waterTankLiters ? { waterTankLiters } : {}),
+    };
     // El backend normaliza la patente (mayúsculas, sin separadores); vacía la quita.
     const input = { code, plate: plate.trim() || null, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean) };
     this.$saving.set(true);
-    (vehicle ? this.#vehicles.update(vehicle.id, { ...input, minimumCrew }) : this.#vehicles.create({ ...input, minimumCrew })).subscribe({
+    (vehicle ? this.#vehicles.update(vehicle.id, { ...input, minimumCrew, ...readings }) : this.#vehicles.create({ ...input, minimumCrew, ...readings })).subscribe({
       next: (saved) => {
         this.$saving.set(false);
         this.$sheet.set(null);
@@ -224,11 +251,11 @@ export class VehiclesStepComponent {
     });
   }
 
-  fieldError(name: 'code' | 'plate' | 'company' | 'stationId' | 'minimumCrew' | 'outOfServiceReason'): string | null {
+  fieldError(name: 'code' | 'plate' | 'company' | 'stationId' | 'minimumCrew' | 'odometerKm' | 'pumpHours' | 'waterTankLiters' | 'outOfServiceReason'): string | null {
     const control = this.form.controls[name];
     if (!control.touched) return null;
     if (control.hasError('required')) return 'Este dato es obligatorio.';
-    if (control.hasError('pattern')) return 'Escribe un número de 1 a 20, o déjalo vacío.';
+    if (control.hasError('pattern')) return PATTERN_ERRORS[name] ?? 'Revisa el formato.';
     if (control.hasError('maxlength')) return 'Es demasiado largo.';
     return null;
   }

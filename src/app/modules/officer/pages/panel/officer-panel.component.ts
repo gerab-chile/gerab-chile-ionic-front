@@ -1,0 +1,206 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { readApiError } from 'src/app/core/utils';
+import { ButtonComponent, ConfirmService, IconComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent } from 'src/ui';
+import {
+  clockTime,
+  COMMAND_REJECTION_LABELS,
+  COMMAND_WARNING_LABELS,
+  IncidentMilestoneType,
+  MILESTONE_LABELS,
+  OfficerApi,
+  OfficerPhotos,
+  STATUS_MILESTONES,
+} from '../../data-access';
+import { OfficerPanelStore } from '../../data-access/officer-panel.store';
+import { MilestoneGridComponent } from '../../ui/milestone-grid.component';
+import { OfficerIncidentHeaderComponent } from '../../ui/officer-incident-header.component';
+import { OfficerNote, OfficerNoteSheetComponent } from '../../ui/officer-note-sheet.component';
+import { OfficerTasksComponent } from '../../ui/officer-tasks.component';
+import { OfficerTypeSheetComponent } from '../../ui/officer-type-sheet.component';
+
+const REJECTION_TEXT: Record<string, string> = {
+  ...COMMAND_REJECTION_LABELS,
+  FILE_TYPE_NOT_ALLOWED: 'Solo fotos JPEG, PNG, WebP o HEIC.',
+  FILE_TOO_LARGE: 'La foto pesa más de 10 MB.',
+  FIELD_REPORT_INVALID_VALUE: 'Un dato de la toma de datos no es válido. Revísalo.',
+};
+
+/**
+ * Panel del oficial a cargo (`docs/diseno/pantallas/celular/*-06-panel-oficial.jpg`, contrato 11): la emergencia,
+ * tomar el mando (7-0), los hitos de un toque, las tareas (toma de datos, bitácoras por validar, parte), la última
+ * línea de la bitácora, y abajo la foto y «Dictar a la bitácora». Todo lo que se marca sale por la cola sin señal.
+ */
+@Component({
+  selector: 'app-officer-panel',
+  imports: [
+    ButtonComponent,
+    IconComponent,
+    MilestoneGridComponent,
+    NoticeComponent,
+    OfficerIncidentHeaderComponent,
+    OfficerNoteSheetComponent,
+    OfficerTasksComponent,
+    OfficerTypeSheetComponent,
+    RouterLink,
+    SectionLabelComponent,
+    TopBarComponent,
+  ],
+  providers: [OfficerPanelStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ion-page bg-background' },
+  templateUrl: './officer-panel.component.html',
+})
+export class OfficerPanelComponent {
+  readonly #router = inject(Router);
+  readonly #toast = inject(ToastService);
+  readonly #confirm = inject(ConfirmService);
+  readonly #api = inject(OfficerApi);
+  readonly #photos = inject(OfficerPhotos);
+  readonly store = inject(OfficerPanelStore);
+  readonly outbox = this.store.outbox;
+
+  /** De la ruta `officer/:incidentId`. */
+  readonly incidentId = input.required<string>();
+
+  protected readonly clock = clockTime;
+  protected readonly warningLabels = COMMAND_WARNING_LABELS;
+  protected readonly $closed = computed(() => this.store.$panel()?.incident.status === 'CLOSED');
+  protected readonly $falseAlarm = computed(() => this.store.$milestones().get('FALSE_ALARM') ?? null);
+  /** Otro oficial está a cargo: tomar el mando deja la transferencia en la bitácora. */
+  protected readonly $otherCommander = computed(() => {
+    const panel = this.store.$panel();
+    return panel?.commander && !this.store.$isCommander() ? panel.commander : null;
+  });
+  protected readonly $rejections = computed(() => this.outbox.$rejections().filter((rejection) => rejection.incidentId === this.incidentId()));
+  protected readonly $warnings = computed(() =>
+    this.outbox
+      .$warnings()
+      .filter((warning) => warning.incidentId === this.incidentId())
+      .flatMap((warning) => warning.warnings.filter((code) => code !== 'SAME_COMMANDER'))
+      .filter((code, index, all) => all.indexOf(code) === index),
+  );
+  protected readonly $pending = computed(() => {
+    const id = this.incidentId();
+    return this.outbox.$events().filter((item) => item.incidentId === id).length + this.outbox.$fields().filter((field) => field.incidentId === id).length + this.outbox.$photos().filter((photo) => photo.incidentId === id).length;
+  });
+
+  constructor() {
+    effect(() => this.store.connect(this.incidentId()));
+  }
+
+  back() {
+    void this.#router.navigate(['/home']);
+  }
+
+  rejectionText(code: string): string {
+    return REJECTION_TEXT[code] ?? 'No se pudo guardar.';
+  }
+
+  // ---------- Mando e hitos ----------
+
+  async takeCommand() {
+    const other = this.$otherCommander();
+    if (other) {
+      const ok = await this.#confirm.ask({
+        title: 'Tomar el mando',
+        message: `Hoy está a cargo ${other.name}. Si tomas el mando, la transferencia queda en la bitácora y la central la ve.`,
+        confirmText: 'Tomar el mando',
+      });
+      if (!ok) return;
+    }
+    await this.outbox.enqueue(this.incidentId(), { type: 'TAKE_COMMAND' });
+    this.#toast.show('Tomaste el mando (7-0). La central lo ve en la emergencia.', 'success');
+  }
+
+  async mark(type: IncidentMilestoneType) {
+    await this.outbox.enqueue(this.incidentId(), { type: 'MILESTONE', milestone: type });
+    const status = STATUS_MILESTONES.includes(type) ? ' Cambia el estado de la emergencia.' : '';
+    this.#toast.show(`${MILESTONE_LABELS[type]} marcado.${status}`, 'success');
+  }
+
+  async void(type: IncidentMilestoneType) {
+    const mark = this.store.$milestones().get(type);
+    if (!mark) return;
+    if (!mark.eventId) {
+      this.#toast.show('Ese hito todavía se está enviando. Anúlalo cuando aparezca su hora.', 'warning');
+      return;
+    }
+    const ok = await this.#confirm.ask({
+      title: `Anular «${MILESTONE_LABELS[type]}»`,
+      message: STATUS_MILESTONES.includes(type)
+        ? 'Queda la anulación en la bitácora. El estado de la emergencia no vuelve atrás: si hace falta, lo corrige la central.'
+        : 'Queda la anulación en la bitácora; el hito no se borra.',
+      confirmText: 'Anular',
+      destructive: true,
+    });
+    if (!ok) return;
+    await this.outbox.enqueue(this.incidentId(), { type: 'VOID_MILESTONE', voidsEventId: mark.eventId });
+  }
+
+  async falseAlarm() {
+    const ok = await this.#confirm.ask({
+      title: 'Falsa alarma · 6-16',
+      message: 'La emergencia pasa a falsa alarma y la central lo ve. En el parte no se exigen los datos del afectado.',
+      confirmText: 'Marcar 6-16',
+    });
+    if (ok) await this.mark('FALSE_ALARM');
+  }
+
+  // ---------- Clave confirmada ----------
+
+  readonly $typeOpen = signal(false);
+  readonly $typeSaving = signal(false);
+  readonly $typeError = signal<string | null>(null);
+
+  openType() {
+    this.$typeError.set(null);
+    this.$typeOpen.set(true);
+  }
+
+  confirmType(incidentTypeId: string) {
+    this.$typeSaving.set(true);
+    this.$typeError.set(null);
+    this.#api.confirmType(this.incidentId(), { incidentTypeId }).subscribe({
+      next: ({ confirmedType }) => {
+        this.$typeSaving.set(false);
+        this.$typeOpen.set(false);
+        this.store.refresh();
+        this.#toast.show(`Clave confirmada: ${confirmedType.code} ${confirmedType.name}.`, 'success');
+      },
+      error: (error) => {
+        this.$typeSaving.set(false);
+        const { code, status } = readApiError(error);
+        this.$typeError.set(
+          code === 'STALE_UPDATE'
+            ? 'Alguien confirmó otra clave hace un momento. Revisa la actual y vuelve a intentarlo.'
+            : code === 'INCIDENT_CLOSED'
+              ? 'La emergencia ya está cerrada.'
+              : status === 0
+                ? 'No hay conexión. Vuelve a intentarlo al recuperarla.'
+                : 'No se pudo confirmar la clave.',
+        );
+        if (code === 'STALE_UPDATE') this.store.refresh();
+      },
+    });
+  }
+
+  // ---------- Nota y foto ----------
+
+  readonly $noteOpen = signal(false);
+
+  async saveNote(note: OfficerNote) {
+    this.$noteOpen.set(false);
+    await this.outbox.enqueue(this.incidentId(), { type: 'NOTE', text: note.text, ...(note.dictated ? { dictated: true } : {}), ...(note.critical ? { critical: true } : {}) });
+    this.#toast.show('Nota guardada en la bitácora.', 'success');
+  }
+
+  async photoPicked(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const result = await this.#photos.add(this.incidentId(), file);
+    this.#toast.show(result.message, result.ok ? 'success' : 'error');
+  }
+}

@@ -59,7 +59,12 @@ import { clockTime, presenceLabel, QualifiedDriver, UnitStore, VehicleTabletApi,
           <h2 id="pending-title"><app-section-label>Bitácoras por cerrar</app-section-label></h2>
           @for (close of state.pendingCloses; track close.dispatchId) {
             <a app-button variant="tonal" size="lg" class="justify-between!" [routerLink]="['/unit/close', close.dispatchId]">
-              <span>Emergencia N° {{ close.incidentNumber }}{{ close.returnedAt ? ' · volvió ' + clock(close.returnedAt) : '' }}</span>
+              <span class="flex flex-col items-start">
+                <span>Emergencia N° {{ close.incidentNumber }}{{ close.returnedAt ? ' · volvió ' + clock(close.returnedAt) : '' }}</span>
+                @if (close.returnedReason) {
+                  <span class="text-body text-warning font-normal">Devuelta por el oficial: «{{ close.returnedReason }}»</span>
+                }
+              </span>
               <span class="flex items-center gap-1">Cerrar <app-icon name="chevron-right" [size]="20" /></span>
             </a>
           }

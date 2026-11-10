@@ -12,12 +12,18 @@ import { VehicleLogSummaryResponseDto } from '../../models/vehicle-log-summary-r
 
 export interface FindAllVehicleLogs$Params {
   status?: VehicleLogStatus;
+
+/**
+ * Only the logs of this emergency (the panel of the officer, contract 11)
+ */
+  incidentId?: string;
 }
 
 export function findAllVehicleLogs(http: HttpClient, rootUrl: string, params?: FindAllVehicleLogs$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<VehicleLogSummaryResponseDto>>> {
   const rb = new RequestBuilder(rootUrl, findAllVehicleLogs.PATH, 'get');
   if (params) {
     rb.query('status', params.status, {});
+    rb.query('incidentId', params.incidentId, {});
   }
 
   return http.request(

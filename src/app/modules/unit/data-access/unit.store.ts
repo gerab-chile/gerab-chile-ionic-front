@@ -5,6 +5,7 @@ import { catchError, EMPTY, interval, map, startWith, switchMap } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
 import { project } from './projection';
 import { UnitDeviceStore } from './unit-device.store';
+import { NativePosition, UnitNativeDevice } from './unit-native';
 import { UnitOutbox } from './unit-outbox';
 import { VehicleTabletApi } from './vehicle-tablet.api';
 import { CannotDepartReason, CrewSelection, GeoPoint, SelfDispatchIncident, TabletRadioAction, VehicleTabletEvent, VehicleTabletState } from './vehicle-tablet.models';
@@ -27,6 +28,7 @@ export class UnitStore {
   readonly #outbox = inject(UnitOutbox);
   readonly #device = inject(UnitDeviceStore);
   readonly #router = inject(Router);
+  readonly #native = inject(UnitNativeDevice);
   readonly #server = signal<VehicleTabletState | null>(null);
   /** Cuándo salió la petición del último estado: los eventos aceptados después todavía no vienen en él. */
   readonly #serverAskedAt = signal(0);
@@ -42,7 +44,7 @@ export class UnitStore {
   readonly $loadError = signal(false);
   readonly $now = signal(new Date());
   /** Última posición del GPS (para el mapa y la revisión del equipo). */
-  readonly $position = signal<(GeoPoint & { accuracy: number }) | null>(null);
+  readonly $position = signal<(GeoPoint & Pick<NativePosition, 'accuracy' | 'speedKmh' | 'headingDeg'>) | null>(null);
   /** Quién opera la tablet en esta salida (`reportedBy`): el oficial o el copiloto, para no distraer al maquinista. */
   readonly $operator = signal<{ dispatchId: string; firefighterId: string } | null>(readJson(OPERATOR_KEY));
   /** Salidas que la tripulación informó que no pueden salir (el despacho sigue `ALERTED` hasta que la central decida). */
@@ -64,6 +66,15 @@ export class UnitStore {
       .subscribe((result) => this.#receive(result));
 
     this.#watchPosition(destroyRef);
+
+    // La pantalla de la tablet no se apaga mientras esté en GERAB (T-045); al vincular otra vez o salir, se suelta.
+    void this.#native.keepAwake();
+    destroyRef.onDestroy(() => void this.#native.allowSleep());
+    // Al volver la señal en la app nativa, la cola envía de inmediato (en la web lo hace el evento `online`).
+    void this.#native.onReconnect(() => void this.#outbox.flush()).then((stop) => {
+      if (destroyRef.destroyed) stop();
+      else destroyRef.onDestroy(stop);
+    });
   }
 
   /** Vuelve a pedir el estado ya (después de asignar maquinista, por ejemplo). */
@@ -161,13 +172,26 @@ export class UnitStore {
   }
 
   #watchPosition(destroyRef: DestroyRef) {
-    if (!('geolocation' in navigator)) return;
-    const watch = navigator.geolocation.watchPosition(
-      ({ coords }) => this.$position.set({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
-      () => undefined,
-      { enableHighAccuracy: true, maximumAge: 5000 },
-    );
-    destroyRef.onDestroy(() => navigator.geolocation.clearWatch(watch));
+    const keep = (position: NativePosition) => this.$position.set(position);
+    let stopForeground: (() => void) | null = null;
+    void this.#native.watchPosition(keep).then((stop) => (stopForeground = stop));
+    destroyRef.onDestroy(() => stopForeground?.());
+
+    // Durante una salida, en la app nativa, la posición sigue con la pantalla apagada o la app atrás (servicio de Android).
+    let stopBackground: (() => void) | null = null;
+    let backgroundFor: string | null = null;
+    effect(() => {
+      const dispatch = this.$dispatch();
+      const active = !!dispatch && !!POSITION_EVERY[dispatch.status];
+      const key = active ? dispatch!.dispatchId : null;
+      if (key === backgroundFor) return;
+      stopBackground?.();
+      stopBackground = null;
+      backgroundFor = key;
+      const code = this.$state()?.vehicle.code ?? '';
+      if (key) void this.#native.watchInBackground(code, keep).then((stop) => (backgroundFor === key ? (stopBackground = stop) : stop()));
+    });
+    destroyRef.onDestroy(() => stopBackground?.());
 
     // Mientras hay una salida, guarda la posición en la cola cada 10 s (en ruta) o 60 s (en el lugar).
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -177,7 +201,15 @@ export class UnitStore {
       timer = every
         ? setInterval(() => {
             const position = this.$position();
-            if (position) void this.#outbox.enqueuePosition({ at: new Date().toISOString(), lat: position.lat, lng: position.lng, accuracyMeters: Math.round(position.accuracy) });
+            if (!position) return;
+            void this.#outbox.enqueuePosition({
+              at: new Date().toISOString(),
+              lat: position.lat,
+              lng: position.lng,
+              accuracyMeters: Math.round(position.accuracy),
+              ...(position.speedKmh === undefined ? {} : { speedKmh: position.speedKmh }),
+              ...(position.headingDeg === undefined ? {} : { headingDeg: position.headingDeg }),
+            });
           }, every)
         : null;
     });

@@ -6,3 +6,4 @@ export * from './company-card';
 export * from './meeting-notice-card';
 export * from './availability-sheet';
 export * from './pre-alert-card';
+export * from './command-card';

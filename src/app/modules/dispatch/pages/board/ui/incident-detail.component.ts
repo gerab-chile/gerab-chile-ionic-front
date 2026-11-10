@@ -53,6 +53,17 @@ const DOT: Record<string, string> = {
         }
         · {{ statusLabel(incident.status) }}
       </p>
+      <p class="text-caption flex items-center gap-1.5">
+        <app-icon name="user" [size]="14" class="text-muted-foreground" />
+        @if (incident.commander; as commander) {
+          <span>
+            A cargo (7-0): <b>{{ commander.roleName ? commander.roleName + ' ' : '' }}{{ commander.name }}</b>
+            <span class="text-muted-foreground">· {{ commander.assignedVia === 'DISPATCH_CENTER' ? 'asignado por la central' : 'tomó el mando' }} {{ time(commander.since) }}</span>
+          </span>
+        } @else {
+          <span class="text-muted-foreground">Sin oficial a cargo</span>
+        }
+      </p>
       @if ($coverage().length) {
         <div class="flex flex-wrap gap-1.5">
           @for (chip of $coverage(); track chip.text) {

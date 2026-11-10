@@ -1,4 +1,6 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { CommandIncident, OfficerApi } from 'src/app/modules/officer/data-access';
 import { AlertResponse, alertView, Availability, AvailabilityInput, FirefighterAlertApi, MyAlert, VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { readApiError } from 'src/app/core/utils';
 import { DEMO_COMPANY, DEMO_MEETING_NOTICE } from './home-demo';
@@ -21,6 +23,8 @@ const VEHICLE_STATE: Record<string, VehicleStatus['state']> = {
 @Injectable()
 export class HomeStore {
   readonly #api = inject(FirefighterAlertApi);
+  readonly #officer = inject(OfficerApi);
+  readonly #whoami = inject(WhoamiService);
 
   readonly $alerts = signal<MyAlert[]>([]);
   /** La alarma de verdad más reciente (sale en la tarjeta roja). */
@@ -48,6 +52,12 @@ export class HomeStore {
     return response === 'GOING_TO_STATION' || response === 'GOING_TO_SCENE';
   });
   readonly $availability = signal<Availability | null>(null);
+  /** Emergencias activas donde puedo mandar (contrato 11): solo con `incidents:command` o `incidents:close`. */
+  readonly $commands = signal<CommandIncident[]>([]);
+  readonly $canCommand = computed(() => {
+    const permissions = this.#whoami.$permissions();
+    return permissions.has('incidents:command') || permissions.has('incidents:close');
+  });
   readonly $company = signal<CompanyNow>(DEMO_COMPANY);
   readonly $meetingNotice = signal<MeetingNotice | null>(DEMO_MEETING_NOTICE);
   /** Segundos desde el despacho (cronómetro de la tarjeta de emergencia). */
@@ -55,6 +65,10 @@ export class HomeStore {
 
   constructor() {
     this.reload();
+    // Los permisos llegan con whoami, que puede terminar después de abrir el inicio.
+    effect(() => {
+      if (this.$canCommand()) untracked(() => this.#loadCommands());
+    });
     const tick = () => {
       const started = this.$incident()?.startedAt;
       this.$elapsed.set(started ? Math.floor((Date.now() - started.getTime()) / 1000) : 0);
@@ -68,11 +82,16 @@ export class HomeStore {
   readonly $notLinked = signal(false);
 
   reload() {
+    if (this.$canCommand()) this.#loadCommands();
     this.#api.activeAlerts().subscribe({ next: (alerts) => this.$alerts.set(alerts), error: () => undefined });
     this.#api.availability().subscribe({
       next: (availability) => this.$availability.set(availability),
       error: (error) => this.$notLinked.set(readApiError(error).code === 'FIREFIGHTER_NOT_LINKED'),
     });
+  }
+
+  #loadCommands() {
+    this.#officer.myIncidents().subscribe({ next: (incidents) => this.$commands.set(incidents), error: () => undefined });
   }
 
   respond(alertId: string, response: AlertResponse) {

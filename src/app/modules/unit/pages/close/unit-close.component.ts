@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
@@ -83,6 +83,11 @@ interface EquipmentForm { used: boolean; usedQuantity: string; unavailableQuanti
               <h1 app-heading level="alarm-title" id="close-title">Cierre de la salida{{ draft.incidentType ? ' · ' + draft.incidentType.code : '' }}</h1>
               <p class="text-body text-muted-foreground font-mono">{{ $span() }}</p>
             </div>
+            @if (draft.returned; as returned) {
+              <app-notice variant="warning" [title]="'Devuelta por ' + (returned.by ?? 'el oficial') + ' · ' + clock(returned.at)">
+                «{{ returned.reason }}». Corrige lo que haga falta y vuelve a cerrar; se precargó el cierre anterior.
+              </app-notice>
+            }
 
             <div class="grid gap-4 md:grid-cols-3">
               <app-field label="Kilometraje de salida" for="km-start" hint="Del último cierre">
@@ -280,6 +285,35 @@ export class UnitCloseComponent {
   protected readonly $closed = computed(() => this.#closedNow() ?? this.$draft()?.vehicleLog ?? null);
   readonly #closeId = crypto.randomUUID();
   private readonly pinPad = viewChild(PinPadComponent);
+
+  constructor() {
+    // Devuelta por el oficial: el cierre anterior queda precargado para corregir solo lo observado.
+    effect(() => {
+      const previous = this.$draft()?.returned?.previous;
+      if (!previous || untracked(() => this.$km() || this.$fuel())) return;
+      untracked(() => {
+        if (previous.odometerEndKm !== null) this.$km.set(String(previous.odometerEndKm));
+        if (previous.pumpHoursEnd !== null) this.$hours.set(String(previous.pumpHoursEnd).replace('.', ','));
+        this.$fuel.set(previous.fuelLevel);
+        this.$notes.set(previous.notes ?? '');
+        this.$maintenance.set(previous.maintenanceRequested);
+        this.$equipment.set(
+          Object.fromEntries(
+            previous.equipment.map((item) => [
+              item.itemId,
+              {
+                used: item.used,
+                usedQuantity: item.usedQuantity === null ? '' : String(item.usedQuantity),
+                unavailableQuantity: item.unavailableQuantity === null ? '' : String(item.unavailableQuantity),
+                reason: item.unavailableReason ?? 'RECHARGE',
+                note: item.note ?? '',
+              },
+            ]),
+          ),
+        );
+      });
+    });
+  }
 
   protected readonly $tenantName = computed(() => this.#device.$pairing()?.tenantName ?? '');
   protected readonly $code = computed(() => this.#device.$pairing()?.vehicle.code ?? '');

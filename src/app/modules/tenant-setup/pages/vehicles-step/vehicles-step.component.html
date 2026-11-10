@@ -159,6 +159,20 @@
       [error]="fieldError('minimumCrew')">
       <input app-input mono id="vehicle-minimum-crew" inputmode="numeric" maxlength="2" autocomplete="off" class="w-28" formControlName="minimumCrew" [invalid]="!!fieldError('minimumCrew')" />
     </app-field>
+    <fieldset class="flex flex-col gap-2">
+      <legend class="text-body text-muted-foreground pb-1">Lecturas del carro (opcional). Después las actualiza cada cierre de bitácora.</legend>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <app-field label="Kilometraje" for="vehicle-odometer" [error]="fieldError('odometerKm')">
+          <input app-input mono id="vehicle-odometer" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="48.212" formControlName="odometerKm" [invalid]="!!fieldError('odometerKm')" />
+        </app-field>
+        <app-field label="Horómetro (h)" for="vehicle-pump-hours" [error]="fieldError('pumpHours')">
+          <input app-input mono id="vehicle-pump-hours" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="1.284,6" formControlName="pumpHours" [invalid]="!!fieldError('pumpHours')" />
+        </app-field>
+        <app-field label="Estanque de agua (L)" for="vehicle-tank" [error]="fieldError('waterTankLiters')">
+          <input app-input mono id="vehicle-tank" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="3.000" formControlName="waterTankLiters" [invalid]="!!fieldError('waterTankLiters')" />
+        </app-field>
+      </div>
+    </fieldset>
     <app-field label="Capacidades (opcional)" for="vehicle-capabilities" hint="Separadas por coma. Por ejemplo: altura, rescate vehicular.">
       <input app-input id="vehicle-capabilities" formControlName="capabilities" />
     </app-field>

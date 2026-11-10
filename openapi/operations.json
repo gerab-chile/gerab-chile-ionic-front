@@ -5017,6 +5017,1129 @@
         ]
       }
     },
+    "/operations/api/me/command-incidents": {
+      "get": {
+        "description": "Not closed (also OPERATIONALLY_CLOSED, to sign) where my firefighter responded «voy», goes in a vehicle or is in charge. isCommander: «Panel del oficial a cargo»; if not, «Tomar el mando». Empty without a firefighter linked.",
+        "operationId": "findAllMyCommandIncidents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommandIncidentResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The emergencies where I can command: for the home of the phone",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/command-panel": {
+      "get": {
+        "description": "The detail of the emergency (as GET /incidents/{id}), who commands, the subtypes, the milestones, the progress of the field report, the logs of the vehicles, the report and what blocks the final close, the last event and what I can do. Every 5 s with If-None-Match (304).",
+        "operationId": "findIncidentCommandPanel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandPanelResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The panel of the officer in charge",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/command-events/batch": {
+      "post": {
+        "description": "In order, idempotent by id (DUPLICATE), with the real time. CONTROLLED, WITHDRAWAL and FALSE_ALARM change the status of the emergency (OUT_OF_ORDER if late: the status does not go back). Never rejects the batch: one result per event (REJECTED: INCIDENT_CLOSED, MILESTONE_NOT_FOUND, FIREFIGHTER_NOT_LINKED, INVALID_OCCURRED_AT, ID_CONFLICT).",
+        "operationId": "createIncidentCommandEvents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandEventsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandEventsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The batch of the officer: take the command (7-0), milestones, void a milestone, notes",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/commander": {
+      "put": {
+        "description": "A transfer replaces the previous one and stays in the log («Mando: Tte. X → Cap. Y»). Warns, never blocks: COMMANDER_WITHOUT_PERMISSION (reviewed by the command later), NOT_IN_INCIDENT, SAME_COMMANDER. Idempotent by id.",
+        "operationId": "updateIncidentCommander",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentCommanderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommanderAssignmentResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, or FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The dispatch center assigns the officer in charge (7-0 reported by radio)",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/confirmed-type": {
+      "put": {
+        "description": "The preliminary type or a descendant. Another type: 422 INCIDENT_TYPE_NOT_DESCENDANT; with force and a note it is accepted (OUTSIDE_PRELIMINARY_TYPE). The same type again records nothing; the newest occurredAt wins (409 STALE_UPDATE). Changes the fields of the field report.",
+        "operationId": "updateIncidentConfirmedType",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentConfirmedTypeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedTypeResultResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the type does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · STALE_UPDATE { confirmedAt }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INCIDENT_TYPE_NOT_DESCENDANT { preliminaryTypeId } · NOTE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the subtype of the emergency (e.g. 10-0-1-2)",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/field-report": {
+      "get": {
+        "description": "The fields of the confirmed type (of the preliminary one meanwhile: typeConfirmed false), with inheritance; the values with their time; the photos with a signed URL of 10 minutes; how many required are done and which are missing.",
+        "operationId": "findIncidentFieldReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The field report of the emergency",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "incidents:close"
+        ]
+      },
+      "put": {
+        "description": "Each field with its updatedAt: it is saved only if it is newer than the saved one (ignored: the older ones). A key that is not of the type is kept (unknownKeys). Validated by the type of the field (RUT with its check digit, SELECT within its options). Health data never go to the log. Answers like the GET.",
+        "operationId": "updateIncidentFieldReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentFieldReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldReportSaveResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FIELD_REPORT_INVALID_VALUE { key, type } · INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED (the report is signed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the field report (only the fields that changed)",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/photos": {
+      "post": {
+        "description": "Then PUT the file to uploadUrl with uploadHeaders, and confirm it (POST …/photos/{photoId}/confirm). The id is of the phone: a retry returns the same photo with a new URL (uploadUrl null: already confirmed).",
+        "operationId": "createIncidentPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentPhotoRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED (JPEG, PNG, WebP or HEIC) · FILE_TOO_LARGE (up to 10 MB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A photo of the emergency (1/3): the URL to upload it",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/photos/{photoId}/confirm": {
+      "post": {
+        "description": "Checks in S3 the size and the type; the photo goes to the field report and to the log. Repeating it answers the same photo.",
+        "operationId": "createIncidentPhotoConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentPhotoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED: the uploaded file is not an allowed image of up to 10 MB (it is deleted)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the photo does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED: upload it to uploadUrl first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A photo of the emergency (3/3): confirm the upload",
+        "tags": [
+          "Command (officer app)"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/vehicle-logs/{vehicleLogId}/approve": {
+      "post": {
+        "description": "Only PENDING_VALIDATION: APPROVED with who and when, and the event in the log. The same id again answers 200. Another officer first: 409 VEHICLE_LOG_NOT_PENDING { status, by, at }.",
+        "operationId": "createVehicleLogApproval",
+        "parameters": [
+          {
+            "name": "vehicleLogId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleLogApprovalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The log does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VEHICLE_LOG_NOT_PENDING { status, by, at } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve the log of a vehicle",
+        "tags": [
+          "Vehicle logs"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/vehicle-logs/{vehicleLogId}/return": {
+      "post": {
+        "description": "Only PENDING_VALIDATION: it is OPEN again with returnedReason (the tablet sees it in pendingCloses and the dispatch center in «Bitácoras sin cerrar»); the previous close stays as a revision and the next close is the version 2. The same id again answers 200.",
+        "operationId": "createVehicleLogReturn",
+        "parameters": [
+          {
+            "name": "vehicleLogId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleLogReturnRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLogResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The log does not exist (or is of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VEHICLE_LOG_NOT_PENDING { status, by, at } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return the log of a vehicle with observations",
+        "tags": [
+          "Vehicle logs"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/report": {
+      "get": {
+        "description": "The data, the times, the vehicles with their crew and log, the milestones, the field report and the photos; closeBlockers: what is missing to sign (NOT_OPERATIONALLY_CLOSED, TYPE_NOT_CONFIRMED, FIELD_REPORT_INCOMPLETE, VEHICLE_LOGS_PENDING); report: the last one signed.",
+        "operationId": "findIncidentReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReportPreviewResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The preview of the report of the emergency",
+        "tags": [
+          "Incident reports"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/report/sign": {
+      "post": {
+        "description": "Only without closeBlockers. Saves the report (version 1) with the snapshot of its data, the emergency goes to CLOSED and the PDF is generated in the background (status GENERATING, «PDF en preparación»; READY in less than 1 minute). Idempotent by id. The PIN errors are 422 (not 401: the session stays).",
+        "operationId": "createIncidentReportSignature",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentReportSignatureRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReportResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED (signed already) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "REPORT_BLOCKED { closeBlockers } · INVALID_PIN { remainingAttempts } · PIN_NOT_SET · FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign the report with my PIN (final close)",
+        "tags": [
+          "Incident reports"
+        ],
+        "x-required-permissions": [
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incident-reports/{reportId}/pdf": {
+      "get": {
+        "description": "READY: url signed for 10 minutes (ask it again when it expires). GENERATING: «PDF en preparación», ask again in a few seconds. A report stuck or FAILED is queued again by this call.",
+        "operationId": "findIncidentReportPdf",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReportPdfResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The PDF of a signed report",
+        "tags": [
+          "Incident reports"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command",
+          "reports:see"
+        ]
+      }
+    },
     "/operations/api/vehicle-tablet/device-checks": {
       "post": {
         "description": "The last one is shown in GET /kiosks (lastDeviceCheck, pendingKeys). The same id again, or an older one, does not replace it.",
@@ -5732,7 +6855,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:close`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5762,7 +6885,8 @@
           "Vehicle logs"
         ],
         "x-required-permissions": [
-          "dispatch-center:operate"
+          "dispatch-center:operate",
+          "incidents:close"
         ]
       }
     },
@@ -6346,7 +7470,7 @@
     },
     "/operations/api/vehicle-logs": {
       "get": {
-        "description": "OPEN: the departures of the last 30 days that came back and whose log is not closed (vehicleLogId null: left without the tablet).",
+        "description": "OPEN: the departures of the last 30 days that came back and whose log is not closed (vehicleLogId null: left without the tablet; returnedReason: returned with observations). incidentId: only of that emergency.",
         "operationId": "findAllVehicleLogs",
         "parameters": [
           {
@@ -6355,6 +7479,16 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/VehicleLogStatus"
+            }
+          },
+          {
+            "name": "incidentId",
+            "required": false,
+            "in": "query",
+            "description": "Only the logs of this emergency (the panel of the officer, contract 11)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -6388,7 +7522,7 @@
             "bearer": []
           }
         ],
-        "summary": "The logs of the vehicles: to close (OPEN) or to validate (PENDING_VALIDATION)",
+        "summary": "The logs of the vehicles: to close (OPEN), to validate (PENDING_VALIDATION) or approved (APPROVED)",
         "tags": [
           "Vehicle logs"
         ],
@@ -6496,6 +7630,14 @@
     },
     {
       "name": "Equipment",
+      "description": ""
+    },
+    {
+      "name": "Command (officer app)",
+      "description": ""
+    },
+    {
+      "name": "Incident reports",
       "description": ""
     }
   ],
@@ -8668,7 +9810,8 @@
           "MARK_IN_STATION",
           "MARK_BREAKDOWN",
           "MARK_COLLISION",
-          "MARK_FALSE_ALARM"
+          "MARK_FALSE_ALARM",
+          "TAKE_COMMAND"
         ],
         "description": "What the code does in the system (fixed, not editable); null = informative"
       },
@@ -10172,6 +11315,50 @@
           }
         }
       },
+      "CommanderAssignedVia": {
+        "type": "string",
+        "enum": [
+          "SELF",
+          "DISPATCH_CENTER"
+        ]
+      },
+      "IncidentCommanderResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez Soto"
+          },
+          "roleName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Teniente 1°",
+            "description": "The cargo of command of its account"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "assignedVia": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommanderAssignedVia"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "roleName",
+          "since",
+          "assignedVia"
+        ]
+      },
       "DispatchPositionResponseDto": {
         "type": "object",
         "properties": {
@@ -10625,9 +11812,13 @@
             ]
           },
           "commander": {
-            "type": "object",
             "nullable": true,
-            "description": "The officer in charge: null until M7"
+            "description": "The officer in charge (7-0, contract 11)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
           },
           "firstDepartureAt": {
             "type": "string",
@@ -10710,7 +11901,17 @@
           "CREW_TO_ZONE",
           "SUPPORT_REQUESTED",
           "CREW_CONFIRMED",
-          "VEHICLE_LOG_CLOSED"
+          "VEHICLE_LOG_CLOSED",
+          "COMMAND_TAKEN",
+          "MILESTONE_REPORTED",
+          "MILESTONE_VOIDED",
+          "INCIDENT_TYPE_CONFIRMED",
+          "FIELD_REPORT_UPDATED",
+          "INCIDENT_PHOTO_ADDED",
+          "VEHICLE_LOG_APPROVED",
+          "VEHICLE_LOG_RETURNED",
+          "INCIDENT_REPORT_SIGNED",
+          "INCIDENT_REPORT_READY"
         ]
       },
       "IncidentEventCategory": {
@@ -11228,7 +12429,8 @@
         "type": "string",
         "enum": [
           "SKIPPED_STATUS",
-          "SAME_STATUS"
+          "SAME_STATUS",
+          "OUT_OF_ORDER"
         ]
       },
       "IncidentStatusChangeResponseDto": {
@@ -13744,6 +14946,2099 @@
           "reportedBy"
         ]
       },
+      "CommandIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 15
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "typeCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-0-1"
+          },
+          "typeName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Incendio en casa habitación"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Av. Matta 1234, Santiago"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "commander": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
+          },
+          "isCommander": {
+            "type": "boolean",
+            "description": "The account is the officer in charge: «Panel del oficial a cargo»; if not, «Tomar el mando»"
+          },
+          "pendingSignature": {
+            "type": "boolean",
+            "description": "Operationally closed: the report can be signed"
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "typeCode",
+          "typeName",
+          "address",
+          "status",
+          "receivedAt",
+          "commander",
+          "isCommander",
+          "pendingSignature"
+        ]
+      },
+      "TypeOptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio en casa habitación"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "depth": {
+            "type": "number",
+            "example": 1,
+            "description": "0: the preliminary type"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parentId",
+          "depth"
+        ]
+      },
+      "IncidentMilestoneType": {
+        "type": "string",
+        "enum": [
+          "CONTROLLED",
+          "WITHDRAWAL",
+          "FALSE_ALARM",
+          "PERSON_RESCUED",
+          "INJURED",
+          "SUPPORT_REQUESTED",
+          "EXTINGUISHED"
+        ]
+      },
+      "MilestoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentMilestoneType"
+              }
+            ]
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "To void it (VOID_MILESTONE)"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "example": "J. Pérez"
+          },
+          "origin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventOrigin"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "eventId",
+          "occurredAt",
+          "by",
+          "origin"
+        ]
+      },
+      "FieldReportProgressResponseDto": {
+        "type": "object",
+        "properties": {
+          "requiredDone": {
+            "type": "number",
+            "example": 5
+          },
+          "requiredTotal": {
+            "type": "number",
+            "example": 9
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "requiredDone",
+          "requiredTotal",
+          "updatedAt"
+        ]
+      },
+      "VehicleLogStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "PENDING_VALIDATION",
+          "APPROVED"
+        ]
+      },
+      "PanelVehicleLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleLogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: left without the tablet (the dispatch center closes it)"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogStatus"
+              }
+            ]
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "returnedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Returned with observations: why"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleLogId",
+          "vehicleCode",
+          "status",
+          "closedAt",
+          "returnedReason",
+          "version"
+        ]
+      },
+      "IncidentReportStatus": {
+        "type": "string",
+        "enum": [
+          "GENERATING",
+          "READY",
+          "FAILED"
+        ]
+      },
+      "ReportSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReportStatus"
+              }
+            ]
+          },
+          "signedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "signedBy": {
+            "type": "string",
+            "example": "Teniente 1° Juan Pérez Soto"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "signedAt",
+          "signedBy"
+        ]
+      },
+      "CloseBlockerCode": {
+        "type": "string",
+        "enum": [
+          "NOT_OPERATIONALLY_CLOSED",
+          "TYPE_NOT_CONFIRMED",
+          "FIELD_REPORT_INCOMPLETE",
+          "VEHICLE_LOGS_PENDING"
+        ]
+      },
+      "CloseBlockerResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CloseBlockerCode"
+              }
+            ]
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "NOT_OPERATIONALLY_CLOSED { status } · FIELD_REPORT_INCOMPLETE { missing: [{ key, label }] } · VEHICLE_LOGS_PENDING { vehicles: [{ vehicleCode, dispatchId, vehicleLogId, status }] }"
+          }
+        },
+        "required": [
+          "code",
+          "details"
+        ]
+      },
+      "LastEventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventType"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "origin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventOrigin"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "occurredAt",
+          "origin"
+        ]
+      },
+      "CommandPanelMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: the account has no firefighter (it cannot take the command)"
+          },
+          "isCommander": {
+            "type": "boolean"
+          },
+          "canClose": {
+            "type": "boolean",
+            "description": "Has incidents:close: validates the logs and signs the report"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "isCommander",
+          "canClose"
+        ]
+      },
+      "CommandPanelResponseDto": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "description": "The same detail of GET /incidents/{id} (contract 07)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentDetailResponseDto"
+              }
+            ]
+          },
+          "commander": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
+          },
+          "typeOptions": {
+            "description": "The preliminary type and its descendants",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeOptionResponseDto"
+            }
+          },
+          "milestones": {
+            "description": "The last one not voided of each type",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MilestoneResponseDto"
+            }
+          },
+          "fieldReport": {
+            "nullable": true,
+            "description": "null: nothing saved yet",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldReportProgressResponseDto"
+              }
+            ]
+          },
+          "vehicleLogs": {
+            "description": "One per vehicle that left",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PanelVehicleLogResponseDto"
+            }
+          },
+          "report": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportSummaryResponseDto"
+              }
+            ]
+          },
+          "closeBlockers": {
+            "description": "Empty: «Firmar parte» is enabled",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloseBlockerResponseDto"
+            }
+          },
+          "lastEvent": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastEventResponseDto"
+              }
+            ]
+          },
+          "me": {
+            "$ref": "#/components/schemas/CommandPanelMeResponseDto"
+          }
+        },
+        "required": [
+          "incident",
+          "commander",
+          "typeOptions",
+          "milestones",
+          "fieldReport",
+          "vehicleLogs",
+          "report",
+          "closeBlockers",
+          "lastEvent",
+          "me"
+        ]
+      },
+      "CommandEventType": {
+        "type": "string",
+        "enum": [
+          "TAKE_COMMAND",
+          "MILESTONE",
+          "VOID_MILESTONE",
+          "NOTE"
+        ]
+      },
+      "CommandEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone: idempotent (DUPLICATE when repeated)"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time (offline: when it happened)"
+          },
+          "milestone": {
+            "description": "With MILESTONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentMilestoneType"
+              }
+            ]
+          },
+          "voidsEventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "With VOID_MILESTONE: the eventId of the milestone"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "description": "MILESTONE and VOID_MILESTONE"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "With NOTE"
+          },
+          "dictated": {
+            "type": "boolean",
+            "description": "NOTE: dictated by voice"
+          },
+          "critical": {
+            "type": "boolean",
+            "description": "NOTE: critical (red in the dispatch center)"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt"
+        ]
+      },
+      "CommandEventsRequestDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "In order (the queue of the phone)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandEventRequestDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "CommandEventRejection": {
+        "type": "string",
+        "enum": [
+          "INCIDENT_CLOSED",
+          "MILESTONE_NOT_FOUND",
+          "FIREFIGHTER_NOT_LINKED",
+          "INVALID_OCCURRED_AT",
+          "ID_CONFLICT"
+        ]
+      },
+      "CommandEventWarningCode": {
+        "type": "string",
+        "enum": [
+          "OUT_OF_ORDER",
+          "NOT_IN_INCIDENT",
+          "SAME_COMMANDER",
+          "SAME_STATUS",
+          "SKIPPED_STATUS",
+          "STATUS_NOT_REVERTED",
+          "ALREADY_VOIDED"
+        ]
+      },
+      "CommandEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BatchEventResult"
+              }
+            ]
+          },
+          "code": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandEventRejection"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandEventWarningCode"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "code",
+          "warnings"
+        ]
+      },
+      "CommandEventsResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "One per event, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandEventResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "UpdateIncidentCommanderRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "id of the event: idempotent"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The firefighter in charge (also without the app)"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was reported by radio"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "occurredAt"
+        ]
+      },
+      "CommanderWarningCode": {
+        "type": "string",
+        "enum": [
+          "COMMANDER_WITHOUT_PERMISSION",
+          "SAME_COMMANDER",
+          "NOT_IN_INCIDENT"
+        ]
+      },
+      "CommanderAssignmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "commander": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommanderWarningCode"
+            }
+          }
+        },
+        "required": [
+          "commander",
+          "warnings"
+        ]
+      },
+      "UpdateIncidentConfirmedTypeRequestDto": {
+        "type": "object",
+        "properties": {
+          "incidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The preliminary type or a descendant"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The newest wins"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "A type outside the preliminary one (needs note)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentTypeId",
+          "occurredAt"
+        ]
+      },
+      "ConfirmedTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-0-1-2"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio en casa habitación de material ligero"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "confirmedAt"
+        ]
+      },
+      "ConfirmedTypeWarningCode": {
+        "type": "string",
+        "enum": [
+          "OUTSIDE_PRELIMINARY_TYPE"
+        ]
+      },
+      "ConfirmedTypeResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "confirmedType": {
+            "$ref": "#/components/schemas/ConfirmedTypeResponseDto"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedTypeWarningCode"
+            }
+          }
+        },
+        "required": [
+          "confirmedType",
+          "warnings"
+        ]
+      },
+      "FieldReportValueResponseDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "description": "By the type of the field: string (TEXT, LONG_TEXT, SELECT, RUT, PHONE, DATE_TIME), number, boolean, string[] (MULTISELECT) or PEOPLE[]",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The time of the phone when it was written: the newest wins"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The account that wrote it"
+          }
+        },
+        "required": [
+          "value",
+          "updatedAt",
+          "by"
+        ]
+      },
+      "FieldReportFieldType": {
+        "type": "string",
+        "enum": [
+          "TEXT",
+          "LONG_TEXT",
+          "NUMBER",
+          "SELECT",
+          "MULTISELECT",
+          "RUT",
+          "PHONE",
+          "DATE_TIME",
+          "BOOLEAN",
+          "PEOPLE"
+        ]
+      },
+      "FieldReportOptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "example": "MODERATE"
+          },
+          "label": {
+            "type": "string",
+            "example": "Moderado"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "FieldReportFieldResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "damage"
+          },
+          "label": {
+            "type": "string",
+            "example": "Daño"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldReportFieldType"
+              }
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "options": {
+            "description": "SELECT and MULTISELECT",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldReportOptionResponseDto"
+            }
+          },
+          "sensitive": {
+            "type": "boolean",
+            "description": "Health data: never in the log; only for incidents:command and incidents:close"
+          },
+          "position": {
+            "type": "number",
+            "example": 60
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true,
+            "example": "Lesión y destino (dato de salud)"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type",
+          "required",
+          "options",
+          "sensitive",
+          "position",
+          "hint"
+        ]
+      },
+      "IncidentPhotoResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lng": {
+            "type": "number",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL of 10 minutes"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "example": "J. Pérez"
+          }
+        },
+        "required": [
+          "id",
+          "takenAt",
+          "lat",
+          "lng",
+          "caption",
+          "url",
+          "by"
+        ]
+      },
+      "FieldReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "description": "Of the confirmed type (or the preliminary one), in order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldReportFieldResponseDto"
+            }
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldReportValueResponseDto"
+            },
+            "description": "By key of the field (also keys of another type, kept if the type changes)"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentPhotoResponseDto"
+            }
+          },
+          "requiredDone": {
+            "type": "number",
+            "example": 5
+          },
+          "requiredTotal": {
+            "type": "number",
+            "example": 9
+          },
+          "missing": {
+            "description": "Keys of the required fields still empty",
+            "example": [
+              "probableCause"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "typeConfirmed": {
+            "type": "boolean",
+            "description": "false: the fields are of the preliminary type until the subtype is confirmed"
+          }
+        },
+        "required": [
+          "fields",
+          "values",
+          "photos",
+          "requiredDone",
+          "requiredTotal",
+          "missing",
+          "updatedAt",
+          "typeConfirmed"
+        ]
+      },
+      "FieldReportValueRequestDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "nullable": true,
+            "description": "By the type of the field; null clears it",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was written in the phone: the newest per field wins"
+          }
+        },
+        "required": [
+          "value",
+          "updatedAt"
+        ]
+      },
+      "UpdateIncidentFieldReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldReportValueRequestDto"
+            },
+            "description": "Only the fields that changed, by key: { damage: { value: \"MODERATE\", updatedAt } }"
+          }
+        },
+        "required": [
+          "values"
+        ]
+      },
+      "FieldReportSaveResponseDto": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "description": "Of the confirmed type (or the preliminary one), in order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldReportFieldResponseDto"
+            }
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldReportValueResponseDto"
+            },
+            "description": "By key of the field (also keys of another type, kept if the type changes)"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentPhotoResponseDto"
+            }
+          },
+          "requiredDone": {
+            "type": "number",
+            "example": 5
+          },
+          "requiredTotal": {
+            "type": "number",
+            "example": 9
+          },
+          "missing": {
+            "description": "Keys of the required fields still empty",
+            "example": [
+              "probableCause"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "typeConfirmed": {
+            "type": "boolean",
+            "description": "false: the fields are of the preliminary type until the subtype is confirmed"
+          },
+          "ignored": {
+            "description": "Older than the saved value: not applied",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknownKeys": {
+            "description": "Not fields of the type: kept anyway",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "fields",
+          "values",
+          "photos",
+          "requiredDone",
+          "requiredTotal",
+          "missing",
+          "updatedAt",
+          "typeConfirmed",
+          "ignored",
+          "unknownKeys"
+        ]
+      },
+      "CreateIncidentPhotoRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone: a retry returns the same photo"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "image/jpeg, image/png, image/webp or image/heic"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 2400000,
+            "description": "Up to 10 MB"
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lng": {
+            "type": "number",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "contentType",
+          "sizeBytes",
+          "takenAt"
+        ]
+      },
+      "PhotoUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "PUT the file here (null: already uploaded and confirmed)"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "Content-Type": "image/jpeg"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "photoId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "VehicleLogApprovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotent"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt"
+        ]
+      },
+      "VehicleLogClosedVia": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_TABLET",
+          "DISPATCH_CENTER"
+        ]
+      },
+      "EquipmentUnavailableReason": {
+        "type": "string",
+        "enum": [
+          "RECHARGE",
+          "REFUEL",
+          "CLEANING",
+          "REPAIR",
+          "LOST",
+          "OTHER"
+        ]
+      },
+      "LogEquipmentItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Manguera 70 mm"
+          },
+          "used": {
+            "type": "boolean"
+          },
+          "usedQuantity": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "unavailableQuantity": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "unavailableReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnavailableReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Usadas · a lavado"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "used",
+          "usedQuantity",
+          "unavailableQuantity",
+          "unavailableReason",
+          "note"
+        ]
+      },
+      "VehicleLogWarningCode": {
+        "type": "string",
+        "enum": [
+          "ODOMETER_BACKWARDS",
+          "ODOMETER_JUMP",
+          "PUMP_HOURS_BACKWARDS",
+          "PUMP_HOURS_JUMP",
+          "WATER_OVER_CAPACITY",
+          "LOW_FUEL"
+        ],
+        "description": "Saved, never rejected"
+      },
+      "PersonRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Empty when the dispatch center closed it"
+          },
+          "name": {
+            "type": "string",
+            "example": "P. Rojas"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name"
+        ]
+      },
+      "VehicleLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogStatus"
+              }
+            ]
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedVia": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogClosedVia"
+              }
+            ]
+          },
+          "odometerStartKm": {
+            "type": "number",
+            "example": 48212
+          },
+          "odometerEndKm": {
+            "type": "number",
+            "nullable": true,
+            "example": 48230
+          },
+          "pumpHoursStart": {
+            "type": "number",
+            "example": 1284.6
+          },
+          "pumpHoursEnd": {
+            "type": "number",
+            "nullable": true,
+            "example": 1285.4
+          },
+          "fuelLevel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelLevel"
+              }
+            ]
+          },
+          "pumpMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 42
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 4800
+          },
+          "hydrants": {
+            "example": [
+              "G-114"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogEquipmentItemResponseDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "maintenanceRequested": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Saved, never rejected",
+            "items": {
+              "$ref": "#/components/schemas/VehicleLogWarningCode"
+            }
+          },
+          "closedBy": {
+            "nullable": true,
+            "description": "Who signed (tablet) or who closed (dispatch center)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefResponseDto"
+              }
+            ]
+          },
+          "reportedBy": {
+            "nullable": true,
+            "description": "Who gave the data to the dispatch center",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonRefResponseDto"
+              }
+            ]
+          },
+          "signedWithPin": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "false: CREW_NO_PIN or the dispatch center"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "2 or more: closed again after being returned"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. J. Pérez"
+          },
+          "approvalNote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "dispatchId",
+          "status",
+          "closedAt",
+          "closedVia",
+          "odometerStartKm",
+          "odometerEndKm",
+          "pumpHoursStart",
+          "pumpHoursEnd",
+          "fuelLevel",
+          "pumpMinutes",
+          "waterUsedLiters",
+          "hydrants",
+          "equipment",
+          "notes",
+          "maintenanceRequested",
+          "warnings",
+          "closedBy",
+          "reportedBy",
+          "signedWithPin",
+          "version",
+          "approvedAt",
+          "approvedBy",
+          "approvalNote"
+        ]
+      },
+      "VehicleLogReturnRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotent"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "example": "Revisar el kilometraje de llegada"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "reason"
+        ]
+      },
+      "ReportTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio en casa habitación"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ReportAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "commune": {
+            "type": "string",
+            "nullable": true,
+            "example": "Santiago"
+          }
+        },
+        "required": [
+          "label",
+          "reference",
+          "commune"
+        ]
+      },
+      "ReportTimesResponseDto": {
+        "type": "object",
+        "properties": {
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alarmAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firstDepartureAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "firstOnSceneAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "controlledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "operationallyClosedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "receivedAt",
+          "alarmAt",
+          "firstDepartureAt",
+          "firstOnSceneAt",
+          "controlledAt",
+          "operationallyClosedAt"
+        ]
+      },
+      "ReportCommanderResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez Soto"
+          },
+          "roleName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Teniente 1°"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "roleName",
+          "since"
+        ]
+      },
+      "ReportCrewMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Pedro Rojas"
+          },
+          "role": {
+            "type": "string",
+            "example": "maquinista"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ]
+      },
+      "ReportEquipmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cilindro ERA"
+          },
+          "usedQuantity": {
+            "type": "number",
+            "nullable": true
+          },
+          "unavailableQuantity": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "usedQuantity",
+          "unavailableQuantity"
+        ]
+      },
+      "ReportVehicleLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "odometerStartKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "odometerEndKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "pumpHoursStart": {
+            "type": "number",
+            "nullable": true
+          },
+          "pumpHoursEnd": {
+            "type": "number",
+            "nullable": true
+          },
+          "pumpMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true
+          },
+          "fuelLevel": {
+            "type": "string",
+            "nullable": true,
+            "example": "1/2"
+          },
+          "hydrants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportEquipmentResponseDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "maintenanceRequested": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "odometerStartKm",
+          "odometerEndKm",
+          "pumpHoursStart",
+          "pumpHoursEnd",
+          "pumpMinutes",
+          "waterUsedLiters",
+          "fuelLevel",
+          "hydrants",
+          "equipment",
+          "notes",
+          "maintenanceRequested",
+          "version"
+        ]
+      },
+      "ReportVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "typeLabel": {
+            "type": "string",
+            "example": "Bomba"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "backAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "crew": {
+            "description": "The attendance: who went in this vehicle",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCrewMemberResponseDto"
+            }
+          },
+          "log": {
+            "nullable": true,
+            "description": "null: the log is not closed",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportVehicleLogResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "typeLabel",
+          "companyNumber",
+          "departedAt",
+          "arrivedAt",
+          "backAt",
+          "crew",
+          "log"
+        ]
+      },
+      "ReportLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "example": "7-0 · Mando: Teniente 1° J. Pérez"
+          },
+          "actor": {
+            "type": "string",
+            "nullable": true,
+            "example": "J. Pérez"
+          }
+        },
+        "required": [
+          "occurredAt",
+          "text",
+          "actor"
+        ]
+      },
+      "ReportFieldResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Daño"
+          },
+          "value": {
+            "type": "string",
+            "example": "Moderado"
+          },
+          "sensitive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "sensitive"
+        ]
+      },
+      "ReportPhotoResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "takenAt",
+          "caption"
+        ]
+      },
+      "IncidentReportContentResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenantName": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Ñuñoa"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago"
+          },
+          "number": {
+            "type": "number",
+            "example": 15
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "preliminaryType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportTypeResponseDto"
+              }
+            ]
+          },
+          "confirmedType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportTypeResponseDto"
+              }
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "example": "Riesgo vital"
+          },
+          "address": {
+            "$ref": "#/components/schemas/ReportAddressResponseDto"
+          },
+          "facts": {
+            "example": [
+              "Humo visible"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "falseAlarm": {
+            "type": "boolean"
+          },
+          "times": {
+            "$ref": "#/components/schemas/ReportTimesResponseDto"
+          },
+          "commander": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCommanderResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportVehicleResponseDto"
+            }
+          },
+          "log": {
+            "description": "The milestones of the log",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportLogLineResponseDto"
+            }
+          },
+          "fieldReport": {
+            "description": "The field report as text",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportFieldResponseDto"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPhotoResponseDto"
+            }
+          }
+        },
+        "required": [
+          "tenantName",
+          "timeZone",
+          "number",
+          "year",
+          "preliminaryType",
+          "confirmedType",
+          "priority",
+          "address",
+          "facts",
+          "falseAlarm",
+          "times",
+          "commander",
+          "vehicles",
+          "log",
+          "fieldReport",
+          "photos"
+        ]
+      },
+      "IncidentReportPreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "description": "What the PDF will have",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReportContentResponseDto"
+              }
+            ]
+          },
+          "closeBlockers": {
+            "description": "Empty: it can be signed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloseBlockerResponseDto"
+            }
+          },
+          "report": {
+            "nullable": true,
+            "description": "The last one signed",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportSummaryResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "content",
+          "closeBlockers",
+          "report"
+        ]
+      },
+      "IncidentReportSignatureRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "id of the report: idempotent"
+          },
+          "pin": {
+            "type": "string",
+            "example": "2222",
+            "description": "The PIN of marcaje of the officer (never in logs nor responses)"
+          }
+        },
+        "required": [
+          "id",
+          "pin"
+        ]
+      },
+      "IncidentReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "description": "GENERATING: «PDF en preparación»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReportStatus"
+              }
+            ]
+          },
+          "signedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "signedBy": {
+            "type": "string",
+            "example": "Teniente 1° Juan Pérez Soto"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "version",
+          "status",
+          "signedAt",
+          "signedBy"
+        ]
+      },
+      "IncidentReportPdfResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReportStatus"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only with READY: signed URL of 10 minutes"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "url",
+          "expiresAt"
+        ]
+      },
       "DeviceCheckItemRequestDto": {
         "type": "object",
         "properties": {
@@ -14409,6 +17704,11 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "returnedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Returned with observations (contract 11): close it again"
           }
         },
         "required": [
@@ -14416,18 +17716,8 @@
           "vehicleLogId",
           "incidentId",
           "incidentNumber",
-          "returnedAt"
-        ]
-      },
-      "EquipmentUnavailableReason": {
-        "type": "string",
-        "enum": [
-          "RECHARGE",
-          "REFUEL",
-          "CLEANING",
-          "REPAIR",
-          "LOST",
-          "OTHER"
+          "returnedAt",
+          "returnedReason"
         ]
       },
       "UnavailableByReasonResponseDto": {
@@ -15089,24 +18379,6 @@
           "actor"
         ]
       },
-      "PersonRefResponseDto": {
-        "type": "object",
-        "properties": {
-          "firefighterId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Empty when the dispatch center closed it"
-          },
-          "name": {
-            "type": "string",
-            "example": "P. Rojas"
-          }
-        },
-        "required": [
-          "firefighterId",
-          "name"
-        ]
-      },
       "CloseSignerResponseDto": {
         "type": "object",
         "properties": {
@@ -15138,222 +18410,37 @@
           "hasPin"
         ]
       },
-      "VehicleLogStatus": {
-        "type": "string",
-        "enum": [
-          "OPEN",
-          "PENDING_VALIDATION",
-          "APPROVED"
-        ]
-      },
-      "VehicleLogClosedVia": {
-        "type": "string",
-        "enum": [
-          "VEHICLE_TABLET",
-          "DISPATCH_CENTER"
-        ]
-      },
-      "LogEquipmentItemResponseDto": {
+      "VehicleLogReturnResponseDto": {
         "type": "object",
         "properties": {
-          "itemId": {
+          "reason": {
             "type": "string",
-            "format": "uuid"
+            "example": "Revisar el kilometraje"
           },
-          "name": {
-            "type": "string",
-            "example": "Manguera 70 mm"
-          },
-          "used": {
-            "type": "boolean"
-          },
-          "usedQuantity": {
-            "type": "number",
-            "nullable": true,
-            "example": 3
-          },
-          "unavailableQuantity": {
-            "type": "number",
-            "nullable": true,
-            "example": 3
-          },
-          "unavailableReason": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EquipmentUnavailableReason"
-              }
-            ]
-          },
-          "note": {
-            "type": "string",
-            "nullable": true,
-            "example": "Usadas · a lavado"
-          }
-        },
-        "required": [
-          "itemId",
-          "name",
-          "used",
-          "usedQuantity",
-          "unavailableQuantity",
-          "unavailableReason",
-          "note"
-        ]
-      },
-      "VehicleLogWarningCode": {
-        "type": "string",
-        "enum": [
-          "ODOMETER_BACKWARDS",
-          "ODOMETER_JUMP",
-          "PUMP_HOURS_BACKWARDS",
-          "PUMP_HOURS_JUMP",
-          "WATER_OVER_CAPACITY",
-          "LOW_FUEL"
-        ],
-        "description": "Saved, never rejected"
-      },
-      "VehicleLogResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "dispatchId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VehicleLogStatus"
-              }
-            ]
-          },
-          "closedAt": {
-            "type": "string",
+          "at": {
             "format": "date-time",
-            "nullable": true
+            "type": "string"
           },
-          "closedVia": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VehicleLogClosedVia"
-              }
-            ]
-          },
-          "odometerStartKm": {
-            "type": "number",
-            "example": 48212
-          },
-          "odometerEndKm": {
-            "type": "number",
-            "nullable": true,
-            "example": 48230
-          },
-          "pumpHoursStart": {
-            "type": "number",
-            "example": 1284.6
-          },
-          "pumpHoursEnd": {
-            "type": "number",
-            "nullable": true,
-            "example": 1285.4
-          },
-          "fuelLevel": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/FuelLevel"
-              }
-            ]
-          },
-          "pumpMinutes": {
-            "type": "number",
-            "nullable": true,
-            "example": 42
-          },
-          "waterUsedLiters": {
-            "type": "number",
-            "nullable": true,
-            "example": 4800
-          },
-          "hydrants": {
-            "example": [
-              "G-114"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "equipment": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LogEquipmentItemResponseDto"
-            }
-          },
-          "notes": {
+          "by": {
             "type": "string",
-            "nullable": true
-          },
-          "maintenanceRequested": {
-            "type": "boolean"
-          },
-          "warnings": {
-            "type": "array",
-            "description": "Saved, never rejected",
-            "items": {
-              "$ref": "#/components/schemas/VehicleLogWarningCode"
-            }
-          },
-          "closedBy": {
             "nullable": true,
-            "description": "Who signed (tablet) or who closed (dispatch center)",
+            "example": "Tte. J. Pérez"
+          },
+          "previous": {
+            "nullable": true,
+            "description": "The previous close, as a starting point",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PersonRefResponseDto"
+                "$ref": "#/components/schemas/VehicleLogResponseDto"
               }
             ]
-          },
-          "reportedBy": {
-            "nullable": true,
-            "description": "Who gave the data to the dispatch center",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PersonRefResponseDto"
-              }
-            ]
-          },
-          "signedWithPin": {
-            "type": "boolean",
-            "nullable": true,
-            "description": "false: CREW_NO_PIN or the dispatch center"
           }
         },
         "required": [
-          "id",
-          "dispatchId",
-          "status",
-          "closedAt",
-          "closedVia",
-          "odometerStartKm",
-          "odometerEndKm",
-          "pumpHoursStart",
-          "pumpHoursEnd",
-          "fuelLevel",
-          "pumpMinutes",
-          "waterUsedLiters",
-          "hydrants",
-          "equipment",
-          "notes",
-          "maintenanceRequested",
-          "warnings",
-          "closedBy",
-          "reportedBy",
-          "signedWithPin"
+          "reason",
+          "at",
+          "by",
+          "previous"
         ]
       },
       "VehicleLogCloseDraftResponseDto": {
@@ -15496,6 +18583,15 @@
                 "$ref": "#/components/schemas/VehicleLogResponseDto"
               }
             ]
+          },
+          "returned": {
+            "nullable": true,
+            "description": "Returned with observations (contract 11)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogReturnResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -15522,7 +18618,8 @@
           "driver",
           "signerPolicy",
           "signers",
-          "vehicleLog"
+          "vehicleLog",
+          "returned"
         ]
       },
       "CloseEquipmentRequestDto": {
@@ -16143,6 +19240,25 @@
                 "$ref": "#/components/schemas/FuelLevel"
               }
             ]
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "returnedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Returned with observations: why"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. J. Pérez"
           }
         },
         "required": [
@@ -16158,7 +19274,11 @@
           "closedVia",
           "warnings",
           "maintenanceRequested",
-          "fuelLevel"
+          "fuelLevel",
+          "version",
+          "returnedReason",
+          "approvedAt",
+          "approvedBy"
         ]
       },
       "ApiError": {
