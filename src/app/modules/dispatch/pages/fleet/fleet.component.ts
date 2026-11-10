@@ -476,14 +476,16 @@ export class FleetComponent {
     this.$documentSheet.set({ vehicleCode, document });
   }
 
-  saveDocument(input: VehicleDocumentInput) {
+  saveDocument({ input, file }: { input: VehicleDocumentInput; file: File | null }) {
     const vehicleId = this.$selectedId();
     const sheet = this.$documentSheet();
     if (!vehicleId || !sheet) return;
-    const request = sheet.document ? this.#api.updateDocument(sheet.document.id, input) : this.#api.createDocument(vehicleId, this.#writeId, input);
+    const saved = sheet.document ? this.#api.updateDocument(sheet.document.id, input) : this.#api.createDocument(vehicleId, this.#writeId, input);
+    // Con archivo: primero el documento y después su archivo (3 pasos con URL firmada).
+    const request = file ? saved.pipe(switchMap((document) => this.#api.uploadDocumentFile(document.id, file))) : saved;
     this.#save(request, () => {
       this.$documentSheet.set(null);
-      this.#toast.show('Documento guardado.', 'success');
+      this.#toast.show(file ? 'Documento y archivo guardados.' : 'Documento guardado.', 'success');
     });
   }
 
@@ -526,6 +528,12 @@ function writeError(error: unknown): string {
       return 'La orden cambió hace un momento. Revisa su estado y vuelve a intentarlo.';
     case 'ID_CONFLICT':
       return 'Se repitió un identificador. Vuelve a intentarlo.';
+    case 'FILE_TYPE_NOT_ALLOWED':
+      return 'Ese archivo no se acepta: solo PDF o imagen.';
+    case 'FILE_TOO_LARGE':
+      return 'El archivo pesa más de 10 MB.';
+    case 'FILE_NOT_UPLOADED':
+      return 'El documento se guardó, pero el archivo no alcanzó a subir. Vuelve a adjuntarlo.';
     default:
       return status === 403 ? 'Tu cuenta no tiene permiso para administrar la flota.' : status === 0 ? 'No hay conexión. Vuelve a intentarlo.' : 'No se pudo guardar. Vuelve a intentarlo.';
   }

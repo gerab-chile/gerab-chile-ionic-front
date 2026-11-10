@@ -104,6 +104,7 @@
     [currentId]="panel.incident.confirmedType?.id ?? null"
     [saving]="$typeSaving()"
     [error]="$typeError()"
+    [needsNote]="$typeNeedsNote()"
     (confirmed)="confirmType($event)"
     (dismiss)="$typeOpen.set(false)" />
 }

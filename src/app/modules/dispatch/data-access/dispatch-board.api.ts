@@ -11,19 +11,23 @@ import {
   createIncidentStatusChange,
   findAllIncidentEvents,
   findAllIncidents,
+  findAllFirefighters,
   findAllVehicles,
   findIncident,
   findTenantSettings,
+  updateIncidentCommander,
 } from 'src/app/core/api/operations/functions';
 import {
   AgencyNotificationResponseDto,
   BatchEventResultResponseDto,
+  CommanderAssignmentResponseDto,
   CoverageResponseDto,
   CreatedDispatchResponseDto,
   DispatchDetailResponseDto,
   DispatchMode,
   DispatchStatusChangeResponseDto,
   DispatchVehicleStatus,
+  FirefighterResponseDto,
   IncidentDetailResponseDto,
   IncidentEventCategory,
   IncidentEventResponseDto,
@@ -103,6 +107,19 @@ export class DispatchBoardApi {
 
   notifyAgency(incidentId: string, input: { id: string; code: string; detail?: string | null }): Observable<AgencyNotification> {
     return this.#api.invoke(createAgencyNotification, { id: incidentId, body: { ...input, notifiedAt: new Date().toISOString() } });
+  }
+
+  /**
+   * El mando por radio (contrato 11): la central asigna al oficial a cargo. Siempre 200; los avisos no bloquean:
+   * COMMANDER_WITHOUT_PERMISSION, NOT_IN_INCIDENT, SAME_COMMANDER.
+   */
+  assignCommander(incidentId: string, input: { id: string; firefighterId: string }): Observable<CommanderAssignmentResponseDto> {
+    return this.#api.invoke(updateIncidentCommander, { id: incidentId, body: { ...input, occurredAt: new Date().toISOString() } });
+  }
+
+  /** Buscar a cualquier voluntario activo por nombre (`personnel:see`). */
+  searchFirefighters(search: string): Observable<FirefighterResponseDto[]> {
+    return this.#api.invoke(findAllFirefighters, { search, perPage: 8, active: true }).pipe(map((page) => page.data ?? []));
   }
 
   /** Requiere `tenant-settings:manage` (auth). */

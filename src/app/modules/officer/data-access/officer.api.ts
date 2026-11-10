@@ -55,7 +55,7 @@ export class OfficerApi {
   }
 
   /** 422 INCIDENT_TYPE_NOT_DESCENDANT: fuera de la preliminar, se reenvía con `force` y `note`. 409 STALE_UPDATE. */
-  confirmType(incidentId: string, input: { incidentTypeId: string; force?: boolean; note?: string }): Observable<ConfirmedTypeResultResponseDto> {
+  confirmType(incidentId: string, input: Readonly<{ incidentTypeId: string; force?: boolean; note?: string }>): Observable<ConfirmedTypeResultResponseDto> {
     return this.#api.invoke(updateIncidentConfirmedType, { id: incidentId, body: { ...input, occurredAt: new Date().toISOString() } });
   }
 

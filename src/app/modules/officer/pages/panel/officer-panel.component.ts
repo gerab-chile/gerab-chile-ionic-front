@@ -17,7 +17,7 @@ import { MilestoneGridComponent } from '../../ui/milestone-grid.component';
 import { OfficerIncidentHeaderComponent } from '../../ui/officer-incident-header.component';
 import { OfficerNote, OfficerNoteSheetComponent } from '../../ui/officer-note-sheet.component';
 import { OfficerTasksComponent } from '../../ui/officer-tasks.component';
-import { OfficerTypeSheetComponent } from '../../ui/officer-type-sheet.component';
+import { OfficerTypeSheetComponent, TypeChoice } from '../../ui/officer-type-sheet.component';
 
 const REJECTION_TEXT: Record<string, string> = {
   ...COMMAND_REJECTION_LABELS,
@@ -152,16 +152,18 @@ export class OfficerPanelComponent {
   readonly $typeOpen = signal(false);
   readonly $typeSaving = signal(false);
   readonly $typeError = signal<string | null>(null);
+  readonly $typeNeedsNote = signal(false);
 
   openType() {
     this.$typeError.set(null);
+    this.$typeNeedsNote.set(false);
     this.$typeOpen.set(true);
   }
 
-  confirmType(incidentTypeId: string) {
+  confirmType(choice: TypeChoice) {
     this.$typeSaving.set(true);
     this.$typeError.set(null);
-    this.#api.confirmType(this.incidentId(), { incidentTypeId }).subscribe({
+    this.#api.confirmType(this.incidentId(), choice).subscribe({
       next: ({ confirmedType }) => {
         this.$typeSaving.set(false);
         this.$typeOpen.set(false);
@@ -171,8 +173,11 @@ export class OfficerPanelComponent {
       error: (error) => {
         this.$typeSaving.set(false);
         const { code, status } = readApiError(error);
+        this.$typeNeedsNote.set(code === 'INCIDENT_TYPE_NOT_DESCENDANT' || code === 'NOTE_REQUIRED');
         this.$typeError.set(
-          code === 'STALE_UPDATE'
+          code === 'INCIDENT_TYPE_NOT_DESCENDANT' || code === 'NOTE_REQUIRED'
+            ? 'Esa clave no es de la preliminar: escribe por qué cambia y vuelve a confirmar.'
+            : code === 'STALE_UPDATE'
             ? 'Alguien confirmó otra clave hace un momento. Revisa la actual y vuelve a intentarlo.'
             : code === 'INCIDENT_CLOSED'
               ? 'La emergencia ya está cerrada.'

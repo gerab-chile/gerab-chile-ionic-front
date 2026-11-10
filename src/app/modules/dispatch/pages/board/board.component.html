@@ -62,7 +62,8 @@
         (addAgency)="openAgency()"
         (dispatchMore)="openDispatch()"
         (markControlled)="markControlled()"
-        (closeIncident)="openClose()" />
+        (closeIncident)="openClose()"
+        (assignCommander)="openCommander()" />
       <app-event-log class="grow" [events]="$events()" [dispatches]="incident.dispatches" [incidentNumber]="incident.number" [sending]="$recording()" (record)="record($event)" />
     } @else if ($selectedId()) {
       <app-card-skeleton [lines]="8" label="Cargando la emergencia…" />
@@ -166,3 +167,14 @@
     </ng-container>
   </app-form-sheet>
 </app-tpl-ops-3col>
+
+@if ($detail(); as incident) {
+  <app-commander-sheet
+    [open]="$commanderSheet()"
+    [incident]="incident"
+    [canSearch]="$canSearchPeople()"
+    [saving]="$commanderSaving()"
+    [error]="$commanderError()"
+    (assigned)="assignCommander(incident, $event)"
+    (dismiss)="$commanderSheet.set(false)" />
+}

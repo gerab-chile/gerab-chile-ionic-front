@@ -63,6 +63,9 @@ const DOT: Record<string, string> = {
         } @else {
           <span class="text-muted-foreground">Sin oficial a cargo</span>
         }
+        @if (incident.status !== 'CLOSED') {
+          <button type="button" class="text-accent ml-auto font-bold underline-offset-4 hover:underline" (click)="$assignCommander.emit()">{{ incident.commander ? 'Cambiar' : 'Asignar' }}</button>
+        }
       </p>
       @if ($coverage().length) {
         <div class="flex flex-wrap gap-1.5">
@@ -181,6 +184,8 @@ export class IncidentDetailComponent {
   readonly $dispatchMore = output<void>({ alias: 'dispatchMore' });
   readonly $markControlled = output<void>({ alias: 'markControlled' });
   readonly $closeIncident = output<void>({ alias: 'closeIncident' });
+  /** El mando por radio: la central lo asigna (contrato 11). */
+  readonly $assignCommander = output<void>({ alias: 'assignCommander' });
 
   protected readonly time = clockTime;
   protected readonly $open = computed(() => !['OPERATIONALLY_CLOSED', 'CLOSED'].includes(this.$incident().status));

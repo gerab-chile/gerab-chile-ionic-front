@@ -1,11 +1,13 @@
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { from, map, Observable, switchMap } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   createMaintenanceOrder,
   createMaintenanceOrderStatusChange,
   createVehicleDocument,
+  createVehicleDocumentFile,
+  createVehicleDocumentFileConfirmation,
   deleteVehicleDocument,
   exportVehicleHistory,
   findAllMaintenanceOrders,
@@ -72,6 +74,25 @@ export class FleetApi {
 
   updateDocument(documentId: string, input: VehicleDocumentInput): Observable<VehicleDocument> {
     return this.#api.invoke(updateVehicleDocument, { id: documentId, body: input });
+  }
+
+  /**
+   * El archivo del documento (foto o PDF, hasta 10 MB) en 3 pasos: la URL firmada, el archivo directo a S3 (con `fetch`,
+   * para que el interceptor no le agregue la sesión) y la confirmación, que devuelve el documento con `fileUrl`.
+   * 400 FILE_TYPE_NOT_ALLOWED o FILE_TOO_LARGE; 409 FILE_NOT_UPLOADED.
+   */
+  uploadDocumentFile(documentId: string, file: File): Observable<VehicleDocument> {
+    const contentType = file.type || 'application/pdf';
+    return this.#api.invoke(createVehicleDocumentFile, { id: documentId, body: { contentType, sizeBytes: file.size } }).pipe(
+      switchMap((upload) =>
+        from(fetch(upload.uploadUrl, { method: 'PUT', body: file, headers: upload.uploadHeaders })).pipe(
+          switchMap((response) => {
+            if (!response.ok) throw new Error(`UPLOAD_FAILED_${response.status}`);
+            return this.#api.invoke(createVehicleDocumentFileConfirmation, { id: documentId, body: { fileId: upload.fileId } });
+          }),
+        ),
+      ),
+    );
   }
 
   /** Lo oculta (204): el historial queda. */

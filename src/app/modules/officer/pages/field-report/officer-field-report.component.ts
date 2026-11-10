@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, IconComponent, NoticeComponent, ProgressBarComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import { FieldReport, FieldValue, OfficerApi, OfficerOutbox, OfficerPhotos, TypeOption } from '../../data-access';
-import { OfficerTypeSheetComponent } from '../../ui/officer-type-sheet.component';
+import { OfficerTypeSheetComponent, TypeChoice } from '../../ui/officer-type-sheet.component';
 import { FieldReportFieldComponent } from '../../ui/field-report-field.component';
 
 /**
@@ -94,6 +94,7 @@ import { FieldReportFieldComponent } from '../../ui/field-report-field.component
       [options]="$typeOptions()"
       [saving]="$typeSaving()"
       [error]="$typeError()"
+      [needsNote]="$typeNeedsNote()"
       (confirmed)="confirmType($event)"
       (dismiss)="$typeOpen.set(false)" />
   `,
@@ -187,6 +188,7 @@ export class OfficerFieldReportComponent {
   protected readonly $typeLoading = signal(false);
   protected readonly $typeSaving = signal(false);
   protected readonly $typeError = signal<string | null>(null);
+  protected readonly $typeNeedsNote = signal(false);
 
   /** Las subclaves vienen en el panel. */
   openType() {
@@ -205,10 +207,10 @@ export class OfficerFieldReportComponent {
     });
   }
 
-  confirmType(incidentTypeId: string) {
+  confirmType(choice: TypeChoice) {
     this.$typeSaving.set(true);
     this.$typeError.set(null);
-    this.#api.confirmType(this.incidentId(), { incidentTypeId }).subscribe({
+    this.#api.confirmType(this.incidentId(), choice).subscribe({
       next: ({ confirmedType }) => {
         this.$typeSaving.set(false);
         this.$typeOpen.set(false);
@@ -218,8 +220,11 @@ export class OfficerFieldReportComponent {
       error: (error) => {
         this.$typeSaving.set(false);
         const { code, status } = readApiError(error);
+        this.$typeNeedsNote.set(code === 'INCIDENT_TYPE_NOT_DESCENDANT' || code === 'NOTE_REQUIRED');
         this.$typeError.set(
-          code === 'STALE_UPDATE'
+          code === 'INCIDENT_TYPE_NOT_DESCENDANT' || code === 'NOTE_REQUIRED'
+            ? 'Esa clave no es de la preliminar: escribe por qué cambia y vuelve a confirmar.'
+            : code === 'STALE_UPDATE'
             ? 'Alguien confirmó otra clave hace un momento. Vuelve a abrir la lista.'
             : code === 'INCIDENT_CLOSED'
               ? 'La emergencia ya está cerrada.'

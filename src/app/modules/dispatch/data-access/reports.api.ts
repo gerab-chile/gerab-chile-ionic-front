@@ -2,13 +2,14 @@ import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
-import { exportReportIncidents, findAllReportIncidents, findResponseTimesReport } from 'src/app/core/api/operations/functions';
+import { exportReportIncidents, findAllReportIncidents, findResponseTimesReport, findTenantSettings, updateTenantSettings } from 'src/app/core/api/operations/functions';
 import {
   IncidentStatus,
   PaginationMetaDto,
   ReportIncidentResponseDto,
   ResponseTimeSegment,
   ResponseTimeSegmentResponseDto,
+  ResponseTimeTargetsResponseDto,
   ResponseTimesReportResponseDto,
   SegmentTimesResponseDto,
 } from 'src/app/core/api/operations/models';
@@ -23,6 +24,8 @@ export type SegmentTimes = Readonly<SegmentTimesResponseDto>;
 export type ReportIncident = Readonly<ReportIncidentResponseDto>;
 export type ReportIncidentsPage = Readonly<{ data: readonly ReportIncident[]; pagination: PaginationMetaDto | null }>;
 /** Un mes de la tendencia: `YYYY-MM` y sus tiempos clave. */
+/** Las metas del cuerpo por tramo, en segundos; null sin meta. */
+export type ResponseTimeTargets = Readonly<ResponseTimeTargetsResponseDto>;
 export type MonthTimes = Readonly<{ month: string; times: ResponseTimes }>;
 
 /** Los filtros de los informes. Fechas `YYYY-MM-DD` en la hora del cuerpo; sin fechas, el mes en curso (hasta 366 días). */
@@ -48,6 +51,16 @@ export class ReportsApi {
   /** 400 DATE_RANGE_TOO_LONG { maxDays }. */
   responseTimes(filters: ReportFilters): Observable<ResponseTimes> {
     return this.#api.invoke(findResponseTimesReport, clean(filters));
+  }
+
+  /** Las metas del cuerpo (`tenant-settings:see`). */
+  targets(): Observable<ResponseTimeTargets> {
+    return this.#api.invoke(findTenantSettings).pipe(map((settings) => settings.responseTimeTargets));
+  }
+
+  /** Guardar las metas (`tenant-settings:manage`); null quita la meta de ese tramo. */
+  updateTargets(targets: ResponseTimeTargets): Observable<ResponseTimeTargets> {
+    return this.#api.invoke(updateTenantSettings, { body: { responseTimeTargets: { ...targets } } }).pipe(map((settings) => settings.responseTimeTargets));
   }
 
   /**

@@ -59,6 +59,7 @@ import { FleetStripComponent } from './ui/fleet-strip.component';
 import { IncidentDetailComponent } from './ui/incident-detail.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
 import { ResponseCapacityComponent } from './ui/response-capacity.component';
+import { CommanderSheetComponent } from './ui/commander-sheet.component';
 import { ShiftPendingComponent } from './ui/shift-pending.component';
 
 const REFRESH_MS = 5000;
@@ -71,6 +72,12 @@ const REJECTION_LABELS: Record<string, string> = {
   AMENDED_EVENT_NOT_FOUND: 'no se encontró el registro que corrige',
   INVALID_OCCURRED_AT: 'la hora no es válida',
   ID_CONFLICT: 'hubo un conflicto; inténtalo de nuevo',
+};
+
+const COMMANDER_WARNINGS: Record<string, string> = {
+  COMMANDER_WITHOUT_PERMISSION: 'Ojo: su cargo no tiene permiso de mando en GERAB, así que no verá el panel del oficial.',
+  NOT_IN_INCIDENT: 'No respondió «voy» ni va en un carro.',
+  SAME_COMMANDER: 'Ya estaba a cargo.',
 };
 
 /**
@@ -105,6 +112,7 @@ const REJECTION_LABELS: Record<string, string> = {
     FleetStripComponent,
     ResponseCapacityComponent,
     ShiftPendingComponent,
+    CommanderSheetComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './board.component.html',
@@ -357,6 +365,48 @@ export class BoardComponent {
 
   markControlled() {
     this.#changeIncident('CONTROLLED', {}, () => this.#toast.show(`Emergencia ${this.$detail()?.number} controlada.`));
+  }
+
+  // ---------- Mando (contrato 11) ----------
+
+  readonly $commanderSheet = signal(false);
+  readonly $commanderSaving = signal(false);
+  readonly $commanderError = signal<string | null>(null);
+  /** Con `personnel:see` se busca a cualquier voluntario; sin él, solo los que respondieron «voy». */
+  readonly $canSearchPeople = computed(() => this.#whoami.$permissions().has('personnel:see'));
+  #commanderId = crypto.randomUUID();
+
+  openCommander() {
+    this.#commanderId = crypto.randomUUID();
+    this.$commanderError.set(null);
+    this.$commanderSheet.set(true);
+  }
+
+  assignCommander(incident: IncidentDetail, firefighterId: string) {
+    this.$commanderSaving.set(true);
+    this.$commanderError.set(null);
+    this.#board.assignCommander(incident.id, { id: this.#commanderId, firefighterId }).subscribe({
+      next: ({ commander, warnings }) => {
+        this.$commanderSaving.set(false);
+        this.$commanderSheet.set(false);
+        const notes = warnings.map((warning) => COMMANDER_WARNINGS[warning]).filter(Boolean).join(' ');
+        this.#toast.show(`${commander?.name ?? 'El oficial'} quedó a cargo de la emergencia ${incident.number}.${notes ? ' ' + notes : ''}`, warnings.length ? 'warning' : 'success');
+        this.#refresh();
+      },
+      error: (error) => {
+        this.$commanderSaving.set(false);
+        const { code, status } = readApiError(error);
+        this.$commanderError.set(
+          code === 'INCIDENT_CLOSED'
+            ? 'La emergencia ya está cerrada.'
+            : code === 'FIREFIGHTER_NOT_FOUND'
+              ? 'Ese voluntario no está activo en el cuerpo.'
+              : status === 0
+                ? 'No hay conexión. Vuelve a intentarlo.'
+                : 'No se pudo asignar el mando.',
+        );
+      },
+    });
   }
 
   openClose() {

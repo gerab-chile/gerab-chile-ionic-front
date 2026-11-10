@@ -22,8 +22,9 @@ import {
   TplStationScreenComponent,
   SKELETONS,
 } from 'src/ui';
-import { centralNavFor, segmentDuration, INCIDENT_STATUS_LABELS, NewCallApi, ReportFilters, ReportsApi, saveFile, SEGMENTS } from '../../data-access';
+import { centralNavFor, segmentDuration, INCIDENT_STATUS_LABELS, NewCallApi, ReportFilters, ReportsApi, ResponseTimeTargets, saveFile, SEGMENTS } from '../../data-access';
 import { ResponseTimesComponent } from './ui/response-times.component';
+import { TargetsSheetComponent } from './ui/targets-sheet.component';
 import { TrendChartsComponent } from './ui/trend-charts.component';
 
 const PER_PAGE = 25;
@@ -51,6 +52,7 @@ const PER_PAGE = 25;
     SelectComponent,
     ResponseTimesComponent,
     TrendChartsComponent,
+    TargetsSheetComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -94,7 +96,12 @@ const PER_PAGE = 25;
         </section>
 
         <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="times-title">
-          <h2 id="times-title"><app-section-label>Tiempos clave contra la meta</app-section-label></h2>
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="times-title"><app-section-label>Tiempos clave contra la meta</app-section-label></h2>
+            @if ($canEditTargets()) {
+              <button app-button variant="text" size="md" type="button" (click)="openTargets()">Editar metas</button>
+            }
+          </div>
           @if (timesResource.value(); as times) {
             <app-response-times [segments]="times.segments" />
           } @else if (timesResource.error()) {
@@ -199,6 +206,8 @@ const PER_PAGE = 25;
         <app-table-skeleton [rows]="8" [columns]="7" label="Cargando las emergencias…" />
       }
     </app-tpl-station-screen>
+
+    <app-targets-sheet [open]="$targetsOpen()" [targets]="$targets()" [saving]="$targetsSaving()" [error]="$targetsError()" (saved)="saveTargets($event)" (dismiss)="$targetsOpen.set(false)" />
   `,
 })
 export class ReportsComponent {
@@ -253,6 +262,44 @@ export class ReportsComponent {
     const parts = [`Del ${dayMonth(this.$from())} al ${dayMonth(this.$to())}`, type ? `clave ${type.code}` : null, company ? `${company.number}ª Compañía` : null];
     return `${parts.filter(Boolean).join(' · ')}. La más nueva primero.`;
   });
+
+  // ---------- Metas (tenant-settings:manage) ----------
+
+  protected readonly $canEditTargets = computed(() => this.#whoami.$permissions().has('tenant-settings:manage'));
+  protected readonly $targetsOpen = signal(false);
+  protected readonly $targets = signal<ResponseTimeTargets | null>(null);
+  protected readonly $targetsSaving = signal(false);
+  protected readonly $targetsError = signal<string | null>(null);
+
+  openTargets() {
+    this.$targetsError.set(null);
+    this.#api.targets().subscribe({
+      next: (targets) => {
+        this.$targets.set(targets);
+        this.$targetsOpen.set(true);
+      },
+      error: () => this.#toast.show('No pudimos leer las metas. Vuelve a intentarlo.', 'error'),
+    });
+  }
+
+  saveTargets(targets: ResponseTimeTargets) {
+    this.$targetsSaving.set(true);
+    this.$targetsError.set(null);
+    this.#api.updateTargets(targets).subscribe({
+      next: () => {
+        this.$targetsSaving.set(false);
+        this.$targetsOpen.set(false);
+        this.#toast.show('Metas guardadas.', 'success');
+        this.timesResource.reload();
+        this.trendResource.reload();
+        this.incidentsResource.reload();
+      },
+      error: (error) => {
+        this.$targetsSaving.set(false);
+        this.$targetsError.set(readApiError(error).status === 403 ? 'Tu cuenta no puede cambiar los ajustes del cuerpo.' : 'No se pudieron guardar las metas.');
+      },
+    });
+  }
 
   setFilter(key: 'from' | 'to' | 'incidentTypeId' | 'companyId', value: string) {
     if (key === 'from') this.$from.set(value || monthStart(0));
