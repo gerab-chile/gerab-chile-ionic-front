@@ -49,7 +49,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -64,6 +64,22 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>GERAB usa tu ubicación durante una alarma para mostrar tu ruta y la del carro.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>En la tablet del carro, GERAB registra la posición durante una salida, aunque la pantalla esté apagada, hasta el 6-10.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Para tomar fotos de la emergencia en la toma de datos y marcar con QR en el cuartel.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para agregar fotos de la emergencia desde tus fotos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para dictar notas a la bitácora de la emergencia.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Para convertir en texto lo que dictas a la bitácora.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>
