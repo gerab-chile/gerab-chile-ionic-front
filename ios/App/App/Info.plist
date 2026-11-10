@@ -71,6 +71,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>remote-notification</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Para tomar fotos de la emergencia en la toma de datos y marcar con QR en el cuartel.</string>

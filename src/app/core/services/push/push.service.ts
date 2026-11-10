@@ -1,0 +1,118 @@
+import { inject, Injectable, NgZone } from '@angular/core';
+import { Router } from '@angular/router';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseMessaging, Notification } from '@capacitor-firebase/messaging';
+import { firstValueFrom } from 'rxjs';
+import { OperationsApi } from 'src/app/core/api/operations';
+import { deleteMyDevice, upsertMyDevice } from 'src/app/core/api/operations/functions';
+import { DevicePlatform } from 'src/app/core/api/operations/models';
+import { ToastService } from 'src/ui';
+import { AuthService } from 'src/app/modules/auth/pages/data-access';
+
+/** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
+type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
+type PushData = Readonly<{ type?: PushType; alertId?: string }>;
+
+/** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
+const INSTALLATION_KEY = 'gerab.installationId';
+
+/**
+ * Notificaciones push del celular (T-038 · contrato 08), con el token de Firebase en Android y en iOS
+ * (`@capacitor-firebase/messaging`). Con sesión: pide el permiso, registra el equipo y lo actualiza si cambia el token.
+ * Antes de cerrar sesión lo da de baja, para que la alarma no le llegue a la cuenta anterior en un teléfono compartido.
+ *
+ * Con la app abierta, una alarma abre la pantalla de alarma (y suena el tono de la web). Con la app cerrada, la
+ * notificación la arma el sistema (iOS) o el servicio nativo de GERAB (Android, a pantalla completa); al tocarla, se abre
+ * la alarma. En la web no hace nada.
+ */
+@Injectable({ providedIn: 'root' })
+export class PushService {
+  readonly #api = inject(OperationsApi);
+  readonly #router = inject(Router);
+  readonly #toast = inject(ToastService);
+  readonly #zone = inject(NgZone);
+  readonly #native = Capacitor.isNativePlatform();
+  #listening = false;
+  #registeredToken: string | null = null;
+
+  constructor() {
+    inject(AuthService).onBeforeLogout(() => this.unregister());
+  }
+
+  /** Llamar con sesión iniciada (al iniciar la app o al entrar). */
+  async register() {
+    if (!this.#native) return;
+    try {
+      this.#listen();
+      let { receive } = await FirebaseMessaging.checkPermissions();
+      if (receive === 'prompt' || receive === 'prompt-with-rationale') receive = (await FirebaseMessaging.requestPermissions()).receive;
+      if (receive !== 'granted') return;
+      const { token } = await FirebaseMessaging.getToken();
+      await this.#upsert(token);
+    } catch (error) {
+      // Sin Firebase configurado (google-services.json / GoogleService-Info.plist) o sin red: se reintenta al próximo inicio.
+      console.warn('No se pudo registrar el equipo para notificaciones', error);
+    }
+  }
+
+  /** Antes de cerrar sesión: el equipo deja de recibir alarmas de esta cuenta. */
+  async unregister() {
+    if (!this.#native || !this.#registeredToken) return;
+    try {
+      await firstValueFrom(this.#api.invoke(deleteMyDevice, { installationId: installationId() }));
+    } catch {
+      // Sin red: el backend lo da de baja cuando FCM diga que el token ya no vale.
+    } finally {
+      this.#registeredToken = null;
+    }
+  }
+
+  async #upsert(token: string) {
+    if (token === this.#registeredToken) return;
+    const appVersion = await App.getInfo()
+      .then((info) => info.version)
+      .catch(() => null);
+    await firstValueFrom(
+      this.#api.invoke(upsertMyDevice, {
+        installationId: installationId(),
+        body: { pushToken: token, platform: Capacitor.getPlatform().toUpperCase() as DevicePlatform, appVersion },
+      }),
+    );
+    this.#registeredToken = token;
+  }
+
+  #listen() {
+    if (this.#listening) return;
+    this.#listening = true;
+    void FirebaseMessaging.addListener('tokenReceived', ({ token }) => void this.#upsert(token).catch(() => undefined));
+    // Con la app abierta: la alarma se abre sola.
+    void FirebaseMessaging.addListener('notificationReceived', ({ notification }) => this.#zone.run(() => this.#received(notification)));
+    // Tocar la notificación (también la de pantalla completa de Android): abre la alarma.
+    void FirebaseMessaging.addListener('notificationActionPerformed', ({ notification }) => this.#zone.run(() => this.#open(notification)));
+  }
+
+  #received(notification: Notification) {
+    const data = (notification.data ?? {}) as PushData;
+    if (data.type === 'PRE_ALERT_CANCELLED') return this.#toast.show('Preaviso cancelado: no hay salida por ahora.', 'warning');
+    this.#open(notification);
+  }
+
+  #open(notification: Notification) {
+    const data = (notification.data ?? {}) as PushData;
+    if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
+  }
+}
+
+function installationId(): string {
+  try {
+    let id = localStorage.getItem(INSTALLATION_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(INSTALLATION_KEY, id);
+    }
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}

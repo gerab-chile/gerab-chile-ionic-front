@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { catchError, finalize, map, Observable, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { catchError, finalize, from, map, Observable, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { AuthApi } from 'src/app/core/api/auth';
 import {
   authenticateUser,
@@ -32,6 +32,9 @@ export class AuthService {
 
   #token: string | null = null;
   #refreshToken: string | null = null;
+
+  /** Lo que hay que hacer con la sesión todavía viva antes de cerrarla (dar de baja el equipo de push). */
+  readonly #beforeLogout: (() => Promise<void>)[] = [];
 
   readonly $isLoading = signal(false);
   readonly $user = signal<SessionUserDataDto | null>(null);
@@ -102,8 +105,16 @@ export class AuthService {
     );
   }
 
+  onBeforeLogout(task: () => Promise<void>) {
+    this.#beforeLogout.push(task);
+  }
+
   logout(): Observable<void> {
-    return this.#api.invoke(logout).pipe(map(() => undefined), finalize(() => this.clearSession()));
+    return from(Promise.allSettled(this.#beforeLogout.map((task) => task()))).pipe(
+      switchMap(() => this.#api.invoke(logout)),
+      map(() => undefined),
+      finalize(() => this.clearSession()),
+    );
   }
 
   // Un solo refresh a la vez: las peticiones que reciben 401 en paralelo esperan este mismo resultado.

@@ -11,3 +11,6 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# Enlaces que genera `cap sync` para @capacitor-firebase/messaging (SPM).
+App/CapApp-SPM/symlinks/

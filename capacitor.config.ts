@@ -9,6 +9,12 @@ const config: CapacitorConfig = {
     // background-geolocation: sin esto Android deja de entregar posiciones a los 5 minutos con la app atrás (T-045).
     useLegacyBridge: true,
   },
+  experimental: {
+    ios: {
+      // @capacitor-firebase/messaging con Swift Package Manager: evita el choque de identidad de paquetes (README del plugin).
+      spm: { packageOptions: { '@capacitor-firebase/messaging': { symlink: true } } },
+    },
+  },
   plugins: {
     SplashScreen: {
       launchAutoHide: false,
