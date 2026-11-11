@@ -3,6 +3,7 @@ import { finalize } from 'rxjs';
 import { QrScannerService } from 'src/app/core/services/qr-scanner';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent } from 'src/ui';
+import { CheckInDirection } from 'src/app/core/api/operations/models';
 import { CheckInResult, checkInErrorText, readGerabQr, StationCheckInApi } from '../data-access';
 
 /**
@@ -56,6 +57,8 @@ export class StationCheckInSheetComponent {
   readonly #api = inject(StationCheckInApi);
   protected readonly scanner = inject(QrScannerService);
   readonly $open = input(false, { alias: 'open' });
+  /** `IN`: solo entrada («Llegué al cuartel»); si ya estaba, el backend responde `alreadyIn`. Sin dirección, alterna. */
+  readonly $direction = input<CheckInDirection | null>(null, { alias: 'direction' });
   readonly $dismiss = output<void>({ alias: 'dismiss' });
   readonly $marked = output<CheckInResult>({ alias: 'marked' });
 
@@ -88,6 +91,7 @@ export class StationCheckInSheetComponent {
       return;
     }
     const qr = readGerabQr(result.value);
+    if (qr?.kind === 'VEHICLE') return this.$error.set('Ese QR es de un carro: escanéalo con «Escanear», en la barra de abajo.');
     if (!qr) return this.$error.set('Ese QR no es del marcador del cuartel. Escanea el que muestra la pantalla o escribe el código.');
     this.#send(qr.code);
   }
@@ -108,7 +112,7 @@ export class StationCheckInSheetComponent {
     this.$sending.set(true);
     if (this.#pending?.code !== code) this.#pending = { id: crypto.randomUUID(), code };
     this.#api
-      .checkIn(this.#pending.id, code)
+      .checkIn(this.#pending.id, code, this.$direction())
       .pipe(finalize(() => this.$sending.set(false)))
       .subscribe({
         next: (result) => {

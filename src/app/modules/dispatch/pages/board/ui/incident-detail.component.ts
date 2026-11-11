@@ -13,7 +13,6 @@ import {
 } from '../../../data-access';
 
 type AgencyLine = IncidentDetail['agencyNotifications'][number];
-type Responders = IncidentDetail['responders'][number];
 
 const DOT: Record<string, string> = {
   alarm: 'bg-accent',
@@ -110,31 +109,8 @@ const DOT: Record<string, string> = {
       }
     </section>
 
-    <section class="border-border flex flex-col gap-1.5 border-b px-4 py-3" aria-labelledby="responders-title">
-      <app-section-label id="responders-title">Voluntarios</app-section-label>
-      @for (company of incident.responders; track company.companyId) {
-        <details class="group">
-          <summary class="text-body min-h-touch active:bg-muted -mx-2 flex cursor-pointer list-none items-center gap-2 rounded-lg px-2">
-            <span class="w-14 font-bold">{{ company.companyNumber }}ª Cía</span>
-            <span class="grow">{{ respondersLine(company) }}</span>
-            <app-icon name="chevron-down" [size]="18" class="text-muted-foreground transition group-open:rotate-180" />
-          </summary>
-          <ul class="flex flex-col pb-1 pl-16">
-            @for (person of company.people; track person.firefighterId) {
-              <li class="text-body flex items-center gap-2 py-1">
-                <span class="size-2 shrink-0 rounded-full" [class]="responseDot(person.response)" aria-hidden="true"></span>
-                <span class="grow">{{ person.name }}</span>
-                <span class="text-caption text-muted-foreground">
-                  {{ responseLabel(person.response, person.silent) }}{{ person.respondedAt ? ' · ' + time(person.respondedAt) : '' }}{{ person.etaMinutes !== null ? ' · ' + person.etaMinutes + ' min' : '' }}
-                </span>
-              </li>
-            }
-          </ul>
-        </details>
-      } @empty {
-        <p class="text-body text-muted-foreground">Ningún voluntario recibió la alarma todavía.</p>
-      }
-    </section>
+    <!-- Voluntarios: respuestas a la alarma y asistencia (contrato 15), las pone quien usa el detalle. -->
+    <section class="border-border border-b px-4 py-3 empty:hidden" aria-label="Voluntarios"><ng-content select="[attendance]" /></section>
 
     <section class="border-border flex flex-col gap-2 border-b px-4 py-3" aria-labelledby="agencies-title">
       <app-section-label id="agencies-title">Avisos a instituciones</app-section-label>
@@ -206,31 +182,6 @@ export class IncidentDetailComponent {
 
   protected statusLabel(status: string): string {
     return INCIDENT_STATUS_LABELS[status] ?? status;
-  }
-
-  /** «4 van · 1 directo · 2 no pueden · 6 sin respuesta · 3 sin cuenta». */
-  protected respondersLine(company: Responders): string {
-    const parts = [
-      company.goingToStation ? `${company.goingToStation} ${company.goingToStation === 1 ? 'va' : 'van'}` : null,
-      company.goingToScene ? `${company.goingToScene} directo` : null,
-      company.notAvailable ? `${company.notAvailable} no ${company.notAvailable === 1 ? 'puede' : 'pueden'}` : null,
-      company.noResponse ? `${company.noResponse} sin respuesta` : null,
-      company.withoutAccount ? `${company.withoutAccount} sin cuenta` : null,
-    ];
-    return parts.filter(Boolean).join(' · ') || 'Sin voluntarios';
-  }
-
-  protected responseLabel(response: string | null, silent: boolean): string {
-    if (response === 'GOING_TO_STATION') return 'Va al cuartel';
-    if (response === 'GOING_TO_SCENE') return 'Va directo';
-    if (response === 'NOT_AVAILABLE') return 'No puede';
-    return silent ? 'Con 0-8 (aviso sin sonido)' : 'Sin respuesta';
-  }
-
-  protected responseDot(response: string | null): string {
-    if (response === 'GOING_TO_STATION' || response === 'GOING_TO_SCENE') return 'bg-success';
-    if (response === 'NOT_AVAILABLE') return 'bg-accent';
-    return 'bg-inactive';
   }
 
   protected agencyLabel(line: AgencyLine): string {

@@ -8,5 +8,8 @@ import { CrewSource } from './crew-source';
  */
 export const CREW_SOURCE: CrewSource[] = [
   'DEPART',
-  'CONFIRMED'
+  'CONFIRMED',
+  'QR',
+  'DISPATCH_CENTER',
+  'OFFICER'
 ];

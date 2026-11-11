@@ -4704,7 +4704,7 @@
     },
     "/operations/api/me/station-check-ins": {
       "post": {
-        "description": "The direction is decided by the backend (IN or OUT). Same result as the PIN at the kiosk.",
+        "description": "Without direction, the backend decides (IN or OUT), as the PIN at the kiosk. direction IN («Llegué al cuartel»): already inside, 200 with the open check-in and alreadyIn true. direction OUT: only the check-out.",
         "operationId": "createMyStationCheckIn",
         "parameters": [],
         "requestBody": {
@@ -4750,6 +4750,16 @@
           },
           "404": {
             "description": "FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ATTENDANCE_NOT_FOUND: direction OUT without being inside · ID_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -7593,6 +7603,457 @@
         ],
         "x-required-permissions": [
           "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/qr": {
+      "get": {
+        "description": "GERAB-V:<token>, signed and computed (never stored). Printed inside the vehicle, it only works with the session of a firefighter, an active dispatch and 200 m or less from the vehicle or the emergency. fleet:manage with its scope, or tenant-settings:manage.",
+        "operationId": "findVehicleQr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleQrResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The QR of the vehicle (to print it)",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "post": {
+        "description": "The version goes up: the QR printed before answer VEHICLE_QR_INVALID. Print the new one.",
+        "operationId": "createVehicleQr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleQrResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Regenerate the QR of the vehicle",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/me/vehicle-boardings": {
+      "post": {
+        "description": "With an active dispatch of the vehicle (alerted, en route, on scene or leaving) and 200 m or less from the vehicle (its tablet) or the emergency. Before the departure (BEFORE_DEPARTURE) it is in the crew of the tablet at once (the DEPART can leave it out); after it (AFTER_DEPARTURE), it arrived by its own means. Idempotent by id and by the dispatch.",
+        "operationId": "createMyVehicleBoarding",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyVehicleBoardingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already in the attendance, or the same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardingResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardingResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VEHICLE_NOT_DISPATCHED { vehicleCode } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VEHICLE_QR_INVALID · TOO_FAR { distanceM, maxM } · LOCATION_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Scan the QR of the vehicle: join its attendance",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/attendance": {
+      "get": {
+        "description": "By vehicle and without a vehicle: who, role, how they joined (source) and when; also the removed ones, with the reason.",
+        "operationId": "findIncidentAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentAttendanceResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The attendance of the emergency",
+        "tags": [
+          "Dispatches"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      },
+      "post": {
+        "description": "To a vehicle dispatched (dispatchId) or without a vehicle (null). Already there: its role changes; removed before: it joins again. source DISPATCH_CENTER or OFFICER. In the log (CREW_CONFIRMED) and in the crew of the tablet. Until the emergency is CLOSED.",
+        "operationId": "createIncidentAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentAttendanceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already there (its role updated), or the same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMemberResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMemberResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, the dispatch (of the emergency) or FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add someone to the attendance",
+        "tags": [
+          "Dispatches"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/attendance/{attendanceId}/removal": {
+      "post": {
+        "description": "Marked with the reason, who and when (never deleted). In the log (CREW_REMOVED, the reason only in its data: never in the public log of the firefighter). Already removed or the same id again: 200. Until the emergency is CLOSED.",
+        "operationId": "createIncidentAttendanceRemoval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attendanceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentAttendanceRemovalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMemberResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the attendance (of this emergency)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove someone from the attendance",
+        "tags": [
+          "Dispatches"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
         ]
       }
     },
@@ -14172,7 +14633,8 @@
           "VEHICLE_LOG_APPROVED",
           "VEHICLE_LOG_RETURNED",
           "INCIDENT_REPORT_SIGNED",
-          "INCIDENT_REPORT_READY"
+          "INCIDENT_REPORT_READY",
+          "CREW_REMOVED"
         ]
       },
       "IncidentEventCategory": {
@@ -16725,6 +17187,10 @@
           },
           "station": {
             "$ref": "#/components/schemas/StationRefResponseDto"
+          },
+          "alreadyIn": {
+            "type": "boolean",
+            "description": "Contract 15: direction IN and already inside this station (the open check-in, nothing marked)"
           }
         },
         "required": [
@@ -16735,7 +17201,8 @@
           "method",
           "support",
           "firefighter",
-          "station"
+          "station",
+          "alreadyIn"
         ]
       },
       "CreateMyStationCheckInRequestDto": {
@@ -16750,6 +17217,14 @@
             "type": "string",
             "example": "4F-K4",
             "description": "The code of the QR, or the 4 characters typed (with or without hyphen)"
+          },
+          "direction": {
+            "description": "Contract 15. Without it, it toggles (as the kiosk). IN («Llegué al cuartel»): already inside this station, the open check-in with alreadyIn (never the check-out). OUT: only the check-out (409 ATTENDANCE_NOT_FOUND if not inside)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInDirection"
+              }
+            ]
           }
         },
         "required": [
@@ -19755,7 +20230,10 @@
         "type": "string",
         "enum": [
           "DEPART",
-          "CONFIRMED"
+          "CONFIRMED",
+          "QR",
+          "DISPATCH_CENTER",
+          "OFFICER"
         ]
       },
       "CrewMemberResponseDto": {
@@ -21776,6 +22254,396 @@
           "vehicles",
           "dispatchCenterPhone",
           "shiftChangeAt"
+        ]
+      },
+      "VehicleQrResponseDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "example": "GERAB-V:N2M5ZTY2NzktNzQyNS00MGRlLTk0NGItZTA3ZmMxZjkwYWU3LjE.b3B0aW9uYWw",
+            "description": "The full content of the QR, with its prefix"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "It goes up when regenerated: the printed ones with another version stop working"
+          },
+          "rotatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When it was regenerated (null: never)"
+          }
+        },
+        "required": [
+          "value",
+          "version",
+          "rotatedAt"
+        ]
+      },
+      "BoardingLocationRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Meters; kept, not subtracted from the distance"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateMyVehicleBoardingRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone: the same id again returns the same result"
+          },
+          "token": {
+            "type": "string",
+            "example": "GERAB-V:…",
+            "description": "The content of the QR of the vehicle (with or without the prefix)"
+          },
+          "location": {
+            "description": "Required if the vehicle (its tablet) or the emergency have a position: 200 m or less from one of them",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardingLocationRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "token"
+        ]
+      },
+      "BoardingStage": {
+        "type": "string",
+        "enum": [
+          "BEFORE_DEPARTURE",
+          "AFTER_DEPARTURE"
+        ],
+        "description": "BEFORE_DEPARTURE «Vas en el B-1 · Emergencia N° 45»; AFTER_DEPARTURE «Quedaste en la asistencia de la N° 45 (B-1)»"
+      },
+      "BoardingVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          }
+        },
+        "required": [
+          "id",
+          "code"
+        ]
+      },
+      "BoardingIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 45
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year"
+        ]
+      },
+      "AttendanceRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewSource"
+              }
+            ]
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "source",
+          "joinedAt"
+        ]
+      },
+      "BoardingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "false: already in the attendance (or the same id again)"
+          },
+          "stage": {
+            "description": "BEFORE_DEPARTURE «Vas en el B-1 · Emergencia N° 45»; AFTER_DEPARTURE «Quedaste en la asistencia de la N° 45 (B-1)»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardingStage"
+              }
+            ]
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/BoardingVehicleResponseDto"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/BoardingIncidentResponseDto"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/AttendanceRefResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "created",
+          "stage",
+          "vehicle",
+          "incident",
+          "dispatchId",
+          "attendance"
+        ]
+      },
+      "AttendanceMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The attendanceId (to remove it)"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez Soto"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          },
+          "source": {
+            "description": "How it joined: DEPART, CONFIRMED (tablet), QR, DISPATCH_CENTER, OFFICER",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewSource"
+              }
+            ]
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "removedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Removed (still shown, as history)"
+          },
+          "removedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "removedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who removed it (null: the tablet in the departure)"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "name",
+          "shortName",
+          "companyNumber",
+          "role",
+          "source",
+          "joinedAt",
+          "removedAt",
+          "removedReason",
+          "removedBy"
+        ]
+      },
+      "VehicleAttendanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "members": {
+            "description": "The active first, then the removed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceMemberResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleCode",
+          "companyNumber",
+          "members"
+        ]
+      },
+      "IncidentAttendanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicles": {
+            "description": "Every vehicle dispatched",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleAttendanceResponseDto"
+            }
+          },
+          "withoutVehicle": {
+            "description": "Without a vehicle: arrived by their own means",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceMemberResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "vehicles",
+          "withoutVehicle"
+        ]
+      },
+      "CreateIncidentAttendanceRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same result"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A dispatch of the emergency; null: without a vehicle"
+          },
+          "role": {
+            "description": "Already there: its role changes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Default now"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "dispatchId",
+          "role"
+        ]
+      },
+      "CreateIncidentAttendanceRemovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same result"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Se equivocó de carro",
+            "minLength": 3,
+            "maxLength": 300,
+            "description": "Stays in the log (never in the public log)"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
         ]
       },
       "MyStationRefResponseDto": {

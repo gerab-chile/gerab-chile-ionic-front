@@ -53,6 +53,7 @@ import { VehicleLogDetailComponent } from '../vehicle-logs/ui/vehicle-log-detail
 import { MaintenanceOrderSheetComponent, OrderSheet } from './ui/maintenance-order-sheet.component';
 import { DocumentSheet, VehicleDocumentSheetComponent } from './ui/vehicle-document-sheet.component';
 import { VehicleHistoryComponent } from './ui/vehicle-history.component';
+import { VehicleQrCardComponent } from 'src/app/modules/attendance/ui/vehicle-qr-card.component';
 
 const REFRESH_MS = 30_000;
 const LOGS_PER_PAGE = 20;
@@ -65,6 +66,7 @@ const LOGS_PER_PAGE = 20;
 @Component({
   selector: 'app-fleet',
   imports: [...SKELETONS, 
+    VehicleQrCardComponent,
     TplStationScreenComponent,
     CentralHeaderComponent,
     ...DATA_TABLE,
@@ -212,6 +214,9 @@ const LOGS_PER_PAGE = 20;
                 (closeOrder)="openClose($event)"
                 (editDocument)="openDocument(history.vehicle.code, $event)"
                 (deleteDocument)="deleteDocument($event)" />
+              @if ($canManageQr()) {
+                <app-vehicle-qr-card class="border-border border-t pt-4" [vehicleId]="history.vehicle.id" [vehicleCode]="history.vehicle.code" />
+              }
             } @else if (historyResource.error()) {
               <app-notice variant="critical">No pudimos cargar la hoja de vida.</app-notice>
             } @else {
@@ -276,6 +281,8 @@ export class FleetComponent {
   readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
   /** Crear y mover órdenes y documentos (el alcance de compañía lo revisa el backend). */
   protected readonly $canManage = computed(() => this.#whoami.$permissions().has('fleet:manage'));
+  /** El QR del carro (contrato 15): quien administra la flota o el cuerpo. */
+  protected readonly $canManageQr = computed(() => this.$canManage() || this.#whoami.$permissions().has('tenant-settings:manage'));
 
   protected readonly $fleet = signal<Fleet | null>(null);
   protected readonly $loadError = signal(false);

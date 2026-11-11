@@ -82,9 +82,12 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
 
 function depart(dispatch: TabletDispatch, crew: readonly CrewSelection[], at: string, state: VehicleTabletState): TabletDispatch {
   if (ORDER[dispatch.status] >= ORDER.EN_ROUTE) return dispatch;
-  const members = dispatch.crew.length
-    ? dispatch.crew
-    : crew.flatMap((selection) => memberFrom(dispatch, selection.firefighterId, selection.role, 'DEPART', at, state) ?? []);
+  // La lista elegida en la tablet manda (contrato 15: quien escaneó el QR y no va en ella, sale). Quien ya estaba en
+  // `crew` (QR antes de la salida) conserva su origen y su hora.
+  const members = crew.flatMap((selection) => {
+    const already = dispatch.crew.find((member) => member.firefighterId === selection.firefighterId);
+    return already ? [{ ...already, role: selection.role }] : (memberFrom(dispatch, selection.firefighterId, selection.role, 'DEPART', at, state) ?? []);
+  });
   return { ...dispatch, status: 'EN_ROUTE', statusAt: at, departedAt: at, crew: members };
 }
 

@@ -14,6 +14,8 @@ export type { AlertReceiptResponseDto } from './models/alert-receipt-response-dt
 export type { AlertResponseType } from './models/alert-response-type';
 export type { ApiError } from './models/api-error';
 export type { AtStationResponseDto } from './models/at-station-response-dto';
+export type { AttendanceMemberResponseDto } from './models/attendance-member-response-dto';
+export type { AttendanceRefResponseDto } from './models/attendance-ref-response-dto';
 export type { AttendanceReportKind } from './models/attendance-report-kind';
 export type { AttendanceReportResponseDto } from './models/attendance-report-response-dto';
 export type { AutocompleteAddressResponseDto } from './models/autocomplete-address-response-dto';
@@ -28,6 +30,11 @@ export type { AvailabilityTotalsResponseDto } from './models/availability-totals
 export type { BatchEventRejection } from './models/batch-event-rejection';
 export type { BatchEventResult } from './models/batch-event-result';
 export type { BatchEventResultResponseDto } from './models/batch-event-result-response-dto';
+export type { BoardingIncidentResponseDto } from './models/boarding-incident-response-dto';
+export type { BoardingLocationRequestDto } from './models/boarding-location-request-dto';
+export type { BoardingResponseDto } from './models/boarding-response-dto';
+export type { BoardingStage } from './models/boarding-stage';
+export type { BoardingVehicleResponseDto } from './models/boarding-vehicle-response-dto';
 export type { CallOutcome } from './models/call-outcome';
 export type { CallResponseDto } from './models/call-response-dto';
 export type { CannotDepartReason } from './models/cannot-depart-reason';
@@ -76,6 +83,8 @@ export type { CreateDispatchVehicleLogCloseRequestDto } from './models/create-di
 export type { CreatedPreAlertResponseDto } from './models/created-pre-alert-response-dto';
 export type { CreateDriverQualificationRequestDto } from './models/create-driver-qualification-request-dto';
 export type { CreateEquipmentItemRequestDto } from './models/create-equipment-item-request-dto';
+export type { CreateIncidentAttendanceRemovalRequestDto } from './models/create-incident-attendance-removal-request-dto';
+export type { CreateIncidentAttendanceRequestDto } from './models/create-incident-attendance-request-dto';
 export type { CreateIncidentDispatchesRequestDto } from './models/create-incident-dispatches-request-dto';
 export type { CreateIncidentDispatchesResponseDto } from './models/create-incident-dispatches-response-dto';
 export type { CreateIncidentEventsRequestDto } from './models/create-incident-events-request-dto';
@@ -92,6 +101,7 @@ export type { CreateMaintenanceOrderStatusChangeRequestDto } from './models/crea
 export type { CreateMyAlertResponseRequestDto } from './models/create-my-alert-response-request-dto';
 export type { CreateMyAvailabilityReportRequestDto } from './models/create-my-availability-report-request-dto';
 export type { CreateMyStationCheckInRequestDto } from './models/create-my-station-check-in-request-dto';
+export type { CreateMyVehicleBoardingRequestDto } from './models/create-my-vehicle-boarding-request-dto';
 export type { CreatePreAlertCancellationRequestDto } from './models/create-pre-alert-cancellation-request-dto';
 export type { CreatePreAlertRequestDto } from './models/create-pre-alert-request-dto';
 export type { CreateStationAttendanceCheckOutRequestDto } from './models/create-station-attendance-check-out-request-dto';
@@ -171,6 +181,7 @@ export type { ImportVehiclesResponseDto } from './models/import-vehicles-respons
 export type { ImportWarningResponseDto } from './models/import-warning-response-dto';
 export type { IncidentAddressRequestDto } from './models/incident-address-request-dto';
 export type { IncidentAddressResponseDto } from './models/incident-address-response-dto';
+export type { IncidentAttendanceResponseDto } from './models/incident-attendance-response-dto';
 export type { IncidentCallRequestDto } from './models/incident-call-request-dto';
 export type { IncidentCommanderResponseDto } from './models/incident-commander-response-dto';
 export type { IncidentDetailResponseDto } from './models/incident-detail-response-dto';
@@ -354,6 +365,7 @@ export type { UpdateVehicleEquipmentRequestDto } from './models/update-vehicle-e
 export type { UpdateVehicleRequestDto } from './models/update-vehicle-request-dto';
 export type { UpdateVehicleTabletDriverRequestDto } from './models/update-vehicle-tablet-driver-request-dto';
 export type { UpsertMyDeviceRequestDto } from './models/upsert-my-device-request-dto';
+export type { VehicleAttendanceResponseDto } from './models/vehicle-attendance-response-dto';
 export type { VehicleAttentionKind } from './models/vehicle-attention-kind';
 export type { VehicleAttentionResponseDto } from './models/vehicle-attention-response-dto';
 export type { VehicleCapacityResponseDto } from './models/vehicle-capacity-response-dto';
@@ -383,6 +395,7 @@ export type { VehicleLogWarningCode } from './models/vehicle-log-warning-code';
 export type { VehiclePositionRequestDto } from './models/vehicle-position-request-dto';
 export type { VehiclePositionResponseDto } from './models/vehicle-position-response-dto';
 export type { VehiclePositionsResultResponseDto } from './models/vehicle-positions-result-response-dto';
+export type { VehicleQrResponseDto } from './models/vehicle-qr-response-dto';
 export type { VehicleReadiness } from './models/vehicle-readiness';
 export type { VehicleResponseDto } from './models/vehicle-response-dto';
 export type { VehicleStatus } from './models/vehicle-status';

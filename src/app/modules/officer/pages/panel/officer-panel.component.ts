@@ -14,6 +14,8 @@ import {
 } from '../../data-access';
 import { OfficerPanelStore } from '../../data-access/officer-panel.store';
 import { MilestoneGridComponent } from '../../ui/milestone-grid.component';
+import { IncidentAttendanceComponent } from 'src/app/modules/attendance/ui/incident-attendance.component';
+import { WhoamiService } from 'src/app/core/services/whoami';
 import { OfficerIncidentHeaderComponent } from '../../ui/officer-incident-header.component';
 import { OfficerNote, OfficerNoteSheetComponent } from '../../ui/officer-note-sheet.component';
 import { OfficerTasksComponent } from '../../ui/officer-tasks.component';
@@ -33,7 +35,9 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [...SKELETONS, 
+  imports: [
+    ...SKELETONS,
+    IncidentAttendanceComponent,
     ButtonComponent,
     IconComponent,
     MilestoneGridComponent,
@@ -58,6 +62,7 @@ export class OfficerPanelComponent {
   readonly #api = inject(OfficerApi);
   readonly #photos = inject(OfficerPhotos);
   readonly store = inject(OfficerPanelStore);
+  readonly #whoami = inject(WhoamiService);
   readonly outbox = this.store.outbox;
 
   /** De la ruta `officer/:incidentId`. */
@@ -66,6 +71,8 @@ export class OfficerPanelComponent {
   protected readonly clock = clockTime;
   protected readonly warningLabels = COMMAND_WARNING_LABELS;
   protected readonly $closed = computed(() => this.store.$panel()?.incident.status === 'CLOSED');
+  /** Asistencia (contrato 15): la cambia cualquier oficial con `incidents:command`, mientras el parte no esté firmado. */
+  protected readonly $canEditAttendance = computed(() => this.#whoami.$permissions().has('incidents:command') && !this.$closed());
   /** Cierre operativo: ya no entran hitos, notas ni el mando (contrato 11); siguen abiertas las fotos, la toma de datos y la firma. */
   protected readonly $operationallyClosed = computed(() => this.store.$panel()?.incident.status === 'OPERATIONALLY_CLOSED');
   protected readonly $falseAlarm = computed(() => this.store.$milestones().get('FALSE_ALARM') ?? null);
@@ -89,6 +96,8 @@ export class OfficerPanelComponent {
 
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
+    // El panel está fuera del marco con menú (que carga whoami): si se abre directo, los permisos se piden aquí.
+    if (!this.#whoami.$whoami()) this.#whoami.refetch().subscribe({ error: () => undefined });
   }
 
   back() {

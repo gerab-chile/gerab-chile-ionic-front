@@ -20,6 +20,8 @@ export type { AlertReceiptResponseDto } from './models/alert-receipt-response-dt
 export type { AlertResponseType } from './models/alert-response-type';
 export type { ApiError } from './models/api-error';
 export type { AtStationResponseDto } from './models/at-station-response-dto';
+export type { AttendanceMemberResponseDto } from './models/attendance-member-response-dto';
+export type { AttendanceRefResponseDto } from './models/attendance-ref-response-dto';
 export type { AttendanceReportKind } from './models/attendance-report-kind';
 export type { AttendanceReportResponseDto } from './models/attendance-report-response-dto';
 export type { AutocompleteAddressResponseDto } from './models/autocomplete-address-response-dto';
@@ -34,6 +36,11 @@ export type { AvailabilityTotalsResponseDto } from './models/availability-totals
 export type { BatchEventRejection } from './models/batch-event-rejection';
 export type { BatchEventResult } from './models/batch-event-result';
 export type { BatchEventResultResponseDto } from './models/batch-event-result-response-dto';
+export type { BoardingIncidentResponseDto } from './models/boarding-incident-response-dto';
+export type { BoardingLocationRequestDto } from './models/boarding-location-request-dto';
+export type { BoardingResponseDto } from './models/boarding-response-dto';
+export type { BoardingStage } from './models/boarding-stage';
+export type { BoardingVehicleResponseDto } from './models/boarding-vehicle-response-dto';
 export type { CallOutcome } from './models/call-outcome';
 export type { CallResponseDto } from './models/call-response-dto';
 export type { CannotDepartReason } from './models/cannot-depart-reason';
@@ -82,6 +89,8 @@ export type { CreateDispatchVehicleLogCloseRequestDto } from './models/create-di
 export type { CreatedPreAlertResponseDto } from './models/created-pre-alert-response-dto';
 export type { CreateDriverQualificationRequestDto } from './models/create-driver-qualification-request-dto';
 export type { CreateEquipmentItemRequestDto } from './models/create-equipment-item-request-dto';
+export type { CreateIncidentAttendanceRemovalRequestDto } from './models/create-incident-attendance-removal-request-dto';
+export type { CreateIncidentAttendanceRequestDto } from './models/create-incident-attendance-request-dto';
 export type { CreateIncidentDispatchesRequestDto } from './models/create-incident-dispatches-request-dto';
 export type { CreateIncidentDispatchesResponseDto } from './models/create-incident-dispatches-response-dto';
 export type { CreateIncidentEventsRequestDto } from './models/create-incident-events-request-dto';
@@ -98,6 +107,7 @@ export type { CreateMaintenanceOrderStatusChangeRequestDto } from './models/crea
 export type { CreateMyAlertResponseRequestDto } from './models/create-my-alert-response-request-dto';
 export type { CreateMyAvailabilityReportRequestDto } from './models/create-my-availability-report-request-dto';
 export type { CreateMyStationCheckInRequestDto } from './models/create-my-station-check-in-request-dto';
+export type { CreateMyVehicleBoardingRequestDto } from './models/create-my-vehicle-boarding-request-dto';
 export type { CreatePreAlertCancellationRequestDto } from './models/create-pre-alert-cancellation-request-dto';
 export type { CreatePreAlertRequestDto } from './models/create-pre-alert-request-dto';
 export type { CreateStationAttendanceCheckOutRequestDto } from './models/create-station-attendance-check-out-request-dto';
@@ -177,6 +187,7 @@ export type { ImportVehiclesResponseDto } from './models/import-vehicles-respons
 export type { ImportWarningResponseDto } from './models/import-warning-response-dto';
 export type { IncidentAddressRequestDto } from './models/incident-address-request-dto';
 export type { IncidentAddressResponseDto } from './models/incident-address-response-dto';
+export type { IncidentAttendanceResponseDto } from './models/incident-attendance-response-dto';
 export type { IncidentCallRequestDto } from './models/incident-call-request-dto';
 export type { IncidentCommanderResponseDto } from './models/incident-commander-response-dto';
 export type { IncidentDetailResponseDto } from './models/incident-detail-response-dto';
@@ -360,6 +371,7 @@ export type { UpdateVehicleEquipmentRequestDto } from './models/update-vehicle-e
 export type { UpdateVehicleRequestDto } from './models/update-vehicle-request-dto';
 export type { UpdateVehicleTabletDriverRequestDto } from './models/update-vehicle-tablet-driver-request-dto';
 export type { UpsertMyDeviceRequestDto } from './models/upsert-my-device-request-dto';
+export type { VehicleAttendanceResponseDto } from './models/vehicle-attendance-response-dto';
 export type { VehicleAttentionKind } from './models/vehicle-attention-kind';
 export type { VehicleAttentionResponseDto } from './models/vehicle-attention-response-dto';
 export type { VehicleCapacityResponseDto } from './models/vehicle-capacity-response-dto';
@@ -389,6 +401,7 @@ export type { VehicleLogWarningCode } from './models/vehicle-log-warning-code';
 export type { VehiclePositionRequestDto } from './models/vehicle-position-request-dto';
 export type { VehiclePositionResponseDto } from './models/vehicle-position-response-dto';
 export type { VehiclePositionsResultResponseDto } from './models/vehicle-positions-result-response-dto';
+export type { VehicleQrResponseDto } from './models/vehicle-qr-response-dto';
 export type { VehicleReadiness } from './models/vehicle-readiness';
 export type { VehicleResponseDto } from './models/vehicle-response-dto';
 export type { VehicleStatus } from './models/vehicle-status';
@@ -512,6 +525,12 @@ export type { UpdateTenantSettings$Params as UpdateTenantSettings$Params } from 
 export { updateTenantSettings as updateTenantSettings } from './fn/tenant-settings/update-tenant-settings';
 export type { CreateDispatchStatusChange$Params as CreateDispatchStatusChange$Params } from './fn/dispatches/create-dispatch-status-change';
 export { createDispatchStatusChange as createDispatchStatusChange } from './fn/dispatches/create-dispatch-status-change';
+export type { FindIncidentAttendance$Params as FindIncidentAttendance$Params } from './fn/dispatches/find-incident-attendance';
+export { findIncidentAttendance as findIncidentAttendance } from './fn/dispatches/find-incident-attendance';
+export type { CreateIncidentAttendance$Params as CreateIncidentAttendance$Params } from './fn/dispatches/create-incident-attendance';
+export { createIncidentAttendance as createIncidentAttendance } from './fn/dispatches/create-incident-attendance';
+export type { CreateIncidentAttendanceRemoval$Params as CreateIncidentAttendanceRemoval$Params } from './fn/dispatches/create-incident-attendance-removal';
+export { createIncidentAttendanceRemoval as createIncidentAttendanceRemoval } from './fn/dispatches/create-incident-attendance-removal';
 export type { UpsertMyDevice$Params as UpsertMyDevice$Params } from './fn/firefighter-app/upsert-my-device';
 export { upsertMyDevice as upsertMyDevice } from './fn/firefighter-app/upsert-my-device';
 export type { DeleteMyDevice$Params as DeleteMyDevice$Params } from './fn/firefighter-app/delete-my-device';
@@ -530,6 +549,8 @@ export type { CreateMyStationCheckIn$Params as CreateMyStationCheckIn$Params } f
 export { createMyStationCheckIn as createMyStationCheckIn } from './fn/firefighter-app/create-my-station-check-in';
 export type { FindMyCompany$Params as FindMyCompany$Params } from './fn/firefighter-app/find-my-company';
 export { findMyCompany as findMyCompany } from './fn/firefighter-app/find-my-company';
+export type { CreateMyVehicleBoarding$Params as CreateMyVehicleBoarding$Params } from './fn/firefighter-app/create-my-vehicle-boarding';
+export { createMyVehicleBoarding as createMyVehicleBoarding } from './fn/firefighter-app/create-my-vehicle-boarding';
 export type { FindMyStation$Params as FindMyStation$Params } from './fn/firefighter-app/find-my-station';
 export { findMyStation as findMyStation } from './fn/firefighter-app/find-my-station';
 export type { FindAllMyIncidents$Params as FindAllMyIncidents$Params } from './fn/firefighter-app/find-all-my-incidents';
@@ -632,6 +653,10 @@ export type { FindAllVehicleEquipmentMovements$Params as FindAllVehicleEquipment
 export { findAllVehicleEquipmentMovements as findAllVehicleEquipmentMovements } from './fn/equipment/find-all-vehicle-equipment-movements';
 export type { CreateVehicleEquipmentMovement$Params as CreateVehicleEquipmentMovement$Params } from './fn/equipment/create-vehicle-equipment-movement';
 export { createVehicleEquipmentMovement as createVehicleEquipmentMovement } from './fn/equipment/create-vehicle-equipment-movement';
+export type { FindVehicleQr$Params as FindVehicleQr$Params } from './fn/fleet/find-vehicle-qr';
+export { findVehicleQr as findVehicleQr } from './fn/fleet/find-vehicle-qr';
+export type { CreateVehicleQr$Params as CreateVehicleQr$Params } from './fn/fleet/create-vehicle-qr';
+export { createVehicleQr as createVehicleQr } from './fn/fleet/create-vehicle-qr';
 export type { FindFleet$Params as FindFleet$Params } from './fn/fleet/find-fleet';
 export { findFleet as findFleet } from './fn/fleet/find-fleet';
 export type { FindVehicleHistory$Params as FindVehicleHistory$Params } from './fn/fleet/find-vehicle-history';

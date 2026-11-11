@@ -109,6 +109,12 @@ export type { UpdateTenantSettings$Params as UpdateTenantSettings$Params } from 
 export { updateTenantSettings as updateTenantSettings } from './fn/tenant-settings/update-tenant-settings';
 export type { CreateDispatchStatusChange$Params as CreateDispatchStatusChange$Params } from './fn/dispatches/create-dispatch-status-change';
 export { createDispatchStatusChange as createDispatchStatusChange } from './fn/dispatches/create-dispatch-status-change';
+export type { FindIncidentAttendance$Params as FindIncidentAttendance$Params } from './fn/dispatches/find-incident-attendance';
+export { findIncidentAttendance as findIncidentAttendance } from './fn/dispatches/find-incident-attendance';
+export type { CreateIncidentAttendance$Params as CreateIncidentAttendance$Params } from './fn/dispatches/create-incident-attendance';
+export { createIncidentAttendance as createIncidentAttendance } from './fn/dispatches/create-incident-attendance';
+export type { CreateIncidentAttendanceRemoval$Params as CreateIncidentAttendanceRemoval$Params } from './fn/dispatches/create-incident-attendance-removal';
+export { createIncidentAttendanceRemoval as createIncidentAttendanceRemoval } from './fn/dispatches/create-incident-attendance-removal';
 export type { UpsertMyDevice$Params as UpsertMyDevice$Params } from './fn/firefighter-app/upsert-my-device';
 export { upsertMyDevice as upsertMyDevice } from './fn/firefighter-app/upsert-my-device';
 export type { DeleteMyDevice$Params as DeleteMyDevice$Params } from './fn/firefighter-app/delete-my-device';
@@ -127,6 +133,8 @@ export type { CreateMyStationCheckIn$Params as CreateMyStationCheckIn$Params } f
 export { createMyStationCheckIn as createMyStationCheckIn } from './fn/firefighter-app/create-my-station-check-in';
 export type { FindMyCompany$Params as FindMyCompany$Params } from './fn/firefighter-app/find-my-company';
 export { findMyCompany as findMyCompany } from './fn/firefighter-app/find-my-company';
+export type { CreateMyVehicleBoarding$Params as CreateMyVehicleBoarding$Params } from './fn/firefighter-app/create-my-vehicle-boarding';
+export { createMyVehicleBoarding as createMyVehicleBoarding } from './fn/firefighter-app/create-my-vehicle-boarding';
 export type { FindMyStation$Params as FindMyStation$Params } from './fn/firefighter-app/find-my-station';
 export { findMyStation as findMyStation } from './fn/firefighter-app/find-my-station';
 export type { FindAllMyIncidents$Params as FindAllMyIncidents$Params } from './fn/firefighter-app/find-all-my-incidents';
@@ -229,6 +237,10 @@ export type { FindAllVehicleEquipmentMovements$Params as FindAllVehicleEquipment
 export { findAllVehicleEquipmentMovements as findAllVehicleEquipmentMovements } from './fn/equipment/find-all-vehicle-equipment-movements';
 export type { CreateVehicleEquipmentMovement$Params as CreateVehicleEquipmentMovement$Params } from './fn/equipment/create-vehicle-equipment-movement';
 export { createVehicleEquipmentMovement as createVehicleEquipmentMovement } from './fn/equipment/create-vehicle-equipment-movement';
+export type { FindVehicleQr$Params as FindVehicleQr$Params } from './fn/fleet/find-vehicle-qr';
+export { findVehicleQr as findVehicleQr } from './fn/fleet/find-vehicle-qr';
+export type { CreateVehicleQr$Params as CreateVehicleQr$Params } from './fn/fleet/create-vehicle-qr';
+export { createVehicleQr as createVehicleQr } from './fn/fleet/create-vehicle-qr';
 export type { FindFleet$Params as FindFleet$Params } from './fn/fleet/find-fleet';
 export { findFleet as findFleet } from './fn/fleet/find-fleet';
 export type { FindVehicleHistory$Params as FindVehicleHistory$Params } from './fn/fleet/find-vehicle-history';

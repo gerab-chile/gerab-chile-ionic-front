@@ -6,6 +6,11 @@ import { CheckInFirefighterResponseDto } from '../models/check-in-firefighter-re
 import { CheckInMethod } from '../models/check-in-method';
 import { StationRefResponseDto } from '../models/station-ref-response-dto';
 export interface CheckInResultResponseDto {
+
+  /**
+   * Contract 15: direction IN and already inside this station (the open check-in, nothing marked)
+   */
+  alreadyIn: boolean;
   at: string;
   attendanceId: string;
 

@@ -234,11 +234,27 @@ export class UnitAlarmComponent {
   protected readonly $rows = computed<CrewRow[]>(() => {
     const alertedAt = this.$alertedAt();
     const toggled = this.#toggled();
-    const rows = this.$candidates().map((candidate) => {
+    // Quien escaneó el QR del carro antes de salir (contrato 15) ya va en `dispatch.crew`: marcado, aunque no haya marcado
+    // en el cuartel.
+    const boarded = new Map((this.$dispatch()?.crew ?? []).filter((member) => member.source === 'QR').map((member) => [member.firefighterId, member]));
+    const extra: CrewCandidate[] = [...boarded.values()]
+      .filter((member) => !this.$candidates().some((candidate) => candidate.firefighterId === member.firefighterId))
+      .map((member) => ({
+        firefighterId: member.firefighterId,
+        name: member.name,
+        initials: member.initials,
+        tags: member.role === 'CREW' ? [] : [member.role],
+        checkedInAt: null,
+        isAssignedDriver: false,
+        onOtherVehicle: false,
+      }));
+    const rows = [...this.$candidates(), ...extra].map((candidate) => {
       const fresh = !!candidate.checkedInAt && candidate.checkedInAt >= alertedAt;
-      const byDefault = candidate.isAssignedDriver || (fresh && !candidate.onOtherVehicle);
+      const byDefault = candidate.isAssignedDriver || boarded.has(candidate.firefighterId) || (fresh && !candidate.onOtherVehicle);
       const selected = toggled[candidate.firefighterId] ?? byDefault;
-      return { ...candidate, selected, late: !selected, role: 'CREW' as CrewSelection['role'], detail: this.#detail(candidate) };
+      const qr = boarded.get(candidate.firefighterId);
+      const detail = qr ? `Escaneó el QR del carro ${clockTime(qr.joinedAt)}` : this.#detail(candidate);
+      return { ...candidate, selected, late: !selected, role: 'CREW' as CrewSelection['role'], detail };
     });
     // Maquinista: el asignado; si no está marcado, el primero marcado con la etiqueta. Oficial: el único marcado con la suya.
     const driver = rows.find((row) => row.selected && row.isAssignedDriver) ?? rows.find((row) => row.selected && row.tags.includes('DRIVER'));

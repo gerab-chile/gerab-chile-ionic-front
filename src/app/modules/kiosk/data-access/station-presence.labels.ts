@@ -93,11 +93,14 @@ export function checkInErrorText(code: string | null | undefined, status: number
       return 'Demasiados códigos incorrectos. Espera unos minutos o marca con tu PIN en el marcador.';
     case 'FIREFIGHTER_NOT_LINKED':
       return 'Tu cuenta no está ligada a un voluntario. Avisa a tu oficial.';
+    case 'ATTENDANCE_NOT_FOUND':
+      return 'No estás marcado en el cuartel: no hay salida que marcar.';
   }
   return status > 0 && status < 500 ? 'No se pudo marcar. Vuelve a intentarlo.' : 'No hay conexión. Vuelve a intentarlo.';
 }
 
 /** «Entrada 21:10. Quedas 0-9 en el cuartel.» o «Salida 23:40. Sigues 0-9, fuera del cuartel.» */
-export function checkInMessage(result: Readonly<{ direction: string; at: string }>): string {
+export function checkInMessage(result: Readonly<{ direction: string; at: string; alreadyIn?: boolean }>): string {
+  if (result.alreadyIn) return `Ya estabas en el cuartel desde las ${clock(result.at)}.`;
   return result.direction === 'IN' ? `Entrada ${clock(result.at)}. Quedas 0-9 en el cuartel.` : `Salida ${clock(result.at)}. Sigues 0-9, fuera del cuartel.`;
 }

@@ -63,7 +63,9 @@
         (dispatchMore)="openDispatch()"
         (markControlled)="markControlled()"
         (closeIncident)="openClose()"
-        (assignCommander)="openCommander()" />
+        (assignCommander)="openCommander()">
+        <app-incident-attendance attendance [incidentId]="incident.id" [responders]="incident.responders" [canEdit]="incident.status !== 'CLOSED'" />
+      </app-incident-detail>
       <app-event-log class="grow" [events]="$events()" [dispatches]="incident.dispatches" [incidentNumber]="incident.number" [sending]="$recording()" (record)="record($event)" />
     } @else if ($selectedId()) {
       <app-card-skeleton [lines]="8" label="Cargando la emergencia…" />

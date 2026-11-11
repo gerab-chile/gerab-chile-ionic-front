@@ -55,11 +55,11 @@
       Llegué al lugar
     </button>
   } @else {
-    <button app-button variant="primary" size="lg" class="flex-3" type="button" [loading]="$checkingPresence()" (click)="arrived()">
+    <button app-button variant="primary" size="lg" class="flex-3" type="button" (click)="$checkInOpen.set(true)">
       <app-icon name="house" [size]="20" />
       Llegué al cuartel
     </button>
   }
 </div>
 
-<app-station-check-in-sheet [open]="$checkInOpen()" (dismiss)="$checkInOpen.set(false)" (marked)="marked($event)" />
+<app-station-check-in-sheet [open]="$checkInOpen()" direction="IN" (dismiss)="$checkInOpen.set(false)" (marked)="marked($event)" />

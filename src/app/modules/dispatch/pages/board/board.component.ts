@@ -60,6 +60,7 @@ import { IncidentDetailComponent } from './ui/incident-detail.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
 import { ResponseCapacityComponent } from './ui/response-capacity.component';
 import { CommanderSheetComponent } from './ui/commander-sheet.component';
+import { IncidentAttendanceComponent } from 'src/app/modules/attendance/ui/incident-attendance.component';
 import { ShiftPendingComponent } from './ui/shift-pending.component';
 
 const REFRESH_MS = 5000;
@@ -113,6 +114,7 @@ const COMMANDER_WARNINGS: Record<string, string> = {
     ResponseCapacityComponent,
     ShiftPendingComponent,
     CommanderSheetComponent,
+    IncidentAttendanceComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './board.component.html',

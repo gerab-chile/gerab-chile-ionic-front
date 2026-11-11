@@ -51,6 +51,10 @@
 
       <app-officer-tasks [panel]="panel" />
 
+      <section class="bg-card border-border rounded-card border p-4" aria-label="Asistencia">
+        <app-incident-attendance [incidentId]="incidentId()" [canEdit]="$canEditAttendance()" />
+      </section>
+
       @if (panel.lastEvent; as last) {
         <section class="flex flex-col gap-2" aria-labelledby="last-event">
           <h2 id="last-event"><app-section-label>Última bitácora</app-section-label></h2>
