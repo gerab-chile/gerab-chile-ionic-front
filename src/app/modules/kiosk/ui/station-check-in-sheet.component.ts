@@ -1,30 +1,36 @@
-import { ChangeDetectionStrategy, Component, effect, input, output, signal, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal, inject, untracked } from '@angular/core';
 import { finalize } from 'rxjs';
+import { QrScannerService } from 'src/app/core/services/qr-scanner';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, FieldComponent, FormSheetComponent, InputComponent } from 'src/ui';
-import { CheckInResult, StationCheckInApi } from '../data-access';
-
-const MESSAGES: Record<string, string> = {
-  KIOSK_CODE_EXPIRED: 'El código cambió o no es de este cuartel. Vuelve a mirarlo en el marcador.',
-  TOO_MANY_ATTEMPTS: 'Demasiados códigos incorrectos. Espera unos minutos o marca con tu PIN en el marcador.',
-  FIREFIGHTER_NOT_LINKED: 'Tu cuenta no está ligada a un voluntario. Avisa a tu oficial.',
-};
+import { ButtonComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent } from 'src/ui';
+import { CheckInResult, checkInErrorText, readGerabQr, StationCheckInApi } from '../data-access';
 
 /**
- * Marcar en el cuartel desde el celular: el voluntario escribe el código que muestra el marcador (cambia cada 30 s).
- * Con el push nativo se sumará leer el QR con la cámara.
+ * Marcar en el cuartel desde el celular (contrato 09). En la app se abre la cámara apenas se abre la hoja y se lee el QR
+ * del marcador (cambia cada 30 s); si se cancela o no se puede, se escribe el código corto que muestra el marcador. En el
+ * navegador, solo el código.
  */
 @Component({
   selector: 'app-station-check-in-sheet',
-  imports: [FormSheetComponent, FieldComponent, InputComponent, ButtonComponent],
+  imports: [FormSheetComponent, FieldComponent, InputComponent, ButtonComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-form-sheet
       [open]="$open()"
       title="Marcar en el cuartel"
-      description="Escribe el código que muestra el marcador del cuartel. Al entrar quedas 0-9 en el cuartel; si ya estabas, marca tu salida."
+      [description]="
+        scanner.available
+          ? 'Escanea el QR del marcador del cuartel o escribe su código. Al entrar quedas 0-9 en el cuartel; si ya estabas, marca tu salida.'
+          : 'Escribe el código que muestra el marcador del cuartel. Al entrar quedas 0-9 en el cuartel; si ya estabas, marca tu salida.'
+      "
       (dismiss)="$dismiss.emit()">
-      <form id="check-in-form" (submit)="$event.preventDefault(); submit()">
+      <form id="check-in-form" class="flex flex-col gap-4" (submit)="$event.preventDefault(); submit()">
+        @if (scanner.available) {
+          <button app-button type="button" variant="tonal" size="lg" [loading]="$scanning()" (click)="scan()">
+            <app-icon name="qr-code" [size]="22" />
+            Escanear el QR
+          </button>
+        }
         <app-field label="Código del marcador" for="kiosk-code" [error]="$error()">
           <input
             app-input
@@ -48,6 +54,7 @@ const MESSAGES: Record<string, string> = {
 })
 export class StationCheckInSheetComponent {
   readonly #api = inject(StationCheckInApi);
+  protected readonly scanner = inject(QrScannerService);
   readonly $open = input(false, { alias: 'open' });
   readonly $dismiss = output<void>({ alias: 'dismiss' });
   readonly $marked = output<CheckInResult>({ alias: 'marked' });
@@ -55,6 +62,7 @@ export class StationCheckInSheetComponent {
   protected readonly $code = signal('');
   protected readonly $error = signal<string | null>(null);
   protected readonly $sending = signal(false);
+  protected readonly $scanning = signal(false);
   /** El mismo id si se reintenta el mismo código (mala señal): el backend no marca dos veces. */
   #pending: { id: string; code: string } | null = null;
 
@@ -64,7 +72,24 @@ export class StationCheckInSheetComponent {
       this.$code.set('');
       this.$error.set(null);
       this.#pending = null;
+      // En la app, la cámara se abre sola: es lo más rápido.
+      if (this.scanner.available) untracked(() => void this.scan());
     });
+  }
+
+  protected async scan() {
+    if (this.$scanning()) return;
+    this.$scanning.set(true);
+    this.$error.set(null);
+    const result = await this.scanner.scan('Apunta al QR del marcador del cuartel');
+    this.$scanning.set(false);
+    if (result.value === null) {
+      if (result.reason === 'NO_CAMERA') this.$error.set('La app no tiene permiso para usar la cámara. Escribe el código o actívalo en los ajustes del teléfono.');
+      return;
+    }
+    const qr = readGerabQr(result.value);
+    if (!qr) return this.$error.set('Ese QR no es del marcador del cuartel. Escanea el que muestra la pantalla o escribe el código.');
+    this.#send(qr.code);
   }
 
   protected type(value: string) {
@@ -75,6 +100,10 @@ export class StationCheckInSheetComponent {
   protected submit() {
     const code = this.$code().replace(/[^A-Z0-9]/g, '');
     if (code.length < 4) return this.$error.set('Escribe los 4 caracteres del código.');
+    this.#send(code);
+  }
+
+  #send(code: string) {
     this.$error.set(null);
     this.$sending.set(true);
     if (this.#pending?.code !== code) this.#pending = { id: crypto.randomUUID(), code };
@@ -89,7 +118,7 @@ export class StationCheckInSheetComponent {
         error: (error) => {
           const { status, code: apiCode } = readApiError(error);
           if (status > 0 && status < 500) this.#pending = null;
-          this.$error.set(MESSAGES[apiCode ?? ''] ?? (status > 0 && status < 500 ? 'No se pudo marcar. Vuelve a intentarlo.' : 'No hay conexión. Vuelve a intentarlo.'));
+          this.$error.set(checkInErrorText(apiCode, status));
         },
       });
   }

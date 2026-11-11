@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
-import { CheckInResult, clock } from 'src/app/modules/kiosk/data-access';
+import { CheckInResult, checkInMessage, clock } from 'src/app/modules/kiosk/data-access';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { environment } from 'src/environments/environment';
 import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, ToastService, TopBarComponent } from 'src/ui';
@@ -36,10 +36,32 @@ export class EnRouteComponent {
   readonly #toast = inject(ToastService);
   readonly $checkInOpen = signal(false);
 
-  /** Llegué al cuartel (contrato 09, simulado): marca la entrada con el código del marcador. */
+  readonly $checkingPresence = signal(false);
+
+  /**
+   * Llegué al cuartel (contrato 09). Marcar con el celular alterna entrada y salida: si ya estoy en el cuartel, no se
+   * marca (sería la salida) y solo se avisa.
+   */
+  arrived() {
+    this.$checkingPresence.set(true);
+    this.#api.availability().subscribe({
+      next: (availability) => {
+        this.$checkingPresence.set(false);
+        const atStation = availability.atStation;
+        if (atStation) this.#toast.show(`Ya estás en ${atStation.name} desde las ${clock(atStation.since)}.`, 'success');
+        else this.$checkInOpen.set(true);
+      },
+      // Sin voluntario ligado o sin señal: el marcador responde lo que corresponda.
+      error: () => {
+        this.$checkingPresence.set(false);
+        this.$checkInOpen.set(true);
+      },
+    });
+  }
+
   marked(result: CheckInResult) {
     this.$checkInOpen.set(false);
-    this.#toast.show(`Entrada ${clock(result.at)}. Quedas en el cuartel.`, 'success');
+    this.#toast.show(checkInMessage(result), 'success');
   }
 
   readonly alertId = input.required<string>();

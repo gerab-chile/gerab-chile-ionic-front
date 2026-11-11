@@ -14,13 +14,18 @@ import {
   TabBarComponent,
   TplAppShellComponent,
 } from 'src/ui';
+import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { MenuService } from './services/menu.service';
+import { QrActionsService } from './services/qr-actions.service';
 
-/** Marco con sesión: navbar (cuerpo + GERAB), menú lateral de módulos (filtrado por permisos) y pestañas en el celular. */
+/**
+ * Marco con sesión: navbar (cuerpo + GERAB), menú lateral de módulos (filtrado por permisos) y pestañas en el celular,
+ * con «Escanear» al centro.
+ */
 @Component({
   selector: 'app-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TplAppShellComponent, AppHeaderComponent, AccountMenuComponent, SideNavComponent, TabBarComponent, RouterOutlet],
+  imports: [TplAppShellComponent, AppHeaderComponent, AccountMenuComponent, SideNavComponent, TabBarComponent, RouterOutlet, StationCheckInSheetComponent],
   template: `
     <app-tpl-app-shell [collapsed]="menu.$collapsed()" [drawerOpen]="menu.$drawerOpen()" (closeDrawer)="menu.closeDrawer()">
       <app-app-header
@@ -39,8 +44,10 @@ import { MenuService } from './services/menu.service';
 
       <router-outlet />
 
-      <app-tab-bar tplTabBar [items]="tabs" />
+      <app-tab-bar tplTabBar [items]="tabs" [center]="scanAction" (centerAction)="qr.scan()" />
     </app-tpl-app-shell>
+
+    <app-station-check-in-sheet [open]="qr.$manualCheckIn()" (dismiss)="qr.$manualCheckIn.set(false)" (marked)="qr.checkedIn($event)" />
   `,
 })
 export class LayoutComponent {
@@ -51,6 +58,9 @@ export class LayoutComponent {
   readonly #router = inject(Router);
   readonly #user = this.#auth.$user;
   readonly tabs = MAIN_TABS;
+  /** «Escanear» al centro de la barra del celular: QR del marcador hoy; de los carros, después. */
+  readonly qr = inject(QrActionsService);
+  readonly scanAction = { label: 'Escanear', icon: 'scan-qr-code' } as const;
 
   readonly $accountItems = computed<AccountMenuItem[]>(() => {
     this.#whoami.$whoami();

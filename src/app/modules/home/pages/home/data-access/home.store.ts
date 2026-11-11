@@ -2,6 +2,7 @@ import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } f
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, interval, startWith, switchMap } from 'rxjs';
 import { CompanyApi, MyCompany } from 'src/app/modules/company/data-access';
+import { QrActionsService } from 'src/app/modules/layout/services/qr-actions.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { CommandIncident, OfficerApi } from 'src/app/modules/officer/data-access';
 import { AlertResponse, alertView, Availability, AvailabilityInput, FirefighterAlertApi, MyAlert, VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
@@ -70,6 +71,11 @@ export class HomeStore {
 
   constructor() {
     this.reload();
+    // Una marca hecha con «Escanear» (barra inferior) actualiza la disponibilidad.
+    const qr = inject(QrActionsService);
+    effect(() => {
+      if (qr.$lastCheckIn()) untracked(() => this.reload());
+    });
     // Los permisos llegan con whoami, que puede terminar después de abrir el inicio.
     effect(() => {
       if (this.$canCommand()) untracked(() => this.#loadCommands());

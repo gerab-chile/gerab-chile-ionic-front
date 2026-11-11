@@ -54,6 +54,9 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-scrim: var(--scrim);
   --color-chart: var(--chart);
+  --color-qr-ink: var(--qr-ink);
+  --color-qr-paper: var(--qr-paper);
+  --color-qr-accent: var(--qr-accent);
 
   --text-alarm-code: 112px;   --text-alarm-code--line-height: 100px;
   --text-alarm-title: 38px;   --text-alarm-title--line-height: 40px;
@@ -101,6 +104,8 @@
     --scrim: rgb(22 22 22 / 0.5);
     /* Serie de los gráficos (validada con la guía de dataviz: banda de luminosidad y contraste 3:1 sobre card). Token agregado. */
     --chart: #1F5FBF;
+    /* Códigos QR: siempre oscuro sobre claro, también en modo noche, para que cualquier cámara los lea. Token agregado. */
+    --qr-ink: #161616; --qr-paper: #FFFFFF; --qr-accent: #B3161B;
 
     /* Plataforma: Android y web por defecto */
     --radius-card-value: 20px; --radius-button-value: 9999px; --radius-tile-value: 18px;
@@ -128,6 +133,7 @@
     --destructive: #FF6A5C; --destructive-foreground: #161616;
     --scrim: rgb(0 0 0 / 0.6);
     --chart: #4F8FEA;
+    --qr-ink: #161616; --qr-paper: #FFFFFF; --qr-accent: #B3161B;
   }
 
   *,

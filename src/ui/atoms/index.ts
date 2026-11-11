@@ -20,3 +20,4 @@ export * from './dispatch-map';
 export * from './typewriter';
 export * from './radio';
 export * from './choice-chip';
+export * from './qr-code';

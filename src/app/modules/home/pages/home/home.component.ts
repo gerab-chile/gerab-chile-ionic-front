@@ -4,7 +4,7 @@ import { finalize } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityStatus } from 'src/app/modules/alerts/data-access';
-import { CheckInResult, clock } from 'src/app/modules/kiosk/data-access';
+import { CheckInResult, checkInMessage } from 'src/app/modules/kiosk/data-access';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { NoticeComponent, QuickActionComponent, ToastService } from 'src/ui';
 import { HomeStore } from './data-access';
@@ -135,9 +135,6 @@ export class HomeComponent {
   marked(result: CheckInResult) {
     this.$checkInOpen.set(false);
     this.store.reload();
-    this.#toast.show(
-      result.direction === 'IN' ? `Entrada ${clock(result.at)}. Quedas 0-9 en el cuartel.` : `Salida ${clock(result.at)}. Sigues 0-9, fuera del cuartel.`,
-      'success',
-    );
+    this.#toast.show(checkInMessage(result), 'success');
   }
 }

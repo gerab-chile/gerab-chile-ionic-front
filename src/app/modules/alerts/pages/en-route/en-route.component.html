@@ -55,7 +55,7 @@
       Llegué al lugar
     </button>
   } @else {
-    <button app-button variant="primary" size="lg" class="flex-3" type="button" (click)="$checkInOpen.set(true)">
+    <button app-button variant="primary" size="lg" class="flex-3" type="button" [loading]="$checkingPresence()" (click)="arrived()">
       <app-icon name="house" [size]="20" />
       Llegué al cuartel
     </button>

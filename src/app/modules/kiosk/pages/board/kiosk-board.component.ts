@@ -12,6 +12,7 @@ import {
   InputComponent,
   NoticeComponent,
   PinPadComponent,
+  QrCodeComponent,
   SectionLabelComponent,
   SegmentedComponent,
   SegmentedOption,
@@ -24,6 +25,7 @@ import {
   KioskBoard,
   KioskCode,
   KioskDeviceStore,
+  kioskQrValue,
   presenceLine,
   PresenceState,
   PRESENCE_STATE_LABELS,
@@ -39,7 +41,7 @@ const ORDER: Record<PresenceState, number> = { AT_STATION: 0, ON_DUTY_AWAY: 1, N
 
 /**
  * Marcador del cuartel (T-043 · lienzo-central/07 · contrato 09). La persona toca su nombre (o lo busca) y escribe su
- * PIN: el PIN no necesita ser único. También se marca desde el celular con el código. Quien entra queda 0-9 «en el cuartel». Personas por compañía y capacidad de salida por carro, consultadas cada 5 s hasta T-036.
+ * PIN: el PIN no necesita ser único. También se marca desde el celular, con el QR o con el código. Quien entra queda 0-9 «en el cuartel». Personas por compañía y capacidad de salida por carro, consultadas cada 5 s hasta T-036.
  */
 @Component({
   selector: 'app-kiosk-board',
@@ -57,6 +59,7 @@ const ORDER: Record<PresenceState, number> = { AT_STATION: 0, ON_DUTY_AWAY: 1, N
     PinPadComponent,
     PersonTileComponent,
     CapacityListComponent,
+    QrCodeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kiosk-board.component.html',
@@ -222,6 +225,7 @@ export class KioskBoardComponent {
   }
 
   /** «Código 4F-K4»: el corto, con guion, para escribirlo en el celular. */
+  protected readonly qrValue = kioskQrValue;
   readonly $shortCode = computed(() => {
     const code = this.$code()?.shortCode ?? '';
     return code.length === 4 ? `${code.slice(0, 2)}-${code.slice(2)}` : code;

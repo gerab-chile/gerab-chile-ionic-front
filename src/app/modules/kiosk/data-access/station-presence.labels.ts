@@ -83,3 +83,21 @@ export function companySummaryLine(summary: CompanySummary, ready: number, total
       return 'Sin carros disponibles en el cuartel';
   }
 }
+
+/** Marcar desde el celular (código o QR): el error en lenguaje humano. */
+export function checkInErrorText(code: string | null | undefined, status: number): string {
+  switch (code) {
+    case 'KIOSK_CODE_EXPIRED':
+      return 'El código cambió o no es de este cuartel. Vuelve a mirarlo en el marcador.';
+    case 'TOO_MANY_ATTEMPTS':
+      return 'Demasiados códigos incorrectos. Espera unos minutos o marca con tu PIN en el marcador.';
+    case 'FIREFIGHTER_NOT_LINKED':
+      return 'Tu cuenta no está ligada a un voluntario. Avisa a tu oficial.';
+  }
+  return status > 0 && status < 500 ? 'No se pudo marcar. Vuelve a intentarlo.' : 'No hay conexión. Vuelve a intentarlo.';
+}
+
+/** «Entrada 21:10. Quedas 0-9 en el cuartel.» o «Salida 23:40. Sigues 0-9, fuera del cuartel.» */
+export function checkInMessage(result: Readonly<{ direction: string; at: string }>): string {
+  return result.direction === 'IN' ? `Entrada ${clock(result.at)}. Quedas 0-9 en el cuartel.` : `Salida ${clock(result.at)}. Sigues 0-9, fuera del cuartel.`;
+}

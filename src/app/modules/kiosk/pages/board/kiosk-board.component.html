@@ -40,17 +40,21 @@
     </section>
 
     <section class="bg-card border-border rounded-card flex items-center gap-4 border p-4" aria-labelledby="phone-title">
-      <app-icon name="qr-code" [size]="40" class="text-muted-foreground shrink-0" />
-      <div class="flex grow flex-col">
-        <h2 class="text-body font-bold" id="phone-title">Desde el celular</h2>
-        <p class="text-caption text-muted-foreground">En la app, toca «Marcar en el cuartel» y escribe este código.</p>
-      </div>
       @if ($code(); as code) {
-        <div class="flex shrink-0 flex-col items-end">
-          <span class="font-mono text-card-title tracking-wider" aria-label="Código del marcador">{{ $shortCode() }}</span>
-          <span class="text-micro text-muted-foreground">cambia en {{ $codeSeconds() }} s</span>
-        </div>
+        <app-qr-code [value]="qrValue(code.code)" label="QR para marcar desde el celular" size="168" />
+      } @else {
+        <app-icon name="qr-code" [size]="40" class="text-muted-foreground shrink-0" />
       }
+      <div class="flex grow flex-col gap-1">
+        <h2 class="text-body font-bold" id="phone-title">Desde el celular</h2>
+        <p class="text-caption text-muted-foreground">En la app, toca «Marcar en el cuartel» y apunta la cámara a este QR. Sin cámara, escribe el código.</p>
+        @if ($code()) {
+          <span class="flex items-baseline gap-2">
+            <span class="font-mono text-card-title tracking-wider" aria-label="Código del marcador">{{ $shortCode() }}</span>
+            <span class="text-micro text-muted-foreground">cambia en {{ $codeSeconds() }} s</span>
+          </span>
+        }
+      </div>
     </section>
 
     <section class="bg-card border-border rounded-card flex flex-col gap-2 border p-4" aria-labelledby="capacity-title">
