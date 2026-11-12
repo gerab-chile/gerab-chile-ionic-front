@@ -8,5 +8,21 @@ export interface CreateCompanyRequestDto {
    * Unique in the fire department
    */
   number: number;
+
+  /**
+   * The others (the primary is ignored here). Sent: replaces the list; not sent: keeps it
+   */
+  otherSpecialtyIds?: Array<string>;
+
+  /**
+   * The primary one; null removes it; not sent: keeps it
+   */
+  primarySpecialtyId?: string | null;
+
+  /**
+   * Deprecated (contract 16): only without primarySpecialtyId; recognized in the catalog (or created) as the primary
+   *
+   * @deprecated
+   */
   specialty?: string | null;
 }

@@ -42,7 +42,7 @@
                 <tr app-tr>
                   <td app-td>{{ companyLabel(company.number) }}</td>
                   <td app-td>{{ company.name }}</td>
-                  <td app-td class="hidden md:table-cell">{{ company.specialty ?? '—' }}</td>
+                  <td app-td class="hidden md:table-cell">{{ specialtyNames(company.specialties) || '—' }}</td>
                   <td app-td class="hidden md:table-cell">{{ stationNames(company) }}</td>
                   @if (canManage) {
                     <td app-td class="w-12">
@@ -124,6 +124,8 @@
         </table>
       </div>
     </section>
+
+    <app-specialties-catalog [canManage]="canManage" (changed)="catalogChanged()" />
   }
 
   <ng-container tplFooter>
@@ -155,9 +157,7 @@
     <app-field label="Nombre" for="company-name" hint="Por ejemplo: Bomba Chile." [error]="companyError('name')">
       <input app-input id="company-name" formControlName="name" [invalid]="!!companyError('name')" />
     </app-field>
-    <app-field label="Especialidad (opcional)" for="company-specialty" hint="Por ejemplo: Rescate, Haz-Mat." [error]="companyError('specialty')">
-      <input app-input id="company-specialty" formControlName="specialty" [invalid]="!!companyError('specialty')" />
-    </app-field>
+    <app-specialty-picker idPrefix="company-specialty" hint="La que define su material. Las otras también cuentan." [catalog]="$catalog()" [assigned]="$companySheet()?.company?.specialties ?? []" [(value)]="$companySpecialties" />
     @if ($companyError()) {
       <app-notice variant="critical">{{ $companyError() }}</app-notice>
     }

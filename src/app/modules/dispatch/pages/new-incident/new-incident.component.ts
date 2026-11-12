@@ -55,6 +55,7 @@ import {
   PreAlertSent,
   searchIncidentTypes,
   IncidentSummary,
+  specialtyCoverage,
   toVehicleRows,
   vehicleCountLabel,
 } from '../../data-access';
@@ -229,6 +230,10 @@ export class NewIncidentComponent {
       .filter((row) => overrides[row.vehicleId] ?? row.preselected)
       .map((row) => row.vehicleId);
   });
+  /** Contrato 16 · se recalcula con lo que marca la central (desmarcar el carro que cubría una especialidad avisa). */
+  readonly $specialtyCoverage = computed(() =>
+    specialtyCoverage(this.$suggestions()?.requiredSpecialties ?? [], this.$vehicleRows(), this.$selectedVehicleIds()),
+  );
   /** «1 carro de jefatura, 2 bombas y 1 cisterna». */
   readonly $missing = computed(() => {
     const missing = (this.$suggestions()?.missingResources ?? []).map((r) =>

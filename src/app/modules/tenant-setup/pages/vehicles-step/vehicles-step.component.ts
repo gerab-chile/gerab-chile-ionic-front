@@ -40,6 +40,8 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
+  SpecialtiesService,
+  SpecialtySelection,
   TenantStructureService,
   VEHICLE_TYPE_LABELS,
   VehicleDto,
@@ -47,7 +49,7 @@ import {
   VehiclesService,
   VehicleType,
 } from '../../data-access';
-import { StepHeaderComponent } from '../../ui';
+import { SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent } from '../../ui';
 
 const BODY = 'BODY'; // valor del select para «Cuerpo» (carro sin compañía)
 
@@ -59,6 +61,7 @@ const VEHICLE_COLUMNS = {
   company: ['compania', 'compañia'],
   station: ['cuartel'],
   capabilities: ['capacidades'],
+  specialties: ['especialidades', 'especialidad'],
 };
 
 /** Paso 3 · Carros (docs/diseno/pantallas/ingreso/escritorio-03-configurar-el-cuerpo.jpg; contrato 02, etapa B). */
@@ -79,6 +82,7 @@ const PATTERN_ERRORS: Partial<Record<string, string>> = {
     RouterLink,
     TplSetupWizardComponent,
     StepHeaderComponent,
+    SpecialtyPickerComponent,
     ButtonComponent,
     IconComponent,
     ChipComponent,
@@ -97,6 +101,7 @@ const PATTERN_ERRORS: Partial<Record<string, string>> = {
 export class VehiclesStepComponent {
   readonly #vehicles = inject(VehiclesService);
   readonly #structure = inject(TenantStructureService);
+  readonly #specialties = inject(SpecialtiesService);
   readonly #templates = inject(ImportTemplatesService);
   readonly #native = inject(NativeService);
   readonly #progress = inject(SetupProgressService);
@@ -108,14 +113,23 @@ export class VehiclesStepComponent {
   readonly typeLabels = VEHICLE_TYPE_LABELS;
   readonly types = Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[];
   readonly companyLabel = companyLabel;
+  readonly specialtyNames = specialtyNames;
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly backLink = setupStepLink(previousSetupStep('vehicles')!);
   readonly $steps = computed(() => this.#progress.steps('vehicles'));
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
 
   readonly data = rxResource({
-    stream: () => forkJoin({ vehicles: this.#vehicles.list(), companies: this.#structure.companies(), stations: this.#structure.stations() }),
+    stream: () =>
+      forkJoin({
+        vehicles: this.#vehicles.list(),
+        companies: this.#structure.companies(),
+        stations: this.#structure.stations(),
+        // Contrato 16: sin el catálogo, el carro se edita igual (sin elegir especialidad).
+        specialties: this.#specialties.list().pipe(catchError(() => of([]))),
+      }),
   });
+  readonly $catalog = computed(() => this.data.value()?.specialties ?? []);
   // En el orden en que los entrega el backend (el del mockup: el cuerpo primero y luego como se cargaron).
   readonly $vehicles = computed(() => this.data.value()?.vehicles ?? []);
   readonly $companies = computed(() => this.data.value()?.companies ?? []);
@@ -157,6 +171,29 @@ export class VehiclesStepComponent {
     waterTankLiters: ['', Validators.pattern(/^(\d{1,2}(\.?\d{3})?)?$/)],
     outOfServiceReason: ['', Validators.maxLength(200)],
   });
+  readonly $vehicleSpecialties = signal<SpecialtySelection>(specialtySelection([]));
+
+  /**
+   * Al agregar un carro, la sigla de la especialidad principal sugiere el código (BF → BF-3, el siguiente libre), salvo
+   * que ya se haya escrito otro.
+   */
+  pickSpecialties(selection: SpecialtySelection) {
+    const previous = this.$vehicleSpecialties();
+    this.$vehicleSpecialties.set(selection);
+    if (this.$sheet()?.vehicle || selection.primarySpecialtyId === previous.primarySpecialtyId) return;
+    const prefixOf = (id: string | null) => this.$catalog().find((s) => s.id === id)?.prefix ?? null;
+    const code = this.form.controls.code;
+    const before = prefixOf(previous.primarySpecialtyId);
+    if (code.value.trim() && !(before && code.value === this.#suggestedCode(before))) return;
+    const prefix = prefixOf(selection.primarySpecialtyId);
+    code.setValue(prefix ? this.#suggestedCode(prefix) : '');
+  }
+
+  #suggestedCode(prefix: string): string {
+    const pattern = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d+)$`, 'i');
+    const used = this.$vehicles().map((v) => Number(pattern.exec(v.code)?.[1] ?? 0));
+    return `${prefix}-${Math.max(0, ...used) + 1}`;
+  }
 
   open(vehicle: VehicleDto | null) {
     if (!this.canManage || !this.data.hasValue()) return;
@@ -173,6 +210,7 @@ export class VehiclesStepComponent {
       waterTankLiters: vehicle?.waterTankLiters ? String(vehicle.waterTankLiters) : '',
       outOfServiceReason: vehicle?.outOfServiceReason ?? '',
     });
+    this.$vehicleSpecialties.set(specialtySelection(vehicle?.specialties));
     this.$error.set(null);
     this.$sheet.set({ vehicle });
   }
@@ -192,7 +230,7 @@ export class VehiclesStepComponent {
       ...(!vehicle || waterTankLiters !== vehicle.waterTankLiters ? { waterTankLiters } : {}),
     };
     // El backend normaliza la patente (mayúsculas, sin separadores); vacía la quita.
-    const input = { code, plate: plate.trim() || null, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean) };
+    const input = { code, plate: plate.trim() || null, type, stationId, companyId: company === BODY ? null : company, capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean), ...this.$vehicleSpecialties() };
     this.$saving.set(true);
     (vehicle ? this.#vehicles.update(vehicle.id, { ...input, minimumCrew, ...readings }) : this.#vehicles.create({ ...input, minimumCrew, ...readings })).subscribe({
       next: (saved) => {
@@ -306,7 +344,7 @@ export class VehiclesStepComponent {
     if (!/\.csv$/i.test(file.name))
       return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.' });
     const { rows, missing } = readSheet(await file.text(), VEHICLE_COLUMNS);
-    const required = missing.filter((m) => m !== 'capabilities' && m !== 'plate');
+    const required = missing.filter((m) => m !== 'capabilities' && m !== 'plate' && m !== 'specialties');
     if (required.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Faltan columnas: ${required.map(fieldLabel).join(', ')}. La primera fila debe tener: Sigla, Tipo, Compañía y Cuartel.` });
     if (!rows.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'La planilla no tiene filas.' });
     if (rows.length > IMPORT_MAX_ROWS) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Máximo ${IMPORT_MAX_ROWS} filas por importación.` });
@@ -318,6 +356,8 @@ export class VehiclesStepComponent {
       company: values['company'] ?? '',
       station: values['station'] ?? '',
       capabilities: values['capabilities'] ? values['capabilities'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
+      // La primera es la principal.
+      specialties: values['specialties'] ? values['specialties'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
     }));
     this.$import.set({ fileName: file.name, rows: importRows, report: null, problem: null });
     // Modo de revisión: valida sin guardar.

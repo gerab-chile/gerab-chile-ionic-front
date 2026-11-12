@@ -110,6 +110,7 @@ export type { CreateMyStationCheckInRequestDto } from './models/create-my-statio
 export type { CreateMyVehicleBoardingRequestDto } from './models/create-my-vehicle-boarding-request-dto';
 export type { CreatePreAlertCancellationRequestDto } from './models/create-pre-alert-cancellation-request-dto';
 export type { CreatePreAlertRequestDto } from './models/create-pre-alert-request-dto';
+export type { CreateSpecialtyRequestDto } from './models/create-specialty-request-dto';
 export type { CreateStationAttendanceCheckOutRequestDto } from './models/create-station-attendance-check-out-request-dto';
 export type { CreateStationRequestDto } from './models/create-station-request-dto';
 export type { CreateVehicleDocumentFileConfirmationRequestDto } from './models/create-vehicle-document-file-confirmation-request-dto';
@@ -164,6 +165,9 @@ export type { FieldReportValueResponseDto } from './models/field-report-value-re
 export type { FirefighterImportErrorCode } from './models/firefighter-import-error-code';
 export type { FirefighterRequestDto } from './models/firefighter-request-dto';
 export type { FirefighterResponseDto } from './models/firefighter-response-dto';
+export type { FirefighterSpecialtyRequestDto } from './models/firefighter-specialty-request-dto';
+export type { FirefighterSpecialtyResponseDto } from './models/firefighter-specialty-response-dto';
+export type { FirefighterWarningCode } from './models/firefighter-warning-code';
 export type { FleetAlertKind } from './models/fleet-alert-kind';
 export type { FleetAlertResponseDto } from './models/fleet-alert-response-dto';
 export type { FleetIncidentRefResponseDto } from './models/fleet-incident-ref-response-dto';
@@ -179,6 +183,7 @@ export type { ImportFirefighterErrorResponseDto } from './models/import-firefigh
 export type { ImportFirefighterRowRequestDto } from './models/import-firefighter-row-request-dto';
 export type { ImportFirefightersRequestDto } from './models/import-firefighters-request-dto';
 export type { ImportFirefightersResponseDto } from './models/import-firefighters-response-dto';
+export type { ImportFirefighterWarningResponseDto } from './models/import-firefighter-warning-response-dto';
 export type { ImportTemplateResource } from './models/import-template-resource';
 export type { ImportTemplateResponseDto } from './models/import-template-response-dto';
 export type { ImportVehicleRowRequestDto } from './models/import-vehicle-row-request-dto';
@@ -317,6 +322,7 @@ export type { ReportTimesResponseDto } from './models/report-times-response-dto'
 export type { ReportTypeResponseDto } from './models/report-type-response-dto';
 export type { ReportVehicleLogResponseDto } from './models/report-vehicle-log-response-dto';
 export type { ReportVehicleResponseDto } from './models/report-vehicle-response-dto';
+export type { RequiredSpecialtyResponseDto } from './models/required-specialty-response-dto';
 export type { ResponderCompanyResponseDto } from './models/responder-company-response-dto';
 export type { ResponderPersonResponseDto } from './models/responder-person-response-dto';
 export type { ResponseTimeSegment } from './models/response-time-segment';
@@ -327,6 +333,10 @@ export type { SegmentTimesResponseDto } from './models/segment-times-response-dt
 export type { SelfDispatchIncidentResponseDto } from './models/self-dispatch-incident-response-dto';
 export type { SelfDispatchVehicleRefResponseDto } from './models/self-dispatch-vehicle-ref-response-dto';
 export type { SetupStepResponseDto } from './models/setup-step-response-dto';
+export type { SpecialtyCoverageItemResponseDto } from './models/specialty-coverage-item-response-dto';
+export type { SpecialtyNameResponseDto } from './models/specialty-name-response-dto';
+export type { SpecialtyRefResponseDto } from './models/specialty-ref-response-dto';
+export type { SpecialtyResponseDto } from './models/specialty-response-dto';
 export type { StationAttendanceResponseDto } from './models/station-attendance-response-dto';
 export type { StationPersonResponseDto } from './models/station-person-response-dto';
 export type { StationRefResponseDto } from './models/station-ref-response-dto';
@@ -335,6 +345,7 @@ export type { SuggestedTypeResponseDto } from './models/suggested-type-response-
 export type { SuggestedVehicleReason } from './models/suggested-vehicle-reason';
 export type { SuggestedVehicleResponseDto } from './models/suggested-vehicle-response-dto';
 export type { SuggestIncidentRequestDto } from './models/suggest-incident-request-dto';
+export type { SuggestionRequiredSpecialtyResponseDto } from './models/suggestion-required-specialty-response-dto';
 export type { TabletCriticalEventResponseDto } from './models/tablet-critical-event-response-dto';
 export type { TabletDispatchResponseDto } from './models/tablet-dispatch-response-dto';
 export type { TabletIncidentResponseDto } from './models/tablet-incident-response-dto';
@@ -364,6 +375,7 @@ export type { UpdateIncidentTypeRequestDto } from './models/update-incident-type
 export type { UpdateMaintenanceOrderRequestDto } from './models/update-maintenance-order-request-dto';
 export type { UpdateRadioCodeRequestDto } from './models/update-radio-code-request-dto';
 export type { UpdateResponseTimeTargetsRequestDto } from './models/update-response-time-targets-request-dto';
+export type { UpdateSpecialtyRequestDto } from './models/update-specialty-request-dto';
 export type { UpdateStationRequestDto } from './models/update-station-request-dto';
 export type { UpdateTenantSettingsRequestDto } from './models/update-tenant-settings-request-dto';
 export type { UpdateVehicleDocumentRequestDto } from './models/update-vehicle-document-request-dto';
@@ -583,6 +595,16 @@ export type { FindAvailabilityBoard$Params as FindAvailabilityBoard$Params } fro
 export { findAvailabilityBoard as findAvailabilityBoard } from './fn/availability/find-availability-board';
 export type { CreateAvailabilityReport$Params as CreateAvailabilityReport$Params } from './fn/availability/create-availability-report';
 export { createAvailabilityReport as createAvailabilityReport } from './fn/availability/create-availability-report';
+export type { FindAllSpecialties$Params as FindAllSpecialties$Params } from './fn/specialties/find-all-specialties';
+export { findAllSpecialties as findAllSpecialties } from './fn/specialties/find-all-specialties';
+export type { CreateSpecialty$Params as CreateSpecialty$Params } from './fn/specialties/create-specialty';
+export { createSpecialty as createSpecialty } from './fn/specialties/create-specialty';
+export type { ArchiveSpecialty$Params as ArchiveSpecialty$Params } from './fn/specialties/archive-specialty';
+export { archiveSpecialty as archiveSpecialty } from './fn/specialties/archive-specialty';
+export type { UpdateSpecialty$Params as UpdateSpecialty$Params } from './fn/specialties/update-specialty';
+export { updateSpecialty as updateSpecialty } from './fn/specialties/update-specialty';
+export type { RestoreSpecialty$Params as RestoreSpecialty$Params } from './fn/specialties/restore-specialty';
+export { restoreSpecialty as restoreSpecialty } from './fn/specialties/restore-specialty';
 export type { FindAllMyCommandIncidents$Params as FindAllMyCommandIncidents$Params } from './fn/command-officer-app/find-all-my-command-incidents';
 export { findAllMyCommandIncidents as findAllMyCommandIncidents } from './fn/command-officer-app/find-all-my-command-incidents';
 export type { FindIncidentCommandPanel$Params as FindIncidentCommandPanel$Params } from './fn/command-officer-app/find-incident-command-panel';

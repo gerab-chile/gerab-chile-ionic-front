@@ -5,12 +5,13 @@ import { AlarmTone, AlarmToneService, TONE_NAMES, TONES } from 'src/app/core/ser
 import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { CrewPreferenceMode, VehicleLogSignerPolicy } from 'src/app/core/api/operations/models';
 import {
   ButtonComponent,
   ChipComponent,
   ChipVariant,
+  ChoiceChipComponent,
   CodeComponent,
   DATA_TABLE,
   FieldComponent,
@@ -43,6 +44,7 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
+  SpecialtiesService,
   VEHICLE_TYPE_LABELS,
   VehicleType,
 } from '../../data-access';
@@ -65,6 +67,7 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
     ButtonComponent,
     IconComponent,
     ChipComponent,
+    ChoiceChipComponent,
     CodeComponent,
     FieldComponent,
     InputComponent,
@@ -81,6 +84,7 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
 })
 export class CodesStepComponent {
   readonly #codes = inject(IncidentCodesService);
+  readonly #specialties = inject(SpecialtiesService);
   readonly #progress = inject(SetupProgressService);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
@@ -98,7 +102,16 @@ export class CodesStepComponent {
   readonly $steps = computed(() => this.#progress.steps('codes'));
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
 
-  readonly data = rxResource({ stream: () => forkJoin({ types: this.#codes.incidentTypes(), radioCodes: this.#codes.radioCodes() }) });
+  readonly data = rxResource({
+    stream: () =>
+      forkJoin({
+        types: this.#codes.incidentTypes(),
+        radioCodes: this.#codes.radioCodes(),
+        // Contrato 16: sin el catálogo, las claves se editan igual (sin tocar las especialidades).
+        specialties: this.#specialties.list().pipe(catchError(() => of([]))),
+      }),
+  });
+  readonly $specialtyCatalog = computed(() => this.data.value()?.specialties ?? []);
   readonly $types = computed(() => this.data.value()?.types ?? []);
   readonly $radioCodes = computed(() => this.data.value()?.radioCodes ?? []);
   readonly $expanded = signal(new Set<string>());
@@ -289,6 +302,46 @@ export class CodesStepComponent {
   readonly vehicleTypes = Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[];
   readonly vehicleTypeLabels = VEHICLE_TYPE_LABELS;
 
+  // ---------- Especialidades necesarias (contrato 16): heredar del padre, ninguna o las suyas ----------
+  readonly $requiredMode = signal<'INHERIT' | 'NONE' | 'OWN'>('INHERIT');
+  readonly $requiredIds = signal<string[]>([]);
+
+  /** «Necesita: Rescate, HazMat» (o «Necesita: Rescate · de la clave padre»). */
+  requiredOf(type: IncidentTypeDto): string | null {
+    if (!type.requiredSpecialties.length) return null;
+    const names = type.requiredSpecialties.map((s) => s.name).join(', ');
+    return `Necesita: ${names}${type.requiredSpecialties.some((s) => s.inherited) ? ' · de la clave padre' : ''}`;
+  }
+
+  /** Lo que heredaría: lo resuelto del padre. */
+  inheritedRequired(type: IncidentTypeDto): string {
+    const parent = type.parentId ? this.#findType(type.parentId) : null;
+    const names = parent?.requiredSpecialties.map((s) => s.name).join(', ');
+    return names || 'ninguna';
+  }
+
+  toggleRequired(id: string) {
+    this.$requiredIds.update((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
+  }
+
+  #findType(id: string, nodes: readonly IncidentTypeDto[] = this.data.value()?.types ?? []): IncidentTypeDto | null {
+    for (const node of nodes) {
+      if (node.id === id) return node;
+      const found = this.#findType(id, node.children);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /** `null` hereda, `[]` ninguna, una lista las suyas; `undefined` si no cambió. */
+  #requiredInput(type: IncidentTypeDto): string[] | null | undefined {
+    const mode = this.$requiredMode();
+    const value = mode === 'INHERIT' ? null : mode === 'NONE' ? [] : this.$requiredIds();
+    const before = type.requiredSpecialtyIds;
+    const same = value === null ? before === null : before !== null && value.length === before.length && value.every((id) => before.includes(id));
+    return same ? undefined : value;
+  }
+
   openType(type: IncidentTypeDto) {
     if (!this.canManage) return;
     this.typeForm.reset({
@@ -300,6 +353,8 @@ export class CodesStepComponent {
       callerInstructions: type.callerInstructions.join('\n'),
       minimum: this.#minimumCounts(type),
     });
+    this.$requiredMode.set(type.requiredSpecialtyIds === null ? 'INHERIT' : type.requiredSpecialtyIds.length ? 'OWN' : 'NONE');
+    this.$requiredIds.set([...(type.requiredSpecialtyIds ?? [])]);
     this.$error.set(null);
     this.$typeSheet.set(type);
   }
@@ -309,6 +364,8 @@ export class CodesStepComponent {
     if (!type) return;
     if (this.typeForm.invalid) return this.typeForm.markAllAsTouched();
     const raw = this.typeForm.getRawValue();
+    const required = this.#requiredInput(type);
+    if (this.$requiredMode() === 'OWN' && !this.$requiredIds().length) return this.$error.set('Elige al menos una especialidad, o marca «Ninguna».');
     const input = {
       code: raw.code.trim(),
       name: raw.name.trim(),
@@ -318,6 +375,7 @@ export class CodesStepComponent {
       callerInstructions: raw.callerInstructions.split('\n').map((s) => s.trim()).filter(Boolean),
       // Mandarlo lo marca «Editado por el cuerpo»: solo si cambió, para no perder la plantilla al editar otra cosa.
       ...(this.#sameMinimum(raw.minimum, this.#minimumCounts(type)) ? {} : { minimumResources: this.#minimumList(raw.minimum) }),
+      ...(required === undefined ? {} : { requiredSpecialtyIds: required }),
     };
     this.$saving.set(true);
     this.#codes.updateIncidentType(type.id, input).subscribe({

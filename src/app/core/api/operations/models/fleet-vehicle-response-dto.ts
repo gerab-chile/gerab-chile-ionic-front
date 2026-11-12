@@ -6,6 +6,7 @@ import { FleetIncidentRefResponseDto } from '../models/fleet-incident-ref-respon
 import { FleetVehicleStatus } from '../models/fleet-vehicle-status';
 import { FuelLevel } from '../models/fuel-level';
 import { NextDocumentResponseDto } from '../models/next-document-response-dto';
+import { SpecialtyRefResponseDto } from '../models/specialty-ref-response-dto';
 import { VehicleType } from '../models/vehicle-type';
 export interface FleetVehicleResponseDto {
 
@@ -40,6 +41,11 @@ export interface FleetVehicleResponseDto {
   outOfServiceReason: string | null;
   plate: string | null;
   pumpHours: number;
+
+  /**
+   * Of the catalog, the primary first (contract 16)
+   */
+  specialties: Array<SpecialtyRefResponseDto>;
 
   /**
    * OUT_OF_SERVICE wins over ON_INCIDENT (an emergency not closed, still out of the station)

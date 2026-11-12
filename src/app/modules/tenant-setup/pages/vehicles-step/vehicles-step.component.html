@@ -55,7 +55,14 @@
                     }
                   </span>
                 </td>
-                <td app-td class="hidden md:table-cell">{{ typeLabels[vehicle.type] }}</td>
+                <td app-td class="hidden md:table-cell">
+                  <span class="flex flex-col">
+                    {{ typeLabels[vehicle.type] }}
+                    @if (vehicle.specialties.length) {
+                      <span class="text-caption text-muted-foreground">{{ specialtyNames(vehicle.specialties) }}</span>
+                    }
+                  </span>
+                </td>
                 <td app-td>{{ companyOf(vehicle) }}</td>
                 <td app-td class="hidden md:table-cell">{{ stationOf(vehicle) }}</td>
                 <td app-td>
@@ -107,7 +114,7 @@
     </div>
     <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
       <p class="text-body font-bold">Importar una planilla</p>
-      <p class="text-body text-muted-foreground">Columnas: Sigla, Patente (opcional), Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades. Guárdala como CSV.</p>
+      <p class="text-body text-muted-foreground">Columnas: Sigla, Patente (opcional), Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades y Especialidades (separadas por coma, la principal primero). Guárdala como CSV.</p>
       @if (template.value()) {
         <div>
           <button app-button type="button" variant="text" class="-ml-4.5" [loading]="$downloading()" (click)="downloadTemplate()">
@@ -137,6 +144,13 @@
         </select>
       </app-field>
     </div>
+    <app-specialty-picker
+      idPrefix="vehicle-specialty"
+      hint="Para qué está equipado. La central lo sugiere cuando una clave necesita esa especialidad."
+      [catalog]="$catalog()"
+      [assigned]="$sheet()?.vehicle?.specialties ?? []"
+      [value]="$vehicleSpecialties()"
+      (valueChange)="pickSpecialties($event)" />
     <app-field label="Compañía" for="vehicle-company" hint="«Cuerpo» es para los carros sin compañía, como la jefatura (J-1)." [error]="fieldError('company')">
       <select app-select id="vehicle-company" formControlName="company" [invalid]="!!fieldError('company')">
         <option [value]="BODY">Cuerpo</option>

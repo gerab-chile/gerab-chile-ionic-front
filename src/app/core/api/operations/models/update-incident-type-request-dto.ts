@@ -37,4 +37,9 @@ export interface UpdateIncidentTypeRequestDto {
    */
   parentId?: string | null;
   priority?: IncidentPriority;
+
+  /**
+   * Required specialties (contract 16): null inherits from the parent; [] needs none; a list: only those
+   */
+  requiredSpecialtyIds?: Array<string> | null;
 }

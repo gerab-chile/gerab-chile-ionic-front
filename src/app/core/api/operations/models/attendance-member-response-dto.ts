@@ -3,6 +3,7 @@
 
 import { CrewRole } from '../models/crew-role';
 import { CrewSource } from '../models/crew-source';
+import { SpecialtyNameResponseDto } from '../models/specialty-name-response-dto';
 export interface AttendanceMemberResponseDto {
   companyNumber: number | null;
   firefighterId: string;
@@ -31,4 +32,9 @@ export interface AttendanceMemberResponseDto {
    * How it joined: DEPART, CONFIRMED (tablet), QR, DISPATCH_CENTER, OFFICER
    */
   source: CrewSource;
+
+  /**
+   * Contract 16: the specialties of the firefighter valid today
+   */
+  specialties: Array<SpecialtyNameResponseDto>;
 }

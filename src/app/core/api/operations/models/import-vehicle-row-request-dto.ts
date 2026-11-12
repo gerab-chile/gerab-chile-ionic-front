@@ -29,6 +29,12 @@ export interface ImportVehicleRowRequestDto {
   row: number;
 
   /**
+   * Contract 16: names, prefixes or aliases of the catalog (list or text separated by commas), the primary first. Not recognized: a warning UNKNOWN_SPECIALTY, the row is imported. Omitted: an existing vehicle keeps its specialties
+   */
+  specialties?: {
+};
+
+  /**
    * Name of the station (ignoring case)
    */
   station?: {

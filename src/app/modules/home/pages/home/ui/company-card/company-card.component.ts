@@ -19,6 +19,10 @@ import { ListRowComponent, SectionLabelComponent, StatComponent } from 'src/ui';
       <app-section-label class="grow">Mi compañía ahora</app-section-label>
       <a routerLink="/station" class="text-body text-accent -my-3 min-h-touch flex items-center font-bold">Ver todo</a>
     </div>
+    @if (company.company.specialties.length) {
+      <!-- Contrato 16: la principal primero. -->
+      <p class="text-caption text-muted-foreground -mt-2">{{ specialties() }}</p>
+    }
 
     <div class="grid grid-cols-3 gap-2">
       <app-stat [value]="company.totals.atStation" tone="success">En el cuartel</app-stat>
@@ -50,6 +54,11 @@ export class CompanyCardComponent {
   /** Un carro en emergencia abre la emergencia; los demás, el cuartel. */
   protected open(vehicle: MyCompanyVehicle) {
     void this.#router.navigate(vehicle.status === 'ON_INCIDENT' && vehicle.incident ? ['/incidents', vehicle.incident.id] : ['/station']);
+  }
+
+  /** «Agua · Rescate». */
+  protected specialties(): string {
+    return this.$company().company.specialties.map((specialty) => specialty.name).join(' · ');
   }
 
   protected typeLabel(vehicle: MyCompanyVehicle): string {

@@ -92,6 +92,11 @@ export function setupErrorMessage(error: unknown, fallback = 'No pudimos guardar
       .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
     return `No se puede eliminar: tiene ${parts.join(', ') || 'datos asociados'}. Muévelos o elimínalos primero.`;
   }
+  // Contrato 16 · especialidades.
+  if (code === 'SPECIALTY_NAME_TAKEN') return details['archived'] ? 'Ya existe una especialidad archivada con ese nombre. Restáurala.' : 'Ya existe una especialidad con ese nombre.';
+  if (code === 'SPECIALTY_ARCHIVED') return 'Una de las especialidades está archivada. Elige otra o restáurala.';
+  if (code === 'SPECIALTY_NOT_FOUND') return 'Una de las especialidades ya no existe. Recarga la página.';
+  if (code === 'SPECIALTY_LIMIT_REACHED') return 'El cuerpo ya tiene 50 especialidades, contando las archivadas.';
   if (code === 'PERMISSION_DENIED' && details['scope']) {
     // Tiene el permiso, pero no para lo que intentó: el cuerpo entero (TENANT) o una compañía que no es la suya.
     const scope = details['scope'] as { type?: string };
@@ -144,5 +149,6 @@ export function importWarningMessage(warning: ImportRowWarning): string {
   if (warning.code === 'STATION_WITHOUT_COMPANY') return 'La compañía del carro no está en ese cuartel. Se importa igual.';
   if (warning.code === 'LICENSE_EXPIRED') return 'La licencia está vencida. Se importa igual.';
   if (warning.code === 'LICENSE_MISSING') return 'No tiene licencia registrada. Se importa igual.';
+  if (warning.code === 'UNKNOWN_SPECIALTY') return `No reconocimos la especialidad${warning.value ? ` «${warning.value}»` : ''}. Se importa sin ella.`;
   return 'Revisa esta fila.';
 }

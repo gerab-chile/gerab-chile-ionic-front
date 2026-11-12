@@ -3,6 +3,15 @@
 
 import { VehicleWarningCode } from '../models/vehicle-warning-code';
 export interface ImportWarningResponseDto {
+
+  /**
+   * UNKNOWN_SPECIALTY (contract 16): the row is imported without that specialty
+   */
   code: VehicleWarningCode;
   row: number;
+
+  /**
+   * UNKNOWN_SPECIALTY: the text not recognized
+   */
+  value?: string;
 }

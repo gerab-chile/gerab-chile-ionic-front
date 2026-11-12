@@ -4,7 +4,7 @@
 import { FirefighterImportErrorCode } from '../models/firefighter-import-error-code';
 export interface ImportFirefighterErrorResponseDto {
   code: FirefighterImportErrorCode;
-  field: 'rut' | 'name' | 'fatherLastName' | 'motherLastName' | 'phone' | 'company' | 'membershipType' | 'licenseClass' | 'licenseExpiresOn';
+  field: 'rut' | 'name' | 'fatherLastName' | 'motherLastName' | 'phone' | 'company' | 'membershipType' | 'licenseClass' | 'licenseExpiresOn' | 'specialties';
 
   /**
    * In English, without personal data: translate by code

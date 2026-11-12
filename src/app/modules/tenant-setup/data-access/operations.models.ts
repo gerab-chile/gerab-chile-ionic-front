@@ -6,6 +6,7 @@ import type {
   CreateStationRequestDto,
   CreateVehicleRequestDto,
   FirefighterImportErrorCode,
+  FirefighterWarningCode,
   FirefighterRequestDto,
   FirefighterResponseDto,
   FindAllFirefighters$Params,
@@ -14,16 +15,25 @@ import type {
   QualificationResponseDto,
   QualificationWarningCode,
   RadioCodeResponseDto,
+  SpecialtyRefResponseDto,
+  SpecialtyResponseDto,
   StationResponseDto,
   TenantSettingsResponseDto,
   UpdateIncidentTypeRequestDto,
   VehicleImportErrorCode,
-  VehicleResponseDto,
+  VehicleListItemResponseDto,
   VehicleWarningCode,
 } from 'src/app/core/api/operations';
 
 export type { ImportTemplateResource, IncidentPriority, LicenseClass, MembershipType, NoMinimumResourcesPolicy, VehicleType } from 'src/app/core/api/operations';
 export type { VehicleStatus as VehicleStatusCode } from 'src/app/core/api/operations';
+
+/** Contrato 16 · GET /specialties: el catálogo del cuerpo (solo las activas, salvo `includeArchived`). */
+export type SpecialtyDto = Readonly<SpecialtyResponseDto>;
+/** La especialidad asignada a una compañía o un carro: la principal primero; `archived` si ya no se ofrece. */
+export type SpecialtyRef = Readonly<SpecialtyRefResponseDto>;
+/** Lo que se manda al guardar una compañía o un carro (en el PATCH, `otherSpecialtyIds` reemplaza la lista). */
+export type SpecialtySelection = Readonly<{ primarySpecialtyId: string | null; otherSpecialtyIds: string[] }>;
 
 /** Paso 2 · GET /companies */
 export type CompanyDto = Readonly<CompanyResponseDto>;
@@ -34,7 +44,7 @@ export type StationDto = Readonly<StationResponseDto>;
 export type StationInput = Readonly<CreateStationRequestDto>;
 
 /** Paso 3 · GET /vehicles. `companyId: null` = carro del cuerpo (J-1). `plate`: «BBCL12» o «AB1234», en mayúsculas y sin separadores. */
-export type VehicleDto = Readonly<VehicleResponseDto>;
+export type VehicleDto = Readonly<VehicleListItemResponseDto>;
 export type VehicleInput = Readonly<CreateVehicleRequestDto>;
 export type SetupWarning = Readonly<{ code: VehicleWarningCode | QualificationWarningCode }>;
 export type WithWarnings<T> = T & Readonly<{ warnings: SetupWarning[] }>;
@@ -65,11 +75,14 @@ export type ImportTemplateDto = Readonly<ImportTemplateResponseDto>;
 export const IMPORT_MAX_ROWS = 500;
 export type ImportErrorCode = VehicleImportErrorCode | FirefighterImportErrorCode;
 export type ImportRowError = Readonly<{ row: number; field: string; code: ImportErrorCode; message: string }>;
-/** Aviso que no impide importar (la fila se guarda igual). */
-export type ImportRowWarning = Readonly<{ row: number; code: VehicleWarningCode | QualificationWarningCode }>;
+/**
+ * Aviso que no impide importar (la fila se guarda igual). `UNKNOWN_SPECIALTY` (contrato 16) trae el texto en `value`;
+ * en carros llega aunque el enum del OpenAPI todavía no lo declare.
+ */
+export type ImportRowWarning = Readonly<{ row: number; code: VehicleWarningCode | QualificationWarningCode | FirefighterWarningCode; value?: string }>;
 export type ImportReport = Readonly<{ dryRun: boolean; created: number; updated: number; errors: ImportRowError[]; warnings: ImportRowWarning[] }>;
 // Las filas van como texto de la planilla: el OpenAPI las declara sin tipo (`object`), así que se mantienen aquí.
-export type VehicleImportRow = Readonly<{ row: number; code: string; plate?: string; type: string; company: string; station: string; capabilities?: string[] }>;
+export type VehicleImportRow = Readonly<{ row: number; code: string; plate?: string; type: string; company: string; station: string; capabilities?: string[]; specialties?: string[] }>;
 export type FirefighterImportRow = Readonly<{
   row: number;
   rut: string;
@@ -81,4 +94,5 @@ export type FirefighterImportRow = Readonly<{
   membershipType: string;
   licenseClass?: string;
   licenseExpiresOn?: string;
+  specialties?: string[];
 }>;

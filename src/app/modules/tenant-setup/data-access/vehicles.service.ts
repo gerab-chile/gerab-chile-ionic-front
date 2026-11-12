@@ -10,7 +10,8 @@ import {
   setVehicleOutOfService,
   updateVehicle,
 } from 'src/app/core/api/operations/functions';
-import { ImportReport, VehicleDto, VehicleImportRow, VehicleInput, WithWarnings } from './operations.models';
+import type { VehicleResponseDto, VehicleWithWarningsResponseDto } from 'src/app/core/api/operations';
+import { ImportReport, VehicleDto, VehicleImportRow, VehicleInput } from './operations.models';
 
 /** Paso 3 · carros (gerab-chile-backend: docs/contracts/02-tenant-setup.md, etapa B). */
 @Injectable({ providedIn: 'root' })
@@ -22,18 +23,18 @@ export class VehiclesService {
     return this.#api.invoke(findAllVehicles);
   }
   /** `companyId: null` = carro del cuerpo. Aviso `STATION_WITHOUT_COMPANY` si el cuartel no aloja a su compañía (se guarda igual). */
-  create(input: VehicleInput): Observable<WithWarnings<VehicleDto>> {
+  create(input: VehicleInput): Observable<VehicleWithWarningsResponseDto> {
     return this.#api.invoke(createVehicle, { body: input });
   }
   /** `capabilities` reemplaza la lista. */
-  update(vehicleId: string, input: Partial<VehicleInput>): Observable<WithWarnings<VehicleDto>> {
+  update(vehicleId: string, input: Partial<VehicleInput>): Observable<VehicleWithWarningsResponseDto> {
     return this.#api.invoke(updateVehicle, { id: vehicleId, body: input });
   }
   /** Repetirlo cambia el motivo. */
-  outOfService(vehicleId: string, reason: string): Observable<VehicleDto> {
+  outOfService(vehicleId: string, reason: string): Observable<VehicleResponseDto> {
     return this.#api.invoke(setVehicleOutOfService, { id: vehicleId, body: { reason } });
   }
-  returnToService(vehicleId: string): Observable<VehicleDto> {
+  returnToService(vehicleId: string): Observable<VehicleResponseDto> {
     return this.#api.invoke(returnVehicleToService, { id: vehicleId });
   }
   /** Baja: deja de aparecer, su historia queda y la sigla queda libre. */

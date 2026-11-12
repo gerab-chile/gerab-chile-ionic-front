@@ -4,7 +4,7 @@
 import { VehicleImportErrorCode } from '../models/vehicle-import-error-code';
 export interface ImportErrorResponseDto {
   code: VehicleImportErrorCode;
-  field: 'code' | 'plate' | 'type' | 'company' | 'station' | 'capabilities';
+  field: 'code' | 'plate' | 'type' | 'company' | 'station' | 'capabilities' | 'specialties';
 
   /**
    * In English: translate by code

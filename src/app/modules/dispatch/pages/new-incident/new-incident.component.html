@@ -54,6 +54,7 @@
       [selected]="$selectedVehicleIds()"
       [ruleCode]="$type()?.code ?? null"
       [missing]="$missing()"
+      [specialties]="$specialtyCoverage()"
       [stationsWithoutLocation]="$suggestions()?.stationsWithoutLocation ?? 0"
       (toggleVehicle)="toggleVehicle($event)" />
 

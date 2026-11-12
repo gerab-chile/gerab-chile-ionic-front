@@ -53,4 +53,10 @@ export interface ImportFirefighterRowRequestDto {
    */
   rut?: {
 };
+
+  /**
+   * Contract 16: names, prefixes or aliases of the catalog (list or text separated by commas). Added to the ones it has (never removed; the expiry is set by hand). Not recognized: a warning UNKNOWN_SPECIALTY, the row is imported
+   */
+  specialties?: {
+};
 }

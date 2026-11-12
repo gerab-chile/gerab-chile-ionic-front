@@ -54,7 +54,7 @@ export class FirefightersService {
   }
   /** `dryRun: true` valida sin guardar; `false` es todo o nada (422 IMPORT_HAS_ERRORS). El RUT es la llave de la fila. */
   import(dryRun: boolean, rows: FirefighterImportRow[]): Observable<ImportReport> {
-    // El OpenAPI aún no describe los avisos de esta importación (hoy no hay ninguno): se leen con la forma de los del paso 3.
-    return this.#api.invoke(importFirefighters, { body: { dryRun, rows } }).pipe(map((report) => report as ImportReport));
+    // Avisos: UNKNOWN_SPECIALTY (contrato 16), con la forma de los del paso 3.
+    return this.#api.invoke(importFirefighters, { body: { dryRun, rows } }).pipe(map((report) => report as unknown as ImportReport));
   }
 }

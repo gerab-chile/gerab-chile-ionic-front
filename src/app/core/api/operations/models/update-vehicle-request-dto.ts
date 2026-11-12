@@ -32,9 +32,19 @@ export interface UpdateVehicleRequestDto {
   odometerKm?: number;
 
   /**
+   * The others (the primary is ignored here). Sent: replaces the list; not sent: keeps it
+   */
+  otherSpecialtyIds?: Array<string>;
+
+  /**
    * Chilean plate: BBCL12 (new) or AB1234 (old). Spaces, dots and dashes are removed. null = without plate
    */
   plate?: string | null;
+
+  /**
+   * The primary one; null removes it; not sent: keeps it
+   */
+  primarySpecialtyId?: string | null;
 
   /**
    * Pump hours (one decimal): the initial reading; then each close of the log

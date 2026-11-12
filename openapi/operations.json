@@ -5027,6 +5027,332 @@
         ]
       }
     },
+    "/operations/api/specialties": {
+      "get": {
+        "operationId": "findAllSpecialties",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpecialtyResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Specialties of the fire department, by position (archived only with includeArchived=true)",
+        "tags": [
+          "Specialties"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "post": {
+        "description": "At the end of the list. The same id again returns it (200).",
+        "operationId": "createSpecialty",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSpecialtyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SPECIALTY_NAME_TAKEN { specialtyId, archived } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "SPECIALTY_LIMIT_REACHED { limit }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a specialty of the fire department",
+        "tags": [
+          "Specialties"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/specialties/{id}": {
+      "patch": {
+        "description": "Also an archived one, and one of the template.",
+        "operationId": "updateSpecialty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSpecialtyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SPECIALTY_NAME_TAKEN { specialtyId, archived }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a specialty or change its prefix",
+        "tags": [
+          "Specialties"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "Never deleted: the companies, vehicles, firefighters and types that have it keep it. Again: nothing changes.",
+        "operationId": "archiveSpecialty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a specialty",
+        "tags": [
+          "Specialties"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/specialties/{id}/restore": {
+      "post": {
+        "description": "It can be assigned again. Not archived: nothing changes.",
+        "operationId": "restoreSpecialty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore an archived specialty",
+        "tags": [
+          "Specialties"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
     "/operations/api/me/command-incidents": {
       "get": {
         "description": "Not closed (also OPERATIONALLY_CLOSED, to sign) where my firefighter responded «voy», goes in a vehicle or is in charge. isCommander: «Panel del oficial a cargo»; if not, «Tomar el mando». Empty without a firefighter linked.",
@@ -9890,6 +10216,10 @@
       "description": ""
     },
     {
+      "name": "Specialties",
+      "description": ""
+    },
+    {
       "name": "Import templates",
       "description": ""
     },
@@ -10019,6 +10349,39 @@
           "database"
         ]
       },
+      "SpecialtyRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Materiales peligrosos (HazMat)"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "H"
+          },
+          "primary": {
+            "type": "boolean",
+            "description": "The primary one (first in the list)"
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Archived in the catalog (still assigned)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "primary",
+          "archived"
+        ]
+      },
       "CompanyResponseDto": {
         "type": "object",
         "properties": {
@@ -10038,7 +10401,16 @@
           "specialty": {
             "type": "string",
             "example": "Rescate",
-            "nullable": true
+            "nullable": true,
+            "deprecated": true,
+            "description": "The name of the primary specialty (use specialties)"
+          },
+          "specialties": {
+            "description": "From the catalog, the primary first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
           },
           "stationIds": {
             "description": "Stations where the company is housed",
@@ -10054,12 +10426,28 @@
           "number",
           "name",
           "specialty",
+          "specialties",
           "stationIds"
         ]
       },
       "CreateCompanyRequestDto": {
         "type": "object",
         "properties": {
+          "primarySpecialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The primary one; null removes it; not sent: keeps it"
+          },
+          "otherSpecialtyIds": {
+            "maxItems": 10,
+            "description": "The others (the primary is ignored here). Sent: replaces the list; not sent: keeps it",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "number": {
             "type": "number",
             "example": 2,
@@ -10076,7 +10464,9 @@
             "type": "string",
             "example": "Rescate",
             "maxLength": 50,
-            "nullable": true
+            "nullable": true,
+            "deprecated": true,
+            "description": "Deprecated (contract 16): only without primarySpecialtyId; recognized in the catalog (or created) as the primary"
           }
         },
         "required": [
@@ -10087,6 +10477,21 @@
       "UpdateCompanyRequestDto": {
         "type": "object",
         "properties": {
+          "primarySpecialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The primary one; null removes it; not sent: keeps it"
+          },
+          "otherSpecialtyIds": {
+            "maxItems": 10,
+            "description": "The others (the primary is ignored here). Sent: replaces the list; not sent: keeps it",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "number": {
             "type": "number",
             "example": 2,
@@ -10103,7 +10508,8 @@
             "example": "Rescate",
             "maxLength": 50,
             "nullable": true,
-            "description": "null removes it"
+            "deprecated": true,
+            "description": "Deprecated (contract 16): only without primarySpecialtyId; recognized in the catalog (or created) as the primary; null removes it"
           }
         }
       },
@@ -10491,6 +10897,13 @@
             "example": 2018,
             "nullable": true
           },
+          "specialties": {
+            "description": "Of the catalog, the primary first: what it is equipped for (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
+          },
           "currentDispatch": {
             "nullable": true,
             "description": "The open emergency where the vehicle is now; null: not dispatched",
@@ -10530,6 +10943,7 @@
           "brand",
           "model",
           "year",
+          "specialties",
           "currentDispatch",
           "position"
         ]
@@ -10537,6 +10951,21 @@
       "CreateVehicleRequestDto": {
         "type": "object",
         "properties": {
+          "primarySpecialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The primary one; null removes it; not sent: keeps it"
+          },
+          "otherSpecialtyIds": {
+            "maxItems": 10,
+            "description": "The others (the primary is ignored here). Sent: replaces the list; not sent: keeps it",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "code": {
             "type": "string",
             "example": "B-2",
@@ -10774,6 +11203,13 @@
             "example": 2018,
             "nullable": true
           },
+          "specialties": {
+            "description": "Of the catalog, the primary first: what it is equipped for (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
+          },
           "warnings": {
             "type": "array",
             "items": {
@@ -10801,12 +11237,28 @@
           "brand",
           "model",
           "year",
+          "specialties",
           "warnings"
         ]
       },
       "UpdateVehicleRequestDto": {
         "type": "object",
         "properties": {
+          "primarySpecialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The primary one; null removes it; not sent: keeps it"
+          },
+          "otherSpecialtyIds": {
+            "maxItems": 10,
+            "description": "The others (the primary is ignored here). Sent: replaces the list; not sent: keeps it",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "code": {
             "type": "string",
             "example": "B-2",
@@ -11085,6 +11537,11 @@
             "type": "object",
             "example": "agua, espuma",
             "description": "List or text separated by commas. Omitted: an existing vehicle keeps its capabilities"
+          },
+          "specialties": {
+            "type": "object",
+            "example": "Agua, Rescate",
+            "description": "Contract 16: names, prefixes or aliases of the catalog (list or text separated by commas), the primary first. Not recognized: a warning UNKNOWN_SPECIALTY, the row is imported. Omitted: an existing vehicle keeps its specialties"
           }
         },
         "required": [
@@ -11137,7 +11594,8 @@
               "type",
               "company",
               "station",
-              "capabilities"
+              "capabilities",
+              "specialties"
             ]
           },
           "code": {
@@ -11168,11 +11626,17 @@
             "example": 4
           },
           "code": {
+            "description": "UNKNOWN_SPECIALTY (contract 16): the row is imported without that specialty",
             "allOf": [
               {
                 "$ref": "#/components/schemas/VehicleWarningCode"
               }
             ]
+          },
+          "value": {
+            "type": "string",
+            "example": "Buceo",
+            "description": "UNKNOWN_SPECIALTY: the text not recognized"
           }
         },
         "required": [
@@ -11338,6 +11802,42 @@
           "validTo"
         ]
       },
+      "FirefighterSpecialtyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Materiales peligrosos (HazMat)"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "H"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-03-31",
+            "description": "Valid until (inclusive); null: no end"
+          },
+          "valid": {
+            "type": "boolean",
+            "description": "validTo null, today or later"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "validTo",
+          "valid"
+        ]
+      },
       "FirefighterResponseDto": {
         "type": "object",
         "properties": {
@@ -11417,6 +11917,13 @@
             "items": {
               "$ref": "#/components/schemas/QualificationResponseDto"
             }
+          },
+          "specialties": {
+            "description": "Contract 16: of the catalog, with their expiry (valid false: expired)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirefighterSpecialtyResponseDto"
+            }
           }
         },
         "required": [
@@ -11433,7 +11940,8 @@
           "licenseClass",
           "licenseExpiresOn",
           "sensitiveHidden",
-          "qualifications"
+          "qualifications",
+          "specialties"
         ]
       },
       "PaginationMetaDto": {
@@ -11463,9 +11971,36 @@
           "totalPages"
         ]
       },
+      "FirefighterSpecialtyRequestDto": {
+        "type": "object",
+        "properties": {
+          "specialtyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-03-31",
+            "description": "Valid until (inclusive); null: no end"
+          }
+        },
+        "required": [
+          "specialtyId"
+        ]
+      },
       "FirefighterRequestDto": {
         "type": "object",
         "properties": {
+          "specialties": {
+            "maxItems": 20,
+            "description": "Contract 16. Sent: replaces the list (what leaves is removed, kept as history); not sent: keeps it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirefighterSpecialtyRequestDto"
+            }
+          },
           "name": {
             "type": "string",
             "example": "Juan",
@@ -11538,6 +12073,14 @@
       "UpdateFirefighterRequestDto": {
         "type": "object",
         "properties": {
+          "specialties": {
+            "maxItems": 20,
+            "description": "Contract 16. Sent: replaces the list (what leaves is removed, kept as history); not sent: keeps it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirefighterSpecialtyRequestDto"
+            }
+          },
           "name": {
             "type": "string",
             "example": "Juan",
@@ -11650,6 +12193,11 @@
             "type": "object",
             "example": "31-12-2027",
             "description": "DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD or the serial number of an Excel date. Empty: keeps it"
+          },
+          "specialties": {
+            "type": "object",
+            "example": "HazMat, Rescate",
+            "description": "Contract 16: names, prefixes or aliases of the catalog (list or text separated by commas). Added to the ones it has (never removed; the expiry is set by hand). Not recognized: a warning UNKNOWN_SPECIALTY, the row is imported"
           }
         },
         "required": [
@@ -11706,7 +12254,8 @@
               "company",
               "membershipType",
               "licenseClass",
-              "licenseExpiresOn"
+              "licenseExpiresOn",
+              "specialties"
             ]
           },
           "code": {
@@ -11727,6 +12276,39 @@
           "field",
           "code",
           "message"
+        ]
+      },
+      "FirefighterWarningCode": {
+        "type": "string",
+        "enum": [
+          "UNKNOWN_SPECIALTY"
+        ],
+        "description": "UNKNOWN_SPECIALTY (contract 16): the row is imported without that specialty"
+      },
+      "ImportFirefighterWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 4
+          },
+          "code": {
+            "description": "UNKNOWN_SPECIALTY (contract 16): the row is imported without that specialty",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirefighterWarningCode"
+              }
+            ]
+          },
+          "value": {
+            "type": "string",
+            "example": "Buceo",
+            "description": "UNKNOWN_SPECIALTY: the text not recognized"
+          }
+        },
+        "required": [
+          "row",
+          "code"
         ]
       },
       "ImportFirefightersResponseDto": {
@@ -11753,10 +12335,8 @@
           "warnings": {
             "type": "array",
             "items": {
-              "type": "object"
-            },
-            "example": [],
-            "description": "None for now"
+              "$ref": "#/components/schemas/ImportFirefighterWarningResponseDto"
+            }
           }
         },
         "required": [
@@ -11936,6 +12516,34 @@
         ],
         "description": "TYPE: its own; PARENT: inherited from a parent; PRIORITY: the one of its priority in the settings"
       },
+      "RequiredSpecialtyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Materiales peligrosos (HazMat)"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "H"
+          },
+          "inherited": {
+            "type": "boolean",
+            "description": "Of a parent type (the type has no list of its own)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "inherited"
+        ]
+      },
       "IncidentTypeNodeResponseDto": {
         "type": "object",
         "properties": {
@@ -12025,6 +12633,22 @@
               }
             ]
           },
+          "requiredSpecialtyIds": {
+            "nullable": true,
+            "description": "Its own required specialties (contract 16); null inherits from the parent; [] needs none",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "requiredSpecialties": {
+            "description": "The effective ones: its own or of the closest parent with a list («Necesita: …»)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequiredSpecialtyResponseDto"
+            }
+          },
           "children": {
             "description": "Sub codes, sorted by code",
             "type": "array",
@@ -12047,6 +12671,8 @@
           "alarmTone",
           "effectiveAlarmTone",
           "alarmToneSource",
+          "requiredSpecialtyIds",
+          "requiredSpecialties",
           "children"
         ]
       },
@@ -12131,6 +12757,16 @@
                 "$ref": "#/components/schemas/AlarmTone"
               }
             ]
+          },
+          "requiredSpecialtyIds": {
+            "nullable": true,
+            "maxItems": 5,
+            "description": "Required specialties (contract 16): null inherits from the parent; [] needs none; a list: only those",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
@@ -12227,6 +12863,22 @@
                 "$ref": "#/components/schemas/AlarmToneSource"
               }
             ]
+          },
+          "requiredSpecialtyIds": {
+            "nullable": true,
+            "description": "Its own required specialties (contract 16); null inherits from the parent; [] needs none",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "requiredSpecialties": {
+            "description": "The effective ones: its own or of the closest parent with a list («Necesita: …»)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequiredSpecialtyResponseDto"
+            }
           }
         },
         "required": [
@@ -12242,7 +12894,9 @@
           "callerInstructions",
           "alarmTone",
           "effectiveAlarmTone",
-          "alarmToneSource"
+          "alarmToneSource",
+          "requiredSpecialtyIds",
+          "requiredSpecialties"
         ]
       },
       "UpdateIncidentTypeRequestDto": {
@@ -12304,6 +12958,16 @@
                 "$ref": "#/components/schemas/AlarmTone"
               }
             ]
+          },
+          "requiredSpecialtyIds": {
+            "nullable": true,
+            "maxItems": 5,
+            "description": "Required specialties (contract 16): null inherits from the parent; [] needs none; a list: only those",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -12705,7 +13369,32 @@
         "enum": [
           "MINIMUM_RESOURCE",
           "DEFAULT_RESOURCE",
-          "NEARBY"
+          "NEARBY",
+          "SPECIALTY"
+        ],
+        "description": "SPECIALTY (contract 16): added for a required specialty of the type (see specialty)"
+      },
+      "SpecialtyNameResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Materiales peligrosos (HazMat)"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "H"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix"
         ]
       },
       "SuggestedVehicleResponseDto": {
@@ -12769,9 +13458,26 @@
             "description": "Marked by default"
           },
           "reason": {
+            "description": "SPECIALTY (contract 16): added for a required specialty of the type (see specialty)",
             "allOf": [
               {
                 "$ref": "#/components/schemas/SuggestedVehicleReason"
+              }
+            ]
+          },
+          "specialties": {
+            "description": "Of the catalog, the primary first (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
+          },
+          "specialty": {
+            "nullable": true,
+            "description": "reason SPECIALTY: the specialty it covers («Rescate · más cercano»); otherwise null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpecialtyNameResponseDto"
               }
             ]
           }
@@ -12788,7 +13494,9 @@
           "crewStatus",
           "driversAtStation",
           "selected",
-          "reason"
+          "reason",
+          "specialties",
+          "specialty"
         ]
       },
       "MissingResourceResponseDto": {
@@ -12809,6 +13517,30 @@
         "required": [
           "vehicleType",
           "missing"
+        ]
+      },
+      "SuggestionRequiredSpecialtyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Materiales peligrosos (HazMat)"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The suggested vehicle that has it; null: no available vehicle has it («Sin carro de HazMat disponible»)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "vehicleId"
         ]
       },
       "CompanyRefResponseDto": {
@@ -12913,6 +13645,13 @@
               "$ref": "#/components/schemas/MissingResourceResponseDto"
             }
           },
+          "requiredSpecialties": {
+            "description": "Required specialties of the type (own or inherited, contract 16) and the vehicle that covers each one",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestionRequiredSpecialtyResponseDto"
+            }
+          },
           "stationsWithoutLocation": {
             "type": "number",
             "example": 0,
@@ -12937,6 +13676,7 @@
           "duplicates",
           "vehicles",
           "missingResources",
+          "requiredSpecialties",
           "stationsWithoutLocation",
           "preAlert"
         ]
@@ -13371,13 +14111,70 @@
           "alertedCodes"
         ]
       },
+      "SpecialtyCoverageItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rescate"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "R"
+          },
+          "onScene": {
+            "type": "number",
+            "example": 0
+          },
+          "enRoute": {
+            "type": "number",
+            "example": 1
+          },
+          "alerted": {
+            "type": "number",
+            "example": 0,
+            "description": "Alerted, not left yet: does not cover"
+          },
+          "enRouteCodes": {
+            "example": [
+              "R-1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alertedCodes": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "onScene",
+          "enRoute",
+          "alerted",
+          "enRouteCodes",
+          "alertedCodes"
+        ]
+      },
       "CoverageResponseDto": {
         "type": "object",
         "properties": {
           "covered": {
             "type": "boolean",
             "nullable": true,
-            "description": "Every vehicle type has en route + on scene ≥ required. null: the type has no minimum resources (show nothing)"
+            "description": "Every vehicle type has en route + on scene ≥ required, and every required specialty a vehicle en route or on scene (contract 16). null: the type has no minimum resources nor required specialties (show nothing)"
           },
           "coveredAt": {
             "type": "string",
@@ -13390,12 +14187,20 @@
             "items": {
               "$ref": "#/components/schemas/CoverageItemResponseDto"
             }
+          },
+          "specialties": {
+            "description": "The required specialties of the type (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyCoverageItemResponseDto"
+            }
           }
         },
         "required": [
           "covered",
           "coveredAt",
-          "items"
+          "items",
+          "specialties"
         ]
       },
       "IncidentSummaryResponseDto": {
@@ -17690,6 +18495,90 @@
           "validUntil",
           "reportedBy"
         ]
+      },
+      "SpecialtyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rescate"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "R",
+            "description": "Suggested prefix of the code of the vehicle"
+          },
+          "fromTemplate": {
+            "type": "boolean",
+            "description": "A copy of the template of the system (renamed or not)"
+          },
+          "position": {
+            "type": "number",
+            "example": 3,
+            "description": "Order of the list"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Archived: not offered to assign; kept where it already was"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "fromTemplate",
+          "position",
+          "archivedAt"
+        ]
+      },
+      "CreateSpecialtyRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again returns the same specialty"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rescate en altura",
+            "maxLength": 60,
+            "description": "Unique in the fire department (case and accents ignored)"
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "RA",
+            "description": "1 to 6 letters or digits (stored in upper case)"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "UpdateSpecialtyRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Rescate vehicular",
+            "maxLength": 60
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "example": "RV",
+            "description": "null removes it"
+          }
+        }
       },
       "CommandIncidentResponseDto": {
         "type": "object",
@@ -22061,12 +22950,20 @@
           "name": {
             "type": "string",
             "example": "Bomba Santiago"
+          },
+          "specialties": {
+            "description": "Of the catalog, the primary first (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
           }
         },
         "required": [
           "id",
           "number",
-          "name"
+          "name",
+          "specialties"
         ]
       },
       "MyCompanyTotalsResponseDto": {
@@ -22512,6 +23409,13 @@
             "type": "string",
             "nullable": true,
             "description": "Who removed it (null: the tablet in the departure)"
+          },
+          "specialties": {
+            "description": "Contract 16: the specialties of the firefighter valid today",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyNameResponseDto"
+            }
           }
         },
         "required": [
@@ -22525,7 +23429,8 @@
           "joinedAt",
           "removedAt",
           "removedReason",
-          "removedBy"
+          "removedBy",
+          "specialties"
         ]
       },
       "VehicleAttendanceResponseDto": {
@@ -23408,6 +24313,13 @@
             "type": "number",
             "example": 1,
             "description": "Orders not closed"
+          },
+          "specialties": {
+            "description": "Of the catalog, the primary first (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
           }
         },
         "required": [
@@ -23425,7 +24337,8 @@
           "fuelLevel",
           "nextDocument",
           "alerts",
-          "openOrders"
+          "openOrders",
+          "specialties"
         ]
       },
       "FleetResponseDto": {
@@ -23508,6 +24421,13 @@
             "format": "uuid",
             "nullable": true,
             "description": "The order that put it out of service (null: by hand or 6-11)"
+          },
+          "specialties": {
+            "description": "Of the catalog, the primary first (contract 16)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyRefResponseDto"
+            }
           }
         },
         "required": [
@@ -23522,7 +24442,8 @@
           "plate",
           "status",
           "outOfServiceReason",
-          "outOfServiceOrderId"
+          "outOfServiceOrderId",
+          "specialties"
         ]
       },
       "NextMaintenanceResponseDto": {

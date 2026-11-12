@@ -23,7 +23,8 @@ import { AttendanceApi, AttendanceMember, CREW_ROLE_LABELS, CREW_ROLES, CREW_SOU
 const NO_VEHICLE = 'NONE';
 type ResponderCompany = ResponderCompanyResponseDto;
 type ResponderPerson = ResponderCompany['people'][number];
-type Row = Readonly<{ key: string; name: string; caption: string; dot: string; member: AttendanceMember | null }>;
+/** `specialties`: las vigentes del voluntario en la asistencia (contrato 16), «HazMat, Rescate». */
+type Row = Readonly<{ key: string; name: string; specialties: string; caption: string; dot: string; member: AttendanceMember | null }>;
 type Company = Readonly<{ key: string; title: string; line: string; rows: readonly Row[] }>;
 
 /**
@@ -81,6 +82,9 @@ type Company = Readonly<{ key: string; title: string; line: string; rows: readon
               <span class="flex min-w-0 grow flex-col">
                 <span class="text-body truncate" [class.line-through]="row.member?.removedAt" [class.text-muted-foreground]="row.member?.removedAt">
                   {{ row.name }}
+                  @if (row.specialties) {
+                    <span class="text-muted-foreground">· {{ row.specialties }}</span>
+                  }
                 </span>
                 <span class="text-caption text-muted-foreground">{{ row.caption }}</span>
               </span>
@@ -214,6 +218,7 @@ export class IncidentAttendanceComponent {
           ...present.map(({ member, where }) => ({
             key: member.id,
             name: member.name,
+            specialties: member.specialties.map((specialty) => specialty.name).join(', '),
             caption: `${where} · ${this.sources[member.source]} · ${this.time(member.joinedAt)}`,
             dot: '',
             member,
@@ -221,13 +226,14 @@ export class IncidentAttendanceComponent {
           ...waiting.map((person) => ({
             key: person.firefighterId,
             name: person.name,
+            specialties: '',
             caption: responseText(person, this.time),
             dot: responseDot(person.response),
             member: null,
           })),
           ...own
             .filter(({ member }) => member.removedAt)
-            .map(({ member, where }) => ({ key: member.id, name: member.name, caption: `${where === 'Sin carro' ? 'Quitado' : where.replace('En el', 'Quitado del')}: ${member.removedReason}`, dot: 'bg-inactive', member })),
+            .map(({ member, where }) => ({ key: member.id, name: member.name, specialties: '', caption: `${where === 'Sin carro' ? 'Quitado' : where.replace('En el', 'Quitado del')}: ${member.removedReason}`, dot: 'bg-inactive', member })),
         ];
         const count = (response: string | null) => waiting.filter((person) => person.response === response).length;
         const going = count('GOING_TO_STATION');

@@ -3,6 +3,7 @@
 
 import { CurrentDispatchResponseDto } from '../models/current-dispatch-response-dto';
 import { FuelLevel } from '../models/fuel-level';
+import { SpecialtyRefResponseDto } from '../models/specialty-ref-response-dto';
 import { VehiclePositionResponseDto } from '../models/vehicle-position-response-dto';
 import { VehicleStatus } from '../models/vehicle-status';
 import { VehicleType } from '../models/vehicle-type';
@@ -75,6 +76,11 @@ export interface VehicleListItemResponseDto {
    * Drivers with a qualification valid today (0 until stage C)
    */
   qualifiedDriversCount: number;
+
+  /**
+   * Of the catalog, the primary first: what it is equipped for (contract 16)
+   */
+  specialties: Array<SpecialtyRefResponseDto>;
 
   /**
    * Station where it is kept

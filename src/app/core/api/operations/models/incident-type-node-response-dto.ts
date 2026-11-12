@@ -5,6 +5,7 @@ import { AlarmTone } from '../models/alarm-tone';
 import { AlarmToneSource } from '../models/alarm-tone-source';
 import { IncidentPriority } from '../models/incident-priority';
 import { MinimumResourceDto } from '../models/minimum-resource-dto';
+import { RequiredSpecialtyResponseDto } from '../models/required-specialty-response-dto';
 export interface IncidentTypeNodeResponseDto {
 
   /**
@@ -47,6 +48,16 @@ export interface IncidentTypeNodeResponseDto {
   name: string;
   parentId: string | null;
   priority: IncidentPriority;
+
+  /**
+   * The effective ones: its own or of the closest parent with a list («Necesita: …»)
+   */
+  requiredSpecialties: Array<RequiredSpecialtyResponseDto>;
+
+  /**
+   * Its own required specialties (contract 16); null inherits from the parent; [] needs none
+   */
+  requiredSpecialtyIds: Array<string> | null;
 
   /**
    * Code of the template RM; not editable

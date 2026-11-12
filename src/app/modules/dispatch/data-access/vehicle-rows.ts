@@ -13,7 +13,24 @@ export type VehicleRow = Readonly<{
   suggested: boolean;
   /** Marcado por la sugerencia (material mínimo o bomba por defecto). */
   preselected: boolean;
+  /** Contrato 16 · «Rescate · más cercano»: la especialidad necesaria que cubre (razón SPECIALTY). */
+  specialtyReason: string | null;
+  /** Sus especialidades (la principal primero), para recalcular la cobertura si la central desmarca un carro. */
+  specialtyIds: readonly string[];
 }>;
+
+/** Contrato 16 · cada especialidad que necesita la clave y qué carro marcado la cubre. */
+export type SpecialtyCoverageRow = Readonly<{ id: string; name: string; codes: readonly string[]; available: boolean }>;
+
+export function specialtyCoverage(required: readonly Readonly<{ id: string; name: string; vehicleId: string | null }>[], rows: readonly VehicleRow[], selected: readonly string[]): SpecialtyCoverageRow[] {
+  const marked = rows.filter((row) => selected.includes(row.vehicleId));
+  return required.map((specialty) => ({
+    id: specialty.id,
+    name: specialty.name,
+    codes: marked.filter((row) => row.specialtyIds.includes(specialty.id)).map((row) => row.code),
+    available: specialty.vehicleId !== null || rows.some((row) => !row.status && row.specialtyIds.includes(specialty.id)),
+  }));
+}
 
 /**
  * Primero los sugeridos (disponibles, en el orden del backend) y después el resto de la flota con su estado,
@@ -36,6 +53,8 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
     crew: crew(vehicle),
     suggested: true,
     preselected: vehicle.selected,
+    specialtyReason: vehicle.reason === 'SPECIALTY' && vehicle.specialty ? `${vehicle.specialty.name} · más cercano` : null,
+    specialtyIds: vehicle.specialties.map((specialty) => specialty.id),
   }));
 
   const others = fleet.filter((vehicle) => !suggestedIds.has(vehicle.id)).sort((a, b) => a.code.localeCompare(b.code));
@@ -56,6 +75,8 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
       crew: null,
       suggested: false,
       preselected: false,
+      specialtyReason: null,
+      specialtyIds: vehicle.specialties.map((specialty) => specialty.id),
     });
   }
   return rows;

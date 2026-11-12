@@ -8,6 +8,7 @@ import { NearestStationResponseDto } from '../models/nearest-station-response-dt
 import { PreAlertSuggestionResponseDto } from '../models/pre-alert-suggestion-response-dto';
 import { SuggestedTypeResponseDto } from '../models/suggested-type-response-dto';
 import { SuggestedVehicleResponseDto } from '../models/suggested-vehicle-response-dto';
+import { SuggestionRequiredSpecialtyResponseDto } from '../models/suggestion-required-specialty-response-dto';
 export interface IncidentSuggestionsResponseDto {
 
   /**
@@ -32,6 +33,11 @@ export interface IncidentSuggestionsResponseDto {
    */
   preAlert: PreAlertSuggestionResponseDto | null;
   priority: IncidentPriority;
+
+  /**
+   * Required specialties of the type (own or inherited, contract 16) and the vehicle that covers each one
+   */
+  requiredSpecialties: Array<SuggestionRequiredSpecialtyResponseDto>;
 
   /**
    * Stations without point: their distances are unknown

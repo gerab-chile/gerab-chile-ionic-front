@@ -31,10 +31,12 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
+  SpecialtiesService,
+  SpecialtySelection,
   StationDto,
   TenantStructureService,
 } from '../../data-access';
-import { StepHeaderComponent } from '../../ui';
+import { SpecialtiesCatalogComponent, SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent } from '../../ui';
 
 type AddressSearch = Readonly<{ results: AddressCandidateResponseDto[]; searching: boolean; message: string | null }>;
 const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null };
@@ -48,6 +50,8 @@ const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null 
     ReactiveFormsModule,
     TplSetupWizardComponent,
     StepHeaderComponent,
+    SpecialtiesCatalogComponent,
+    SpecialtyPickerComponent,
     ButtonComponent,
     IconComponent,
     ChipComponent,
@@ -64,6 +68,7 @@ const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null 
 })
 export class CompaniesStepComponent {
   readonly #structure = inject(TenantStructureService);
+  readonly #specialties = inject(SpecialtiesService);
   readonly #progress = inject(SetupProgressService);
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
@@ -71,6 +76,7 @@ export class CompaniesStepComponent {
   readonly #fb = inject(FormBuilder).nonNullable;
 
   readonly companyLabel = companyLabel;
+  readonly specialtyNames = specialtyNames;
   /** Cuarteles sin punto en el mapa: la central no calcula distancias desde ellos. */
   readonly $withoutLocation = computed(() => this.$stations().filter((s) => !s.location).length);
   readonly canManage = inject(SetupAccess).canManageSettings();
@@ -78,6 +84,9 @@ export class CompaniesStepComponent {
   readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
 
   readonly data = rxResource({ stream: () => forkJoin({ companies: this.#structure.companies(), stations: this.#structure.stations() }) });
+  /** Contrato 16 · las especialidades que se ofrecen al asignar (sin las archivadas). */
+  readonly specialties = rxResource({ stream: () => this.#specialties.list() });
+  readonly $catalog = computed(() => this.specialties.value() ?? []);
   readonly $companies = computed(() => this.data.value()?.companies ?? []);
   readonly $stations = computed(() => this.data.value()?.stations ?? []);
   readonly $summary = computed(() => {
@@ -101,13 +110,20 @@ export class CompaniesStepComponent {
   readonly companyForm = this.#fb.group({
     number: [1, [Validators.required, Validators.min(1), Validators.max(99)]],
     name: ['', [Validators.required, Validators.maxLength(100)]],
-    specialty: ['', Validators.maxLength(50)],
   });
+  readonly $companySpecialties = signal<SpecialtySelection>(specialtySelection([]));
+
+  /** El catálogo cambió (renombrar, archivar): se recargan las compañías para ver los nombres nuevos. */
+  catalogChanged() {
+    this.specialties.reload();
+    this.data.reload();
+  }
 
   openCompany(company: CompanyDto | null) {
     if (!this.canManage) return;
     const next = Math.max(0, ...this.$companies().map((c) => c.number)) + 1;
-    this.companyForm.reset({ number: company?.number ?? next, name: company?.name ?? '', specialty: company?.specialty ?? '' });
+    this.companyForm.reset({ number: company?.number ?? next, name: company?.name ?? '' });
+    this.$companySpecialties.set(specialtySelection(company?.specialties));
     this.$companyError.set(null);
     this.$companySheet.set({ company });
   }
@@ -115,8 +131,8 @@ export class CompaniesStepComponent {
   saveCompany() {
     if (this.companyForm.invalid) return this.companyForm.markAllAsTouched();
     const company = this.$companySheet()?.company;
-    const { number, name, specialty } = this.companyForm.getRawValue();
-    const input = { number: Number(number), name, specialty: specialty.trim() || null };
+    const { number, name } = this.companyForm.getRawValue();
+    const input = { number: Number(number), name, ...this.$companySpecialties() };
     this.$saving.set(true);
     (company ? this.#structure.updateCompany(company.id, input) : this.#structure.createCompany(input)).subscribe({
       next: (saved) => {
@@ -150,7 +166,7 @@ export class CompaniesStepComponent {
     });
   }
 
-  companyError(name: 'number' | 'name' | 'specialty'): string | null {
+  companyError(name: 'number' | 'name'): string | null {
     const control = this.companyForm.controls[name];
     if (!control.touched) return null;
     if (control.hasError('required')) return 'Este dato es obligatorio.';

@@ -297,6 +297,9 @@
       <td app-td class="hidden lg:table-cell">
         <span class="flex flex-col items-start gap-1">
           <span [class.text-muted-foreground]="!type.minimumResources.length">{{ minimumOf(type) }}</span>
+          @if (requiredOf(type); as required) {
+            <span class="text-caption text-muted-foreground">{{ required }}</span>
+          }
           <app-chip [variant]="type.minimumResourcesCustomized ? 'info' : 'neutral'">
             {{ type.minimumResourcesCustomized ? 'Editado por el cuerpo' : 'De la plantilla' }}
           </app-chip>
@@ -382,6 +385,25 @@
         <span class="text-caption text-destructive" role="alert">Usa un número de 0 a 9 por tipo de carro.</span>
       }
     </fieldset>
+    @if ($typeSheet(); as sheetType) {
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-body text-muted-foreground mb-1">Especialidades necesarias · la central sugiere el carro más cercano que la tenga</legend>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Especialidades necesarias">
+          <button app-choice-chip role="radio" [attr.aria-checked]="$requiredMode() === 'INHERIT'" [selected]="$requiredMode() === 'INHERIT'" (click)="$requiredMode.set('INHERIT')">
+            Heredar ({{ inheritedRequired(sheetType) }})
+          </button>
+          <button app-choice-chip role="radio" [attr.aria-checked]="$requiredMode() === 'NONE'" [selected]="$requiredMode() === 'NONE'" (click)="$requiredMode.set('NONE')">Ninguna</button>
+          <button app-choice-chip role="radio" [attr.aria-checked]="$requiredMode() === 'OWN'" [selected]="$requiredMode() === 'OWN'" (click)="$requiredMode.set('OWN')">Elegir</button>
+        </div>
+        @if ($requiredMode() === 'OWN') {
+          <div class="border-border flex flex-wrap gap-2 border-t pt-3">
+            @for (specialty of $specialtyCatalog(); track specialty.id) {
+              <button app-choice-chip [selected]="$requiredIds().includes(specialty.id)" (click)="toggleRequired(specialty.id)">{{ specialty.name }}</button>
+            }
+          </div>
+        }
+      </fieldset>
+    }
     <app-field label="Avisos automáticos (opcional)" for="type-notifications" hint="Claves 1-x separadas por coma. Por ejemplo: 1-1, 1-3.">
       <input app-input mono id="type-notifications" formControlName="autoNotifications" />
     </app-field>

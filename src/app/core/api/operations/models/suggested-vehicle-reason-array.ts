@@ -9,5 +9,6 @@ import { SuggestedVehicleReason } from './suggested-vehicle-reason';
 export const SUGGESTED_VEHICLE_REASON: SuggestedVehicleReason[] = [
   'MINIMUM_RESOURCE',
   'DEFAULT_RESOURCE',
-  'NEARBY'
+  'NEARBY',
+  'SPECIALTY'
 ];

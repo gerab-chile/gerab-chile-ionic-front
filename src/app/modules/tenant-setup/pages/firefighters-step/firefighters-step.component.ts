@@ -50,6 +50,7 @@ import {
   SetupProgressService,
   setupErrorMessage,
   setupStepLink,
+  SpecialtiesService,
   TenantStructureService,
   VehiclesService,
 } from '../../data-access';
@@ -66,7 +67,10 @@ const FIREFIGHTER_COLUMNS = {
   membershipType: ['calidad'],
   licenseClass: ['clase de licencia', 'licencia'],
   licenseExpiresOn: ['vencimiento de licencia', 'vencimiento'],
+  specialties: ['especialidades', 'especialidad'],
 };
+/** Contrato 16 · una especialidad del voluntario mientras se edita (`validTo` vacío: sin vencimiento). */
+type FirefighterSpecialtyDraft = Readonly<{ specialtyId: string; name: string; validTo: string }>;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Paso 4 · Voluntarios y habilitaciones de maquinista por carro (contrato 02, etapa C). */
@@ -101,6 +105,7 @@ export class FirefightersStepComponent {
   readonly #firefighters = inject(FirefightersService);
   readonly #structure = inject(TenantStructureService);
   readonly #vehicles = inject(VehiclesService);
+  readonly #specialties = inject(SpecialtiesService);
   readonly #templates = inject(ImportTemplatesService);
   readonly #native = inject(NativeService);
   readonly #progress = inject(SetupProgressService);
@@ -123,7 +128,16 @@ export class FirefightersStepComponent {
   readonly $companyFilter = signal('');
   readonly $driversOnly = signal(false);
 
-  readonly catalog = rxResource({ stream: () => forkJoin({ companies: this.#structure.companies(), stations: this.#structure.stations(), vehicles: this.#vehicles.list() }) });
+  readonly catalog = rxResource({
+    stream: () =>
+      forkJoin({
+        companies: this.#structure.companies(),
+        stations: this.#structure.stations(),
+        vehicles: this.#vehicles.list(),
+        specialties: this.#specialties.list().pipe(catchError(() => of([]))),
+      }),
+  });
+  readonly $specialtyCatalog = computed(() => this.catalog.value()?.specialties ?? []);
   readonly $companies = computed(() => this.catalog.value()?.companies ?? []);
   readonly $stations = computed(() => this.catalog.value()?.stations ?? []);
   readonly $vehicles = computed(() => [...(this.catalog.value()?.vehicles ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })));
@@ -178,6 +192,36 @@ export class FirefightersStepComponent {
   });
   readonly qualificationForm = inject(FormBuilder).nonNullable.group({ vehicleId: [''], validFrom: [today()] });
 
+  // ---------- Especialidades (contrato 16): se guardan con el resto de la ficha ----------
+  readonly $ffSpecialties = signal<FirefighterSpecialtyDraft[]>([]);
+  readonly $specialtyToAdd = signal('');
+  readonly $addableSpecialties = computed(() => this.$specialtyCatalog().filter((s) => !this.$ffSpecialties().some((d) => d.specialtyId === s.id)));
+  #initialSpecialties = '';
+
+  addSpecialty() {
+    const specialty = this.$specialtyCatalog().find((s) => s.id === this.$specialtyToAdd());
+    if (!specialty) return;
+    this.$ffSpecialties.update((list) => [...list, { specialtyId: specialty.id, name: specialty.name, validTo: '' }]);
+    this.$specialtyToAdd.set('');
+  }
+
+  setSpecialtyValidTo(specialtyId: string, validTo: string) {
+    this.$ffSpecialties.update((list) => list.map((d) => (d.specialtyId === specialtyId ? { ...d, validTo } : d)));
+  }
+
+  removeSpecialty(specialtyId: string) {
+    this.$ffSpecialties.update((list) => list.filter((d) => d.specialtyId !== specialtyId));
+  }
+
+  /** «HazMat · Rescate (vencida)». */
+  specialtiesOf(firefighter: FirefighterDto): string {
+    return firefighter.specialties.map((s) => `${s.name}${s.valid ? '' : ' (vencida)'}`).join(' · ');
+  }
+
+  specialtyExpired(validTo: string): boolean {
+    return !!validTo && validTo < today();
+  }
+
   canEdit(firefighter: FirefighterDto | null): boolean {
     return firefighter ? this.access.canManageFirefighter(firefighter.companyId, this.$stations()) : this.canManageAny;
   }
@@ -199,6 +243,9 @@ export class FirefightersStepComponent {
     if (firefighter?.sensitiveHidden) this.form.controls.rut.disable();
     else this.form.controls.rut.enable();
     this.qualificationForm.reset({ vehicleId: '', validFrom: today() });
+    this.$ffSpecialties.set((firefighter?.specialties ?? []).map((s) => ({ specialtyId: s.id, name: s.name, validTo: s.validTo ?? '' })));
+    this.#initialSpecialties = JSON.stringify(this.$ffSpecialties());
+    this.$specialtyToAdd.set('');
     this.$error.set(null);
     this.$sheet.set({ firefighter });
   }
@@ -214,6 +261,10 @@ export class FirefightersStepComponent {
       companyId: raw.companyId,
       membershipType: raw.membershipType,
       ...(firefighter?.sensitiveHidden ? {} : { rut: raw.rut, phone: raw.phone || null, licenseClass: raw.licenseClass || null, licenseExpiresOn: raw.licenseExpiresOn || null }),
+      // En el PATCH reemplaza la lista: va solo si cambió.
+      ...(!firefighter || JSON.stringify(this.$ffSpecialties()) !== this.#initialSpecialties
+        ? { specialties: this.$ffSpecialties().map((d) => ({ specialtyId: d.specialtyId, validTo: d.validTo || null })) }
+        : {}),
     };
     this.$saving.set(true);
     (firefighter ? this.#firefighters.update(firefighter.id, input) : this.#firefighters.create({ ...input, rut: raw.rut })).subscribe({
@@ -351,6 +402,8 @@ export class FirefightersStepComponent {
       membershipType: values['membershipType'] ?? '',
       licenseClass: values['licenseClass'] || undefined,
       licenseExpiresOn: values['licenseExpiresOn'] || undefined,
+      // Se suman a las que ya tiene (nunca se quitan).
+      specialties: values['specialties'] ? values['specialties'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
     }));
     this.$import.set({ fileName: file.name, rows: importRows, report: null, problem: null });
     this.#firefighters.import(true, importRows).subscribe({

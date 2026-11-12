@@ -167,6 +167,16 @@ export type { FindAvailabilityBoard$Params as FindAvailabilityBoard$Params } fro
 export { findAvailabilityBoard as findAvailabilityBoard } from './fn/availability/find-availability-board';
 export type { CreateAvailabilityReport$Params as CreateAvailabilityReport$Params } from './fn/availability/create-availability-report';
 export { createAvailabilityReport as createAvailabilityReport } from './fn/availability/create-availability-report';
+export type { FindAllSpecialties$Params as FindAllSpecialties$Params } from './fn/specialties/find-all-specialties';
+export { findAllSpecialties as findAllSpecialties } from './fn/specialties/find-all-specialties';
+export type { CreateSpecialty$Params as CreateSpecialty$Params } from './fn/specialties/create-specialty';
+export { createSpecialty as createSpecialty } from './fn/specialties/create-specialty';
+export type { ArchiveSpecialty$Params as ArchiveSpecialty$Params } from './fn/specialties/archive-specialty';
+export { archiveSpecialty as archiveSpecialty } from './fn/specialties/archive-specialty';
+export type { UpdateSpecialty$Params as UpdateSpecialty$Params } from './fn/specialties/update-specialty';
+export { updateSpecialty as updateSpecialty } from './fn/specialties/update-specialty';
+export type { RestoreSpecialty$Params as RestoreSpecialty$Params } from './fn/specialties/restore-specialty';
+export { restoreSpecialty as restoreSpecialty } from './fn/specialties/restore-specialty';
 export type { FindAllMyCommandIncidents$Params as FindAllMyCommandIncidents$Params } from './fn/command-officer-app/find-all-my-command-incidents';
 export { findAllMyCommandIncidents as findAllMyCommandIncidents } from './fn/command-officer-app/find-all-my-command-incidents';
 export type { FindIncidentCommandPanel$Params as FindIncidentCommandPanel$Params } from './fn/command-officer-app/find-incident-command-panel';

@@ -153,7 +153,15 @@ const LOGS_PER_PAGE = 20;
                 @for (row of $rows(); track row.vehicleId) {
                   <tr app-tr selectable [selected]="row.vehicleId === $selectedId()" (click)="select(row.vehicleId)">
                     <td app-td class="font-mono font-bold whitespace-nowrap">{{ row.code }}</td>
-                    <td app-td>{{ typeLabels[row.type] }}</td>
+                    <td app-td>
+                      <span class="flex flex-col">
+                        {{ typeLabels[row.type] }}
+                        <!-- Contrato 16: la principal primero. -->
+                        @if (row.specialties.length) {
+                          <span class="text-caption text-muted-foreground">{{ specialtyNames(row.specialties) }}</span>
+                        }
+                      </span>
+                    </td>
                     <td app-td>{{ row.companyNumber ? row.companyNumber + 'ª' : 'Cuerpo' }}</td>
                     <td app-td>
                       <span class="flex items-center gap-2 whitespace-nowrap" [attr.title]="row.outOfServiceReason">
@@ -254,6 +262,10 @@ const LOGS_PER_PAGE = 20;
   `,
 })
 export class FleetComponent {
+  protected specialtyNames(specialties: readonly { name: string }[]): string {
+    return specialties.map((specialty) => specialty.name).join(' · ');
+  }
+
   readonly #api = inject(FleetApi);
   readonly #logsApi = inject(VehicleLogsApi);
   readonly #toast = inject(ToastService);

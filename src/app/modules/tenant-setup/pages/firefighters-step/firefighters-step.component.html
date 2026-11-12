@@ -60,6 +60,9 @@
                   <span class="flex flex-col">
                     <span>{{ fullName(firefighter) }}</span>
                     <span class="text-caption text-muted-foreground font-mono">{{ firefighter.sensitiveHidden ? 'RUT oculto' : firefighter.rut }}</span>
+                    @if (firefighter.specialties.length) {
+                      <span class="text-caption text-muted-foreground">{{ specialtiesOf(firefighter) }}</span>
+                    }
                   </span>
                 </td>
                 <td app-td class="hidden md:table-cell">{{ companyOf(firefighter) }}</td>
@@ -187,6 +190,42 @@
       </app-field>
     </div>
   </form>
+
+  <section class="border-border flex flex-col gap-3 border-t pt-4" aria-labelledby="ff-specialties">
+    <app-section-label id="ff-specialties">Especialidades</app-section-label>
+    @for (item of $ffSpecialties(); track item.specialtyId) {
+      <div class="flex min-h-touch flex-wrap items-center gap-3">
+        <span class="text-body flex min-w-0 grow items-center gap-2">
+          {{ item.name }}
+          @if (specialtyExpired(item.validTo)) {
+            <app-chip variant="warning">Vencida</app-chip>
+          }
+        </span>
+        <span class="ml-auto flex shrink-0 items-center gap-2">
+          <label class="text-caption text-muted-foreground flex items-center gap-2" [for]="'ff-sp-' + item.specialtyId">
+            Vence
+            <input app-input class="w-44" type="date" [id]="'ff-sp-' + item.specialtyId" [value]="item.validTo" (change)="setSpecialtyValidTo(item.specialtyId, $any($event.target).value)" />
+          </label>
+          <button app-button type="button" variant="text" [attr.aria-label]="'Quitar ' + item.name" (click)="removeSpecialty(item.specialtyId)">Quitar</button>
+        </span>
+      </div>
+    } @empty {
+      <p class="text-body text-muted-foreground">Sin especialidades. Por ejemplo, un curso HazMat o forestal.</p>
+    }
+    @if ($addableSpecialties().length) {
+      <div class="grid gap-3 md:grid-cols-3 md:items-end">
+        <app-field label="Agregar especialidad" for="ff-sp-add" class="md:col-span-2" hint="El vencimiento es opcional. Se guarda con la ficha.">
+          <select app-select id="ff-sp-add" [value]="$specialtyToAdd()" (change)="$specialtyToAdd.set($any($event.target).value)">
+            <option value="">Elige una especialidad</option>
+            @for (specialty of $addableSpecialties(); track specialty.id) {
+              <option [value]="specialty.id">{{ specialty.name }}</option>
+            }
+          </select>
+        </app-field>
+        <button app-button type="button" variant="tonal" [disabled]="!$specialtyToAdd()" (click)="addSpecialty()">Agregar</button>
+      </div>
+    }
+  </section>
 
   @if ($sheet()?.firefighter; as firefighter) {
     <section class="border-border flex flex-col gap-3 border-t pt-4" aria-labelledby="ff-qualifications">

@@ -11,3 +11,4 @@ export * from './firefighters.service';
 export * from './incident-codes.service';
 export * from './sheet-reader';
 export * from './import-templates.service';
+export * from './specialties.service';

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ChipComponent, IconComponent, SectionLabelComponent } from 'src/ui';
-import { VehicleRow } from '../../../../data-access';
+import { SpecialtyCoverageRow, VehicleRow } from '../../../../data-access';
 
 /**
  * «Recursos sugeridos»: los carros que propone el backend (marcados los del material mínimo) y, plegados, el resto de
@@ -33,6 +33,9 @@ import { VehicleRow } from '../../../../data-access';
         <span class="text-body-lg w-14 shrink-0 font-mono">{{ row.code }}</span>
         <span class="text-body flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-1">
           {{ row.description }}
+          @if (row.specialtyReason) {
+            <app-chip variant="info">{{ row.specialtyReason }}</app-chip>
+          }
           @if (row.crew; as crew) {
             <app-chip [variant]="crew.tone" dot>{{ crew.label }}</app-chip>
           }
@@ -46,6 +49,14 @@ import { VehicleRow } from '../../../../data-access';
       <p class="text-body text-muted-foreground py-2">Marca los hechos o elige la clave para sugerir carros.</p>
     }
 
+    @for (specialty of $specialties(); track specialty.id) {
+      @if (!specialty.codes.length) {
+        <p class="text-body text-warning flex items-center gap-2 py-1" role="status">
+          <app-icon name="triangle-alert" [size]="18" />
+          {{ specialty.available ? 'Ningún carro marcado tiene ' + specialty.name + '.' : 'Sin carro de ' + specialty.name + ' disponible.' }}
+        </p>
+      }
+    }
     @if ($missing()) {
       <p class="text-body text-warning flex items-center gap-2 py-1" role="status">
         <app-icon name="triangle-alert" [size]="18" />
@@ -74,6 +85,8 @@ export class SuggestedVehiclesCardComponent {
   /** «1 portaescala» (ya en palabras). */
   readonly $missing = input<string | null>(null, { alias: 'missing' });
   readonly $stationsWithoutLocation = input<number>(0, { alias: 'stationsWithoutLocation' });
+  /** Contrato 16 · las especialidades que necesita la clave, con el carro marcado que la cubre. */
+  readonly $specialties = input<readonly SpecialtyCoverageRow[]>([], { alias: 'specialties' });
   readonly $toggleVehicle = output<string>({ alias: 'toggleVehicle' });
 
   protected readonly $showAll = signal(false);
