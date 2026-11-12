@@ -1,6 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, filter, map, of, switchMap, timer } from 'rxjs';
+import { catchError, filter, map, of, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
 import { OfficerApi } from './officer.api';
 import { CommandPanel, IncidentMilestoneType } from './officer.models';
@@ -55,11 +56,13 @@ export class OfficerPanelStore {
   });
 
   constructor() {
+    // Contrato 17: la sala de la emergencia avisa qué cambió; sin conexión, cada 5 s como antes.
+    const ticks = inject(RealtimeService).watch({ rooms: () => [this.$incidentId() ? `incident:${this.$incidentId()}` : ''], pollMs: REFRESH_MS });
     toObservable(this.$incidentId)
       .pipe(
         filter((id): id is string => !!id),
         switchMap((id) =>
-          timer(0, REFRESH_MS).pipe(
+          ticks.pipe(
             switchMap(() =>
               this.#api.panel(id).pipe(
                 map((panel) => ({ panel, error: null })),

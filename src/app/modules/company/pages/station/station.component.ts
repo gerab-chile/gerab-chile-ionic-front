@@ -1,6 +1,8 @@
+import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, interval, startWith, switchMap } from 'rxjs';
+import { catchError, EMPTY, firstValueFrom, switchMap, tap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { EmptyStateComponent, HeadingComponent, ListSkeletonComponent, NoticeComponent } from 'src/ui';
 import { CompanyApi, errorText, MyStation } from '../../data-access';
 import { StationPeopleComponent } from '../../ui/station-people.component';
@@ -49,23 +51,29 @@ export class StationComponent {
   protected readonly $error = signal<{ text: string; offline: boolean } | null>(null);
 
   constructor() {
-    interval(REFRESH_MS)
+    // Contrato 17: la sala de mi compañía avisa marcas y carros; sin conexión, cada 30 s como antes.
+    if (!this.#api.$companyId()) this.#api.company().subscribe({ error: () => undefined });
+    inject(RealtimeService)
+      .watch({ rooms: () => [this.#api.$companyId() ? `company:${this.#api.$companyId()}` : ''], pollMs: REFRESH_MS })
       .pipe(
-        startWith(0),
-        switchMap(() =>
-          this.#api.station().pipe(
-            catchError((error) => {
-              this.$error.set(errorText(error));
-              return EMPTY;
-            }),
-          ),
-        ),
+        switchMap(() => this.#load()),
         takeUntilDestroyed(),
       )
-      .subscribe((station) => {
+      .subscribe();
+    registerPullToRefresh(() => firstValueFrom(this.#load(), { defaultValue: null }));
+  }
+
+  #load() {
+    return this.#api.station().pipe(
+      tap((station) => {
         this.$error.set(null);
         this.$station.set(station);
-      });
+      }),
+      catchError((error) => {
+        this.$error.set(errorText(error));
+        return EMPTY;
+      }),
+    );
   }
 
   /** «1ª Compañía», «1ª y 2ª Compañías». */

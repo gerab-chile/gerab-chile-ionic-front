@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of, switchMap, timer } from 'rxjs';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { IconComponent, SectionLabelComponent, SKELETONS} from 'src/ui';
 import { VehicleLogsApi, VehicleLogSummary } from '../../../data-access';
 
@@ -52,7 +53,9 @@ export class ShiftPendingComponent {
   });
 
   constructor() {
-    timer(0, REFRESH_MS)
+    const realtime = inject(RealtimeService);
+    realtime
+      .watch({ rooms: () => [realtime.tenantRoom()], types: ['vehicle-log.changed'], pollMs: REFRESH_MS })
       .pipe(
         switchMap(() => forkJoin({ open: this.#api.list('OPEN'), pending: this.#api.list('PENDING_VALIDATION') }).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(),

@@ -1,5 +1,5 @@
-import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { map, Observable, tap } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   findAllMyIncidents,
@@ -17,10 +17,12 @@ import { MyCompany, MyIncidentDetail, MyIncidentsPage, MyStation } from './compa
 @Injectable({ providedIn: 'root' })
 export class CompanyApi {
   readonly #api = inject(OperationsApi);
+  /** La compañía de mi voluntario, para la sala `company:<id>` del tiempo real (contrato 17). */
+  readonly $companyId = signal<string | null>(null);
 
-  /** «Mi compañía ahora» (ETag: se consulta cada 30 s). */
+  /** «Mi compañía ahora» (ETag). */
   company(): Observable<MyCompany> {
-    return this.#api.invoke(findMyCompany, undefined, withEtag());
+    return this.#api.invoke(findMyCompany, undefined, withEtag()).pipe(tap((company) => this.$companyId.set(company.company.id)));
   }
 
   /** Mi cuartel ahora: quién marcó entrada y si cada carro puede salir (ETag). */

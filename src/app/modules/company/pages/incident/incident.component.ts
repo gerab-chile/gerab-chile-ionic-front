@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent, FormSkeletonComponent, IconComponent, NoticeComponent } from 'src/ui';
 import { CompanyApi, errorText, MyIncidentDetail } from '../../data-access';
@@ -37,8 +39,16 @@ export class IncidentComponent {
     effect(() => {
       const id = this.incidentId();
       this.$incident.set(null);
-      this.$error.set(null);
-      this.#api.incident(id).subscribe({ next: (incident) => this.$incident.set(incident), error: (error) => this.$error.set(errorText(error)) });
+      untracked(() => this.#load(id));
     });
+    registerPullToRefresh(() => new Promise<void>((done) => this.#load(this.incidentId(), done)));
+  }
+
+  #load(id: string, done?: () => void) {
+    this.$error.set(null);
+    this.#api
+      .incident(id)
+      .pipe(finalize(() => done?.()))
+      .subscribe({ next: (incident) => this.$incident.set(incident), error: (error) => this.$error.set(errorText(error)) });
   }
 }

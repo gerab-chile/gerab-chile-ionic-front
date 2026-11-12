@@ -1,6 +1,7 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, interval, startWith, switchMap } from 'rxjs';
+import { catchError, EMPTY, firstValueFrom, forkJoin, Observable, of, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { CompanyApi, MyCompany } from 'src/app/modules/company/data-access';
 import { QrActionsService } from 'src/app/modules/layout/services/qr-actions.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
@@ -87,9 +88,10 @@ export class HomeStore {
     tick();
     const timer = setInterval(tick, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
-    interval(COMPANY_REFRESH_MS)
+    // Contrato 17: la sala de mi compañía avisa marcas, carros y despachos; sin conexión, cada 30 s como antes.
+    inject(RealtimeService)
+      .watch({ rooms: () => [this.#company.$companyId() ? `company:${this.#company.$companyId()}` : ''], pollMs: COMPANY_REFRESH_MS })
       .pipe(
-        startWith(0),
         switchMap(() => this.#company.company().pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(),
       )
@@ -98,6 +100,24 @@ export class HomeStore {
 
   /** 404 FIREFIGHTER_NOT_LINKED: la cuenta aún no está ligada a un voluntario (paso 7). */
   readonly $notLinked = signal(false);
+
+  /** Deslizar hacia abajo: todo lo del inicio, y termina cuando llega. */
+  refresh(): Promise<unknown> {
+    const quiet = <T>(request: Observable<T>) => request.pipe(catchError(() => of(null)));
+    return firstValueFrom(
+      forkJoin({
+        alerts: quiet(this.#api.activeAlerts()),
+        availability: quiet(this.#api.availability()),
+        company: quiet(this.#company.company()),
+        commands: this.$canCommand() ? quiet(this.#officer.myIncidents()) : of(null),
+      }),
+    ).then(({ alerts, availability, company, commands }) => {
+      if (alerts) this.$alerts.set(alerts);
+      if (availability) this.$availability.set(availability);
+      if (company) this.$company.set(company);
+      if (commands) this.$commands.set(commands);
+    });
+  }
 
   reload() {
     if (this.$canCommand()) this.#loadCommands();

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
+import { catchError, map, Observable, of, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
@@ -370,7 +371,10 @@ export class FleetComponent {
         this.#loadClosedOrders();
       });
     });
-    timer(0, REFRESH_MS)
+    // Contrato 17: carros, despachos y bitácoras avisan por el cuerpo; sin conexión, cada 30 s como antes.
+    const realtime = inject(RealtimeService);
+    realtime
+      .watch({ rooms: () => [realtime.tenantRoom()], types: ['vehicle.updated', 'dispatch.created', 'dispatch.status-changed', 'vehicle-log.changed'], pollMs: REFRESH_MS })
       .pipe(
         switchMap(() =>
           this.#api.fleet().pipe(

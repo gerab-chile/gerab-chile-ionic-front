@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, finalize, interval, startWith, switchMap } from 'rxjs';
+import { catchError, EMPTY, finalize, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
@@ -105,9 +106,11 @@ export class AvailabilityComponent {
   #pendingId: string | null = null;
 
   constructor() {
-    interval(REFRESH_MS)
+    // Contrato 17: marcas, 0-9 y carros avisan por el cuerpo; sin conexión, cada 5 s como antes.
+    const realtime = inject(RealtimeService);
+    realtime
+      .watch({ rooms: () => [realtime.tenantRoom()], types: ['presence.changed', 'vehicle.updated', 'dispatch.created', 'dispatch.status-changed'], pollMs: REFRESH_MS })
       .pipe(
-        startWith(0),
         switchMap(() =>
           this.#api.board().pipe(
             catchError(() => {

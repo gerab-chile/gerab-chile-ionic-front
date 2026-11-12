@@ -1,7 +1,8 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, EMPTY, interval, map, startWith, switchMap } from 'rxjs';
+import { catchError, EMPTY, map, merge, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
 import { project } from './projection';
 import { UnitDeviceStore } from './unit-device.store';
@@ -57,9 +58,20 @@ export class UnitStore {
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
     destroyRef.onDestroy(() => clearInterval(clock));
 
-    interval(POLL_MS)
+    // Contrato 17: el carro y su emergencia avisan qué cambió (con el token de la tablet); sin conexión, cada 3 s.
+    const realtime = inject(RealtimeService);
+    realtime.useDevice(() => this.#device.$pairing()?.kioskToken ?? null);
+    const ticks = realtime.watch({
+      rooms: () => {
+        const vehicleId = this.#device.$pairing()?.vehicle.id;
+        const incidentId = this.$dispatch()?.incident.id;
+        return [vehicleId ? `vehicle:${vehicleId}` : '', incidentId ? `incident:${incidentId}` : ''];
+      },
+      pollMs: POLL_MS,
+    });
+    // Revocada desde la administración: la consulta responde KIOSK_REVOKED y vuelve a vincular.
+    merge(ticks, realtime.kioskRevoked$)
       .pipe(
-        startWith(0),
         switchMap(() => this.#fetch()),
         takeUntilDestroyed(),
       )

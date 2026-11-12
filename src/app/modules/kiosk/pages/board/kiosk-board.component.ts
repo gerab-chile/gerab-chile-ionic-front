@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, EMPTY, finalize, interval, startWith, switchMap } from 'rxjs';
+import { catchError, EMPTY, finalize, merge, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
 import {
   ButtonComponent,
@@ -138,9 +139,13 @@ export class KioskBoardComponent {
   });
 
   constructor() {
-    interval(REFRESH_MS)
+    // Contrato 17: el cuartel avisa marcas, carros y alarmas (con el token del marcador); sin conexión, cada 5 s.
+    const realtime = inject(RealtimeService);
+    realtime.useDevice(() => this.#device.$pairing()?.kioskToken ?? null);
+    const ticks = realtime.watch({ rooms: () => [this.$pairing()?.station ? `station:${this.$pairing()!.station.id}` : ''], pollMs: REFRESH_MS });
+    // Revocado desde la administración: la consulta responde KIOSK_REVOKED y vuelve a vincular.
+    merge(ticks, realtime.kioskRevoked$)
       .pipe(
-        startWith(0),
         switchMap(() =>
           this.#api.board().pipe(
             catchError((error) => {

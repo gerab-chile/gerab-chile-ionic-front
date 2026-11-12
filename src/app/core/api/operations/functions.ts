@@ -167,6 +167,10 @@ export type { FindAvailabilityBoard$Params as FindAvailabilityBoard$Params } fro
 export { findAvailabilityBoard as findAvailabilityBoard } from './fn/availability/find-availability-board';
 export type { CreateAvailabilityReport$Params as CreateAvailabilityReport$Params } from './fn/availability/create-availability-report';
 export { createAvailabilityReport as createAvailabilityReport } from './fn/availability/create-availability-report';
+export type { CreateRealtimeTicket$Params as CreateRealtimeTicket$Params } from './fn/realtime/create-realtime-ticket';
+export { createRealtimeTicket as createRealtimeTicket } from './fn/realtime/create-realtime-ticket';
+export type { CreateKioskRealtimeTicket$Params as CreateKioskRealtimeTicket$Params } from './fn/realtime/create-kiosk-realtime-ticket';
+export { createKioskRealtimeTicket as createKioskRealtimeTicket } from './fn/realtime/create-kiosk-realtime-ticket';
 export type { FindAllSpecialties$Params as FindAllSpecialties$Params } from './fn/specialties/find-all-specialties';
 export { findAllSpecialties as findAllSpecialties } from './fn/specialties/find-all-specialties';
 export type { CreateSpecialty$Params as CreateSpecialty$Params } from './fn/specialties/create-specialty';

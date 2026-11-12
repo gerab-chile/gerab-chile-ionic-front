@@ -1,3 +1,4 @@
+import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -50,6 +51,11 @@ export class HomeComponent {
   readonly #toast = inject(ToastService);
   readonly #router = inject(Router);
   readonly store = inject(HomeStore);
+
+  constructor() {
+    // Deslizar hacia abajo recarga la emergencia, la disponibilidad y «Mi compañía».
+    registerPullToRefresh(() => this.store.refresh());
+  }
   readonly #user = inject(AuthService).$user;
   readonly #whoami = inject(WhoamiService);
   readonly $company = computed(() => this.#whoami.$roles().map((role) => role.name).join(' · '));

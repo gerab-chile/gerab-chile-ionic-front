@@ -6,5 +6,6 @@
   "apiService": "OperationsApi",
   "promises": false,
   "indexFile": true,
-  "silent": true
+  "silent": true,
+  "ignoreUnusedModels": false
 }

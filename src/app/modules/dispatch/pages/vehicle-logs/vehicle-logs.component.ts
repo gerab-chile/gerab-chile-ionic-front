@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, forkJoin, map, of, switchMap, timer } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
@@ -212,7 +213,9 @@ export class VehicleLogsComponent {
   readonly $draft = computed(() => (this.draftResource.hasValue() ? this.draftResource.value() : null));
 
   constructor() {
-    timer(0, REFRESH_MS)
+    const realtime = inject(RealtimeService);
+    realtime
+      .watch({ rooms: () => [realtime.tenantRoom()], types: ['vehicle-log.changed'], pollMs: REFRESH_MS })
       .pipe(
         switchMap(() =>
           forkJoin({ OPEN: this.#api.list('OPEN'), PENDING_VALIDATION: this.#api.list('PENDING_VALIDATION') }).pipe(

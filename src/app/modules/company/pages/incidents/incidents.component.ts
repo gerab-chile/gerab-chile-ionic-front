@@ -1,4 +1,6 @@
+import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent, EmptyStateComponent, HeadingComponent, ListSkeletonComponent, NoticeComponent, SegmentedComponent } from 'src/ui';
 import { CompanyApi, dayAndTime, errorText, INCIDENT_RANGES, IncidentRange, MyIncident, rangeDates } from '../../data-access';
@@ -60,6 +62,7 @@ export class IncidentsComponent {
   #page = 1;
 
   constructor() {
+    registerPullToRefresh(() => this.#refresh());
     effect(() => {
       this.$range();
       this.#page = 1;
@@ -79,11 +82,17 @@ export class IncidentsComponent {
     this.#load();
   }
 
-  #load() {
+  /** Deslizar hacia abajo: vuelve a la primera página, sin vaciar la lista mientras carga. */
+  #refresh(): Promise<void> {
+    this.#page = 1;
+    return new Promise((done) => this.#load(done));
+  }
+
+  #load(done?: () => void) {
     const page = this.#page;
     this.$loading.set(true);
     this.$error.set(null);
-    this.#api.incidents(rangeDates(Number(this.$range())), page, PER_PAGE).subscribe({
+    this.#api.incidents(rangeDates(Number(this.$range())), page, PER_PAGE).pipe(finalize(() => done?.())).subscribe({
       next: (result) => {
         this.$loading.set(false);
         this.$incidents.update((current) => (page === 1 ? result.data : [...(current ?? []), ...result.data]));

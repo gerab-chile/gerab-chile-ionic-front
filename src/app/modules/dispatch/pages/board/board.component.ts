@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin, Observable, of } from 'rxjs';
+import { filter, finalize, forkJoin, Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AccessService } from 'src/app/core/permissions';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
@@ -206,14 +207,43 @@ export class BoardComponent {
   private readonly log = viewChild(EventLogComponent);
 
   constructor() {
-    this.#refresh();
     this.#board.settings().subscribe({ next: (settings) => this.$settings.set(settings), error: () => undefined });
-    const timer = setInterval(() => this.#refresh(), REFRESH_MS);
+    // Contrato 17: el cuerpo y la emergencia elegida avisan qué cambió; sin conexión, cada 5 s como antes.
+    const realtime = inject(RealtimeService);
+    realtime
+      .watch({
+        rooms: () => {
+          const incidentId = this.$selectedId();
+          return [realtime.tenantRoom(), incidentId ? `incident:${incidentId}` : ''];
+        },
+        types: [
+          'incident.created',
+          'incident.updated',
+          'incident-event.created',
+          'dispatch.created',
+          'dispatch.status-changed',
+          'vehicle.updated',
+          'attendance.changed',
+          'alert-response.created',
+          'presence.changed',
+          'agency.notified',
+        ],
+        pollMs: REFRESH_MS,
+      })
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.#refresh());
+    // La posición GPS llega con sus datos: mueve el carro sin pedir la flota.
+    realtime.events$
+      .pipe(
+        filter((event) => event.type === 'vehicle.location-updated'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ data }) => {
+        const { vehicleId, lat, lng, at } = data as { vehicleId: string; lat: number; lng: number; at: string };
+        this.$fleet.update((fleet) => fleet?.map((v) => (v.id === vehicleId ? { ...v, position: { lat, lng, at, accuracyMeters: v.position?.accuracyMeters ?? null } } : v)) ?? null);
+      });
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
-    inject(DestroyRef).onDestroy(() => {
-      clearInterval(timer);
-      clearInterval(clock);
-    });
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
   }
 
   select(incidentId: string) {

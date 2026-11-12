@@ -3,6 +3,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MAIN_TABS, MENU_GROUPS } from 'src/app/core/constants/menu';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
+import { PullToRefreshService } from 'src/app/core/services/pull-to-refresh';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import {
@@ -27,7 +28,12 @@ import { QrActionsService } from './services/qr-actions.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TplAppShellComponent, AppHeaderComponent, AccountMenuComponent, SideNavComponent, TabBarComponent, RouterOutlet, StationCheckInSheetComponent],
   template: `
-    <app-tpl-app-shell [collapsed]="menu.$collapsed()" [drawerOpen]="menu.$drawerOpen()" (closeDrawer)="menu.closeDrawer()">
+    <app-tpl-app-shell
+      [collapsed]="menu.$collapsed()"
+      [drawerOpen]="menu.$drawerOpen()"
+      [refreshable]="pull.$enabled()"
+      (closeDrawer)="menu.closeDrawer()"
+      (refresh)="pullToRefresh($event)">
       <app-app-header
         tplHeader
         [tenantName]="$tenantName()"
@@ -60,6 +66,12 @@ export class LayoutComponent {
   readonly tabs = MAIN_TABS;
   /** «Escanear» al centro de la barra del celular: QR del marcador hoy; de los carros, después. */
   readonly qr = inject(QrActionsService);
+  readonly pull = inject(PullToRefreshService);
+
+  /** Deslizar hacia abajo: recarga lo de la pantalla abierta y cierra el indicador al terminar. */
+  pullToRefresh(complete: () => void) {
+    void this.pull.run().finally(complete);
+  }
   readonly scanAction = { label: 'Escanear', icon: 'scan-qr-code' } as const;
 
   readonly $accountItems = computed<AccountMenuItem[]>(() => {

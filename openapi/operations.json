@@ -5027,6 +5027,99 @@
         ]
       }
     },
+    "/operations/api/realtime-tickets": {
+      "post": {
+        "description": "Valid 30 s and once: connect to url (wss://…?ticket=). The connection lasts until the session of this request expires (then connection.closing TOKEN_EXPIRED). The JWT never goes in the URL.",
+        "operationId": "createRealtimeTicket",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RealtimeTicketResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A ticket to connect the WebSocket",
+        "tags": [
+          "Realtime"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "fleet:manage",
+          "reports:see",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/kiosk/realtime-tickets": {
+      "post": {
+        "description": "Valid 30 s and once: connect to url. The marcador enters station:<its station> and kiosk:<id>; the tablet vehicle:<its vehicle>, kiosk:<id> and the incident of its dispatch. Unpaired: kiosk.revoked and connection.closing KIOSK_REVOKED.",
+        "operationId": "createKioskRealtimeTicket",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RealtimeTicketResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "A ticket to connect the WebSocket (kiosk or vehicle tablet)",
+        "tags": [
+          "Realtime"
+        ]
+      }
+    },
     "/operations/api/specialties": {
       "get": {
         "operationId": "findAllSpecialties",
@@ -10297,6 +10390,10 @@
     },
     {
       "name": "Reports",
+      "description": ""
+    },
+    {
+      "name": "Realtime",
       "description": ""
     }
   ],
@@ -18494,6 +18591,297 @@
           "reportedAt",
           "validUntil",
           "reportedBy"
+        ]
+      },
+      "RealtimeClientAction": {
+        "type": "string",
+        "enum": [
+          "subscribe",
+          "unsubscribe",
+          "ping"
+        ]
+      },
+      "RealtimeClientMessageDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeClientAction"
+              }
+            ]
+          },
+          "rooms": {
+            "example": [
+              "tenant:…",
+              "incident:…"
+            ],
+            "description": "subscribe and unsubscribe; at most 50",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "RealtimeEventType": {
+        "type": "string",
+        "enum": [
+          "incident.created",
+          "incident.updated",
+          "incident-event.created",
+          "dispatch.created",
+          "dispatch.status-changed",
+          "vehicle.updated",
+          "vehicle.location-updated",
+          "attendance.changed",
+          "alert-response.created",
+          "presence.changed",
+          "vehicle-log.changed",
+          "incident-report.changed",
+          "agency.notified",
+          "kiosk.revoked"
+        ]
+      },
+      "RealtimeEventMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same in every room of the same change: deduplicate by id"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeEventType"
+              }
+            ]
+          },
+          "room": {
+            "type": "string",
+            "example": "incident:3f1c…",
+            "description": "The room it came through"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "incidentId": "3f1c…",
+              "dispatchId": "9a0b…",
+              "vehicleId": "77d2…"
+            },
+            "description": "Ids (vehicle.location-updated: { vehicleId, lat, lng, at })"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "room",
+          "at",
+          "data"
+        ]
+      },
+      "RealtimeRoomErrorCode": {
+        "type": "string",
+        "enum": [
+          "ROOM_INVALID",
+          "ROOM_FORBIDDEN",
+          "ROOM_NOT_FOUND",
+          "TOO_MANY_ROOMS"
+        ]
+      },
+      "RealtimeRoomRejectionDto": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "example": "incident:3f1c…"
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeRoomErrorCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "room",
+          "code"
+        ]
+      },
+      "RealtimeServerMessageType": {
+        "type": "string",
+        "enum": [
+          "subscribed",
+          "unsubscribed",
+          "pong",
+          "error",
+          "connection.closing"
+        ]
+      },
+      "RealtimeSubscribedMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeServerMessageType"
+              }
+            ]
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RealtimeRoomRejectionDto"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "rooms",
+          "rejected"
+        ]
+      },
+      "RealtimeUnsubscribedMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeServerMessageType"
+              }
+            ]
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "rooms"
+        ]
+      },
+      "RealtimePongMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeServerMessageType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RealtimeErrorCode": {
+        "type": "string",
+        "enum": [
+          "INVALID_MESSAGE"
+        ]
+      },
+      "RealtimeErrorMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeServerMessageType"
+              }
+            ]
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "Unknown action"
+          }
+        },
+        "required": [
+          "type",
+          "code",
+          "message"
+        ]
+      },
+      "RealtimeCloseCode": {
+        "type": "string",
+        "enum": [
+          "TOKEN_EXPIRED",
+          "KIOSK_REVOKED"
+        ],
+        "description": "TOKEN_EXPIRED: refresh the session, ask another ticket and connect; KIOSK_REVOKED: pair the device again"
+      },
+      "RealtimeClosingMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeServerMessageType"
+              }
+            ]
+          },
+          "code": {
+            "description": "TOKEN_EXPIRED: refresh the session, ask another ticket and connect; KIOSK_REVOKED: pair the device again",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealtimeCloseCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "code"
+        ]
+      },
+      "RealtimeTicketResponseDto": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "example": "T2s5bXZ0eGJ…",
+            "description": "Valid 30 s and once"
+          },
+          "url": {
+            "type": "string",
+            "example": "wss://realtime.gerab.cl/production?ticket=T2s5bXZ0eGJ…",
+            "description": "Where to connect the WebSocket (the ticket included). Local: ws://localhost:3000/realtime?ticket=…"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "url",
+          "expiresAt"
         ]
       },
       "SpecialtyResponseDto": {
