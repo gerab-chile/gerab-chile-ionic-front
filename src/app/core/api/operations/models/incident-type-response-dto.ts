@@ -3,6 +3,8 @@
 
 import { AlarmTone } from '../models/alarm-tone';
 import { AlarmToneSource } from '../models/alarm-tone-source';
+import { CallerInstructionsSource } from '../models/caller-instructions-source';
+import { FirstActionsSource } from '../models/first-actions-source';
 import { IncidentPriority } from '../models/incident-priority';
 import { MinimumResourceDto } from '../models/minimum-resource-dto';
 import { RequiredSpecialtyResponseDto } from '../models/required-specialty-response-dto';
@@ -22,7 +24,21 @@ export interface IncidentTypeResponseDto {
    * Codes 1-x notified automatically
    */
   autoNotifications: Array<string>;
+
+  /**
+   * Its own instructions for the caller, in order; [] when it inherits (callerInstructionsInherit) or has none
+   */
   callerInstructions: Array<string>;
+
+  /**
+   * true: it inherits the instructions for the caller from the parent (contract 19); false: it uses its own ([] is none)
+   */
+  callerInstructionsInherit: boolean;
+
+  /**
+   * TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has instructions
+   */
+  callerInstructionsSource: CallerInstructionsSource;
 
   /**
    * As the fire department writes it (never translated)
@@ -33,6 +49,26 @@ export interface IncidentTypeResponseDto {
    * The tone an emergency of this type rings with
    */
   effectiveAlarmTone: AlarmTone;
+
+  /**
+   * The instructions for the caller that apply: its own or the ones of the closest parent with a list ([]: none)
+   */
+  effectiveCallerInstructions: Array<string>;
+
+  /**
+   * The ones that apply: its own or the ones of the closest parent with a list ([]: none)
+   */
+  effectiveFirstActions: Array<string>;
+
+  /**
+   * Its own first actions, in order (contract 18); null inherits from the parent; [] none (cuts the inheritance)
+   */
+  firstActions: Array<string> | null;
+
+  /**
+   * TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has a list
+   */
+  firstActionsSource: FirstActionsSource;
   id: string;
   minimumResources: Array<MinimumResourceDto>;
 

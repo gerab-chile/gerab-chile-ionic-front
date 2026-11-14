@@ -96,6 +96,21 @@ export function setupErrorMessage(error: unknown, fallback = 'No pudimos guardar
   if (code === 'SPECIALTY_NAME_TAKEN') return details['archived'] ? 'Ya existe una especialidad archivada con ese nombre. Restáurala.' : 'Ya existe una especialidad con ese nombre.';
   if (code === 'SPECIALTY_ARCHIVED') return 'Una de las especialidades está archivada. Elige otra o restáurala.';
   if (code === 'SPECIALTY_NOT_FOUND') return 'Una de las especialidades ya no existe. Recarga la página.';
+  // Contrato 18 · primeras medidas: `index` cuenta desde 0 en la lista enviada (una por línea, sin las vacías).
+  if (code === 'INCIDENT_TYPE_FIRST_ACTIONS_INVALID') {
+    const which = typeof details['index'] === 'number' ? `La medida ${details['index'] + 1}` : 'Una medida';
+    if (details['reason'] === 'TOO_MANY') return 'Caben hasta 8 primeras medidas.';
+    if (details['reason'] === 'TOO_SHORT') return `${which} es muy corta: escribe al menos 3 letras.`;
+    return `${which} es muy larga: caben 120 caracteres.`;
+  }
+  // Contrato 19 · instrucciones para quien llama: mismo `details` que las primeras medidas.
+  if (code === 'INCIDENT_TYPE_CALLER_INSTRUCTIONS_INVALID') {
+    const which = typeof details['index'] === 'number' ? `La instrucción ${details['index'] + 1}` : 'Una instrucción';
+    if (details['reason'] === 'TOO_MANY') return 'Caben hasta 8 instrucciones para quien llama.';
+    if (details['reason'] === 'TOO_SHORT') return `${which} es muy corta: escribe al menos 3 letras.`;
+    if (details['reason'] === 'TOO_LONG') return `${which} es muy larga: caben 120 caracteres.`;
+    return 'No pudimos guardar las instrucciones. Recarga la página e inténtalo de nuevo.';
+  }
   if (code === 'SPECIALTY_LIMIT_REACHED') return 'El cuerpo ya tiene 50 especialidades, contando las archivadas.';
   if (code === 'PERMISSION_DENIED' && details['scope']) {
     // Tiene el permiso, pero no para lo que intentó: el cuerpo entero (TENANT) o una compañía que no es la suya.

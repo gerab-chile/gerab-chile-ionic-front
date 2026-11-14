@@ -1811,6 +1811,16 @@
               }
             }
           },
+          "400": {
+            "description": "Validation, INCIDENT_TYPE_FIRST_ACTIONS_INVALID (details: { index, reason: TOO_MANY | TOO_SHORT | TOO_LONG }) or INCIDENT_TYPE_CALLER_INSTRUCTIONS_INVALID (details: { index, reason: TOO_MANY | TOO_SHORT | TOO_LONG | INHERIT_WITH_LIST })",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
             "content": {
@@ -1893,7 +1903,7 @@
             }
           },
           "400": {
-            "description": "Validation, or a parent that would make a cycle",
+            "description": "Validation, a parent that would make a cycle, INCIDENT_TYPE_FIRST_ACTIONS_INVALID (details: { index, reason: TOO_MANY | TOO_SHORT | TOO_LONG }) or INCIDENT_TYPE_CALLER_INSTRUCTIONS_INVALID (details: { index, reason: TOO_MANY | TOO_SHORT | TOO_LONG | INHERIT_WITH_LIST })",
             "content": {
               "application/json": {
                 "schema": {
@@ -12594,6 +12604,15 @@
           "count"
         ]
       },
+      "CallerInstructionsSource": {
+        "type": "string",
+        "enum": [
+          "TYPE",
+          "PARENT",
+          "NONE"
+        ],
+        "description": "TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has instructions"
+      },
       "AlarmTone": {
         "type": "string",
         "enum": [
@@ -12640,6 +12659,15 @@
           "prefix",
           "inherited"
         ]
+      },
+      "FirstActionsSource": {
+        "type": "string",
+        "enum": [
+          "TYPE",
+          "PARENT",
+          "NONE"
+        ],
+        "description": "TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has a list"
       },
       "IncidentTypeNodeResponseDto": {
         "type": "object",
@@ -12698,12 +12726,32 @@
           },
           "callerInstructions": {
             "example": [
-              "Salga del inmueble y no vuelva a entrar"
+              "Salga de la casa y no vuelva a entrar"
             ],
+            "description": "Its own instructions for the caller, in order; [] when it inherits (callerInstructionsInherit) or has none",
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "callerInstructionsInherit": {
+            "type": "boolean",
+            "description": "true: it inherits the instructions for the caller from the parent (contract 19); false: it uses its own ([] is none)"
+          },
+          "effectiveCallerInstructions": {
+            "description": "The instructions for the caller that apply: its own or the ones of the closest parent with a list ([]: none)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callerInstructionsSource": {
+            "description": "TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has instructions",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CallerInstructionsSource"
+              }
+            ]
           },
           "alarmTone": {
             "nullable": true,
@@ -12746,6 +12794,33 @@
               "$ref": "#/components/schemas/RequiredSpecialtyResponseDto"
             }
           },
+          "firstActions": {
+            "nullable": true,
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Cortar la batería del vehículo"
+            ],
+            "description": "Its own first actions, in order (contract 18); null inherits from the parent; [] none (cuts the inheritance)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effectiveFirstActions": {
+            "description": "The ones that apply: its own or the ones of the closest parent with a list ([]: none)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "firstActionsSource": {
+            "description": "TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has a list",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstActionsSource"
+              }
+            ]
+          },
           "children": {
             "description": "Sub codes, sorted by code",
             "type": "array",
@@ -12765,11 +12840,17 @@
           "minimumResourcesCustomized",
           "autoNotifications",
           "callerInstructions",
+          "callerInstructionsInherit",
+          "effectiveCallerInstructions",
+          "callerInstructionsSource",
           "alarmTone",
           "effectiveAlarmTone",
           "alarmToneSource",
           "requiredSpecialtyIds",
           "requiredSpecialties",
+          "firstActions",
+          "effectiveFirstActions",
+          "firstActionsSource",
           "children"
         ]
       },
@@ -12840,11 +12921,19 @@
             }
           },
           "callerInstructions": {
-            "description": "Instructions for the caller, in order. Replaces the list",
+            "example": [
+              "Salga de la casa y no vuelva a entrar",
+              "Si hay humo, avance agachado"
+            ],
+            "description": "Instructions for the caller, in order (contract 19). With callerInstructionsInherit false, its own list ([] none). Without callerInstructionsInherit: in the POST a list with texts is its own and an empty one inherits; in the PATCH the same list it shows today changes nothing and another one becomes its own. Spaces at the ends and repeated are trimmed, empty and repeated ones left out; then up to 8, of 3 to 120 characters, only for a list that changes (400 INCIDENT_TYPE_CALLER_INSTRUCTIONS_INVALID)",
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "callerInstructionsInherit": {
+            "type": "boolean",
+            "description": "Contract 19: true inherits the instructions for the caller from the parent (callerInstructions without texts, or 400 INHERIT_WITH_LIST); false uses callerInstructions (not sent: the list it shows today; [] none)"
           },
           "alarmTone": {
             "nullable": true,
@@ -12863,6 +12952,18 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "firstActions": {
+            "nullable": true,
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Estabilizar el vehículo antes de trabajar"
+            ],
+            "description": "First actions, in order (contract 18): null inherits from the parent; [] none; a list replaces it. Spaces at the ends and repeated are trimmed, empty and repeated ones left out; then up to 8, of 3 to 120 characters (400 INCIDENT_TYPE_FIRST_ACTIONS_INVALID)",
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         },
@@ -12929,12 +13030,32 @@
           },
           "callerInstructions": {
             "example": [
-              "Salga del inmueble y no vuelva a entrar"
+              "Salga de la casa y no vuelva a entrar"
             ],
+            "description": "Its own instructions for the caller, in order; [] when it inherits (callerInstructionsInherit) or has none",
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "callerInstructionsInherit": {
+            "type": "boolean",
+            "description": "true: it inherits the instructions for the caller from the parent (contract 19); false: it uses its own ([] is none)"
+          },
+          "effectiveCallerInstructions": {
+            "description": "The instructions for the caller that apply: its own or the ones of the closest parent with a list ([]: none)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "callerInstructionsSource": {
+            "description": "TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has instructions",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CallerInstructionsSource"
+              }
+            ]
           },
           "alarmTone": {
             "nullable": true,
@@ -12976,6 +13097,33 @@
             "items": {
               "$ref": "#/components/schemas/RequiredSpecialtyResponseDto"
             }
+          },
+          "firstActions": {
+            "nullable": true,
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Cortar la batería del vehículo"
+            ],
+            "description": "Its own first actions, in order (contract 18); null inherits from the parent; [] none (cuts the inheritance)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effectiveFirstActions": {
+            "description": "The ones that apply: its own or the ones of the closest parent with a list ([]: none)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "firstActionsSource": {
+            "description": "TYPE: its own (also []); PARENT: inherited from a parent; NONE: no one in the line has a list",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstActionsSource"
+              }
+            ]
           }
         },
         "required": [
@@ -12989,11 +13137,17 @@
           "minimumResourcesCustomized",
           "autoNotifications",
           "callerInstructions",
+          "callerInstructionsInherit",
+          "effectiveCallerInstructions",
+          "callerInstructionsSource",
           "alarmTone",
           "effectiveAlarmTone",
           "alarmToneSource",
           "requiredSpecialtyIds",
-          "requiredSpecialties"
+          "requiredSpecialties",
+          "firstActions",
+          "effectiveFirstActions",
+          "firstActionsSource"
         ]
       },
       "UpdateIncidentTypeRequestDto": {
@@ -13041,11 +13195,19 @@
             }
           },
           "callerInstructions": {
-            "description": "Instructions for the caller, in order. Replaces the list",
+            "example": [
+              "Salga de la casa y no vuelva a entrar",
+              "Si hay humo, avance agachado"
+            ],
+            "description": "Instructions for the caller, in order (contract 19). With callerInstructionsInherit false, its own list ([] none). Without callerInstructionsInherit: in the POST a list with texts is its own and an empty one inherits; in the PATCH the same list it shows today changes nothing and another one becomes its own. Spaces at the ends and repeated are trimmed, empty and repeated ones left out; then up to 8, of 3 to 120 characters, only for a list that changes (400 INCIDENT_TYPE_CALLER_INSTRUCTIONS_INVALID)",
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "callerInstructionsInherit": {
+            "type": "boolean",
+            "description": "Contract 19: true inherits the instructions for the caller from the parent (callerInstructions without texts, or 400 INHERIT_WITH_LIST); false uses callerInstructions (not sent: the list it shows today; [] none)"
           },
           "alarmTone": {
             "nullable": true,
@@ -13064,6 +13226,18 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "firstActions": {
+            "nullable": true,
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Estabilizar el vehículo antes de trabajar"
+            ],
+            "description": "First actions, in order (contract 18): null inherits from the parent; [] none; a list replaces it. Spaces at the ends and repeated are trimmed, empty and repeated ones left out; then up to 8, of 3 to 120 characters (400 INCIDENT_TYPE_FIRST_ACTIONS_INVALID)",
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -13709,6 +13883,7 @@
             ]
           },
           "callerInstructions": {
+            "description": "Instructions for the caller of the suggested or chosen type, already resolved with the inheritance (contract 19): its own or the ones of the closest parent with a list ([] without type or none)",
             "type": "array",
             "items": {
               "type": "string"
@@ -19368,6 +19543,17 @@
               "$ref": "#/components/schemas/TypeOptionResponseDto"
             }
           },
+          "firstActions": {
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Estabilizar el vehículo antes de trabajar"
+            ],
+            "description": "First actions, already resolved (contract 18): the same list as the tablet of the crew (the confirmed type, else the preliminary one, with the inheritance); [] without a type or without first actions. Read only",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "milestones": {
             "description": "The last one not voided of each type",
             "type": "array",
@@ -19422,6 +19608,7 @@
           "incident",
           "commander",
           "typeOptions",
+          "firstActions",
           "milestones",
           "fieldReport",
           "vehicleLogs",
@@ -21386,6 +21573,17 @@
                 "$ref": "#/components/schemas/AlarmTone"
               }
             ]
+          },
+          "firstActions": {
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Estabilizar el vehículo antes de trabajar"
+            ],
+            "description": "First actions, already resolved (contract 18): the ones of the confirmed type, else of the preliminary one, with the inheritance; [] without a type or without first actions. Read only",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -21399,7 +21597,8 @@
           "location",
           "facts",
           "createdAt",
-          "alarmTone"
+          "alarmTone",
+          "firstActions"
         ]
       },
       "TabletOtherVehicleResponseDto": {
@@ -22003,6 +22202,17 @@
               }
             ]
           },
+          "firstActions": {
+            "example": [
+              "Asegurar el lugar con conos y balizas",
+              "Estabilizar el vehículo antes de trabajar"
+            ],
+            "description": "First actions, already resolved (contract 18): the ones of the confirmed type, else of the preliminary one, with the inheritance; [] without a type or without first actions. Read only",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -22027,6 +22237,7 @@
           "facts",
           "createdAt",
           "alarmTone",
+          "firstActions",
           "distanceMeters",
           "dispatchedVehicles"
         ]

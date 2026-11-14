@@ -58,8 +58,8 @@
       [stationsWithoutLocation]="$suggestions()?.stationsWithoutLocation ?? 0"
       (toggleVehicle)="toggleVehicle($event)" />
 
-    @if ($type()) {
-      <app-caller-instructions-card [instructions]="$suggestions()?.callerInstructions ?? []" />
+    @if ($type() && $suggestions()?.callerInstructions?.length) {
+      <app-caller-instructions-card [instructions]="$suggestions()!.callerInstructions" />
     }
 
     <div class="bg-background sticky bottom-0 mt-auto flex flex-col gap-2.5 pt-2 pb-1">

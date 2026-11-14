@@ -22,6 +22,11 @@ export interface SelfDispatchIncidentResponseDto {
    * IncidentFact codes
    */
   facts: Array<string>;
+
+  /**
+   * First actions, already resolved (contract 18): the ones of the confirmed type, else of the preliminary one, with the inheritance; [] without a type or without first actions. Read only
+   */
+  firstActions: Array<string>;
   id: string;
   location: TabletLocationResponseDto | null;
   number: number;

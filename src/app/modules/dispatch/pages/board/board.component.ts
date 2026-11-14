@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { filter, finalize, forkJoin, Observable, of } from 'rxjs';
+import { filter, finalize, forkJoin, map, Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AccessService } from 'src/app/core/permissions';
 import { RealtimeService } from 'src/app/core/services/realtime';
@@ -156,6 +156,20 @@ export class BoardComponent {
   readonly $settings = signal<TenantSettings | null>(null);
   readonly $stations = toSignal(this.#newCall.stations().pipe(catchError(() => of([]))), { initialValue: [] });
   readonly $companies = toSignal(this.#newCall.companies().pipe(catchError(() => of([]))), { initialValue: [] });
+  /** Primeras medidas por clave (contrato 18): se cargan una vez; un cambio en el asistente se ve al recargar. */
+  readonly #firstActions = toSignal(
+    this.#newCall.incidentTypes().pipe(
+      map((types) => new Map(types.map((type) => [type.id, type.firstActions]))),
+      catchError(() => of(new Map<string, readonly string[]>())),
+    ),
+    { initialValue: new Map<string, readonly string[]>() },
+  );
+
+  /** Las de la clave confirmada o, si no hay, la preliminar, como en la tablet. */
+  firstActionsOf(incident: IncidentDetail): readonly string[] {
+    const type = incident.confirmedType ?? incident.preliminaryType;
+    return (type && this.#firstActions().get(type.id)) || [];
+  }
   readonly $selectedId = signal<string | null>(null);
   readonly $detail = signal<IncidentDetail | null>(null);
   readonly $events = signal<IncidentEvent[]>([]);

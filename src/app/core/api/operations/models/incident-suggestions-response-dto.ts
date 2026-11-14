@@ -15,6 +15,10 @@ export interface IncidentSuggestionsResponseDto {
    * Up to 3
    */
   alternatives: Array<SuggestedTypeResponseDto>;
+
+  /**
+   * Instructions for the caller of the suggested or chosen type, already resolved with the inheritance (contract 19): its own or the ones of the closest parent with a list ([] without type or none)
+   */
   callerInstructions: Array<string>;
 
   /**

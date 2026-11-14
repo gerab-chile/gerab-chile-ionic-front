@@ -57,6 +57,7 @@
       <app-incident-detail
         [incident]="incident"
         [now]="$now()"
+        [firstActions]="firstActionsOf(incident)"
         (changeDispatch)="openStatus($event)"
         (notify)="notify($event)"
         (addAgency)="openAgency()"

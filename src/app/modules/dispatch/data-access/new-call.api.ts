@@ -133,5 +133,8 @@ function callBody(call: CallInput) {
 }
 
 function flatten(nodes: readonly IncidentTypeNodeResponseDto[], depth: number): IncidentTypeOption[] {
-  return nodes.flatMap(({ id, code, name, priority, children }) => [{ id, code, name, priority, depth }, ...flatten(children, depth + 1)]);
+  return nodes.flatMap(({ id, code, name, priority, effectiveFirstActions, children }) => [
+    { id, code, name, priority, depth, firstActions: effectiveFirstActions },
+    ...flatten(children, depth + 1),
+  ]);
 }

@@ -41,6 +41,7 @@ export type { BoardingLocationRequestDto } from './models/boarding-location-requ
 export type { BoardingResponseDto } from './models/boarding-response-dto';
 export type { BoardingStage } from './models/boarding-stage';
 export type { BoardingVehicleResponseDto } from './models/boarding-vehicle-response-dto';
+export type { CallerInstructionsSource } from './models/caller-instructions-source';
 export type { CallOutcome } from './models/call-outcome';
 export type { CallResponseDto } from './models/call-response-dto';
 export type { CannotDepartReason } from './models/cannot-depart-reason';
@@ -168,6 +169,7 @@ export type { FirefighterResponseDto } from './models/firefighter-response-dto';
 export type { FirefighterSpecialtyRequestDto } from './models/firefighter-specialty-request-dto';
 export type { FirefighterSpecialtyResponseDto } from './models/firefighter-specialty-response-dto';
 export type { FirefighterWarningCode } from './models/firefighter-warning-code';
+export type { FirstActionsSource } from './models/first-actions-source';
 export type { FleetAlertKind } from './models/fleet-alert-kind';
 export type { FleetAlertResponseDto } from './models/fleet-alert-response-dto';
 export type { FleetIncidentRefResponseDto } from './models/fleet-incident-ref-response-dto';

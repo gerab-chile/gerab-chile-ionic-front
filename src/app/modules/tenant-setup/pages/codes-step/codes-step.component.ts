@@ -289,6 +289,8 @@ export class CodesStepComponent {
     alarmTone: ['' as AlarmTone | ''],
     autoNotifications: [''],
     callerInstructions: [''],
+    /** Primeras medidas propias (contrato 18), una por línea; se usa con `$firstActionsMode` en OWN. */
+    firstActions: [''],
     // Material mínimo: cantidad por tipo de carro (0 = no se pide).
     minimum: this.#fb.group({
       PUMP: [0, COUNT],
@@ -342,6 +344,50 @@ export class CodesStepComponent {
     return same ? undefined : value;
   }
 
+  // ---------- Primeras medidas (contrato 18): heredar, ninguna o las suyas, como las especialidades ----------
+  readonly $firstActionsMode = signal<'INHERIT' | 'NONE' | 'OWN'>('INHERIT');
+
+  /** «7 primeras medidas» o «7 primeras medidas · de la clave padre». */
+  firstActionsOf(type: IncidentTypeDto): string | null {
+    const count = type.effectiveFirstActions.length;
+    if (!count) return null;
+    return `${count} ${count === 1 ? 'primera medida' : 'primeras medidas'}${type.firstActionsSource === 'PARENT' ? ' · de la clave padre' : ''}`;
+  }
+
+  /** Lo que heredaría: las del padre, ya resueltas. */
+  inheritedFirstActions(type: IncidentTypeDto): readonly string[] {
+    const parent = type.parentId ? this.#findType(type.parentId) : null;
+    return parent?.effectiveFirstActions ?? [];
+  }
+
+  /** `null` hereda, `[]` ninguna, una lista las suyas; `undefined` si no cambió. */
+  #firstActionsInput(type: IncidentTypeDto, text: string): string[] | null | undefined {
+    const mode = this.$firstActionsMode();
+    const value = mode === 'INHERIT' ? null : mode === 'NONE' ? [] : text.split('\n').map((s) => s.trim()).filter(Boolean);
+    const before = type.firstActions;
+    const same = value === null ? before === null : before !== null && value.length === before.length && value.every((action, i) => action === before[i]);
+    return same ? undefined : value;
+  }
+
+  // ---------- Instrucciones para quien llama (contrato 19): heredar, ninguna o las suyas ----------
+  readonly $callerMode = signal<'INHERIT' | 'NONE' | 'OWN'>('INHERIT');
+
+  /** Las del padre, ya resueltas: las que se usan al heredar. */
+  inheritedCallerInstructions(type: IncidentTypeDto): readonly string[] {
+    const parent = type.parentId ? this.#findType(type.parentId) : null;
+    return parent?.effectiveCallerInstructions ?? [];
+  }
+
+  /** Solo lo que cambió: heredar, ninguna o la lista propia (una por línea). */
+  #callerInput(type: IncidentTypeDto, text: string): { callerInstructionsInherit?: boolean; callerInstructions?: string[] } {
+    const mode = this.$callerMode();
+    if (mode === 'INHERIT') return type.callerInstructionsInherit ? {} : { callerInstructionsInherit: true };
+    const list = mode === 'NONE' ? [] : text.split('\n').map((s) => s.trim()).filter(Boolean);
+    const before = type.callerInstructions;
+    const same = !type.callerInstructionsInherit && list.length === before.length && list.every((line, i) => line === before[i]);
+    return same ? {} : { callerInstructionsInherit: false, callerInstructions: list };
+  }
+
   openType(type: IncidentTypeDto) {
     if (!this.canManage) return;
     this.typeForm.reset({
@@ -350,11 +396,14 @@ export class CodesStepComponent {
       priority: type.priority,
       alarmTone: type.alarmTone ?? '',
       autoNotifications: type.autoNotifications.join(', '),
-      callerInstructions: type.callerInstructions.join('\n'),
+      callerInstructions: (type.callerInstructionsInherit ? type.effectiveCallerInstructions : type.callerInstructions).join('\n'),
+      firstActions: (type.firstActions ?? type.effectiveFirstActions).join('\n'),
       minimum: this.#minimumCounts(type),
     });
     this.$requiredMode.set(type.requiredSpecialtyIds === null ? 'INHERIT' : type.requiredSpecialtyIds.length ? 'OWN' : 'NONE');
     this.$requiredIds.set([...(type.requiredSpecialtyIds ?? [])]);
+    this.$callerMode.set(type.callerInstructionsInherit ? 'INHERIT' : type.callerInstructions.length ? 'OWN' : 'NONE');
+    this.$firstActionsMode.set(type.firstActions === null ? 'INHERIT' : type.firstActions.length ? 'OWN' : 'NONE');
     this.$error.set(null);
     this.$typeSheet.set(type);
   }
@@ -366,16 +415,20 @@ export class CodesStepComponent {
     const raw = this.typeForm.getRawValue();
     const required = this.#requiredInput(type);
     if (this.$requiredMode() === 'OWN' && !this.$requiredIds().length) return this.$error.set('Elige al menos una especialidad, o marca «Ninguna».');
+    if (this.$callerMode() === 'OWN' && !raw.callerInstructions.trim()) return this.$error.set('Escribe al menos una instrucción, o marca «Ninguna».');
+    const firstActions = this.#firstActionsInput(type, raw.firstActions);
+    if (this.$firstActionsMode() === 'OWN' && !raw.firstActions.trim()) return this.$error.set('Escribe al menos una primera medida, o marca «Ninguna».');
     const input = {
       code: raw.code.trim(),
       name: raw.name.trim(),
       priority: raw.priority,
       ...((raw.alarmTone || null) === type.alarmTone ? {} : { alarmTone: raw.alarmTone || null }),
       autoNotifications: raw.autoNotifications.split(',').map((s) => s.trim()).filter(Boolean),
-      callerInstructions: raw.callerInstructions.split('\n').map((s) => s.trim()).filter(Boolean),
+      ...this.#callerInput(type, raw.callerInstructions),
       // Mandarlo lo marca «Editado por el cuerpo»: solo si cambió, para no perder la plantilla al editar otra cosa.
       ...(this.#sameMinimum(raw.minimum, this.#minimumCounts(type)) ? {} : { minimumResources: this.#minimumList(raw.minimum) }),
       ...(required === undefined ? {} : { requiredSpecialtyIds: required }),
+      ...(firstActions === undefined ? {} : { firstActions }),
     };
     this.$saving.set(true);
     this.#codes.updateIncidentType(type.id, input).subscribe({

@@ -1,5 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { FirstActionsComponent, IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
 import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
@@ -13,12 +13,12 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
 };
 
 /**
- * Lo que llega de la emergencia mientras el carro va o está en el lugar: su estado según el mando, los avisos críticos y
- * los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
+ * Lo que llega de la emergencia mientras el carro va o está en el lugar: su estado según el mando, los avisos críticos,
+ * las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [FirstActionsComponent, IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -36,6 +36,8 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
         <p [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ event.text }}</p>
       </div>
     }
+
+    <app-first-actions [actions]="dispatch.incident.firstActions" [compact]="$compact()" />
 
     @if (dispatch.otherVehicles.length) {
       <section class="flex flex-col gap-2" aria-labelledby="other-vehicles">

@@ -20,3 +20,4 @@ export * from './check-row';
 export * from './column-chart';
 export * from './line-chart';
 export * from './skeletons';
+export * from './first-actions';

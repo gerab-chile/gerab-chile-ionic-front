@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, HeadingComponent, IconComponent, SectionLabelComponent } from 'src/ui';
+import { ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, SectionLabelComponent } from 'src/ui';
 import {
   AGENCY_LABELS,
   clockTime,
@@ -25,11 +25,12 @@ const DOT: Record<string, string> = {
 /**
  * Detalle de la emergencia elegida (columna derecha de escritorio-01): clave, tiempo, dirección, cobertura, carros con
  * su estado (un toque para cambiarlo por radio), avisos a instituciones y acciones (despachar otro carro, controlado,
- * cierre operativo). La bitácora va aparte (app-event-log).
+ * cierre operativo). Bajo el encabezado, las primeras medidas de la clave (contrato 18). La bitácora va aparte
+ * (app-event-log).
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [ButtonComponent, HeadingComponent, IconComponent, SectionLabelComponent],
+  imports: [ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': "'Emergencia ' + $incident().number" },
   template: `
@@ -79,6 +80,12 @@ const DOT: Record<string, string> = {
         </div>
       }
     </header>
+
+    @if ($firstActions().length) {
+      <div class="border-border border-b px-4 py-1">
+        <app-first-actions compact expanded [actions]="$firstActions()" />
+      </div>
+    }
 
     <section class="border-border flex flex-col gap-1 border-b px-4 py-3" aria-labelledby="dispatches-title">
       <div class="flex items-center gap-2">
@@ -154,6 +161,7 @@ const DOT: Record<string, string> = {
 export class IncidentDetailComponent {
   readonly $incident = input.required<IncidentDetail>({ alias: 'incident' });
   readonly $now = input.required<Date>({ alias: 'now' });
+  readonly $firstActions = input<readonly string[]>([], { alias: 'firstActions' });
   readonly $changeDispatch = output<DispatchDetail>({ alias: 'changeDispatch' });
   readonly $notify = output<AgencyLine>({ alias: 'notify' });
   readonly $addAgency = output<void>({ alias: 'addAgency' });

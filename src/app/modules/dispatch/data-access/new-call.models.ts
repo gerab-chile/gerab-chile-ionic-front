@@ -47,7 +47,8 @@ export type AddressCandidate = Readonly<AddressCandidateResponseDto>;
 export type AutocompleteResult = Readonly<AutocompleteAddressResponseDto>;
 export type IncidentTypeRef = Readonly<IncidentTypeRefResponseDto>;
 /** Tipo de emergencia elegible en «Cambiar…» (`GET /incident-types`, aplanado con su profundidad). */
-export type IncidentTypeOption = IncidentTypeRef & Readonly<{ priority: IncidentPriority; depth: number }>;
+/** `firstActions`: las primeras medidas ya resueltas con la herencia (contrato 18), para el detalle en la central. */
+export type IncidentTypeOption = IncidentTypeRef & Readonly<{ priority: IncidentPriority; depth: number; firstActions: readonly string[] }>;
 export type Suggestions = Readonly<IncidentSuggestionsResponseDto>;
 export type SuggestedVehicle = Readonly<SuggestedVehicleResponseDto>;
 export type DuplicateIncident = Readonly<DuplicateIncidentResponseDto>;

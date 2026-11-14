@@ -25,6 +25,11 @@ export interface CommandPanelResponseDto {
   fieldReport: FieldReportProgressResponseDto | null;
 
   /**
+   * First actions, already resolved (contract 18): the same list as the tablet of the crew (the confirmed type, else the preliminary one, with the inheritance); [] without a type or without first actions. Read only
+   */
+  firstActions: Array<string>;
+
+  /**
    * The same detail of GET /incidents/{id} (contract 07)
    */
   incident: IncidentDetailResponseDto;

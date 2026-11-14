@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, ConfirmService, IconComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
+import { ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import {
   clockTime,
   COMMAND_REJECTION_LABELS,
@@ -30,7 +30,7 @@ const REJECTION_TEXT: Record<string, string> = {
 
 /**
  * Panel del oficial a cargo (`docs/diseno/pantallas/celular/*-06-panel-oficial.jpg`, contrato 11): la emergencia,
- * tomar el mando (7-0), los hitos de un toque, las tareas (toma de datos, bitácoras por validar, parte), la última
+ * tomar el mando (7-0), las primeras medidas de la clave (contrato 18), los hitos de un toque, las tareas (toma de datos, bitácoras por validar, parte), la última
  * línea de la bitácora, y abajo la foto y «Dictar a la bitácora». Todo lo que se marca sale por la cola sin señal.
  */
 @Component({
@@ -39,6 +39,7 @@ const REJECTION_TEXT: Record<string, string> = {
     ...SKELETONS,
     IncidentAttendanceComponent,
     ButtonComponent,
+    FirstActionsComponent,
     IconComponent,
     MilestoneGridComponent,
     NoticeComponent,

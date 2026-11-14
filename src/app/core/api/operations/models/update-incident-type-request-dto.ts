@@ -17,14 +17,24 @@ export interface UpdateIncidentTypeRequestDto {
   autoNotifications?: Array<string>;
 
   /**
-   * Instructions for the caller, in order. Replaces the list
+   * Instructions for the caller, in order (contract 19). With callerInstructionsInherit false, its own list ([] none). Without callerInstructionsInherit: in the POST a list with texts is its own and an empty one inherits; in the PATCH the same list it shows today changes nothing and another one becomes its own. Spaces at the ends and repeated are trimmed, empty and repeated ones left out; then up to 8, of 3 to 120 characters, only for a list that changes (400 INCIDENT_TYPE_CALLER_INSTRUCTIONS_INVALID)
    */
   callerInstructions?: Array<string>;
+
+  /**
+   * Contract 19: true inherits the instructions for the caller from the parent (callerInstructions without texts, or 400 INHERIT_WITH_LIST); false uses callerInstructions (not sent: the list it shows today; [] none)
+   */
+  callerInstructionsInherit?: boolean;
 
   /**
    * Unique in the fire department (ignoring case)
    */
   code?: string;
+
+  /**
+   * First actions, in order (contract 18): null inherits from the parent; [] none; a list replaces it. Spaces at the ends and repeated are trimmed, empty and repeated ones left out; then up to 8, of 3 to 120 characters (400 INCIDENT_TYPE_FIRST_ACTIONS_INVALID)
+   */
+  firstActions?: Array<string> | null;
 
   /**
    * Minimum vehicles by type (one entry per type). Replaces the list
