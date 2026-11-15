@@ -3,6 +3,11 @@
  * `*:see-module` solo decide si se ve la entrada del menú; ningún endpoint lo revisa.
  */
 export const PERMISSIONS = {
+  /** Catastro de grifos (contrato 20): `manage` es para quien hace las rondas, sin el resto de la configuración. */
+  HYDRANTS: {
+    SEE_MODULE: 'hydrants:see-module',
+    MANAGE: 'hydrants:manage',
+  },
   MODULES: {
     SEE: 'modules:see-module',
     GET_ALL: 'modules:get-all-modules',

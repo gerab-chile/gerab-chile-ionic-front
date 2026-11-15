@@ -10,6 +10,7 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityBoard } from 'src/app/modules/kiosk/data-access';
+import { HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView, HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { environment } from 'src/environments/environment';
 import {
   ButtonComponent,
@@ -17,6 +18,8 @@ import {
   CentralNavItem,
   CheckboxComponent,
   ChipComponent,
+  ChoiceChipComponent,
+  HYDRANT_STATUS_TEXT,
   FieldComponent,
   FormSheetComponent,
   IconComponent,
@@ -116,8 +119,11 @@ const COMMANDER_WARNINGS: Record<string, string> = {
     ShiftPendingComponent,
     CommanderSheetComponent,
     IncidentAttendanceComponent,
+    HydrantStatusSheetComponent,
+    ChoiceChipComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [HydrantsStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -187,6 +193,49 @@ export class BoardComponent {
     return this.#access.can('tenant-settings:manage');
   });
 
+  // ---------- Grifos (contrato 20) ----------
+  readonly #hydrants = inject(HydrantsStore);
+  readonly #hydrantsApi = inject(HydrantsApi);
+  /** La capa «Grifos» del mapa, que se enciende y apaga como en el mockup `escritorio-01`. */
+  readonly $showHydrants = signal(true);
+  readonly $hasHydrants = computed(() => this.#hydrants.$hydrants().length > 0);
+  readonly $mapHydrants = computed(() => (this.$showHydrants() ? toMapHydrants(this.#hydrants.$hydrants(), nearbyIds(this.$detail()?.nearbyHydrants)) : []));
+  readonly $hydrantId = signal<string | null>(null);
+  readonly $hydrantSaving = signal(false);
+  /** El mismo id al reintentar después de un error: el backend no repite el cambio. */
+  #hydrantChangeId: string | null = null;
+
+  closeHydrant() {
+    this.$hydrantId.set(null);
+    this.#hydrantChangeId = null;
+  }
+  readonly $selectedHydrant = computed<HydrantStatusView | null>(() => {
+    const id = this.$hydrantId();
+    if (!id) return null;
+    const nearby = this.$detail()?.nearbyHydrants;
+    return this.#hydrants.find(id) ?? [...(nearby?.hydrants ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((hydrant) => hydrant.id === id) ?? null;
+  });
+
+  /** Con la emergencia elegida y el grifo entre sus cercanos, el cambio queda en su bitácora. */
+  saveHydrant(report: HydrantStatusReport) {
+    const incident = this.$detail();
+    const inIncident = !!incident && nearbyIds(incident.nearbyHydrants).has(report.hydrantId);
+    this.$hydrantSaving.set(true);
+    this.#hydrantsApi
+      .changeStatus(report.hydrantId, { status: report.hydrantStatus, ...(report.note ? { note: report.note } : {}), ...(inIncident ? { incidentId: incident.id } : {}) }, (this.#hydrantChangeId ??= crypto.randomUUID()))
+      .pipe(finalize(() => this.$hydrantSaving.set(false)))
+      .subscribe({
+        next: ({ hydrant, applied }) => {
+          this.#hydrants.replace(hydrant);
+          this.$hydrantId.set(null);
+          this.#hydrantChangeId = null;
+          this.#toast.show(applied ? `Grifo ${hydrant.code}: ${HYDRANT_STATUS_TEXT[report.hydrantStatus].toLowerCase()}.` : `Grifo ${hydrant.code}: ya había un cambio más nuevo.`, applied ? 'success' : 'warning');
+          if (inIncident) this.#loadSelected();
+        },
+        error: (error) => this.#failed(error, 'No se pudo cambiar el estado del grifo. Vuelve a intentarlo: no se duplicará.'),
+      });
+  }
+
   // ---------- Mapa ----------
   readonly $center = computed<MapPoint>(() => {
     const points = this.$stations().flatMap((s) => (s.location ? [s.location] : []));
@@ -241,6 +290,7 @@ export class BoardComponent {
           'alert-response.created',
           'presence.changed',
           'agency.notified',
+          'hydrant.updated',
         ],
         pollMs: REFRESH_MS,
       })

@@ -5456,6 +5456,506 @@
         "x-required-scope": "TENANT"
       }
     },
+    "/operations/api/hydrants": {
+      "get": {
+        "description": "Not archived, by code. status: «Grifos con problemas»; needsLocation: «Por ubicar». With If-None-Match: 304 when nothing changed (also after hydrant.updated).",
+        "operationId": "findAllHydrants",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "One or more (repeated or separated by commas). «Grifos con problemas»: LOW_PRESSURE,NO_PRESSURE,OUT_OF_SERVICE",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/HydrantStatus"
+              }
+            }
+          },
+          {
+            "name": "needsLocation",
+            "required": false,
+            "in": "query",
+            "description": "true: «Por ubicar», the GEOCODED ones and the ones without a location",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HydrantResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The hydrants of the fire department",
+        "tags": [
+          "Hydrants"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      },
+      "post": {
+        "description": "Located with «Estoy en el grifo» (GPS, with its accuracy) or on the map (MAP). Only the spreadsheet can bring only the address. Any scope of hydrants:manage: every hydrant of the fire department.",
+        "operationId": "createHydrant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHydrantRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HydrantResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE { field: \"code\" }: another hydrant not archived has the code (without case)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a hydrant to the catalog",
+        "tags": [
+          "Hydrants"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/hydrants/{id}": {
+      "patch": {
+        "description": "Only the fields sent. A new location needs locationSource (GPS or MAP): so «Estoy en el grifo» confirms one GEOCODED. The status is not changed here: POST /hydrants/{id}/status-changes.",
+        "operationId": "updateHydrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHydrantRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HydrantResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The hydrant (or archived, or of another fire department) or the company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE { field: \"code\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the data of a hydrant",
+        "tags": [
+          "Hydrants"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "delete": {
+        "description": "Never deleted: it leaves the lists and the nearest ones, its history stays and its code can be used again.",
+        "operationId": "deleteHydrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is archived or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a hydrant",
+        "tags": [
+          "Hydrants"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/hydrants/import": {
+      "post": {
+        "description": "Up to 1000 rows (a bigger file goes in parts). dryRun: true only checks (without geocoding). dryRun: false saves everything or nothing. A code that exists (without case) updates the hydrant; an empty cell changes nothing. A row with only the address is geocoded (GEOCODED, up to 50 per request); not found: saved without a location (ADDRESS_NOT_FOUND). Template: GET /import-templates/HYDRANTS.",
+        "operationId": "importHydrants",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportHydrantsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportHydrantsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "HYDRANT_IMPORT_TOO_MANY_ADDRESSES { max: 50 } (also with dryRun)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMPORT_HAS_ERRORS (dryRun false): nothing saved, details: { created: 0, updated: 0, errors, warnings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import hydrants from the rows of a spreadsheet (read by the front)",
+        "tags": [
+          "Hydrants"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/hydrants/{id}/status-changes": {
+      "post": {
+        "description": "Idempotent by id: the same id again answers 200 without repeating it. It applies only if occurredAt is after the current statusChangedAt (offline: a late one stays in the history, applied false). With incidentId: a line HYDRANT_STATUS_REPORTED in its log. The tablet uses its batch of events (HYDRANT_STATUS_REPORTED).",
+        "operationId": "createHydrantStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHydrantStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HydrantStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HydrantStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `dispatch-center:operate` or `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The hydrant or the emergency (or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is used by another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the status of a hydrant (officer, dispatch center or who keeps the catalog)",
+        "tags": [
+          "Hydrants"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "dispatch-center:operate",
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/hydrants": {
+      "get": {
+        "description": "The same list as GET /hydrants (not archived). The tablet keeps it to draw the map offline, at rest too, and asks again with If-None-Match at the start and after hydrant.updated (304: nothing changed).",
+        "operationId": "findAllVehicleTabletHydrants",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HydrantResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Every hydrant of the fire department, for the map of the tablet",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
     "/operations/api/me/command-incidents": {
       "get": {
         "description": "Not closed (also OPERATIONALLY_CLOSED, to sign) where my firefighter responded «voy», goes in a vehicle or is in charge. isCommander: «Panel del oficial a cargo»; if not, «Tomar el mando». Empty without a firefighter linked.",
@@ -6853,7 +7353,7 @@
     },
     "/operations/api/vehicle-tablet/events/batch": {
       "post": {
-        "description": "DEPART, SELF_DEPART, CANNOT_DEPART, RADIO_CODE (6-3, 6-9, 6-10, 6-11, 6-12) and the operational events, in order of occurredAt. Always 200: one result per event (CREATED, DUPLICATE or REJECTED with code and warnings).",
+        "description": "DEPART, SELF_DEPART, CANNOT_DEPART, RADIO_CODE (6-3, 6-9, 6-10, 6-11, 6-12) and the operational events, in order of occurredAt. Always 200: one result per event (CREATED, DUPLICATE or REJECTED with code and warnings). Contract 20: HYDRANT_STATUS_REPORTED (also at rest, without dispatchId). Contract 21: HYDRANT_DISCONNECTED disconnects from the hydrant of the dispatch at that real time (without one: HYDRANT_NOT_CONNECTED, saved anyway); the 6-9, the 6-10 and the close of the log disconnect automatically.",
         "operationId": "createVehicleTabletEvents",
         "parameters": [],
         "requestBody": {
@@ -10323,6 +10823,10 @@
       "description": ""
     },
     {
+      "name": "Hydrants",
+      "description": ""
+    },
+    {
       "name": "Import templates",
       "description": ""
     },
@@ -11793,7 +12297,8 @@
         "type": "string",
         "enum": [
           "VEHICLES",
-          "FIREFIGHTERS"
+          "FIREFIGHTERS",
+          "HYDRANTS"
         ]
       },
       "ImportTemplateResponseDto": {
@@ -15187,6 +15692,33 @@
           "accuracyMeters"
         ]
       },
+      "ConnectedHydrantResponseDto": {
+        "type": "object",
+        "properties": {
+          "hydrant": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-114",
+            "description": "The code (of the catalog, or written by hand)"
+          },
+          "hydrantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The hydrant of the catalog; null if the code was written by hand"
+          },
+          "connectedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Real time of the connection"
+          }
+        },
+        "required": [
+          "hydrant",
+          "hydrantId",
+          "connectedAt"
+        ]
+      },
       "DispatchDetailResponseDto": {
         "type": "object",
         "properties": {
@@ -15278,6 +15810,15 @@
             "type": "number",
             "example": 5,
             "description": "Crew on board, from the vehicle tablet (contract 10)"
+          },
+          "connectedHydrant": {
+            "nullable": true,
+            "description": "Contract 21: the hydrant it takes water from now («B-1 · grifo G-114»); null if it is not connected",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectedHydrantResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -15296,7 +15837,8 @@
           "task",
           "warnings",
           "position",
-          "crewCount"
+          "crewCount",
+          "connectedHydrant"
         ]
       },
       "AgencyNotificationResponseDto": {
@@ -15500,6 +16042,93 @@
           "people"
         ]
       },
+      "HydrantStatus": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "LOW_PRESSURE",
+          "NO_PRESSURE",
+          "OUT_OF_SERVICE",
+          "UNKNOWN"
+        ]
+      },
+      "NearbyHydrantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "G-114"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantStatus"
+              }
+            ]
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "example": 40,
+            "description": "Straight line from the emergency"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "statusNote",
+          "lastInspectedOn",
+          "distanceMeters",
+          "location"
+        ]
+      },
+      "NearbyHydrantsResponseDto": {
+        "type": "object",
+        "properties": {
+          "radiusMeters": {
+            "type": "number",
+            "example": 300
+          },
+          "hydrants": {
+            "description": "Up to 3 within radiusMeters, of any status, by distance",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearbyHydrantResponseDto"
+            }
+          },
+          "nearestOutside": {
+            "nullable": true,
+            "description": "Without any within the radius: the nearest up to 2000 m («Sin grifos a menos de 300 m»); otherwise null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyHydrantResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "radiusMeters",
+          "hydrants",
+          "nearestOutside"
+        ]
+      },
       "IncidentDetailResponseDto": {
         "type": "object",
         "properties": {
@@ -15648,6 +16277,15 @@
             "items": {
               "$ref": "#/components/schemas/ResponderCompanyResponseDto"
             }
+          },
+          "nearbyHydrants": {
+            "nullable": true,
+            "description": "Contract 20: up to 3 hydrants within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyHydrantsResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -15675,7 +16313,8 @@
           "operationallyClosedAt",
           "dispatches",
           "agencyNotifications",
-          "responders"
+          "responders",
+          "nearbyHydrants"
         ]
       },
       "IncidentEventType": {
@@ -15711,7 +16350,9 @@
           "VEHICLE_LOG_RETURNED",
           "INCIDENT_REPORT_SIGNED",
           "INCIDENT_REPORT_READY",
-          "CREW_REMOVED"
+          "CREW_REMOVED",
+          "HYDRANT_STATUS_REPORTED",
+          "HYDRANT_DISCONNECTED"
         ]
       },
       "IncidentEventCategory": {
@@ -18818,7 +19459,8 @@
           "vehicle-log.changed",
           "incident-report.changed",
           "agency.notified",
-          "kiosk.revoked"
+          "kiosk.revoked",
+          "hydrant.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -19142,6 +19784,573 @@
             "description": "null removes it"
           }
         }
+      },
+      "HydrantLocationSource": {
+        "type": "string",
+        "enum": [
+          "GPS",
+          "MAP",
+          "IMPORT",
+          "GEOCODED"
+        ],
+        "description": "How it was located; null without a location"
+      },
+      "HydrantType": {
+        "type": "string",
+        "enum": [
+          "PILLAR",
+          "UNDERGROUND",
+          "OTHER"
+        ]
+      },
+      "HydrantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "G-114",
+            "description": "Unique in the fire department (without case) among the ones not archived"
+          },
+          "location": {
+            "nullable": true,
+            "description": "null: without a location yet («Por ubicar»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "locationSource": {
+            "nullable": true,
+            "description": "How it was located; null without a location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantLocationSource"
+              }
+            ]
+          },
+          "locationAccuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 6,
+            "description": "Accuracy of the GPS (only with GPS)"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Esquina Los Aromos con Pedro de Valdivia",
+            "description": "A reference"
+          },
+          "status": {
+            "description": "Availability. It never goes back to AVAILABLE by itself",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantStatus"
+              }
+            ]
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tapa trabada"
+          },
+          "statusChangedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the current status happened (real time); null: never changed"
+          },
+          "statusChangedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1",
+            "description": "Who changed it: the code of the vehicle or the name of the user"
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12",
+            "description": "The last inspection (a date)"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "location",
+          "locationSource",
+          "locationAccuracyMeters",
+          "address",
+          "status",
+          "statusNote",
+          "statusChangedAt",
+          "statusChangedBy",
+          "lastInspectedOn",
+          "type",
+          "companyId",
+          "updatedAt"
+        ]
+      },
+      "HydrantPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4372,
+            "minimum": -56,
+            "maximum": -17
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6506,
+            "minimum": -110,
+            "maximum": -66
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateHydrantRequestDto": {
+        "type": "object",
+        "properties": {
+          "locationAccuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 6,
+            "description": "Accuracy of the GPS in meters (only with GPS). Worse than 30 m: the front warns and lets correct it on the map"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Esquina Los Aromos con Pedro de Valdivia"
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Tapa trabada",
+            "description": "The note of the status"
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12",
+            "description": "The last inspection (YYYY-MM-DD)"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "code": {
+            "type": "string",
+            "example": "G-114",
+            "maxLength": 30,
+            "description": "Unique in the fire department (without case)"
+          },
+          "location": {
+            "description": "«Estoy en el grifo» (GPS) or a point on the map (MAP)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantPointRequestDto"
+              }
+            ]
+          },
+          "locationSource": {
+            "description": "GPS or MAP (IMPORT and GEOCODED are set by the import)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantLocationSource"
+              }
+            ]
+          },
+          "status": {
+            "description": "The initial status (UNKNOWN by default)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "location",
+          "locationSource"
+        ]
+      },
+      "UpdateHydrantRequestDto": {
+        "type": "object",
+        "properties": {
+          "locationAccuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 6,
+            "description": "Accuracy of the GPS in meters (only with GPS). Worse than 30 m: the front warns and lets correct it on the map"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Esquina Los Aromos con Pedro de Valdivia"
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Tapa trabada",
+            "description": "The note of the status"
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12",
+            "description": "The last inspection (YYYY-MM-DD)"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantType"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "code": {
+            "type": "string",
+            "example": "G-114",
+            "maxLength": 30
+          },
+          "location": {
+            "description": "A new location; locationSource is then required",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantPointRequestDto"
+              }
+            ]
+          },
+          "locationSource": {
+            "description": "Required with location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantLocationSource"
+              }
+            ]
+          }
+        }
+      },
+      "ImportHydrantRowRequestDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 2,
+            "description": "Number of the row in the spreadsheet"
+          },
+          "code": {
+            "type": "object",
+            "example": "G-114",
+            "description": "Código. A code that exists (without case) updates the hydrant"
+          },
+          "lat": {
+            "type": "object",
+            "example": "-33.4372",
+            "description": "Latitud (decimal, \".\" or \",\")"
+          },
+          "lng": {
+            "type": "object",
+            "example": "-70.6506",
+            "description": "Longitud (decimal, \".\" or \",\")"
+          },
+          "address": {
+            "type": "object",
+            "example": "Los Aromos 1234, Santiago",
+            "description": "Dirección. Required without coordinates: geocoded at the import (not in the dryRun), up to 50 per request"
+          },
+          "status": {
+            "type": "object",
+            "example": "Sin presión",
+            "description": "Estado: Disponible, Presión baja, Sin presión, Fuera de servicio or Sin revisar (or the code), without case or accents"
+          },
+          "type": {
+            "type": "object",
+            "example": "Columna",
+            "description": "Tipo: Columna, Subterráneo u Otro (or the code)"
+          },
+          "company": {
+            "type": "object",
+            "example": "1",
+            "description": "Compañía: its number (\"1\", 1 or \"1ª\")"
+          },
+          "note": {
+            "type": "object",
+            "example": "Tapa trabada",
+            "description": "Observación: the note of the status"
+          },
+          "lastInspectedOn": {
+            "type": "object",
+            "example": "12-09-2026",
+            "description": "Última revisión (dd-mm-aaaa)"
+          }
+        },
+        "required": [
+          "row"
+        ]
+      },
+      "ImportHydrantsRequestDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: only checks and reports (without geocoding), nothing is saved"
+          },
+          "rows": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportHydrantRowRequestDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "rows"
+        ]
+      },
+      "HydrantImportField": {
+        "type": "string",
+        "enum": [
+          "code",
+          "lat",
+          "lng",
+          "location",
+          "address",
+          "status",
+          "type",
+          "company",
+          "note",
+          "lastInspectedOn"
+        ],
+        "description": "location: without coordinates nor address, or coordinates outside Chile"
+      },
+      "HydrantImportErrorCode": {
+        "type": "string",
+        "enum": [
+          "REQUIRED",
+          "INVALID_FORMAT",
+          "INVALID_VALUE",
+          "NOT_FOUND",
+          "DUPLICATE_IN_FILE"
+        ]
+      },
+      "HydrantImportErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 3
+          },
+          "field": {
+            "example": "location",
+            "description": "location: without coordinates nor address, or coordinates outside Chile",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantImportField"
+              }
+            ]
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantImportErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "The coordinates or the address are required",
+            "description": "In English: translate by code"
+          }
+        },
+        "required": [
+          "row",
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "HydrantImportWarningCode": {
+        "type": "string",
+        "enum": [
+          "WILL_GEOCODE",
+          "ADDRESS_NOT_FOUND",
+          "LOCATION_KEPT"
+        ],
+        "description": "WILL_GEOCODE (dryRun): only the address, it is geocoded at the import · ADDRESS_NOT_FOUND: saved without a location («Por ubicar») · LOCATION_KEPT: only the address and the hydrant already had a location, kept"
+      },
+      "HydrantImportWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 4
+          },
+          "code": {
+            "description": "WILL_GEOCODE (dryRun): only the address, it is geocoded at the import · ADDRESS_NOT_FOUND: saved without a location («Por ubicar») · LOCATION_KEPT: only the address and the hydrant already had a location, kept",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantImportWarningCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "row",
+          "code"
+        ]
+      },
+      "ImportHydrantsResponseDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number",
+            "example": 120,
+            "description": "Created (or that would be, with dryRun)"
+          },
+          "updated": {
+            "type": "number",
+            "example": 4,
+            "description": "Existing codes updated (or that would be)"
+          },
+          "errors": {
+            "description": "Only with dryRun (otherwise 422)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HydrantImportErrorResponseDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HydrantImportWarningResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "created",
+          "updated",
+          "errors",
+          "warnings"
+        ]
+      },
+      "CreateHydrantStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat the change (200)"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Tapa trabada"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the change (offline: when it happened)"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The emergency: a line in its log"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "occurredAt"
+        ]
+      },
+      "HydrantStatusChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "hydrant": {
+            "description": "The hydrant after the change",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantResponseDto"
+              }
+            ]
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "false: a newer change was already applied; this one stays only in the history (and the log)"
+          }
+        },
+        "required": [
+          "hydrant",
+          "applied"
+        ]
       },
       "CommandIncidentResponseDto": {
         "type": "object",
@@ -21584,6 +22793,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "nearbyHydrants": {
+            "nullable": true,
+            "description": "Contract 20: the nearest hydrants of the emergency for the attack card (above the first actions): up to 3 within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyHydrantsResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21598,7 +22816,8 @@
           "facts",
           "createdAt",
           "alarmTone",
-          "firstActions"
+          "firstActions",
+          "nearbyHydrants"
         ]
       },
       "TabletOtherVehicleResponseDto": {
@@ -21791,13 +23010,27 @@
             "type": "string",
             "nullable": true,
             "example": "G-114",
-            "description": "The last hydrant connected"
+            "description": "The hydrant connected now (contract 21: null after HYDRANT_DISCONNECTED or the automatic disconnect)"
+          },
+          "hydrantId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Contract 21: the hydrant of the catalog («Desconectar» in its sheet); null if written by hand or not connected"
+          },
+          "hydrantConnectedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 21: real time of the connection; null if not connected"
           }
         },
         "required": [
           "liters",
           "percent",
-          "hydrant"
+          "hydrant",
+          "hydrantId",
+          "hydrantConnectedAt"
         ]
       },
       "TabletDispatchResponseDto": {
@@ -22213,6 +23446,15 @@
               "type": "string"
             }
           },
+          "nearbyHydrants": {
+            "nullable": true,
+            "description": "Contract 20: the nearest hydrants of the emergency for the attack card (above the first actions): up to 3 within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyHydrantsResponseDto"
+              }
+            ]
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -22238,6 +23480,7 @@
           "createdAt",
           "alarmTone",
           "firstActions",
+          "nearbyHydrants",
           "distanceMeters",
           "dispatchedVehicles"
         ]
@@ -22257,7 +23500,9 @@
           "CREW_TO_ZONE",
           "SUPPORT_REQUESTED",
           "NOTE",
-          "CREW_CONFIRMED"
+          "CREW_CONFIRMED",
+          "HYDRANT_STATUS_REPORTED",
+          "HYDRANT_DISCONNECTED"
         ]
       },
       "CrewInputRequestDto": {
@@ -22313,7 +23558,8 @@
           "dispatchId": {
             "type": "string",
             "format": "uuid",
-            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet)"
+            "nullable": true,
+            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet). Required, except in HYDRANT_STATUS_REPORTED (at rest: without a line in a log)"
           },
           "reportedBy": {
             "type": "string",
@@ -22365,7 +23611,20 @@
             "type": "string",
             "maxLength": 40,
             "example": "G-114",
-            "description": "HYDRANT_CONNECTED"
+            "description": "HYDRANT_CONNECTED: the code written by hand (a hydrant not in the catalog). Optional with hydrantId"
+          },
+          "hydrantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 20. HYDRANT_STATUS_REPORTED: the hydrant (required). HYDRANT_CONNECTED: chosen from the nearest (optional; the code of the catalog is used)"
+          },
+          "hydrantStatus": {
+            "description": "HYDRANT_STATUS_REPORTED: the new status (the note in note)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HydrantStatus"
+              }
+            ]
           },
           "percent": {
             "type": "number",
@@ -22403,8 +23662,7 @@
         "required": [
           "id",
           "type",
-          "occurredAt",
-          "dispatchId"
+          "occurredAt"
         ]
       },
       "CreateVehicleTabletEventsRequestDto": {
@@ -22432,7 +23690,8 @@
           "INCIDENT_CLOSED",
           "INVALID_OCCURRED_AT",
           "ID_CONFLICT",
-          "RADIO_CODE_MISMATCH"
+          "RADIO_CODE_MISMATCH",
+          "HYDRANT_NOT_FOUND"
         ],
         "description": "With REJECTED"
       },
@@ -22450,7 +23709,8 @@
           "VEHICLE_LOG_CLOSED",
           "PUMP_ALREADY_RUNNING",
           "PUMP_NOT_RUNNING",
-          "REPORTER_NOT_IN_CREW"
+          "REPORTER_NOT_IN_CREW",
+          "HYDRANT_NOT_CONNECTED"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

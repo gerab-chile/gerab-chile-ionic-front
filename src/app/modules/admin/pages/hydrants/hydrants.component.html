@@ -1,0 +1,230 @@
+@let selected = $selected();
+@let mode = $mode();
+
+<app-tpl-admin-master-detail [detailOpen]="!!mode" (back)="close()">
+  <h1 app-heading tplTitle>Grifos @if ($hydrants().length) {<span class="text-muted-foreground">· {{ $hydrants().length }}</span>}</h1>
+  @if ($canManage()) {
+    <ng-container tplActions>
+      <button app-button type="button" variant="outline" (click)="startImport()">
+        <app-icon name="upload" [size]="18" />
+        Cargar planilla
+      </button>
+      <button app-button type="button" (click)="startNew()">
+        <app-icon name="plus" [size]="18" />
+        Nuevo grifo
+      </button>
+    </ng-container>
+  }
+
+  <div tplMaster class="flex flex-col gap-3">
+    @if (!$loaded()) {
+      <app-skeleton size="3xl" shape="card" />
+    } @else {
+      <app-map
+        class="rounded-card border-border h-80 border @5xl:h-96"
+        label="Mapa de grifos"
+        [tilesUrl]="tilesUrl"
+        [dark]="$dark()"
+        [center]="$center()"
+        [zoom]="14"
+        [markers]="$markers()"
+        [hydrants]="$mapHydrants()"
+        [focus]="$focus()"
+        [pickable]="$editing()"
+        (pick)="pick($event)"
+        (hydrantClick)="openFromMap($event)" />
+
+      @if ($hydrants().length) {
+        <app-segmented label="Mostrar" [options]="$filterOptions()" [(value)]="$filter" />
+        <div app-table-card>
+          <table app-table>
+            <thead>
+              <tr>
+                <th app-th>Grifo</th>
+                <th app-th>Estado</th>
+                <th app-th class="hidden @2xl:table-cell">Ubicación</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (hydrant of $list(); track hydrant.id) {
+                <tr app-tr selectable [selected]="selected?.id === hydrant.id" (click)="open(hydrant)">
+                  <td app-td><span class="font-mono font-bold whitespace-nowrap">{{ hydrant.code }}</span></td>
+                  <td app-td>
+                    <span class="flex items-center gap-2">
+                      <app-hydrant-mark [status]="hydrant.status" [size]="18" />
+                      {{ statusLine(hydrant) }}
+                    </span>
+                  </td>
+                  <td app-td class="text-muted-foreground hidden @2xl:table-cell">{{ whereLine(hydrant) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td app-td colspan="3" class="text-muted-foreground">
+                    {{ $filter() === 'problems' ? 'Ningún grifo con problemas.' : 'Todos los grifos están ubicados.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state
+          icon="droplet"
+          title="Sin grifos"
+          description="Agrega cada grifo parado junto a él con «Estoy en el grifo», tocándolo en el mapa, o carga una planilla con todos." />
+      }
+    }
+  </div>
+
+  <div tplDetail class="flex flex-col gap-5">
+    @if (mode === 'import') {
+      <section class="flex flex-col gap-4" aria-labelledby="import-title">
+        <h2 app-heading level="card-title" id="import-title">Cargar planilla</h2>
+        <p class="text-body text-muted-foreground">
+          Columnas: Código, Latitud, Longitud, Dirección, Estado, Tipo, Compañía, Observación y Última revisión. Un código que ya existe actualiza el grifo. Si viene solo la dirección, lo ubicamos al
+          importar y queda «Por ubicar», para confirmarlo en terreno.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button app-button type="button" variant="tonal" [loading]="$downloading()" (click)="downloadTemplate()">
+            <app-icon name="download" [size]="18" />
+            Descargar plantilla
+          </button>
+          <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+          <button app-button type="button" (click)="fileInput.click()">
+            <app-icon name="upload" [size]="18" />
+            Elegir archivo CSV
+          </button>
+        </div>
+        @if ($import(); as state) {
+          <p class="text-body font-bold">{{ state.fileName }}</p>
+          @if (state.problem) {
+            <app-notice variant="critical">{{ state.problem }}</app-notice>
+          } @else if (!state.report) {
+            <app-skeleton size="lg" />
+          } @else {
+            <app-import-review one="grifo" many="grifos" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" />
+            <div class="grid grid-cols-2 gap-2">
+              <button app-button variant="tonal" type="button" (click)="close()">Cancelar</button>
+              <button app-button type="button" [disabled]="state.report.errors.length > 0" [loading]="$saving()" (click)="confirmImport()">Importar</button>
+            </div>
+          }
+        }
+      </section>
+    } @else if ($editing()) {
+      <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <h2 app-heading level="card-title">{{ mode === 'new' ? 'Nuevo grifo' : 'Editar ' + selected?.code }}</h2>
+
+        <section class="flex flex-col gap-3" aria-labelledby="where-title">
+          <app-section-label id="where-title">Ubicación</app-section-label>
+          <button app-button type="button" variant="tonal" size="lg" [loading]="$locating()" (click)="locateMe()">
+            <app-icon name="locate-fixed" [size]="20" />
+            Estoy en el grifo
+          </button>
+          <p class="text-body text-muted-foreground">Parado junto al grifo, usa el GPS del equipo. O toca el grifo en el mapa.</p>
+          @if ($point(); as point) {
+            <p class="text-body flex items-center gap-2">
+              <app-icon name="map-pin" [size]="18" class="text-info" />
+              <span class="font-mono">{{ coords(point) }}</span>
+              <span class="text-muted-foreground">· {{ point.source === 'GPS' ? 'GPS, ± ' + point.accuracy + ' m' : 'Marcado en el mapa' }}</span>
+            </p>
+          } @else if (selected?.location; as location) {
+            <p class="text-body text-muted-foreground">Ahora: <span class="font-mono">{{ coords(location) }}</span> · {{ locationLabels[selected!.locationSource!] }}</p>
+          }
+          @if ($gpsProblem()) {
+            <app-notice variant="warning">{{ $gpsProblem() }}</app-notice>
+          }
+          @if ($locationMissing() && !$point()) {
+            <app-notice variant="critical">Falta la ubicación: usa «Estoy en el grifo» o tócalo en el mapa.</app-notice>
+          }
+        </section>
+
+        <app-field label="Código" for="hydrant-code" [error]="error('code')" hint="Como está pintado en el grifo. Ejemplo: G-114.">
+          <input app-input mono id="hydrant-code" class="uppercase" formControlName="code" maxlength="30" autocapitalize="characters" autocomplete="off" [invalid]="!!error('code')" />
+        </app-field>
+        <app-field label="Referencia (opcional)" for="hydrant-address" [error]="error('address')" hint="Ejemplo: esquina Los Aromos con Pedro de Valdivia.">
+          <input app-input id="hydrant-address" formControlName="address" maxlength="300" [invalid]="!!error('address')" />
+        </app-field>
+        <div class="grid gap-4 @md:grid-cols-2">
+          <app-field label="Tipo (opcional)" for="hydrant-type">
+            <select app-select id="hydrant-type" formControlName="type">
+              <option value="">Sin indicar</option>
+              @for (type of types; track type) {
+                <option [value]="type">{{ typeLabels[type] }}</option>
+              }
+            </select>
+          </app-field>
+          <app-field label="Compañía a cargo (opcional)" for="hydrant-company">
+            <select app-select id="hydrant-company" formControlName="companyId">
+              <option value="">Sin indicar</option>
+              @for (company of $companies(); track company.id) {
+                <option [value]="company.id">{{ company.number }}ª Compañía</option>
+              }
+            </select>
+          </app-field>
+        </div>
+        <app-field label="Última revisión (opcional)" for="hydrant-inspected">
+          <input app-input type="date" id="hydrant-inspected" formControlName="lastInspectedOn" />
+        </app-field>
+        @if (mode === 'new') {
+          <app-field label="Estado" for="hydrant-status" hint="Después se cambia con «Cambiar estado», para que quede el historial.">
+            <select app-select id="hydrant-status" formControlName="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabels[status] }}</option>
+              }
+            </select>
+          </app-field>
+        }
+        <app-field label="Nota del estado (opcional)" for="hydrant-note" [error]="error('statusNote')">
+          <input app-input id="hydrant-note" formControlName="statusNote" maxlength="300" [invalid]="!!error('statusNote')" />
+        </app-field>
+
+        @if ($formError()) {
+          <app-notice variant="critical">{{ $formError() }}</app-notice>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <button app-button variant="tonal" type="button" (click)="selected ? open(selected) : close()">Cancelar</button>
+          <button app-button type="submit" [loading]="$saving()">Guardar</button>
+        </div>
+      </form>
+    } @else if (selected) {
+      <div class="flex flex-col gap-1">
+        <h2 app-heading level="card-title" class="font-mono">{{ selected.code }}</h2>
+        <p class="text-body text-muted-foreground">{{ whereLine(selected) }}</p>
+      </div>
+
+      <section class="flex flex-col gap-2" aria-labelledby="status-title">
+        <app-section-label id="status-title">Disponibilidad</app-section-label>
+        <p class="text-body-lg flex items-center gap-2 font-bold">
+          <app-hydrant-mark [status]="selected.status" [size]="24" />
+          {{ statusLine(selected) }}
+        </p>
+        @if (changedLine(selected); as changed) {
+          <p class="text-body text-muted-foreground">{{ changed }}</p>
+        }
+        @if (inspected(selected.lastInspectedOn); as day) {
+          <p class="text-body text-muted-foreground">Revisado el {{ day }}</p>
+        }
+        <button app-button type="button" variant="tonal" class="self-start" (click)="$statusOpen.set(true)">Cambiar estado</button>
+      </section>
+
+      <section class="flex flex-col gap-1" aria-labelledby="data-title">
+        <app-section-label id="data-title">Datos</app-section-label>
+        <p class="text-body">{{ selected.type ? typeLabels[selected.type] : 'Tipo sin indicar' }}{{ companyOf(selected) ? ' · ' + companyOf(selected) : '' }}</p>
+        @if (selected.location; as location) {
+          <p class="text-body text-muted-foreground">
+            <span class="font-mono">{{ coords(location) }}</span> · {{ locationLabels[selected.locationSource!] }}{{ selected.locationAccuracyMeters ? ', ± ' + selected.locationAccuracyMeters + ' m' : '' }}
+          </p>
+        }
+      </section>
+
+      @if ($canManage()) {
+        <div class="flex flex-wrap gap-2">
+          <button app-button type="button" (click)="startEdit()">{{ selected.location && selected.locationSource !== 'GEOCODED' ? 'Editar' : 'Ubicar y editar' }}</button>
+          <button app-button type="button" variant="text" (click)="archive()">Archivar</button>
+        </div>
+      }
+    }
+  </div>
+</app-tpl-admin-master-detail>
+
+<app-hydrant-status-sheet [hydrant]="$statusOpen() ? selected : null" [saving]="$statusSaving()" (submitted)="saveStatus($event)" (dismiss)="closeStatus()" />

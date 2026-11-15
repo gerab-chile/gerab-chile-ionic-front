@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { speechRecognitionClass, SpeechRecognitionLike } from 'src/app/core/utils';
-import { ButtonComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent } from 'src/ui';
+import { ButtonComponent, FieldComponent, FormSheetComponent, HYDRANT_STATUS_TEXT, HydrantMarkComponent, IconComponent, InputComponent, NearbyHydrant } from 'src/ui';
 import { CrewMember, EventInput, TabletRadioAction } from '../data-access';
 
 export type UnitSheetKind = 'note' | 'water' | 'hydrant' | 'crew-zone' | 'supply' | 'support' | 'codes' | 'operator';
@@ -23,7 +23,7 @@ const TITLES: Record<UnitSheetKind, string> = {
  */
 @Component({
   selector: 'app-unit-event-sheet',
-  imports: [ButtonComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent],
+  imports: [ButtonComponent, FieldComponent, FormSheetComponent, HydrantMarkComponent, IconComponent, InputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -55,8 +55,20 @@ const TITLES: Record<UnitSheetKind, string> = {
           </div>
         }
         @case ('hydrant') {
-          <app-field label="Grifo" for="unit-hydrant" hint="Su número, por ejemplo: G-114.">
-            <input app-input mono id="unit-hydrant" maxlength="40" autocapitalize="characters" [value]="$text()" (input)="$text.set($any($event.target).value)" />
+          @if ($hydrants().length) {
+            <fieldset class="flex flex-col gap-2">
+              <legend class="text-body mb-2 font-bold">Los más cercanos</legend>
+              @for (hydrant of $hydrants(); track hydrant.id) {
+                <button app-button type="button" size="lg" class="justify-start!" [variant]="$hydrantId() === hydrant.id ? 'primary' : 'tonal'" [attr.aria-pressed]="$hydrantId() === hydrant.id" (click)="pickHydrant(hydrant)">
+                  <app-hydrant-mark [status]="hydrant.status" [size]="22" />
+                  <span class="font-mono">{{ hydrant.code }}</span>
+                  <span class="font-normal">a {{ hydrant.distanceMeters }} m · {{ statusText[hydrant.status] }}</span>
+                </button>
+              }
+            </fieldset>
+          }
+          <app-field [label]="$hydrants().length ? 'U otro grifo' : 'Grifo'" for="unit-hydrant" hint="Su número, por ejemplo: G-114.">
+            <input app-input mono id="unit-hydrant" maxlength="40" autocapitalize="characters" [value]="$text()" (input)="$text.set($any($event.target).value); $hydrantId.set(null)" />
           </app-field>
         }
         @case ('crew-zone') {
@@ -99,6 +111,8 @@ export class UnitEventSheetComponent {
   readonly $kind = input<UnitSheetKind | null>(null, { alias: 'kind' });
   readonly $crew = input<readonly CrewMember[]>([], { alias: 'crew' });
   readonly $operatorId = input<string | null>(null, { alias: 'operatorId' });
+  /** «Conectado a grifo»: los cercanos a la emergencia (contrato 20), para elegirlo en vez de escribirlo. */
+  readonly $hydrants = input<readonly NearbyHydrant[]>([], { alias: 'hydrants' });
   readonly $submitted = output<EventInput>({ alias: 'submitted' });
   readonly $radio = output<TabletRadioAction>({ alias: 'radio' });
   readonly $operatorChosen = output<string>({ alias: 'operatorChosen' });
@@ -110,7 +124,9 @@ export class UnitEventSheetComponent {
     const kind = this.$kind();
     return kind ? TITLES[kind] : '';
   });
+  protected readonly statusText = HYDRANT_STATUS_TEXT;
   protected readonly $text = signal('');
+  protected readonly $hydrantId = signal<string | null>(null);
   protected readonly $level = signal<number | null>(null);
   protected readonly $critical = signal(false);
   protected readonly $listening = signal(false);
@@ -137,6 +153,7 @@ export class UnitEventSheetComponent {
     effect(() => {
       this.$kind();
       this.$text.set('');
+      this.$hydrantId.set(null);
       this.$level.set(null);
       this.$critical.set(false);
       this.#dictated = false;
@@ -154,7 +171,7 @@ export class UnitEventSheetComponent {
       case 'water':
         return this.$submitted.emit({ type: 'WATER_LEVEL', percent: this.$level()! });
       case 'hydrant':
-        return this.$submitted.emit({ type: 'HYDRANT_CONNECTED', hydrant: text.toUpperCase() });
+        return this.$submitted.emit({ type: 'HYDRANT_CONNECTED', hydrant: text.toUpperCase(), ...(this.$hydrantId() ? { hydrantId: this.$hydrantId()! } : {}) });
       case 'crew-zone':
         return this.$submitted.emit({ type: 'CREW_TO_ZONE', count: Number(text) });
       case 'supply':
@@ -162,6 +179,11 @@ export class UnitEventSheetComponent {
       case 'support':
         return this.$submitted.emit({ type: 'SUPPORT_REQUESTED', ...note });
     }
+  }
+
+  protected pickHydrant(hydrant: NearbyHydrant) {
+    this.$hydrantId.set(hydrant.id);
+    this.$text.set(hydrant.code);
   }
 
   protected radio(action: TabletRadioAction) {

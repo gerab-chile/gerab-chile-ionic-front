@@ -7,8 +7,8 @@ import { UnitMapComponent } from './unit-map.component';
 
 /**
  * En ruta (`tablet-carro-02`): el mapa con «Abrir en Waze», la distancia, el estado que marca el mando, los eventos
- * críticos y los otros carros; abajo «Dictar», el agua y «LLEGUÉ AL LUGAR» (6-3). La tarjeta de ataque del mockup queda fuera del
- * contrato 10 (no hay catastro de grifos ni de inmuebles), y el tiempo estimado llega cuando haya proveedor de rutas.
+ * críticos, la tarjeta de ataque (grifos cercanos y primeras medidas) y los otros carros; abajo «Dictar», el agua y
+ * «LLEGUÉ AL LUGAR» (6-3). Los datos del inmueble y el tiempo estimado llegan cuando haya catastro y proveedor de rutas.
  */
 @Component({
   selector: 'app-unit-en-route',
@@ -18,7 +18,7 @@ import { UnitMapComponent } from './unit-map.component';
   template: `
     @let dispatch = $dispatch();
     <div class="grid flex-1 gap-5 lg:grid-cols-[1fr_26rem]">
-      <app-unit-map class="min-h-80" [incident]="dispatch.incident.location" [incidentLabel]="'Emergencia N° ' + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" />
+      <app-unit-map class="min-h-80" [incident]="dispatch.incident.location" [incidentLabel]="'Emergencia N° ' + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
 
       <div class="flex flex-col gap-5">
         <div class="flex items-end gap-3">

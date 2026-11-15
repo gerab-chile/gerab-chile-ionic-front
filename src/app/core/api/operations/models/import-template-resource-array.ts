@@ -8,5 +8,6 @@ import { ImportTemplateResource } from './import-template-resource';
  */
 export const IMPORT_TEMPLATE_RESOURCE: ImportTemplateResource[] = [
   'VEHICLES',
-  'FIREFIGHTERS'
+  'FIREFIGHTERS',
+  'HYDRANTS'
 ];

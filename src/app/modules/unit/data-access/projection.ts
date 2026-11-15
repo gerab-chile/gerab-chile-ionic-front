@@ -54,7 +54,9 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
       const status = RADIO_STATUS[event.action];
       if (ORDER[status] <= ORDER[dispatch.status]) return state;
       if (status === 'IN_STATION' || status === 'OUT_OF_SERVICE') return finish(state, dispatch, status, event.occurredAt);
-      return { ...state, dispatch: { ...dispatch, status, statusAt: event.occurredAt, arrivedAt: status === 'ON_SCENE' ? event.occurredAt : dispatch.arrivedAt } };
+      // Al 6-9 el backend desconecta el grifo solo (contrato 21).
+      const water = status === 'LEAVING_SCENE' ? { ...dispatch.water, hydrant: null, hydrantId: null, hydrantConnectedAt: null } : dispatch.water;
+      return { ...state, dispatch: { ...dispatch, status, statusAt: event.occurredAt, arrivedAt: status === 'ON_SCENE' ? event.occurredAt : dispatch.arrivedAt, water } };
     }
     case 'PUMP_STARTED':
       return dispatch.pump.inUseSince ? state : { ...state, dispatch: { ...dispatch, pump: { ...dispatch.pump, inUseSince: event.occurredAt } } };
@@ -64,8 +66,19 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
       const minutes = Math.max(0, Math.round((Date.parse(event.occurredAt) - Date.parse(since)) / 60000));
       return { ...state, dispatch: { ...dispatch, pump: { inUseSince: null, totalMinutes: dispatch.pump.totalMinutes + minutes } } };
     }
+    case 'HYDRANT_STATUS_REPORTED': {
+      const nearby = dispatch.incident.nearbyHydrants;
+      if (!nearby) return state;
+      const update = <T extends { id: string; status: string; statusNote: string | null }>(hydrant: T): T =>
+        hydrant.id === event.hydrantId ? { ...hydrant, status: event.hydrantStatus, statusNote: event.note ?? null } : hydrant;
+      const nearbyHydrants = { ...nearby, hydrants: nearby.hydrants.map(update), nearestOutside: nearby.nearestOutside && update(nearby.nearestOutside) };
+      return { ...state, dispatch: { ...dispatch, incident: { ...dispatch.incident, nearbyHydrants } } };
+    }
     case 'HYDRANT_CONNECTED':
-      return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, hydrant: event.hydrant } } };
+      return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, hydrant: event.hydrant, hydrantId: event.hydrantId ?? null, hydrantConnectedAt: event.occurredAt } } };
+    // Contrato 21: el carro deja el grifo; el backend también lo hace solo al 6-9, al 6-10 y al cerrar la bitácora.
+    case 'HYDRANT_DISCONNECTED':
+      return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, hydrant: null, hydrantId: null, hydrantConnectedAt: null } } };
     case 'WATER_LEVEL': {
       const tank = state.vehicle.waterTankLiters;
       return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, percent: event.percent, liters: tank === null ? null : Math.round((tank * event.percent) / 100) } } };
@@ -131,7 +144,7 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     crewCandidates: [],
     crew: [],
     pump: { inUseSince: null, totalMinutes: 0 },
-    water: { liters: tankLiters, percent: 100, hydrant: null },
+    water: { liters: tankLiters, percent: 100, hydrant: null, hydrantId: null, hydrantConnectedAt: null },
     vehicleLogId: null,
   };
 }

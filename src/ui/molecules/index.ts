@@ -21,3 +21,4 @@ export * from './column-chart';
 export * from './line-chart';
 export * from './skeletons';
 export * from './first-actions';
+export * from './nearby-hydrants';

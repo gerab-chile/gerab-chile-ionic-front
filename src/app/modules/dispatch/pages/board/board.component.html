@@ -47,7 +47,13 @@
     [zoom]="13"
     [markers]="$markers()"
     [focus]="$detail()?.location ?? null"
-    (markerClick)="selectMarker($event)" />
+    [hydrants]="$mapHydrants()"
+    (markerClick)="selectMarker($event)"
+    (hydrantClick)="$hydrantId.set($event)">
+    @if ($hasHydrants()) {
+      <button app-choice-chip mapLayers [selected]="$showHydrants()" (click)="$showHydrants.set(!$showHydrants())">Grifos</button>
+    }
+  </app-map>
   @if ($fleet(); as fleet) {
     <app-fleet-strip [vehicles]="fleet" />
   }
@@ -58,6 +64,7 @@
         [incident]="incident"
         [now]="$now()"
         [firstActions]="firstActionsOf(incident)"
+        (hydrantPicked)="$hydrantId.set($event)"
         (changeDispatch)="openStatus($event)"
         (notify)="notify($event)"
         (addAgency)="openAgency()"
@@ -181,3 +188,5 @@
     (assigned)="assignCommander(incident, $event)"
     (dismiss)="$commanderSheet.set(false)" />
 }
+
+<app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />

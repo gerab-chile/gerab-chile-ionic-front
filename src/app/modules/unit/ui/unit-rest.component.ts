@@ -1,17 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, PinPadComponent, SectionLabelComponent } from 'src/ui';
-import { clockTime, presenceLabel, QualifiedDriver, UnitStore, VehicleTabletApi, VehicleTabletState } from '../data-access';
+import { nearestHydrants } from 'src/app/shared/hydrants';
+import { ButtonComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, PinPadComponent, SectionLabelComponent } from 'src/ui';
+import { clockTime, presenceLabel, QualifiedDriver, UnitHydrants, UnitStore, VehicleTabletApi, VehicleTabletState } from '../data-access';
+import { UnitMapComponent } from './unit-map.component';
 
 /**
  * En reposo · ¿Quién conduce? (`ingreso/tablet-03-quien-conduce`): los maquinistas habilitados para el carro con su
  * presencia del marcador; quien conduce toca su nombre y escribe su PIN (contrato 10, decisión 3). Dura hasta el cambio
- * de guardia. Abajo, las bitácoras que quedaron por cerrar y, con salida libre, las emergencias activas.
+ * de guardia. Abajo, las bitácoras que quedaron por cerrar, con salida libre las emergencias activas, y el mapa con los
+ * grifos del cuerpo y los más cercanos al carro (contrato 20: los grifos se ven siempre, también sin señal).
  */
 @Component({
   selector: 'app-unit-rest',
-  imports: [ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, PinPadComponent, RouterLink, SectionLabelComponent],
+  imports: [ButtonComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, PinPadComponent, RouterLink, SectionLabelComponent, UnitMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-h-full gap-5 lg:grid-cols-[1fr_30rem]' },
   template: `
@@ -89,7 +92,10 @@ import { clockTime, presenceLabel, QualifiedDriver, UnitStore, VehicleTabletApi,
         </a>
       }
 
-      <span class="grow"></span>
+      <section class="flex min-h-80 flex-1 flex-col gap-3" aria-label="Grifos cerca del carro">
+        <app-unit-map class="min-h-72 flex-1" label="Mapa de grifos" [vehicle]="$position()" [vehicleCode]="state.vehicle.code" />
+        <app-nearby-hydrants actionable compact [nearby]="$nearby()" (picked)="catalog.select($event)" />
+      </section>
       <p class="text-body text-muted-foreground flex items-center gap-2">
         <app-icon name="info" [size]="20" />
         Sin maquinista asignado, la tablet igual recibe las alarmas.
@@ -122,6 +128,13 @@ export class UnitRestComponent {
   readonly #store = inject(UnitStore);
   readonly $state = input.required<VehicleTabletState>({ alias: 'state' });
 
+  protected readonly catalog = inject(UnitHydrants);
+  protected readonly $position = this.#store.$position;
+  /** Calculados en el equipo con la lista guardada: en reposo no hay emergencia que los traiga. */
+  protected readonly $nearby = computed(() => {
+    const position = this.$position();
+    return position && this.catalog.$hydrants().length ? nearestHydrants(this.catalog.$hydrants(), position) : null;
+  });
   protected readonly clock = clockTime;
   protected readonly $picked = signal<QualifiedDriver | null>(null);
   protected readonly $saving = signal(false);

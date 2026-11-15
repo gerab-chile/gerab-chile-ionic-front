@@ -1,3 +1,4 @@
+import { HydrantStatus } from 'src/app/shared/hydrants';
 import {
   BatchEventResult as BatchEventResultEnum,
   CannotDepartReason as CannotDepartReasonEnum,
@@ -108,20 +109,29 @@ export type CrewSelection = Readonly<{ firefighterId: string; role: CrewRole }>;
 
 /** Lo común de cada evento: lo crea la tablet con su id y su hora real, y sale en lote. */
 type EventBase = Readonly<{ id: string; occurredAt: string; dispatchId: string; reportedBy?: string }>;
-export type VehicleTabletEvent = EventBase &
+/**
+ * Contrato 20: el estado de un grifo visto desde el carro. Es el único evento que puede ir sin despacho (en reposo):
+ * así no queda línea en ninguna bitácora.
+ */
+export type HydrantStatusEvent = Omit<EventBase, 'dispatchId'> &
+  Readonly<{ dispatchId?: string; type: 'HYDRANT_STATUS_REPORTED'; hydrantId: string; hydrantStatus: HydrantStatus; note?: string }>;
+export type VehicleTabletEvent =
+  | HydrantStatusEvent
+  | (EventBase &
   (
     | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>
     | Readonly<{ type: 'SELF_DEPART'; incidentId: string; crew: readonly CrewSelection[]; odometerKm?: number }>
     | Readonly<{ type: 'CANNOT_DEPART'; reason: CannotDepartReason; note?: string }>
     | Readonly<{ type: 'RADIO_CODE'; action: TabletRadioAction }>
     | Readonly<{ type: 'PUMP_STARTED' | 'PUMP_STOPPED' }>
-    | Readonly<{ type: 'HYDRANT_CONNECTED'; hydrant: string }>
+    | Readonly<{ type: 'HYDRANT_CONNECTED'; hydrant: string; hydrantId?: string }>
+    | Readonly<{ type: 'HYDRANT_DISCONNECTED' }>
     | Readonly<{ type: 'WATER_LEVEL'; percent: number }>
     | Readonly<{ type: 'SUPPLY_REQUESTED' | 'SUPPORT_REQUESTED'; note?: string }>
     | Readonly<{ type: 'CREW_TO_ZONE'; count: number }>
     | Readonly<{ type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean }>
     | Readonly<{ type: 'CREW_CONFIRMED'; firefighterId: string }>
-  );
+  ));
 
 /**
  * `details` llega como objeto libre: con `VEHICLE_ALREADY_DISPATCHED` trae `dispatchId`. `code` suma `INVALID_EVENT`, que

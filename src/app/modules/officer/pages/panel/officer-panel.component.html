@@ -44,6 +44,12 @@
         </section>
       }
 
+      @if (panel.incident.nearbyHydrants; as nearby) {
+        <section class="bg-card border-border rounded-card border px-4 py-3">
+          <app-nearby-hydrants compact [actionable]="!$closed()" [nearby]="nearby" (picked)="$hydrantId.set($event)" />
+        </section>
+      }
+
       <app-milestone-grid [marks]="store.$milestones()" [disabled]="!store.$isCommander() || $closed() || $operationallyClosed()" (mark)="mark($event)" (void)="void($event)" />
       @if (store.$isCommander() && !$closed() && !$operationallyClosed()) {
         <div class="-mt-1.5 flex justify-end">
@@ -123,3 +129,4 @@
     (dismiss)="$typeOpen.set(false)" />
 }
 <app-officer-note-sheet [open]="$noteOpen()" (saved)="saveNote($event)" (dismiss)="$noteOpen.set(false)" />
+<app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />

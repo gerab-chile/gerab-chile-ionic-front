@@ -41,7 +41,14 @@ import { VehicleLogComponent } from './vehicle-log.component';
 
       <div class="grid flex-1 grid-cols-2 gap-4 md:grid-cols-3">
         <button app-unit-tile type="button" icon="crosshair" toggle [active]="!!dispatch.pump.inUseSince" [title]="dispatch.pump.inUseSince ? 'Bomba en uso' : 'Poner bomba en uso'" [detail]="dispatch.pump.inUseSince ? 'Desde ' + clock(dispatch.pump.inUseSince) + ' · toca para detener' : null" (click)="$pump.emit(dispatch.pump.inUseSince ? 'PUMP_STOPPED' : 'PUMP_STARTED')"></button>
-        <button app-unit-tile type="button" icon="plug" [active]="!!dispatch.water.hydrant" title="Conectado a grifo" [detail]="dispatch.water.hydrant" (click)="$openSheet.emit('hydrant')"></button>
+        <button
+          app-unit-tile
+          type="button"
+          icon="plug"
+          [active]="!!dispatch.water.hydrant"
+          [title]="dispatch.water.hydrant ? 'Conectado a grifo' : 'Conectar a grifo'"
+          [detail]="dispatch.water.hydrant ? dispatch.water.hydrant + (dispatch.water.hydrantConnectedAt ? ' · ' + clock(dispatch.water.hydrantConnectedAt) : '') + ' · toca para desconectar' : null"
+          (click)="dispatch.water.hydrant ? $disconnectHydrant.emit() : $openSheet.emit('hydrant')"></button>
         <button app-unit-tile type="button" icon="droplet" title="Pide abastecimiento" (click)="$openSheet.emit('supply')"></button>
         <button app-unit-tile type="button" icon="users" title="Personal a la zona" (click)="$openSheet.emit('crew-zone')"></button>
         <button app-unit-tile type="button" icon="megaphone" title="Pedir apoyo" (click)="$openSheet.emit('support')"></button>
@@ -61,7 +68,7 @@ import { VehicleLogComponent } from './vehicle-log.component';
     </div>
 
     <section class="bg-card border-border rounded-card flex min-h-0 flex-col gap-4 border p-5">
-      <app-unit-map class="min-h-48" [incident]="dispatch.incident.location" [incidentLabel]="'Emergencia N° ' + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" />
+      <app-unit-map class="min-h-48" [incident]="dispatch.incident.location" [incidentLabel]="'Emergencia N° ' + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
       <app-unit-incident-news compact [dispatch]="dispatch" />
       <app-vehicle-log class="flex-1" [dispatchId]="dispatch.dispatchId" [vehicleCode]="$vehicleCode()" />
       <button app-button type="button" variant="tonal" size="lg" full (click)="$openSheet.emit('note')">
@@ -81,6 +88,8 @@ export class UnitOnSceneComponent {
   readonly $openSheet = output<UnitSheetKind>({ alias: 'openSheet' });
   readonly $radio = output<'MARK_LEAVING_SCENE' | 'MARK_IN_STATION'>({ alias: 'radio' });
   /** Bomba: un toque, sin hoja. */
+  /** Contrato 21: el carro está conectado y lo deja (la confirmación la pide la pantalla). */
+  readonly $disconnectHydrant = output<void>({ alias: 'disconnectHydrant' });
   readonly $pump = output<'PUMP_STARTED' | 'PUMP_STOPPED'>({ alias: 'pump' });
 
   protected readonly clock = clockTime;

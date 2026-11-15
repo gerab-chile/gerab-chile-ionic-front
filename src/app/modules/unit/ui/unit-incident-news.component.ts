@@ -1,6 +1,6 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { FirstActionsComponent, IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
-import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch } from '../data-access';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitHydrants } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
 
@@ -14,11 +14,11 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
 
 /**
  * Lo que llega de la emergencia mientras el carro va o está en el lugar: su estado según el mando, los avisos críticos,
- * las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
+ * los grifos cercanos (contrato 20, tocar uno cambia su estado), las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [FirstActionsComponent, IconComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -36,6 +36,8 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
         <p [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ event.text }}</p>
       </div>
     }
+
+    <app-nearby-hydrants actionable [nearby]="dispatch.incident.nearbyHydrants" [compact]="$compact()" (picked)="catalog.select($event)" />
 
     <app-first-actions [actions]="dispatch.incident.firstActions" [compact]="$compact()" />
 
@@ -59,6 +61,7 @@ export class UnitIncidentNewsComponent {
   readonly $dispatch = input.required<TabletDispatch>({ alias: 'dispatch' });
   readonly $compact = input(false, { alias: 'compact', transform: booleanAttribute });
 
+  protected readonly catalog = inject(UnitHydrants);
   protected readonly clock = clockTime;
   protected readonly dot = DOT;
   protected readonly statusLabels = DISPATCH_STATUS_LABELS;

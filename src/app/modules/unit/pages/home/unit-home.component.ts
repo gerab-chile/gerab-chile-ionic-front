@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ChipVariant, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
+import { ChipVariant, ConfirmService, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
 import {
   CannotDepartReason,
   clockTime,
@@ -11,12 +11,14 @@ import {
   localEventText,
   TabletRadioAction,
   UnitDeviceStore,
+  UnitHydrants,
   UnitStore,
   VEHICLE_TYPE_LABELS,
 } from '../../data-access';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
 import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
+import { HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
 import { UnitOnSceneComponent } from '../../ui/unit-on-scene.component';
 import { UnitRestComponent } from '../../ui/unit-rest.component';
 
@@ -37,6 +39,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     UnitEnRouteComponent,
     UnitEventSheetComponent,
     UnitHeaderComponent,
+    HydrantStatusSheetComponent,
     UnitOnSceneComponent,
     UnitRestComponent,
   ],
@@ -110,7 +113,8 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
               [now]="$now()"
               (openSheet)="$sheet.set($event)"
               (radio)="radio($event)"
-              (pump)="event({ type: $event })" />
+              (pump)="event({ type: $event })"
+              (disconnectHydrant)="disconnectHydrant()" />
           }
           @case ('error') {
             <app-notice variant="critical">No hay conexión. La tablet sigue intentando; lo que marques se guarda y se enviará al recuperarla.</app-notice>
@@ -134,16 +138,24 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
       [kind]="$sheet()"
       [crew]="dispatch?.crew ?? []"
       [operatorId]="$operatorId()"
+      [hydrants]="dispatch?.incident?.nearbyHydrants?.hydrants ?? []"
       (submitted)="event($event); $sheet.set(null)"
       (radio)="radio($event); $sheet.set(null)"
       (operatorChosen)="setOperator($event)"
       (dismiss)="$sheet.set(null)" />
+
+    <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [connectable]="$view() === 'on-scene'"
+      [connected]="!!$selectedHydrant() && dispatch?.water?.hydrantId === $selectedHydrant()!.id"
+      (submitted)="reportHydrant($event)"
+      (connect)="connectHydrant($event)"
+      (disconnect)="disconnectHydrant()" (dismiss)="catalog.select(null)" />
   `,
 })
 export class UnitHomeComponent {
   readonly #store = inject(UnitStore);
   readonly #device = inject(UnitDeviceStore);
   readonly #router = inject(Router);
+  readonly #confirm = inject(ConfirmService);
 
   protected readonly $outbox = this.#store.outbox;
   protected readonly $state = this.#store.$state;
@@ -151,6 +163,15 @@ export class UnitHomeComponent {
   protected readonly $now = this.#store.$now;
   protected readonly $position = this.#store.$position;
   protected readonly $sheet = signal<UnitSheetKind | null>(null);
+  protected readonly catalog = inject(UnitHydrants);
+  /** El grifo tocado: del catastro guardado o, si todavía no llega, de los cercanos de la emergencia. */
+  protected readonly $selectedHydrant = computed<HydrantStatusView | null>(() => {
+    const id = this.catalog.$selectedId();
+    if (!id) return null;
+    const nearby = this.$dispatch()?.incident.nearbyHydrants;
+    const fromNearby = [...(nearby?.hydrants ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((hydrant) => hydrant.id === id);
+    return this.catalog.find(id) ?? fromNearby ?? null;
+  });
   protected readonly text = localEventText;
 
   protected readonly $declined = computed<CannotDepartReason | null>(() => {
@@ -225,6 +246,31 @@ export class UnitHomeComponent {
 
   protected event(input: EventInput) {
     this.#store.event(input);
+  }
+
+  /** «Conectado a grifo» desde el mapa o los cercanos: con el id del catastro, el backend pone su código. */
+  protected connectHydrant(hydrant: HydrantStatusView) {
+    this.#store.event({ type: 'HYDRANT_CONNECTED', hydrant: hydrant.code, hydrantId: hydrant.id });
+    this.catalog.select(null);
+  }
+
+  /** Contrato 21: con confirmación, porque un toque por error corta el registro del agua (decisión 2). */
+  protected async disconnectHydrant() {
+    const hydrant = this.$dispatch()?.water.hydrant;
+    if (!hydrant) return;
+    const accepted = await this.#confirm.ask({
+      title: `Desconectar de ${hydrant}`,
+      message: `${this.$state()?.vehicle.code ?? 'El carro'} deja de tomar agua de ${hydrant}. Queda en la bitácora.`,
+      confirmText: 'Desconectar',
+    });
+    if (!accepted) return;
+    this.#store.event({ type: 'HYDRANT_DISCONNECTED' });
+    this.catalog.select(null);
+  }
+
+  protected reportHydrant(report: HydrantStatusReport) {
+    this.#store.event({ type: 'HYDRANT_STATUS_REPORTED', ...report });
+    this.catalog.select(null);
   }
 
   protected setOperator(firefighterId: string) {

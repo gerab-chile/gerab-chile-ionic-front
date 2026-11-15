@@ -4,9 +4,19 @@
 export interface TabletWaterResponseDto {
 
   /**
-   * The last hydrant connected
+   * The hydrant connected now (contract 21: null after HYDRANT_DISCONNECTED or the automatic disconnect)
    */
   hydrant: string | null;
+
+  /**
+   * Contract 21: real time of the connection; null if not connected
+   */
+  hydrantConnectedAt: string | null;
+
+  /**
+   * Contract 21: the hydrant of the catalog («Desconectar» in its sheet); null if written by hand or not connected
+   */
+  hydrantId: string | null;
 
   /**
    * null without the capacity of the tank

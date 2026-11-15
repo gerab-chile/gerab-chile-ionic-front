@@ -1,4 +1,5 @@
 import { Observable } from 'rxjs';
+import { Hydrant } from 'src/app/shared/hydrants';
 import {
   DeviceCheckItem,
   EquipmentMovement,
@@ -48,4 +49,9 @@ export abstract class VehicleTabletApi {
   abstract close(dispatchId: string, input: VehicleLogCloseInput): Observable<VehicleLog>;
   /** `POST /vehicle-tablet/equipment-movements` (201, o 200 si se repite el id); `EQUIPMENT_QUANTITY_CLAMPED` si se pasa del tope. */
   abstract equipmentMovement(input: EquipmentMovementInput): Observable<EquipmentMovement>;
+  /**
+   * `GET /vehicle-tablet/hydrants` con `If-None-Match` (contrato 20): `null` si no cambió nada (304). El ETag se guarda
+   * en el equipo junto a la lista, por eso no usa el caché en memoria de `withEtag()`.
+   */
+  abstract hydrants(etag: string | null): Observable<Readonly<{ etag: string | null; hydrants: readonly Hydrant[] }> | null>;
 }

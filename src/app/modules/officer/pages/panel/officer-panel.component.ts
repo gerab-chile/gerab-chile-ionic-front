@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
+import { HYDRANT_STATUS_LABELS, HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
+import { ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import {
   clockTime,
   COMMAND_REJECTION_LABELS,
@@ -30,7 +31,7 @@ const REJECTION_TEXT: Record<string, string> = {
 
 /**
  * Panel del oficial a cargo (`docs/diseno/pantallas/celular/*-06-panel-oficial.jpg`, contrato 11): la emergencia,
- * tomar el mando (7-0), las primeras medidas de la clave (contrato 18), los hitos de un toque, las tareas (toma de datos, bitácoras por validar, parte), la última
+ * tomar el mando (7-0), las primeras medidas de la clave (contrato 18), los grifos cercanos con su estado (contrato 20), los hitos de un toque, las tareas (toma de datos, bitácoras por validar, parte), la última
  * línea de la bitácora, y abajo la foto y «Dictar a la bitácora». Todo lo que se marca sale por la cola sin señal.
  */
 @Component({
@@ -40,7 +41,9 @@ const REJECTION_TEXT: Record<string, string> = {
     IncidentAttendanceComponent,
     ButtonComponent,
     FirstActionsComponent,
+    HydrantStatusSheetComponent,
     IconComponent,
+    NearbyHydrantsComponent,
     MilestoneGridComponent,
     NoticeComponent,
     OfficerIncidentHeaderComponent,
@@ -70,6 +73,41 @@ export class OfficerPanelComponent {
   readonly incidentId = input.required<string>();
 
   protected readonly clock = clockTime;
+
+  // ---------- Grifos cercanos (contrato 20): el oficial cambia su estado y queda en la bitácora ----------
+  readonly #hydrants = inject(HydrantsApi);
+  protected readonly $hydrantId = signal<string | null>(null);
+  protected readonly $hydrantSaving = signal(false);
+  /** El mismo id al reintentar después de un error: el backend no repite el cambio. */
+  #hydrantChangeId: string | null = null;
+
+  protected closeHydrant() {
+    this.$hydrantId.set(null);
+    this.#hydrantChangeId = null;
+  }
+  protected readonly $selectedHydrant = computed<HydrantStatusView | null>(() => {
+    const id = this.$hydrantId();
+    const nearby = this.store.$panel()?.incident.nearbyHydrants;
+    return (id && [...(nearby?.hydrants ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((hydrant) => hydrant.id === id)) || null;
+  });
+
+  protected saveHydrant(report: HydrantStatusReport) {
+    this.$hydrantSaving.set(true);
+    this.#hydrants.changeStatus(report.hydrantId, { status: report.hydrantStatus, incidentId: this.incidentId(), ...(report.note ? { note: report.note } : {}) }, (this.#hydrantChangeId ??= crypto.randomUUID())).subscribe({
+      next: ({ hydrant, applied }) => {
+        this.$hydrantSaving.set(false);
+        this.$hydrantId.set(null);
+          this.#hydrantChangeId = null;
+        this.#toast.show(applied ? `Grifo ${hydrant.code}: ${HYDRANT_STATUS_LABELS[report.hydrantStatus].toLowerCase()}.` : `Grifo ${hydrant.code}: ya había un cambio más nuevo.`, applied ? 'success' : 'warning');
+        this.store.refresh();
+      },
+      error: (error) => {
+        this.$hydrantSaving.set(false);
+        this.#toast.show(readApiError(error).status === 0 ? 'No hay conexión. Vuelve a intentarlo: no se duplicará.' : 'No se pudo cambiar el estado del grifo.', 'error');
+      },
+    });
+  }
+
   protected readonly warningLabels = COMMAND_WARNING_LABELS;
   protected readonly $closed = computed(() => this.store.$panel()?.incident.status === 'CLOSED');
   /** Asistencia (contrato 15): la cambia cualquier oficial con `incidents:command`, mientras el parte no esté firmado. */

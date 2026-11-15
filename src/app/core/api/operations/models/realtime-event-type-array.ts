@@ -20,5 +20,6 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'vehicle-log.changed',
   'incident-report.changed',
   'agency.notified',
-  'kiosk.revoked'
+  'kiosk.revoked',
+  'hydrant.updated'
 ];

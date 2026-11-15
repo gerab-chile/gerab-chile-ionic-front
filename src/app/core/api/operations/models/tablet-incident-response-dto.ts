@@ -4,6 +4,7 @@
 import { AlarmTone } from '../models/alarm-tone';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
+import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { TabletIncidentTypeResponseDto } from '../models/tablet-incident-type-response-dto';
 import { TabletLocationResponseDto } from '../models/tablet-location-response-dto';
 export interface TabletIncidentResponseDto {
@@ -26,6 +27,11 @@ export interface TabletIncidentResponseDto {
   firstActions: Array<string>;
   id: string;
   location: TabletLocationResponseDto | null;
+
+  /**
+   * Contract 20: the nearest hydrants of the emergency for the attack card (above the first actions): up to 3 within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location
+   */
+  nearbyHydrants: NearbyHydrantsResponseDto | null;
   number: number;
   priority: IncidentPriority;
   reference: string | null;

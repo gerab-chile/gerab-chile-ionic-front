@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, SectionLabelComponent } from 'src/ui';
+import { ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
 import {
   AGENCY_LABELS,
   clockTime,
@@ -30,7 +30,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, SectionLabelComponent],
+  imports: [ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': "'Emergencia ' + $incident().number" },
   template: `
@@ -87,6 +87,12 @@ const DOT: Record<string, string> = {
       </div>
     }
 
+    @if (incident.nearbyHydrants) {
+      <div class="border-border border-b px-4 py-3">
+        <app-nearby-hydrants compact [actionable]="$open()" [nearby]="incident.nearbyHydrants" (picked)="$hydrantPicked.emit($event)" />
+      </div>
+    }
+
     <section class="border-border flex flex-col gap-1 border-b px-4 py-3" aria-labelledby="dispatches-title">
       <div class="flex items-center gap-2">
         <app-section-label id="dispatches-title" class="grow">Carros en esta emergencia</app-section-label>
@@ -108,6 +114,10 @@ const DOT: Record<string, string> = {
           <span class="grow">{{ statusOf(dispatch) }} · {{ time(dispatch.statusAt) }}</span>
           @if (dispatch.task) {
             <span class="text-muted-foreground">{{ dispatch.task }}</span>
+          }
+          <!-- Contrato 21: el grifo del que toma agua. -->
+          @if (dispatch.connectedHydrant; as connected) {
+            <span class="text-muted-foreground flex items-center gap-1 whitespace-nowrap"><app-icon name="plug" [size]="16" />grifo {{ connected.hydrant ?? '' }}</span>
           }
           <app-icon name="chevron-right" [size]="18" class="text-muted-foreground" />
         </button>
@@ -170,6 +180,8 @@ export class IncidentDetailComponent {
   readonly $closeIncident = output<void>({ alias: 'closeIncident' });
   /** El mando por radio: la central lo asigna (contrato 11). */
   readonly $assignCommander = output<void>({ alias: 'assignCommander' });
+  /** Contrato 20: un grifo cercano tocado, para cambiar su estado. */
+  readonly $hydrantPicked = output<string>({ alias: 'hydrantPicked' });
 
   protected readonly time = clockTime;
   protected readonly $open = computed(() => !['OPERATIONALLY_CLOSED', 'CLOSED'].includes(this.$incident().status));

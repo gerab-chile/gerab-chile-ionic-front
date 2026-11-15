@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   createKioskPairingRequest,
@@ -9,6 +10,7 @@ import {
   createVehicleTabletEvents,
   createVehicleTabletPositions,
   deleteVehicleTabletDriver,
+  findAllVehicleTabletHydrants,
   findAllVehicleTabletIncidents,
   findKioskPairingStatus,
   findVehicleLogCloseDraft,
@@ -18,6 +20,7 @@ import {
 } from 'src/app/core/api/operations/functions';
 import { VehicleTabletEventRequestDto } from 'src/app/core/api/operations/models';
 import { withEtag, withKioskToken } from 'src/app/core/interceptor';
+import { Hydrant } from 'src/app/shared/hydrants';
 import { FACT_LABELS } from './vehicle-tablet.labels';
 import { UnitDeviceStore } from './unit-device.store';
 import { VehicleTabletApi } from './vehicle-tablet.api';
@@ -109,6 +112,13 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
 
   equipmentMovement(input: EquipmentMovementInput): Observable<EquipmentMovement> {
     return this.#withToken((context) => this.#api.invoke(createVehicleTabletEquipmentMovement, { body: input }, context));
+  }
+
+  hydrants(etag: string | null): Observable<Readonly<{ etag: string | null; hydrants: readonly Hydrant[] }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findAllVehicleTabletHydrants, etag ? { 'If-None-Match': etag } : {}, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), hydrants: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
   }
 
   #withToken<T>(request: (context: ReturnType<typeof withKioskToken>) => Observable<T>, etag = false): Observable<T> {

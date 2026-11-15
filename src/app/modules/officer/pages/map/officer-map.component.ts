@@ -3,22 +3,26 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { environment } from 'src/environments/environment';
-import { MapComponent, MapMarker, MapMarkerTone, NoticeComponent, TopBarComponent, SKELETONS} from 'src/ui';
+import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
+import { MapComponent, MapHydrant, MapMarker, MapMarkerTone, NoticeComponent, TopBarComponent, SKELETONS} from 'src/ui';
 import { OfficerPanelStore } from '../../data-access';
 
 const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'warning', ON_SCENE: 'alarm', LEAVING_SCENE: 'neutral', IN_STATION: 'success', OUT_OF_SERVICE: 'inactive' };
 
-/** «Mapa» del panel del oficial: la emergencia y los carros con su última posición (se actualiza cada 5 s). */
+/**
+ * «Mapa» del panel del oficial: la emergencia, los carros con su última posición (se actualiza cada 5 s) y los grifos
+ * (contrato 20): todos los del cuerpo si el cargo puede verlos y, si no, los cercanos que trae la emergencia.
+ */
 @Component({
   selector: 'app-officer-map',
   imports: [...SKELETONS, MapComponent, NoticeComponent, TopBarComponent],
-  providers: [OfficerPanelStore],
+  providers: [OfficerPanelStore, HydrantsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
     <app-top-bar title="Mapa de la emergencia" backLabel="Panel" (back)="back()" />
     @if ($center(); as center) {
-      <app-map class="min-h-0 flex-1" label="Mapa de la emergencia" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [markers]="$markers()" />
+      <app-map class="min-h-0 flex-1" label="Mapa de la emergencia" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" />
     } @else if (store.$panel()) {
       <app-notice class="m-4" variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
     } @else {
@@ -37,6 +41,13 @@ export class OfficerMapComponent {
   protected readonly tilesUrl = environment.mapTilesUrl;
   protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
   protected readonly $center = computed(() => this.store.$panel()?.incident.location ?? null);
+  readonly #catalog = inject(HydrantsStore);
+  protected readonly $hydrants = computed<MapHydrant[]>(() => {
+    const nearby = this.store.$panel()?.incident.nearbyHydrants;
+    const highlighted = nearbyIds(nearby);
+    if (this.#catalog.$hydrants().length) return toMapHydrants(this.#catalog.$hydrants(), highlighted);
+    return [...(nearby?.hydrants ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].map((hydrant) => ({ id: hydrant.id, point: hydrant.location, code: hydrant.code, status: hydrant.status, highlighted: true }));
+  });
   protected readonly $markers = computed<MapMarker[]>(() => {
     const incident = this.store.$panel()?.incident;
     if (!incident?.location) return [];

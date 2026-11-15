@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { PERMISSIONS, permissionGuard } from 'src/app/core/permissions';
+import { HydrantsComponent } from './pages/hydrants/hydrants.component';
 import { ModulesComponent } from './pages/modules/modules.component';
 import { PermissionsComponent } from './pages/permissions/permissions.component';
 import { RolesComponent } from './pages/roles/roles.component';
@@ -21,6 +22,13 @@ const routes: Routes = [
   {
     path: 'stations',
     component: StationsComponent,
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+  },
+  {
+    // GET /hydrants pide tenant-settings:see (contrato 20).
+    path: 'hydrants',
+    component: HydrantsComponent,
     canActivate: [permissionGuard],
     data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
   },

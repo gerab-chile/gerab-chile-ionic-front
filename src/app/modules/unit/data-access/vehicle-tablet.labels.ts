@@ -1,5 +1,5 @@
+import { HYDRANT_STATUS_LABELS } from 'src/app/shared/hydrants';
 import { CannotDepartReason, DeviceCheckKey, EquipmentUnavailableReason, FuelLevel, PresenceState, VehicleLogWarningCode, VehicleTabletEvent } from './vehicle-tablet.models';
-
 export { FACT_LABELS, DISPATCH_STATUS_LABELS, DISPATCH_STATUS_TONE, VEHICLE_TYPE_LABELS, clockTime, distanceLabel, duration } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 
 /** Hechos que la alarma resalta como críticos (contrato 10, punto 11). */
@@ -60,6 +60,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   INVALID_EVENT: 'venía con datos que el sistema no reconoce',
   ID_CONFLICT: 'el evento chocó con otro',
   RADIO_CODE_MISMATCH: 'la clave no corresponde',
+  HYDRANT_NOT_FOUND: 'el grifo ya no está en el catastro',
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -116,6 +117,8 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Bomba detenida';
     case 'HYDRANT_CONNECTED':
       return `Conectado a grifo ${event.hydrant}`;
+    case 'HYDRANT_DISCONNECTED':
+      return 'Desconectado del grifo';
     case 'WATER_LEVEL':
       return `Agua del estanque al ${event.percent} %`;
     case 'SUPPLY_REQUESTED':
@@ -128,5 +131,7 @@ export function localEventText(event: VehicleTabletEvent): string {
       return event.text;
     case 'CREW_CONFIRMED':
       return 'Se suma a la tripulación';
+    case 'HYDRANT_STATUS_REPORTED':
+      return `Grifo: ${HYDRANT_STATUS_LABELS[event.hydrantStatus]}${event.note ? ` (${event.note})` : ''}`;
   }
 }

@@ -11,6 +11,7 @@ import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
+import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
 export interface IncidentDetailResponseDto {
   address: IncidentSummaryAddressResponseDto;
@@ -38,6 +39,11 @@ export interface IncidentDetailResponseDto {
   firstDepartureAt: string | null;
   id: string;
   location: GeoPointDto | null;
+
+  /**
+   * Contract 20: up to 3 hydrants within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location
+   */
+  nearbyHydrants: NearbyHydrantsResponseDto | null;
   number: number;
   operationallyClosedAt: string | null;
   preliminaryType: IncidentSummaryTypeResponseDto | null;
