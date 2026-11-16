@@ -10,8 +10,8 @@ const POLL_MS = 5 * 60_000;
 
 /**
  * Los grifos del cuerpo para una pantalla con sesión (la central, el mapa del oficial, el catastro): se piden al abrir y
- * con cada `hydrant.updated` de la sala del cuerpo (contrato 20). Sin permiso para verlos (`tenant-settings:see`) la
- * lista queda vacía y el mapa sigue sin la capa. Se provee en la pantalla: `providers: [HydrantsStore]`.
+ * con cada `hydrant.updated` de la sala `hydrants:<tenantId>` (contratos 20 y 22). Sin permiso para verlos
+ * (`HYDRANTS_ACCESS`) la lista queda vacía y el mapa sigue sin la capa. Se provee en la pantalla: `providers: [HydrantsStore]`.
  */
 @Injectable()
 export class HydrantsStore {
@@ -22,7 +22,7 @@ export class HydrantsStore {
   constructor() {
     const realtime = inject(RealtimeService);
     realtime
-      .watch({ rooms: () => [realtime.tenantRoom()], types: ['hydrant.updated'], pollMs: POLL_MS })
+      .watch({ rooms: () => [realtime.tenantRoom('hydrants')], types: ['hydrant.updated'], pollMs: POLL_MS })
       .pipe(
         exhaustMap(() => this.#api.list().pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(),

@@ -36,5 +36,10 @@ export interface VehicleTabletStateResponseDto {
    */
   pendingCloses: Array<PendingCloseResponseDto>;
   shiftChangeAt: string;
+
+  /**
+   * Contract 22: the fire department of the tablet, to subscribe to the room hydrants:<tenantId> (also offline: it is in the saved state)
+   */
+  tenantId: string;
   vehicle: TabletVehicleResponseDto;
 }

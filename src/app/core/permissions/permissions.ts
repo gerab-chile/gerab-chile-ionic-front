@@ -75,6 +75,9 @@ export const PERMISSIONS = {
   },
 } as const;
 
+/** Quién lee el catastro de grifos (`GET /hydrants` y la sala `hydrants:<tenantId>`, contrato 22): basta uno. */
+export const HYDRANTS_ACCESS = [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE];
+
 /** Material mayor (contratos 10 y 12): cada sección con quién la ve. */
 export const MATERIAL_ACCESS = {
   /** La flota y la hoja de vida: el teniente de máquinas, el capitán, la administración y la central. */

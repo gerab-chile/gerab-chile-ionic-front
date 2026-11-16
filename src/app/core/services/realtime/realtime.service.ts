@@ -73,11 +73,14 @@ export class RealtimeService {
     });
   }
 
-  /** «tenant:<id>» del cuerpo de la sesión (vacío hasta que carga whoami, que se pide si falta). */
-  tenantRoom(): string {
+  /**
+   * «tenant:<id>» del cuerpo de la sesión (vacío hasta que carga whoami, que se pide si falta). Con `hydrants`, la sala
+   * de los grifos del cuerpo (contrato 22), que también acepta a quien solo hace las rondas.
+   */
+  tenantRoom(kind: 'tenant' | 'hydrants' = 'tenant'): string {
     const tenantId = this.#whoami.$whoami()?.user.tenantId;
     if (!tenantId) void this.#whoami.load();
-    return tenantId ? `tenant:${tenantId}` : '';
+    return tenantId ? `${kind}:${tenantId}` : '';
   }
 
   /** El marcador y la tablet se conectan con su token de equipo, no con una sesión. */

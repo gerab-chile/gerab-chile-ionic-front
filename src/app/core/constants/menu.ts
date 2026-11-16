@@ -1,5 +1,5 @@
 import { SideNavGroup, TabBarItem } from 'src/ui';
-import { MATERIAL_ACCESS, PERMISSIONS } from '../permissions';
+import { HYDRANTS_ACCESS, MATERIAL_ACCESS, PERMISSIONS } from '../permissions';
 
 /*
  * Módulos de la app. Las entradas con `permission` solo se muestran a quien lo tiene (AccessService);
@@ -41,8 +41,8 @@ const ADMINISTRATION: SideNavGroup = {
       route: '/admin/stations',
       permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE],
     },
-    // Catastro de grifos (contrato 20): la lista pide tenant-settings:see.
-    { label: 'Grifos', icon: 'droplet', route: '/admin/hydrants', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+    // Catastro de grifos (contratos 20 y 22): también para quien hace las rondas, con solo hydrants:manage.
+    { label: 'Grifos', icon: 'droplet', route: '/admin/hydrants', permission: HYDRANTS_ACCESS },
     { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
     { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
     { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },

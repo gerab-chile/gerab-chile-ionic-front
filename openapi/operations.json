@@ -5063,7 +5063,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond` or `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5088,7 +5088,10 @@
           "incidents:close",
           "fleet:manage",
           "reports:see",
-          "alerts:respond"
+          "alerts:respond",
+          "tenant-settings:see",
+          "tenant-settings:manage",
+          "hydrants:manage"
         ]
       }
     },
@@ -5458,7 +5461,7 @@
     },
     "/operations/api/hydrants": {
       "get": {
-        "description": "Not archived, by code. status: «Grifos con problemas»; needsLocation: «Por ubicar». With If-None-Match: 304 when nothing changed (also after hydrant.updated).",
+        "description": "tenant-settings:see, tenant-settings:manage or hydrants:manage (hydrants:see-module is only the menu). Not archived, by code. status: «Grifos con problemas»; needsLocation: «Por ubicar». With If-None-Match: 304 when nothing changed (also after hydrant.updated).",
         "operationId": "findAllHydrants",
         "parameters": [
           {
@@ -5510,7 +5513,7 @@
             "description": "Not modified (same ETag)"
           },
           "403": {
-            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5530,7 +5533,9 @@
           "Hydrants"
         ],
         "x-required-permissions": [
-          "tenant-settings:see"
+          "tenant-settings:see",
+          "tenant-settings:manage",
+          "hydrants:manage"
         ]
       },
       "post": {
@@ -23265,6 +23270,11 @@
       "VehicleTabletStateResponseDto": {
         "type": "object",
         "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 22: the fire department of the tablet, to subscribe to the room hydrants:<tenantId> (also offline: it is in the saved state)"
+          },
           "vehicle": {
             "$ref": "#/components/schemas/TabletVehicleResponseDto"
           },
@@ -23320,6 +23330,7 @@
           }
         },
         "required": [
+          "tenantId",
           "vehicle",
           "dispatchMode",
           "driver",

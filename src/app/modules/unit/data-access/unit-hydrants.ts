@@ -1,26 +1,27 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, exhaustMap, from, switchMap } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { Hydrant } from 'src/app/shared/hydrants';
 import { UnitOutbox } from './unit-outbox';
+import { UnitStore } from './unit.store';
 import { VehicleTabletApi } from './vehicle-tablet.api';
 
 const DB = 'gerab-unit-hydrants';
 const STORE = 'catalog';
 const KEY = 'list';
-/** Sin conexión en vivo: la lista cambia poco y casi siempre responde 304. */
+/** El cuerpo de la tablet, para entrar a su sala también al arrancar sin señal (el estado no se guarda en el equipo). */
+const TENANT_KEY = 'gerab-unit-tenant';
+/** Sin conexión en vivo: la lista cambia poco y casi siempre responde 304. Con conexión, el respaldo es cada 5 min. */
 const POLL_MS = 60_000;
 
 type Saved = Readonly<{ etag: string | null; hydrants: readonly Hydrant[]; savedAt: string }>;
 
 /**
  * Grifos del cuerpo en la tablet (contrato 20): la lista completa guardada en el equipo (IndexedDB), para dibujar el mapa
- * también en reposo y sin señal. Se pide con `If-None-Match` al abrir, al reconectar y cada 60 s (casi siempre 304).
+ * también en reposo y sin señal. Se pide con `If-None-Match` al abrir, al reconectar y con cada `hydrant.updated` de la
+ * sala `hydrants:<tenantId>` (contrato 22: el `tenantId` viene en el estado). Sin conexión en vivo, cada 60 s.
  * Los cambios de estado que siguen en la cola se ven encima de la lista guardada, como el resto de los eventos.
- *
- * La tablet aún no conoce el id de su cuerpo, así que todavía no entra a la sala `hydrants:<tenantId>`; queda pedido al
- * backend en el contrato 20 y, mientras tanto, la consulta de respaldo trae los cambios.
  */
 @Injectable()
 export class UnitHydrants {
@@ -47,8 +48,16 @@ export class UnitHydrants {
 
   constructor() {
     const restored = this.#restore();
+    const store = inject(UnitStore);
+    const savedTenant = readTenant();
+    const $tenantId = computed(() => store.$state()?.tenantId ?? savedTenant);
+    let written = savedTenant;
+    effect(() => {
+      const tenantId = store.$state()?.tenantId;
+      if (tenantId && tenantId !== written) writeTenant((written = tenantId));
+    });
     inject(RealtimeService)
-      .watch({ rooms: () => [], types: ['hydrant.updated'], pollMs: POLL_MS })
+      .watch({ rooms: () => [$tenantId() ? `hydrants:${$tenantId()}` : ''], types: ['hydrant.updated'], pollMs: POLL_MS })
       .pipe(
         exhaustMap(() => from(restored).pipe(switchMap(() => this.#api.hydrants(this.#saved()?.etag ?? null).pipe(catchError(() => EMPTY))))),
         takeUntilDestroyed(),
@@ -89,6 +98,22 @@ export class UnitHydrants {
     this.#saved.set(saved);
     const db = await this.#db;
     db?.transaction(STORE, 'readwrite').objectStore(STORE).put(saved, KEY);
+  }
+}
+
+function readTenant(): string | null {
+  try {
+    return localStorage.getItem(TENANT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeTenant(tenantId: string) {
+  try {
+    localStorage.setItem(TENANT_KEY, tenantId);
+  } catch {
+    // Sin almacenamiento: entra a la sala cuando llegue el estado.
   }
 }
 
