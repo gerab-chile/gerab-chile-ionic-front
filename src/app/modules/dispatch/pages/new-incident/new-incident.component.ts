@@ -15,7 +15,15 @@ import {
 } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
+import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import {
+  emptyMissingPersonDraft,
+  MissingPersonDraft,
+  missingPersonDraftProblem,
+  missingPersonDraftToInput,
+  MissingPersonFormComponent,
+} from 'src/app/shared/missing-persons';
 import {
   ButtonComponent,
   CentralHeaderComponent,
@@ -26,6 +34,7 @@ import {
   HeadingComponent,
   IconComponent,
   InputComponent,
+  NoticeComponent,
   OptionCardComponent,
   RadioComponent,
   ToastService,
@@ -98,6 +107,8 @@ const NO_SEARCH: SearchState = { options: [], searching: false, error: null };
     SuggestedTypeCardComponent,
     SuggestedVehiclesCardComponent,
     CallerInstructionsCardComponent,
+    MissingPersonFormComponent,
+    NoticeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-incident.component.html',
@@ -363,6 +374,18 @@ export class NewIncidentComponent {
 
   // «Cambiar la clave»: con buscador por código o por texto (el árbol RM tiene más de cien claves).
   readonly $typeQuery = signal('');
+  /**
+   * Búsqueda de personas (contrato 23): la clave sugerida o elegida es búsqueda, así que se pide la ficha. Lo mínimo para
+   * dar la alarma; el resto se completa en el detalle. Sin ficha igual se puede dar la alarma.
+   */
+  readonly $isSearch = computed(() => {
+    const type = this.$type();
+    return !!type && !!this.$types()?.find((option) => option.id === type.id)?.isSearch;
+  });
+  readonly $missingDraft = signal<MissingPersonDraft>(emptyMissingPersonDraft());
+  readonly $missingProblem = signal<string | null>(null);
+  readonly canSeeSensitive = inject(AccessService).can(PERMISSIONS.SEARCHES.SEE_SENSITIVE);
+
   readonly $filteredTypes = computed(() => searchIncidentTypes(this.$types() ?? [], this.$typeQuery()));
 
   openTypeSheet() {
@@ -409,6 +432,8 @@ export class NewIncidentComponent {
       this.form().focusAddress();
       return;
     }
+    const missingPersons = this.#missingPersons();
+    if (missingPersons === null) return;
     const address = this.$address();
     // Los carros son los que la central vio al apretar; la clave y la prioridad, las de los hechos marcados.
     const dispatchVehicleIds = dispatch ? this.$selectedVehicleIds() : [];
@@ -431,6 +456,7 @@ export class NewIncidentComponent {
             preliminaryTypeId: this.$type()?.id ?? null,
             priority: this.$priority(),
             dispatchVehicleIds,
+            missingPersons,
           }),
         ),
         finalize(() => this.$busy.set(null)),
@@ -503,6 +529,17 @@ export class NewIncidentComponent {
   }
 
   /** Deja la pantalla lista para el próximo llamado. */
+  /** La ficha para `POST /incidents`: vacía no va; a medias, avisa y no deja crear (null). */
+  #missingPersons() {
+    const draft = this.$missingDraft();
+    const empty = JSON.stringify(draft) === JSON.stringify(emptyMissingPersonDraft());
+    if (!this.$isSearch() || empty) return [];
+    const problem = missingPersonDraftProblem(draft);
+    this.$missingProblem.set(problem);
+    if (problem) return null;
+    return [{ id: crypto.randomUUID(), ...missingPersonDraftToInput(draft, { withSensitive: this.canSeeSensitive }) }];
+  }
+
   reset() {
     // Con alarma, el preaviso ya pasó a ser la alarma (mismo id): solo se olvida aquí.
     this.$preAlert.set(null);
@@ -518,6 +555,8 @@ export class NewIncidentComponent {
     this.$query.set('');
     this.$address.set(null);
     this.$chosenType.set(null);
+    this.$missingDraft.set(emptyMissingPersonDraft());
+    this.$missingProblem.set(null);
     this.$priorityOverride.set(null);
     this.$vehicleOverrides.set({});
     this.$dismissedDuplicates.set([]);

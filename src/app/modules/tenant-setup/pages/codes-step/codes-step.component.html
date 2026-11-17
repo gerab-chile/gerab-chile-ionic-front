@@ -138,6 +138,24 @@
               [disabled]="!canManage || $savingPolicy()"
               (changed)="saveAlertSetting({ allowDirectToScene: $event })" />
           </div>
+          <div class="border-border flex flex-wrap items-center gap-3 border-t px-4 py-3">
+            <label class="flex grow flex-col" for="search-retention">
+              <span class="text-body font-bold">Datos de las personas buscadas</span>
+              <span class="text-caption text-muted-foreground">Días después de cerrar la búsqueda en que se borran el nombre, la descripción y los datos médicos. De 1 a 365.</span>
+            </label>
+            <input
+              app-input
+              mono
+              id="search-retention"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="365"
+              class="w-28"
+              [value]="settings.value().searchSensitiveRetentionDays"
+              [disabled]="!canManage || $savingPolicy()"
+              (change)="saveRetention($any($event.target).value)" />
+          </div>
           <div class="border-border flex flex-col gap-3 border-t px-4 py-3">
             <span class="flex flex-col">
               <span class="text-body font-bold">Tonos de alarma</span>
@@ -303,6 +321,9 @@
           @if (firstActionsOf(type); as firstActions) {
             <span class="text-caption text-muted-foreground">{{ firstActions }}</span>
           }
+          @if (type.isSearch) {
+            <span class="text-caption text-muted-foreground">Búsqueda de personas: pide la ficha de la persona</span>
+          }
           <app-chip [variant]="type.minimumResourcesCustomized ? 'info' : 'neutral'">
             {{ type.minimumResourcesCustomized ? 'Editado por el cuerpo' : 'De la plantilla' }}
           </app-chip>
@@ -374,6 +395,13 @@
           </button>
         </div>
       }
+    </div>
+    <div class="border-border rounded-tile flex items-center gap-3 border px-4 py-3">
+      <span class="flex grow flex-col">
+        <span class="text-body font-bold">Es búsqueda de personas</span>
+        <span class="text-caption text-muted-foreground">Al crear la emergencia, la central llena la ficha de la persona buscada.</span>
+      </span>
+      <app-toggle ariaLabel="Es búsqueda de personas" [checked]="typeForm.controls.isSearch.value" (changed)="typeForm.controls.isSearch.setValue($event)" />
     </div>
     <fieldset class="flex flex-col gap-2">
       <legend class="text-body text-muted-foreground mb-1">Material mínimo · carros que la central despacha con esta clave</legend>

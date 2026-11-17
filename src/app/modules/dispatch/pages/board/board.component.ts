@@ -10,6 +10,7 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityBoard } from 'src/app/modules/kiosk/data-access';
+import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView, HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { environment } from 'src/environments/environment';
 import {
@@ -120,6 +121,7 @@ const COMMANDER_WARNINGS: Record<string, string> = {
     CommanderSheetComponent,
     IncidentAttendanceComponent,
     HydrantStatusSheetComponent,
+    MissingPersonsSectionComponent,
     ChoiceChipComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -605,6 +607,11 @@ export class BoardComponent {
 
   /** «Capacidad de respuesta ahora» (contrato 09). Sin el permiso o sin conexión, la central sigue sin ella. */
   readonly $capacity = signal<AvailabilityBoard['companies'] | null>(null);
+
+  /** Se agregó, cambió o quitó una ficha de persona buscada (contrato 23): el detalle y la bitácora de nuevo. */
+  protected missingPersonsChanged() {
+    this.#loadSelected(true);
+  }
 
   #refresh() {
     this.#availability.board().subscribe({ next: (board) => this.$capacity.set(board.companies), error: () => undefined });

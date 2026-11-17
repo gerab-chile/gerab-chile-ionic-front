@@ -37,6 +37,19 @@
     (queryChange)="onQuery($event)"
     (addressPicked)="pickAddress($event)" />
 
+  @if ($isSearch()) {
+    <section class="bg-card border-border rounded-card flex flex-col gap-4 border p-4" aria-labelledby="missing-person-title">
+      <div class="flex flex-col gap-1">
+        <h2 app-heading level="card-title" id="missing-person-title">Persona buscada</h2>
+        <p class="text-body text-muted-foreground">Lo que ven los equipos en la alarma y la tablet. Lo demás se completa después, en el detalle de la emergencia.</p>
+      </div>
+      <app-missing-person-form compact prefix="new-missing" [sensitive]="canSeeSensitive" [(draft)]="$missingDraft" />
+      @if ($missingProblem()) {
+        <app-notice variant="critical">{{ $missingProblem() }}</app-notice>
+      }
+    </section>
+  }
+
   <ng-container tplDetail>
     <app-suggested-type-card
       [type]="$type()"

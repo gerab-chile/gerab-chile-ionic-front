@@ -41,6 +41,11 @@ export interface UpdateTenantSettingsRequestDto {
   responseTimeTargets?: UpdateResponseTimeTargetsRequestDto;
 
   /**
+   * Contract 23: days after the close to purge the personal data of the persons searched (default 30)
+   */
+  searchSensitiveRetentionDays?: number;
+
+  /**
    * Shift change, HH:mm in the local time of the fire department
    */
   shiftChangeTime?: string;

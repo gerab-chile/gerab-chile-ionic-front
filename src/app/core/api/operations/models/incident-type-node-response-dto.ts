@@ -75,6 +75,11 @@ export interface IncidentTypeNodeResponseDto {
    */
   firstActionsSource: FirstActionsSource;
   id: string;
+
+  /**
+   * Contract 23: a search of missing persons (the front asks for the record of the person from the start)
+   */
+  isSearch: boolean;
   minimumResources: Array<MinimumResourceDto>;
 
   /**

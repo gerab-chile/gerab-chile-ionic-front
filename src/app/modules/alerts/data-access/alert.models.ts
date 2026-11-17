@@ -1,3 +1,4 @@
+import { MissingPersonPublic } from 'src/app/shared/missing-persons';
 import type {
   AlertResponseType,
   AtStationResponseDto,
@@ -35,6 +36,8 @@ export type AlertView = Readonly<{
   reference: string | null;
   location: GeoPoint | null;
   facts: readonly string[];
+  /** Búsqueda de personas (contrato 23): la ficha sin datos sensibles. */
+  missingPersons: readonly MissingPersonPublic[];
 }>;
 
 export function alertView(alert: MyAlert): AlertView {
@@ -48,6 +51,7 @@ export function alertView(alert: MyAlert): AlertView {
       reference: incident.address.reference,
       location: incident.location,
       facts: incident.facts,
+      missingPersons: incident.missingPersons ?? [],
     };
   }
   const pre = alert.preAlert;
@@ -59,5 +63,6 @@ export function alertView(alert: MyAlert): AlertView {
     reference: null,
     location: pre?.location ?? null,
     facts: [],
+    missingPersons: [],
   };
 }

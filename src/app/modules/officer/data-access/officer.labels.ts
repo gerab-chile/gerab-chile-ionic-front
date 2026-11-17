@@ -31,6 +31,7 @@ export const COMMAND_WARNING_LABELS: Record<CommandEventWarningCode, string> = {
   SKIPPED_STATUS: 'La emergencia saltó un estado intermedio.',
   STATUS_NOT_REVERTED: 'El hito quedó anulado, pero el estado de la emergencia no vuelve atrás: pídeselo a la central.',
   ALREADY_VOIDED: 'Ese hito ya estaba anulado.',
+  COMMANDER_WITHOUT_PERMISSION: 'Tomaste el mando de una búsqueda sin el permiso para dirigir búsquedas. Quedó registrado para que la comandancia lo revise.',
 };
 
 export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT', string> = {

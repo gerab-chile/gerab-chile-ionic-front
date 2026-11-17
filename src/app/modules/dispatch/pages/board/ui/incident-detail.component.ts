@@ -81,6 +81,8 @@ const DOT: Record<string, string> = {
       }
     </header>
 
+    <ng-content select="[missingPersons]" />
+
     @if ($firstActions().length) {
       <div class="border-border border-b px-4 py-1">
         <app-first-actions compact expanded [actions]="$firstActions()" />

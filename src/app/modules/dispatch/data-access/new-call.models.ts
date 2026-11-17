@@ -13,6 +13,7 @@ import {
   IncidentSuggestionsResponseDto,
   IncidentSummaryResponseDto,
   IncidentTypeRefResponseDto,
+  NewMissingPersonRequestDto,
   SuggestedVehicleResponseDto,
   VehicleListItemResponseDto,
   VehicleType,
@@ -48,7 +49,7 @@ export type AutocompleteResult = Readonly<AutocompleteAddressResponseDto>;
 export type IncidentTypeRef = Readonly<IncidentTypeRefResponseDto>;
 /** Tipo de emergencia elegible en «Cambiar…» (`GET /incident-types`, aplanado con su profundidad). */
 /** `firstActions`: las primeras medidas ya resueltas con la herencia (contrato 18), para el detalle en la central. */
-export type IncidentTypeOption = IncidentTypeRef & Readonly<{ priority: IncidentPriority; depth: number; firstActions: readonly string[] }>;
+export type IncidentTypeOption = IncidentTypeRef & Readonly<{ priority: IncidentPriority; depth: number; firstActions: readonly string[]; isSearch: boolean }>;
 export type Suggestions = Readonly<IncidentSuggestionsResponseDto>;
 export type SuggestedVehicle = Readonly<SuggestedVehicleResponseDto>;
 export type DuplicateIncident = Readonly<DuplicateIncidentResponseDto>;
@@ -93,6 +94,8 @@ export type CreateIncidentInput = Readonly<{
   preliminaryTypeId: string | null;
   priority: IncidentPriority | null;
   dispatchVehicleIds: readonly string[];
+  /** Búsqueda de personas (contrato 23): la ficha se crea con la emergencia, en el mismo viaje. */
+  missingPersons?: readonly NewMissingPersonRequestDto[];
 }>;
 
 /** «Llamado sin emergencia» y «Unir a la emergencia N» (`incidentId` solo con LINKED). */

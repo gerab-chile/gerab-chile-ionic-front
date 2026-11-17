@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { INCIDENT_STATUS_LABELS } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import { SEGMENTS, segmentDuration } from 'src/app/modules/dispatch/data-access/reports.api';
-import { ChipComponent, CodeComponent, SectionLabelComponent } from 'src/ui';
+import { toMissingPersonCard } from 'src/app/shared/missing-persons';
+import { ChipComponent, CodeComponent, MissingPersonCardComponent, SectionLabelComponent } from 'src/ui';
 import { clock, CREW_ROLE_LABELS, day, INCIDENT_TIMES, LOG_ORIGIN_LABELS, MY_RESPONSE_LABELS, MyIncidentDetail, MyIncidentVehicle } from '../data-access';
 
 /**
@@ -12,7 +13,7 @@ import { clock, CREW_ROLE_LABELS, day, INCIDENT_TIMES, LOG_ORIGIN_LABELS, MY_RES
  */
 @Component({
   selector: 'app-my-incident-detail',
-  imports: [ChipComponent, CodeComponent, SectionLabelComponent],
+  imports: [ChipComponent, CodeComponent, MissingPersonCardComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -45,6 +46,10 @@ import { clock, CREW_ROLE_LABELS, day, INCIDENT_TIMES, LOG_ORIGIN_LABELS, MY_RES
       </div>
       <p class="text-body text-muted-foreground">A cargo: {{ $commander() }}</p>
     </section>
+
+    @for (person of incident.missingPersons ?? []; track person.id) {
+      <app-missing-person-card class="@4xl:col-span-2" [person]="card(person)" />
+    }
 
     <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs" aria-labelledby="times-title">
       <h2 id="times-title"><app-section-label>Horas</app-section-label></h2>
@@ -112,6 +117,8 @@ export class MyIncidentDetailComponent {
   readonly $incident = input.required<MyIncidentDetail>({ alias: 'incident' });
 
   protected readonly times = INCIDENT_TIMES;
+  /** Persona buscada (contrato 23): sin datos sensibles. */
+  protected readonly card = toMissingPersonCard;
   protected readonly segments = SEGMENTS;
   protected readonly statusLabels = INCIDENT_STATUS_LABELS;
   protected readonly responses = MY_RESPONSE_LABELS;

@@ -101,6 +101,10 @@ export type { CreateIncidentStatusChange$Params as CreateIncidentStatusChange$Pa
 export { createIncidentStatusChange as createIncidentStatusChange } from './fn/incidents/create-incident-status-change';
 export type { CreateAgencyNotification$Params as CreateAgencyNotification$Params } from './fn/incidents/create-agency-notification';
 export { createAgencyNotification as createAgencyNotification } from './fn/incidents/create-agency-notification';
+export type { UpdateIncidentMissingPerson$Params as UpdateIncidentMissingPerson$Params } from './fn/incidents/update-incident-missing-person';
+export { updateIncidentMissingPerson as updateIncidentMissingPerson } from './fn/incidents/update-incident-missing-person';
+export type { DeleteIncidentMissingPerson$Params as DeleteIncidentMissingPerson$Params } from './fn/incidents/delete-incident-missing-person';
+export { deleteIncidentMissingPerson as deleteIncidentMissingPerson } from './fn/incidents/delete-incident-missing-person';
 export type { CreateCall$Params as CreateCall$Params } from './fn/calls/create-call';
 export { createCall as createCall } from './fn/calls/create-call';
 export type { FindTenantSettings$Params as FindTenantSettings$Params } from './fn/tenant-settings/find-tenant-settings';

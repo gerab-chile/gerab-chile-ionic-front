@@ -5,7 +5,8 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { CheckInResult, checkInMessage } from 'src/app/modules/kiosk/data-access';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { environment } from 'src/environments/environment';
-import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MissingPersonCardComponent, ToastService, TopBarComponent } from 'src/ui';
+import { toMissingPersonCard } from 'src/app/shared/missing-persons';
 import { alertView, FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
 import { Milestone, MilestonesComponent } from '../../ui/milestones.component';
 
@@ -24,7 +25,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-en-route',
-  imports: [TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, StationCheckInSheetComponent],
+  imports: [TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent, StationCheckInSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './en-route.component.html',
@@ -35,6 +36,8 @@ export class EnRouteComponent {
   readonly #theme = inject(ThemeService);
   readonly #toast = inject(ToastService);
   readonly $checkInOpen = signal(false);
+  /** Persona buscada (contrato 23): la ficha sin datos sensibles. */
+  protected readonly card = toMissingPersonCard;
 
   /** Llegué al cuartel (contrato 09): solo entrada (`direction: IN`); si ya estaba, el backend lo dice (`alreadyIn`). */
   marked(result: CheckInResult) {

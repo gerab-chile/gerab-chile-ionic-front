@@ -1,5 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { toMissingPersonCard } from 'src/app/shared/missing-persons';
+import { FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
 import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitHydrants } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
@@ -14,11 +15,11 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
 
 /**
  * Lo que llega de la emergencia mientras el carro va o está en el lugar: su estado según el mando, los avisos críticos,
- * los grifos cercanos (contrato 20, tocar uno cambia su estado), las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
+ * la persona buscada (contrato 23), los grifos cercanos (contrato 20, tocar uno cambia su estado), las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -35,6 +36,10 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
         </p>
         <p [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ event.text }}</p>
       </div>
+    }
+
+    @for (person of dispatch.incident.missingPersons ?? []; track person.id) {
+      <app-missing-person-card [person]="card(person)" [compact]="$compact()" />
     }
 
     <app-nearby-hydrants actionable [nearby]="dispatch.incident.nearbyHydrants" [compact]="$compact()" (picked)="catalog.select($event)" />
@@ -63,6 +68,8 @@ export class UnitIncidentNewsComponent {
 
   protected readonly catalog = inject(UnitHydrants);
   protected readonly clock = clockTime;
+  /** Persona buscada (contrato 23): la ficha sin datos sensibles, arriba de los grifos. */
+  protected readonly card = toMissingPersonCard;
   protected readonly dot = DOT;
   protected readonly statusLabels = DISPATCH_STATUS_LABELS;
   protected readonly $news = computed(() => INCIDENT_NEWS[this.$dispatch().incident.status] ?? null);

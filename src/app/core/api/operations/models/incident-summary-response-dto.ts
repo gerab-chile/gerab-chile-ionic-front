@@ -14,6 +14,11 @@ export interface IncidentSummaryResponseDto {
   createdAt: string;
   dispatchedVehicles: Array<DispatchedVehicleResponseDto>;
   id: string;
+
+  /**
+   * Contract 23: that type is a search of missing persons (the front shows the record of the person)
+   */
+  isSearch: boolean;
   location: GeoPointDto | null;
   number: number;
   priority: IncidentPriority;

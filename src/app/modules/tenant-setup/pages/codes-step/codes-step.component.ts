@@ -204,6 +204,21 @@ export class CodesStepComponent {
     );
   }
 
+  /** Plazo de borrado de las fichas de búsqueda (contrato 23): de 1 a 365 días desde el cierre. */
+  saveRetention(value: string) {
+    const days = Number(value);
+    if (days === this.settings.value()?.searchSensitiveRetentionDays) return;
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      this.#toast.show('Usa un número de días entre 1 y 365.', 'warning');
+      this.settings.reload();
+      return;
+    }
+    this.saveAlertSetting(
+      { searchSensitiveRetentionDays: days },
+      `Guardado. Los datos de las personas buscadas se borran ${days} ${days === 1 ? 'día' : 'días'} después de cerrar la búsqueda.`,
+    );
+  }
+
   saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0], message = 'Guardado. Se aplica en la siguiente alarma.', invalidMessage?: string) {
     if (!this.canManage || !this.settings.hasValue()) return;
     if (input.shiftChangeTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.shiftChangeTime)) {
@@ -291,6 +306,8 @@ export class CodesStepComponent {
     callerInstructions: [''],
     /** Primeras medidas propias (contrato 18), una por línea; se usa con `$firstActionsMode` en OWN. */
     firstActions: [''],
+    /** Búsqueda de personas (contrato 23): la central pide la ficha de la persona al crear la emergencia. */
+    isSearch: [false],
     // Material mínimo: cantidad por tipo de carro (0 = no se pide).
     minimum: this.#fb.group({
       PUMP: [0, COUNT],
@@ -398,6 +415,7 @@ export class CodesStepComponent {
       autoNotifications: type.autoNotifications.join(', '),
       callerInstructions: (type.callerInstructionsInherit ? type.effectiveCallerInstructions : type.callerInstructions).join('\n'),
       firstActions: (type.firstActions ?? type.effectiveFirstActions).join('\n'),
+      isSearch: type.isSearch,
       minimum: this.#minimumCounts(type),
     });
     this.$requiredMode.set(type.requiredSpecialtyIds === null ? 'INHERIT' : type.requiredSpecialtyIds.length ? 'OWN' : 'NONE');
@@ -429,6 +447,8 @@ export class CodesStepComponent {
       ...(this.#sameMinimum(raw.minimum, this.#minimumCounts(type)) ? {} : { minimumResources: this.#minimumList(raw.minimum) }),
       ...(required === undefined ? {} : { requiredSpecialtyIds: required }),
       ...(firstActions === undefined ? {} : { firstActions }),
+      // Como el material mínimo: mandarlo lo marca editado y la plantilla ya no lo cambia.
+      ...(raw.isSearch === type.isSearch ? {} : { isSearch: raw.isSearch }),
     };
     this.$saving.set(true);
     this.#codes.updateIncidentType(type.id, input).subscribe({

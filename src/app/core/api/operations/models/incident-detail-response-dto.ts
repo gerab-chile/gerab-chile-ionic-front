@@ -11,6 +11,7 @@ import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
+import { MissingPersonResponseDto } from '../models/missing-person-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
 export interface IncidentDetailResponseDto {
@@ -38,7 +39,17 @@ export interface IncidentDetailResponseDto {
    */
   firstDepartureAt: string | null;
   id: string;
+
+  /**
+   * Contract 23: that type is a search of missing persons (the front shows the record of the person)
+   */
+  isSearch: boolean;
   location: GeoPointDto | null;
+
+  /**
+   * Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)
+   */
+  missingPersons: Array<MissingPersonResponseDto>;
 
   /**
    * Contract 20: up to 3 hydrants within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location

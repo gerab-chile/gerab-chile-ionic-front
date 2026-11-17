@@ -43,6 +43,11 @@ export interface TenantSettingsResponseDto {
   responseTimeTargets: ResponseTimeTargetsResponseDto;
 
   /**
+   * Contract 23: days after the close (CLOSED) to purge the personal data of the persons searched (the sensitive data, the name, the description…); only the statistics stay
+   */
+  searchSensitiveRetentionDays: number;
+
+  /**
    * Shift change (HH:mm, local time): the 0-9 / 0-8 expires
    */
   shiftChangeTime: string;

@@ -38,6 +38,13 @@
         <app-notice variant="info" dismissible (dismissed)="outbox.dismissWarnings()">{{ warningLabels[code] }}</app-notice>
       }
 
+      <app-missing-persons-section
+        [incidentId]="panel.incident.id"
+        [persons]="panel.incident.missingPersons"
+        [search]="panel.incident.isSearch"
+        [editable]="canWriteMissingPersons && !$closed()"
+        (changed)="store.refresh()" />
+
       @if (panel.firstActions.length) {
         <section class="bg-card border-border rounded-card border px-4 py-2">
           <app-first-actions compact [expanded]="!$closed() && !$operationallyClosed()" [actions]="panel.firstActions" />

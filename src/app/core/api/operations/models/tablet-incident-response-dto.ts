@@ -4,6 +4,7 @@
 import { AlarmTone } from '../models/alarm-tone';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
+import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { TabletIncidentTypeResponseDto } from '../models/tablet-incident-type-response-dto';
 import { TabletLocationResponseDto } from '../models/tablet-location-response-dto';
@@ -26,7 +27,17 @@ export interface TabletIncidentResponseDto {
    */
   firstActions: Array<string>;
   id: string;
+
+  /**
+   * Contract 23: the type is a search of missing persons
+   */
+  isSearch: boolean;
   location: TabletLocationResponseDto | null;
+
+  /**
+   * Contract 23: the records of the persons searched, never with the sensitive data
+   */
+  missingPersons: Array<MissingPersonPublicResponseDto>;
 
   /**
    * Contract 20: the nearest hydrants of the emergency for the attack card (above the first actions): up to 3 within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location

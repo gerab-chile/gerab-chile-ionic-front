@@ -19,6 +19,10 @@
         <p class="text-body text-muted-foreground">{{ view?.address ?? 'Punto marcado en el mapa' }} · alarma {{ time(current.sentAt) }}</p>
       </div>
 
+      @for (person of view?.missingPersons ?? []; track person.id) {
+        <app-missing-person-card compact [person]="card(person)" />
+      }
+
       <app-milestones [milestones]="$milestones()" />
 
       <ul class="bg-card border-border rounded-card flex flex-col border px-4 py-1" aria-label="Carros">

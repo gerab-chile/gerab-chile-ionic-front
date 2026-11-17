@@ -37,6 +37,11 @@ export interface UpdateIncidentTypeRequestDto {
   firstActions?: Array<string> | null;
 
   /**
+   * Contract 23: a search of missing persons. Sent: from now on of the fire department (the template does not change it)
+   */
+  isSearch?: boolean;
+
+  /**
    * Minimum vehicles by type (one entry per type). Replaces the list
    */
   minimumResources?: Array<MinimumResourceRequestDto>;

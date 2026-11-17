@@ -8,6 +8,15 @@ export const PERMISSIONS = {
     SEE_MODULE: 'hydrants:see-module',
     MANAGE: 'hydrants:manage',
   },
+  /**
+   * Búsqueda de personas (contrato 23): `command` dirige una búsqueda y edita fichas; `see-sensitive` ve y escribe los
+   * datos médicos y de contacto de la persona buscada.
+   */
+  SEARCHES: {
+    SEE_MODULE: 'searches:see-module',
+    COMMAND: 'searches:command',
+    SEE_SENSITIVE: 'searches:see-sensitive',
+  },
   MODULES: {
     SEE: 'modules:see-module',
     GET_ALL: 'modules:get-all-modules',
@@ -74,6 +83,9 @@ export const PERMISSIONS = {
     SEE: 'reports:see',
   },
 } as const;
+
+/** Quién crea y edita fichas de personas buscadas (`PUT /incidents/{id}/missing-persons/{id}`, contrato 23). */
+export const MISSING_PERSONS_WRITE = [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.INCIDENTS.COMMAND];
 
 /** Quién lee el catastro de grifos (`GET /hydrants` y la sala `hydrants:<tenantId>`, contrato 22): basta uno. */
 export const HYDRANTS_ACCESS = [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE];

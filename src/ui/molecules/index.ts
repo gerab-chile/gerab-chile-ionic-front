@@ -22,3 +22,4 @@ export * from './line-chart';
 export * from './skeletons';
 export * from './first-actions';
 export * from './nearby-hydrants';
+export * from './missing-person-card';

@@ -3,6 +3,7 @@
 
 import { AlertResponseType } from '../models/alert-response-type';
 import { IncidentStatus } from '../models/incident-status';
+import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
 import { MyIncidentCommanderResponseDto } from '../models/my-incident-commander-response-dto';
 import { MyIncidentTimesResponseDto } from '../models/my-incident-times-response-dto';
 import { MyIncidentVehicleResponseDto } from '../models/my-incident-vehicle-response-dto';
@@ -26,9 +27,19 @@ export interface MyIncidentDetailResponseDto {
   incidentId: string;
 
   /**
+   * Contract 23: the type is a search of missing persons
+   */
+  isSearch: boolean;
+
+  /**
    * The public log, newest first: creation, dispatch, 6-x, status, 7-0, milestones, sub code and agencies. Never notes, calls, field report, photos nor the report
    */
   log: Array<PublicLogLineResponseDto>;
+
+  /**
+   * Contract 23: who is searched, never with the sensitive data
+   */
+  missingPersons: Array<MissingPersonPublicResponseDto>;
 
   /**
    * My last answer to the alarm

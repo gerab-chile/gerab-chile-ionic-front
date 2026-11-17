@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
 import { readApiError } from 'src/app/core/utils';
+import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { HYDRANT_STATUS_LABELS, HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
 import { ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import {
@@ -45,6 +47,7 @@ const REJECTION_TEXT: Record<string, string> = {
     IconComponent,
     NearbyHydrantsComponent,
     MilestoneGridComponent,
+    MissingPersonsSectionComponent,
     NoticeComponent,
     OfficerIncidentHeaderComponent,
     OfficerNoteSheetComponent,
@@ -73,6 +76,8 @@ export class OfficerPanelComponent {
   readonly incidentId = input.required<string>();
 
   protected readonly clock = clockTime;
+  /** Fichas de personas buscadas (contrato 23): el oficial a cargo, quien dirige búsquedas o la central. */
+  protected readonly canWriteMissingPersons = inject(AccessService).can(MISSING_PERSONS_WRITE);
 
   // ---------- Grifos cercanos (contrato 20): el oficial cambia su estado y queda en la bitácora ----------
   readonly #hydrants = inject(HydrantsApi);

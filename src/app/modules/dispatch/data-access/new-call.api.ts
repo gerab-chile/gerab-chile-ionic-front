@@ -81,6 +81,7 @@ export class NewCallApi {
         preliminaryTypeId: input.preliminaryTypeId ?? undefined,
         priority: input.priority ?? undefined,
         dispatchVehicleIds: [...input.dispatchVehicleIds],
+        ...(input.missingPersons?.length ? { missingPersons: [...input.missingPersons] } : {}),
       },
     });
   }
@@ -133,8 +134,8 @@ function callBody(call: CallInput) {
 }
 
 function flatten(nodes: readonly IncidentTypeNodeResponseDto[], depth: number): IncidentTypeOption[] {
-  return nodes.flatMap(({ id, code, name, priority, effectiveFirstActions, children }) => [
-    { id, code, name, priority, depth, firstActions: effectiveFirstActions },
+  return nodes.flatMap(({ id, code, name, priority, effectiveFirstActions, isSearch, children }) => [
+    { id, code, name, priority, depth, firstActions: effectiveFirstActions, isSearch },
     ...flatten(children, depth + 1),
   ]);
 }

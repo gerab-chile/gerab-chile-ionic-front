@@ -5063,7 +5063,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond` or `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond` or `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5091,7 +5091,8 @@
           "alerts:respond",
           "tenant-settings:see",
           "tenant-settings:manage",
-          "hydrants:manage"
+          "hydrants:manage",
+          "searches:command"
         ]
       }
     },
@@ -5961,6 +5962,187 @@
         ]
       }
     },
+    "/operations/api/incidents/{incidentId}/missing-persons/{id}": {
+      "put": {
+        "description": "Any emergency accepts records. Idempotent by id: without version it creates it (the same content again: 200); with the version read it replaces it (an omitted field is empty, except sensitive, which is not changed). The log keeps a line without personal data, and incident.updated is published.",
+        "operationId": "updateIncidentMissingPerson",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissingPersonRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced, or the same create again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `searches:command` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the record (version without a record), or of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_MISSING_PERSON { version } (another change first) · INCIDENT_CLOSED (signed report) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "MISSING_PERSON_IDENTITY (without name nor description) · MISSING_PERSONS_LIMIT { max: 10 }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create or replace the record of a person searched (contract 23)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "searches:command",
+          "incidents:command"
+        ]
+      },
+      "delete": {
+        "description": "The record stays marked (never deleted from the table), and its personal and sensitive data is cleared at once. A line in the log.",
+        "operationId": "deleteIncidentMissingPerson",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `searches:command` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the record (also removed already, or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED (signed report)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the record of a person searched loaded by mistake (contract 23)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "searches:command",
+          "incidents:command"
+        ]
+      }
+    },
     "/operations/api/me/command-incidents": {
       "get": {
         "description": "Not closed (also OPERATIONALLY_CLOSED, to sign) where my firefighter responded «voy», goes in a vehicle or is in charge. isCommander: «Panel del oficial a cargo»; if not, «Tomar el mando». Empty without a firefighter linked.",
@@ -5981,7 +6163,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `incidents:command` or `incidents:close`",
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6002,7 +6184,8 @@
         ],
         "x-required-permissions": [
           "incidents:command",
-          "incidents:close"
+          "incidents:close",
+          "searches:command"
         ]
       }
     },
@@ -6044,7 +6227,7 @@
             "description": "Not modified (same ETag)"
           },
           "403": {
-            "description": "Principal does not have the permission: `incidents:command` or `incidents:close`",
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6075,7 +6258,8 @@
         ],
         "x-required-permissions": [
           "incidents:command",
-          "incidents:close"
+          "incidents:close",
+          "searches:command"
         ]
       }
     },
@@ -6115,7 +6299,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `incidents:command`",
+            "description": "Principal does not have the permission: `incidents:command` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6145,7 +6329,8 @@
           "Command (officer app)"
         ],
         "x-required-permissions": [
-          "incidents:command"
+          "incidents:command",
+          "searches:command"
         ]
       }
     },
@@ -13316,6 +13501,10 @@
               "type": "string"
             }
           },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: a search of missing persons (the front asks for the record of the person from the start)"
+          },
           "effectiveFirstActions": {
             "description": "The ones that apply: its own or the ones of the closest parent with a list ([]: none)",
             "type": "array",
@@ -13359,6 +13548,7 @@
           "requiredSpecialtyIds",
           "requiredSpecialties",
           "firstActions",
+          "isSearch",
           "effectiveFirstActions",
           "firstActionsSource",
           "children"
@@ -13475,6 +13665,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: a search of missing persons. Sent: from now on of the fire department (the template does not change it)"
           }
         },
         "required": [
@@ -13620,6 +13814,10 @@
               "type": "string"
             }
           },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: a search of missing persons (the front asks for the record of the person from the start)"
+          },
           "effectiveFirstActions": {
             "description": "The ones that apply: its own or the ones of the closest parent with a list ([]: none)",
             "type": "array",
@@ -13656,6 +13854,7 @@
           "requiredSpecialtyIds",
           "requiredSpecialties",
           "firstActions",
+          "isSearch",
           "effectiveFirstActions",
           "firstActionsSource"
         ]
@@ -13749,6 +13948,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: a search of missing persons. Sent: from now on of the fire department (the template does not change it)"
           }
         }
       },
@@ -14520,6 +14723,192 @@
           }
         }
       },
+      "MissingPersonSex": {
+        "type": "string",
+        "enum": [
+          "FEMALE",
+          "MALE",
+          "OTHER",
+          "UNKNOWN"
+        ]
+      },
+      "MissingPersonProfile": {
+        "type": "string",
+        "enum": [
+          "CHILD",
+          "OLDER_ADULT_DEMENTIA",
+          "HIKER",
+          "PERSON_IN_CRISIS",
+          "PERSON_WITH_DISABILITY",
+          "OTHER"
+        ]
+      },
+      "MissingPersonLastSeenRequestDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "seenBy": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        }
+      },
+      "MissingPersonInformantRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 25,
+            "example": "+56 9 1234 5678",
+            "description": "Chilean of 9 digits get +56; other countries with +"
+          },
+          "relationship": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Hija"
+          }
+        }
+      },
+      "MissingPersonSensitiveRequestDto": {
+        "type": "object",
+        "properties": {
+          "medicalConditions": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "medications": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "medicalNotes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "informant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonInformantRequestDto"
+              }
+            ]
+          }
+        }
+      },
+      "NewMissingPersonRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version read: required to edit; omitted to create"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160,
+            "description": "The name or the description is required (MISSING_PERSON_IDENTITY)"
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "age": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 120
+          },
+          "ageApproximate": {
+            "type": "boolean",
+            "default": false
+          },
+          "sex": {
+            "default": "UNKNOWN",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSex"
+              }
+            ]
+          },
+          "profile": {
+            "default": "OTHER",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonProfile"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "clothing": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "carrying": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "lastSeen": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonLastSeenRequestDto"
+              }
+            ]
+          },
+          "sensitive": {
+            "nullable": true,
+            "description": "Omitted: the sensitive data does not change (who does not see it can edit the rest). Sent (also null, which deletes it): needs searches:see-sensitive (403 PERMISSION_DENIED)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSensitiveRequestDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the front (idempotent)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
       "CreateIncidentRequestDto": {
         "type": "object",
         "properties": {
@@ -14565,6 +14954,14 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "missingPersons": {
+            "maxItems": 10,
+            "description": "Contract 23: the records of the persons searched, created with the emergency in one trip (the same body as PUT /incidents/{incidentId}/missing-persons/{id}, with its id)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewMissingPersonRequestDto"
             }
           }
         },
@@ -15023,6 +15420,10 @@
               }
             ]
           },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: that type is a search of missing persons (the front shows the record of the person)"
+          },
           "address": {
             "$ref": "#/components/schemas/IncidentSummaryAddressResponseDto"
           },
@@ -15068,6 +15469,7 @@
           "status",
           "priority",
           "type",
+          "isSearch",
           "address",
           "location",
           "receivedAt",
@@ -15422,6 +15824,13 @@
             "example": "+56223456789",
             "description": "«Llamar a la central» in the phone of the firefighter (contract 14), E.164; null: hidden"
           },
+          "searchSensitiveRetentionDays": {
+            "type": "number",
+            "example": 30,
+            "minimum": 1,
+            "maximum": 365,
+            "description": "Contract 23: days after the close (CLOSED) to purge the personal data of the persons searched (the sensitive data, the name, the description…); only the statistics stay"
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -15447,6 +15856,7 @@
           "responseTimeTargets",
           "alarmTones",
           "dispatchCenterPhone",
+          "searchSensitiveRetentionDays",
           "dispatchMode",
           "updatedAt"
         ]
@@ -15621,6 +16031,13 @@
             "nullable": true,
             "example": "2 2345 6789",
             "description": "The phone of the dispatch center (contract 14): a Chilean number or one with +; null removes it"
+          },
+          "searchSensitiveRetentionDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365,
+            "example": 30,
+            "description": "Contract 23: days after the close to purge the personal data of the persons searched (default 30)"
           }
         }
       },
@@ -16134,6 +16551,249 @@
           "nearestOutside"
         ]
       },
+      "MissingPersonLastSeenResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When it was seen for the last time"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pasaje Los Aromos 1452"
+          },
+          "seenBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Su hija, al salir del almacén"
+          }
+        },
+        "required": [
+          "at",
+          "location",
+          "address",
+          "seenBy"
+        ]
+      },
+      "MissingPersonStatus": {
+        "type": "string",
+        "enum": [
+          "MISSING",
+          "FOUND_ALIVE",
+          "FOUND_DECEASED"
+        ],
+        "description": "MISSING (the find, with T-111)"
+      },
+      "MissingPersonInformantResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ana Pérez"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56912345678"
+          },
+          "relationship": {
+            "type": "string",
+            "nullable": true,
+            "example": "Hija"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "relationship"
+        ]
+      },
+      "MissingPersonSensitiveResponseDto": {
+        "type": "object",
+        "properties": {
+          "medicalConditions": {
+            "type": "string",
+            "nullable": true,
+            "example": "Alzheimer moderado"
+          },
+          "medications": {
+            "type": "string",
+            "nullable": true,
+            "example": "Donepecilo"
+          },
+          "medicalNotes": {
+            "type": "string",
+            "nullable": true,
+            "example": "Se desorienta de noche"
+          },
+          "informant": {
+            "nullable": true,
+            "description": "Who reported it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonInformantResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "medicalConditions",
+          "medications",
+          "medicalNotes",
+          "informant"
+        ]
+      },
+      "MissingPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Rosa Pérez Muñoz",
+            "description": "null after the purge"
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "example": "Rosita"
+          },
+          "age": {
+            "type": "number",
+            "nullable": true,
+            "example": 82
+          },
+          "ageApproximate": {
+            "type": "boolean",
+            "description": "true: the age is approximate"
+          },
+          "sex": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSex"
+              }
+            ]
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonProfile"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "1,55 m, delgada, pelo blanco corto"
+          },
+          "clothing": {
+            "type": "string",
+            "nullable": true,
+            "example": "Chaleco azul, pantalón gris, pantuflas"
+          },
+          "carrying": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sin teléfono",
+            "description": "Phone, pet, vehicle"
+          },
+          "lastSeen": {
+            "$ref": "#/components/schemas/MissingPersonLastSeenResponseDto"
+          },
+          "status": {
+            "description": "MISSING (the find, with T-111)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonStatus"
+              }
+            ]
+          },
+          "purgedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When its personal data was purged (retention of the fire department after the close); only the statistics stay"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Send it in the PUT to edit (409 STALE_MISSING_PERSON if another change was saved first)"
+          },
+          "photo": {
+            "type": "null",
+            "nullable": true,
+            "description": "Reserved for the photo (T-021): always null"
+          },
+          "sensitive": {
+            "nullable": true,
+            "description": "Only with searches:see-sensitive (each access is audited); null without it or without sensitive data",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSensitiveResponseDto"
+              }
+            ]
+          },
+          "sensitiveHidden": {
+            "type": "boolean",
+            "description": "true: there is sensitive data that is not shown (without searches:see-sensitive)"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of who changed it last"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "alias",
+          "age",
+          "ageApproximate",
+          "sex",
+          "profile",
+          "description",
+          "clothing",
+          "carrying",
+          "lastSeen",
+          "status",
+          "purgedAt",
+          "incidentId",
+          "version",
+          "photo",
+          "sensitive",
+          "sensitiveHidden",
+          "createdAt",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
       "IncidentDetailResponseDto": {
         "type": "object",
         "properties": {
@@ -16171,6 +16831,10 @@
                 "$ref": "#/components/schemas/IncidentSummaryTypeResponseDto"
               }
             ]
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: that type is a search of missing persons (the front shows the record of the person)"
           },
           "address": {
             "$ref": "#/components/schemas/IncidentSummaryAddressResponseDto"
@@ -16291,6 +16955,13 @@
                 "$ref": "#/components/schemas/NearbyHydrantsResponseDto"
               }
             ]
+          },
+          "missingPersons": {
+            "description": "Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonResponseDto"
+            }
           }
         },
         "required": [
@@ -16300,6 +16971,7 @@
           "status",
           "priority",
           "type",
+          "isSearch",
           "address",
           "location",
           "receivedAt",
@@ -16319,7 +16991,8 @@
           "dispatches",
           "agencyNotifications",
           "responders",
-          "nearbyHydrants"
+          "nearbyHydrants",
+          "missingPersons"
         ]
       },
       "IncidentEventType": {
@@ -16357,7 +17030,11 @@
           "INCIDENT_REPORT_READY",
           "CREW_REMOVED",
           "HYDRANT_STATUS_REPORTED",
-          "HYDRANT_DISCONNECTED"
+          "HYDRANT_DISCONNECTED",
+          "MISSING_PERSON_ADDED",
+          "MISSING_PERSON_UPDATED",
+          "MISSING_PERSON_REMOVED",
+          "MISSING_PERSON_DATA_PURGED"
         ]
       },
       "IncidentEventCategory": {
@@ -17060,6 +17737,97 @@
           "reference"
         ]
       },
+      "MissingPersonPublicResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Rosa Pérez Muñoz",
+            "description": "null after the purge"
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "example": "Rosita"
+          },
+          "age": {
+            "type": "number",
+            "nullable": true,
+            "example": 82
+          },
+          "ageApproximate": {
+            "type": "boolean",
+            "description": "true: the age is approximate"
+          },
+          "sex": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSex"
+              }
+            ]
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonProfile"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "1,55 m, delgada, pelo blanco corto"
+          },
+          "clothing": {
+            "type": "string",
+            "nullable": true,
+            "example": "Chaleco azul, pantalón gris, pantuflas"
+          },
+          "carrying": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sin teléfono",
+            "description": "Phone, pet, vehicle"
+          },
+          "lastSeen": {
+            "$ref": "#/components/schemas/MissingPersonLastSeenResponseDto"
+          },
+          "status": {
+            "description": "MISSING (the find, with T-111)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonStatus"
+              }
+            ]
+          },
+          "purgedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When its personal data was purged (retention of the fire department after the close); only the statistics stay"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "alias",
+          "age",
+          "ageApproximate",
+          "sex",
+          "profile",
+          "description",
+          "clothing",
+          "carrying",
+          "lastSeen",
+          "status",
+          "purgedAt"
+        ]
+      },
       "MyAlertIncidentResponseDto": {
         "type": "object",
         "properties": {
@@ -17123,6 +17891,17 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: the type is a search of missing persons"
+          },
+          "missingPersons": {
+            "description": "Contract 23: who is searched, never with the sensitive data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
+            }
           }
         },
         "required": [
@@ -17135,7 +17914,9 @@
           "address",
           "location",
           "facts",
-          "createdAt"
+          "createdAt",
+          "isSearch",
+          "missingPersons"
         ]
       },
       "PreAlertStatus": {
@@ -20357,6 +21138,85 @@
           "applied"
         ]
       },
+      "MissingPersonRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version read: required to edit; omitted to create"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160,
+            "description": "The name or the description is required (MISSING_PERSON_IDENTITY)"
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80
+          },
+          "age": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 120
+          },
+          "ageApproximate": {
+            "type": "boolean",
+            "default": false
+          },
+          "sex": {
+            "default": "UNKNOWN",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSex"
+              }
+            ]
+          },
+          "profile": {
+            "default": "OTHER",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonProfile"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "clothing": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "carrying": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "lastSeen": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonLastSeenRequestDto"
+              }
+            ]
+          },
+          "sensitive": {
+            "nullable": true,
+            "description": "Omitted: the sensitive data does not change (who does not see it can edit the rest). Sent (also null, which deletes it): needs searches:see-sensitive (403 PERMISSION_DENIED)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonSensitiveRequestDto"
+              }
+            ]
+          }
+        }
+      },
       "CommandIncidentResponseDto": {
         "type": "object",
         "properties": {
@@ -20936,7 +21796,8 @@
           "SAME_STATUS",
           "SKIPPED_STATUS",
           "STATUS_NOT_REVERTED",
-          "ALREADY_VOIDED"
+          "ALREADY_VOIDED",
+          "COMMANDER_WITHOUT_PERMISSION"
         ]
       },
       "CommandEventResultResponseDto": {
@@ -22807,6 +23668,17 @@
                 "$ref": "#/components/schemas/NearbyHydrantsResponseDto"
               }
             ]
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: the type is a search of missing persons"
+          },
+          "missingPersons": {
+            "description": "Contract 23: the records of the persons searched, never with the sensitive data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
+            }
           }
         },
         "required": [
@@ -22822,7 +23694,9 @@
           "createdAt",
           "alarmTone",
           "firstActions",
-          "nearbyHydrants"
+          "nearbyHydrants",
+          "isSearch",
+          "missingPersons"
         ]
       },
       "TabletOtherVehicleResponseDto": {
@@ -23466,6 +24340,17 @@
               }
             ]
           },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: the type is a search of missing persons"
+          },
+          "missingPersons": {
+            "description": "Contract 23: the records of the persons searched, never with the sensitive data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
+            }
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -23492,6 +24377,8 @@
           "alarmTone",
           "firstActions",
           "nearbyHydrants",
+          "isSearch",
+          "missingPersons",
           "distanceMeters",
           "dispatchedVehicles"
         ]
@@ -25946,6 +26833,17 @@
           "reportSigned": {
             "type": "boolean",
             "description": "The report is signed (the PDF is only for the officers and the dispatch center)"
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "Contract 23: the type is a search of missing persons"
+          },
+          "missingPersons": {
+            "description": "Contract 23: who is searched, never with the sensitive data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
+            }
           }
         },
         "required": [
@@ -25965,7 +26863,9 @@
           "commander",
           "vehicles",
           "log",
-          "reportSigned"
+          "reportSigned",
+          "isSearch",
+          "missingPersons"
         ]
       },
       "FleetSummaryResponseDto": {

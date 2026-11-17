@@ -4,6 +4,7 @@
 import { GeoPointDto } from '../models/geo-point-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
+import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
 import { MyAlertAddressResponseDto } from '../models/my-alert-address-response-dto';
 import { MyAlertTypeResponseDto } from '../models/my-alert-type-response-dto';
 export interface MyAlertIncidentResponseDto {
@@ -15,7 +16,17 @@ export interface MyAlertIncidentResponseDto {
    */
   facts: Array<string>;
   id: string;
+
+  /**
+   * Contract 23: the type is a search of missing persons
+   */
+  isSearch: boolean;
   location: GeoPointDto | null;
+
+  /**
+   * Contract 23: who is searched, never with the sensitive data
+   */
+  missingPersons: Array<MissingPersonPublicResponseDto>;
   number: number;
   priority: IncidentPriority;
   status: IncidentStatus;

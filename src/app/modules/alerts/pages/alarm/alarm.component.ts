@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { AlarmToneService, DEFAULT_TONES } from 'src/app/core/services/alarm-tone';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
+import { missingPersonName, missingPersonSummary } from 'src/app/shared/missing-persons';
 import { AlertResponse, alertView, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
 
 /**
@@ -40,6 +41,8 @@ export class AlarmComponent {
   readonly $sending = signal<AlertResponse | null>(null);
   readonly $position = signal<GeoPoint | null>(null);
   readonly responseLabels = RESPONSE_LABELS;
+  protected readonly personName = missingPersonName;
+  protected readonly personSummary = missingPersonSummary;
 
   readonly $since = computed(() => (this.alert.hasValue() ? sinceText(this.alert.value().sentAt, this.$now()) : ''));
   readonly $dispatch = computed(() => (this.alert.hasValue() ? dispatchText(this.alert.value()) : ''));
