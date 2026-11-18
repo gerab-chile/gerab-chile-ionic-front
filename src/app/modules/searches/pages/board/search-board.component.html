@@ -1,0 +1,151 @@
+@let board = store.$board();
+@let incident = store.$incident();
+@let canCommand = store.$canCommand();
+<app-tpl-ops-3col>
+  <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" [subtitle]="'Búsqueda de personas'" [homeLink]="isCentral ? '/dispatch' : '/home'">
+    <ng-container centralStatus>
+      @if (board) {
+        <app-chip variant="success" dot>{{ board.personnel.inField }} en terreno</app-chip>
+      }
+      <button app-button type="button" variant="tonal" (click)="back()">
+        <app-icon name="arrow-left" [size]="18" />
+        {{ isCentral ? 'Central' : 'Panel' }}
+      </button>
+    </ng-container>
+  </app-central-header>
+
+  <ng-container tplList>
+    @if (incident) {
+      <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED'" (changed)="store.refresh()" />
+    }
+    @if (board) {
+      <app-search-teams [board]="board" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" />
+    } @else if (!store.$error()) {
+      <!-- Mientras carga, la misma forma del tablero: la ficha y los equipos. -->
+      <app-card-skeleton [lines]="7" label="Cargando la persona buscada…" />
+      <app-list-skeleton [rows]="2" label="Cargando los equipos…" />
+    }
+  </ng-container>
+
+  @if (incident) {
+    <div class="flex flex-col gap-1">
+      <h1 class="font-display text-screen-title font-bold">{{ $title() }}</h1>
+      <p class="text-body text-muted-foreground">{{ $subtitle() }}</p>
+    </div>
+  } @else if (!store.$error()) {
+    <div class="flex flex-col gap-2" aria-hidden="true">
+      <app-skeleton size="sm" class="w-2/3" />
+      <app-skeleton size="text" class="w-1/2" />
+    </div>
+  }
+
+  @if (store.$error() === 'NOT_FOUND') {
+    <app-notice variant="info">Esta emergencia no tiene tablero de búsqueda, o no tienes acceso a él.</app-notice>
+  } @else if (store.$error() === 'OFFLINE') {
+    <app-notice variant="warning" icon="wifi-off">No hay conexión. Mostramos lo último que llegó y seguimos intentando.</app-notice>
+  }
+
+  @if (board) {
+    @if (canCommand) {
+      @switch ($mode()) {
+        @case ('draw') {
+          <app-notice variant="info" icon="pentagon">
+            Toca el mapa para marcar las esquinas del sector, en orden. {{ $draft().length }} {{ $draft().length === 1 ? 'punto' : 'puntos' }}.
+          </app-notice>
+          <div class="flex flex-wrap gap-2">
+            <button app-button type="button" [disabled]="$draft().length < 3" (click)="finishDraw('sector')">
+              <app-icon name="check" [size]="18" />
+              Crear sector
+            </button>
+            <button app-button type="button" variant="tonal" [disabled]="$draft().length < 3" (click)="finishDraw('grid')">
+              <app-icon name="grid-3x3" [size]="18" />
+              Dividir en grilla
+            </button>
+            <button app-button type="button" variant="tonal" [disabled]="!$draft().length" (click)="undoPoint()">
+              <app-icon name="undo-2" [size]="18" />
+              Deshacer punto
+            </button>
+            <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
+          </div>
+        }
+        @case ('post') {
+          <app-notice variant="info" icon="map-pin">Toca el mapa donde está el puesto de mando.</app-notice>
+          <div class="flex gap-2">
+            <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
+          </div>
+        }
+        @default {
+          <div class="flex flex-wrap gap-2">
+            <button app-button type="button" (click)="startDraw()">
+              <app-icon name="pentagon" [size]="18" />
+              Dibujar sector
+            </button>
+            <button app-button type="button" variant="tonal" [loading]="$busy()" (click)="postHere()">
+              <app-icon name="locate-fixed" [size]="18" />
+              Estoy en el puesto
+            </button>
+            <button app-button type="button" variant="tonal" (click)="$mode.set('post')">
+              <app-icon name="map-pin" [size]="18" />
+              {{ board.commandPost ? 'Mover puesto' : 'Marcar puesto' }}
+            </button>
+          </div>
+        }
+      }
+    }
+
+    <app-map
+      class="rounded-card border-border min-h-96 flex-1 border"
+      label="Mapa de la búsqueda"
+      [tilesUrl]="tilesUrl"
+      [dark]="$dark()"
+      [center]="$center()"
+      [zoom]="15"
+      [markers]="$markers()"
+      [areas]="$areas()"
+      [draft]="$draft()"
+      [pickable]="$mode() !== 'idle'"
+      (pick)="picked($event)"
+      (areaClick)="openSector($event)" />
+
+    <div class="flex flex-wrap items-center gap-2" aria-label="Sectores por estado">
+      <span class="text-body text-muted-foreground">{{ board.sectors.length }} {{ board.sectors.length === 1 ? 'sector' : 'sectores' }}</span>
+      @for (item of $counts(); track item.status) {
+        <app-chip [variant]="item.status === 'COVERED' ? 'success' : item.status === 'UNASSIGNED' ? 'neutral' : item.status === 'SEARCHING' ? 'info' : 'warning'">{{ item.count }} {{ statusLabels[item.status].toLowerCase() }}</app-chip>
+      }
+      @if (board.commandPost; as post) {
+        <span class="text-body text-muted-foreground">· Puesto de mando{{ post.reference ? ': ' + post.reference : '' }}</span>
+      } @else {
+        <span class="text-body text-muted-foreground">· Sin puesto de mando marcado</span>
+      }
+    </div>
+  } @else if (!store.$error()) {
+    <div class="flex flex-1 flex-col gap-4" role="status">
+      <span class="sr-only">Cargando la búsqueda…</span>
+      <div class="flex gap-2">
+        <app-skeleton size="sm" shape="pill" class="w-40" />
+        <app-skeleton size="sm" shape="pill" class="w-44" />
+        <app-skeleton size="sm" shape="pill" class="w-36" />
+      </div>
+      <!-- El mapa ocupa todo el alto: el bloque gris también (app-skeleton tiene alto fijo). -->
+      <div class="bg-muted rounded-card min-h-96 flex-1 animate-pulse motion-reduce:animate-none" aria-hidden="true"></div>
+      <app-skeleton size="text" class="w-1/3" />
+    </div>
+  }
+
+  <ng-container tplDetail>
+    @if (!board && !store.$error()) {
+      <app-card-skeleton [lines]="3" label="Cargando el personal en terreno…" />
+      <app-list-skeleton [rows]="3" label="Cargando quién está en terreno…" />
+    }
+    @if (board) {
+      <app-search-personnel [board]="board" [qr]="$qr()" [now]="$now()" [canCommand]="canCommand" (register)="$sheet.set('check-in')" (regenerate)="regenerateQr()" (checkOut)="checkOut($event)" />
+    }
+  </ng-container>
+</app-tpl-ops-3col>
+
+@if (board) {
+  <app-sector-sheet [open]="$sheet() === 'sector'" [incidentId]="incidentId()" [board]="board" [sector]="$sector()" [points]="$draft()" [canCommand]="canCommand" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-grid-sheet [open]="$sheet() === 'grid'" [incidentId]="incidentId()" [points]="$draft()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-check-in-sheet [open]="$sheet() === 'check-in'" [incidentId]="incidentId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+}

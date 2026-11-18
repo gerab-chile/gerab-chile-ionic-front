@@ -11,6 +11,7 @@ export const CREW_SOURCE_LABELS: Record<CrewSource, string> = {
   QR: 'QR del carro',
   DISPATCH_CENTER: 'central',
   OFFICER: 'oficial',
+  SEARCH: 'entró a la búsqueda',
 };
 
 /** «Vas en el B-1 · Emergencia N° 45», «Quedaste en la asistencia de la N° 45 (B-1)» o «Ya estabas…». */

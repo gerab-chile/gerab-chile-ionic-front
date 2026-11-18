@@ -5,6 +5,13 @@
 -->
 <app-home-header class="col-span-full" [company]="$company()" [firstName]="$firstName()" />
 
+@for (search of $searches(); track search.incidentId) {
+  <a app-button size="lg" class="@2xl:col-span-2" [routerLink]="['/my-searches', search.incidentId]">
+    <app-icon name="user-search" [size]="22" />
+    En terreno · Búsqueda N° {{ search.number }}
+  </a>
+}
+
 @for (command of store.$commands(); track command.incidentId) {
   <app-command-card class="@2xl:col-span-2" [incident]="command" (open)="openCommand(command.incidentId)" (take)="takeCommand(command.incidentId)" />
 }

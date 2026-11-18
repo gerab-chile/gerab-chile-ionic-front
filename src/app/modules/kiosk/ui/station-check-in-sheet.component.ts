@@ -92,6 +92,7 @@ export class StationCheckInSheetComponent {
     }
     const qr = readGerabQr(result.value);
     if (qr?.kind === 'VEHICLE') return this.$error.set('Ese QR es de un carro: escanéalo con «Escanear», en la barra de abajo.');
+    if (qr?.kind === 'SEARCH') return this.$error.set('Ese QR es de una búsqueda: escanéalo con «Escanear», en la barra de abajo.');
     if (!qr) return this.$error.set('Ese QR no es del marcador del cuartel. Escanea el que muestra la pantalla o escribe el código.');
     this.#send(qr.code);
   }

@@ -5962,6 +5962,1088 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search": {
+      "get": {
+        "description": "The command post, the control of personnel (open stays first; the phone of a guest only with searches:see-sensitive), the sectors and the teams, and me. With If-None-Match: 304; again after search.updated.",
+        "operationId": "findIncidentSearch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchBoardResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency (or of another fire department; with only searches:command, one that is not a search)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The board of the search of an emergency",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/command-post": {
+      "put": {
+        "description": "On the map (MAP) or «Estoy en el puesto» (GPS). Idempotent by id; moving it replaces it and leaves a line in the log.",
+        "operationId": "updateIncidentSearchCommandPost",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSearchCommandPostRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCommandPostResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCommandPostResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set or move the command post",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/qr": {
+      "get": {
+        "description": "To show in the tablet of the command post or print. Valid to enter until the operational close; to leave, always.",
+        "operationId": "findIncidentSearchQr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchQrResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The QR of the search (GERAB-S:)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "post": {
+        "description": "Raises its version: the previous QR stops working (SEARCH_QR_INVALID).",
+        "operationId": "createIncidentSearchQr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchQrResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Regenerate the QR of the search",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/check-ins": {
+      "post": {
+        "description": "firefighterId: a firefighter of the fire department; guest: a guest without an account (its phone only seen with searches:see-sensitive); personId: the exit of someone already in the control. Idempotent by id. An exit marked by the command post leaves a line in the log.",
+        "operationId": "createIncidentSearchCheckIn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchCheckInRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCheckInResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCheckInResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, the person, or FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED (to enter) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register by hand an entry or an exit (the command post)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/sectors/{sectorId}": {
+      "put": {
+        "description": "GeoJSON Polygon (WGS84), only its outer ring, 3 to 200 points, without crossing, 100 m² to 50 km²; the backend calculates its area. Without version it creates it (the same content again: 200); with the version read it replaces it.",
+        "operationId": "updateIncidentSearchSector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sectorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSearchSectorRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced, or the same create again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSectorResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSectorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the sector",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_SEARCH_SECTOR { version } · DUPLICATE_SECTOR_CODE { field, code } · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_POLYGON { reason: TOO_FEW_POINTS | TOO_MANY_POINTS | SELF_INTERSECTING | OUT_OF_RANGE | TOO_SMALL | TOO_LARGE }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create or replace a sector (a polygon drawn on the map)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "delete": {
+        "description": "Marked, never deleted: its teams stay without a sector. A line in the log.",
+        "operationId": "deleteIncidentSearchSector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sectorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the sector",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a sector",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/sectors/grid": {
+      "post": {
+        "description": "Over bounds, or the cells whose center is inside a polygon (not clipped). Up to 100 cells of 50 to 2000 m. Codes <prefix><n> (A1, A2…; without prefix, the first free letter). Idempotent by id: the same grid again answers the same sectors (200).",
+        "operationId": "createIncidentSearchSectorGrid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchSectorGridRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSectorGridResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSectorGridResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_SECTOR_CODE · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "GRID_TOO_LARGE { cells, max } · INVALID_POLYGON { reason }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Divide an area into a grid of square sectors",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/sectors/{sectorId}/status": {
+      "post": {
+        "description": "«Empezar sector» (SEARCHING) and «Sector terminado» (COVERED or COVERED_LOW_CONFIDENCE). Idempotent by id; a late change does not overwrite a newer one (applied false). The leader of a team only changes the sector of its team (403 otherwise).",
+        "operationId": "createIncidentSearchSectorStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sectorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchSectorStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSectorStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSectorStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the sector",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the status of a sector (who commands, or the leader of the team assigned to it)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/teams/{teamId}": {
+      "put": {
+        "description": "Its leader and members are persons in the field (a person is in one team: added here, it leaves the previous one). DISMISSED: out of its sector, its members without a team. Without version it creates it; with the version read it replaces it.",
+        "operationId": "updateIncidentSearchTeam",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSearchTeamRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced, or the same create again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchTeamResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchTeamResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, the team or the sector",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_SEARCH_TEAM { version } · DUPLICATE_TEAM_NAME · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PERSON_NOT_IN_FIELD { personId }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create or replace a team",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/me/search-check-ins": {
+      "post": {
+        "description": "Idempotent by id (offline: sent later, with its real occurredAt). Entering adds the firefighter to the attendance of the emergency (without a vehicle). Warnings, never blocks: ALREADY_IN_FIELD, NOT_IN_FIELD, OUT_OF_ORDER, FAR_FROM_COMMAND_POST (more than 3 km). With the emergency closed the QR does not enter, but it still leaves.",
+        "operationId": "createMySearchCheckIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMySearchCheckInRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCheckInResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCheckInResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIREFIGHTER_NOT_FOUND: the account has no firefighter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "SEARCH_QR_INVALID (altered, regenerated, of another fire department, or closed to enter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enter or leave a search with its QR (the phone of the firefighter)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/searches": {
+      "get": {
+        "description": "To open the search from the home of the phone without scanning again.",
+        "operationId": "findAllMySearches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyActiveSearchResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The searches where I am in the field",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/searches/{incidentId}": {
+      "get": {
+        "description": "The command post, who is searched (never the sensitive data), the sectors, the teams with their leader and me (my team, if I lead it). Without the list of persons nor the guests. With If-None-Match: 304.",
+        "operationId": "findMySearch",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySearchResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "I was never in the field of this search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A search where I am or was in the field",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/incidents/{incidentId}/missing-persons/{id}": {
       "put": {
         "description": "Any emergency accepts records. Idempotent by id: without version it creates it (the same content again: 200); with the version read it replaces it (an omitted field is empty, except sensitive, which is not changed). The log keeps a line without personal data, and incident.updated is published.",
@@ -11094,6 +12176,10 @@
     },
     {
       "name": "Reports",
+      "description": ""
+    },
+    {
+      "name": "Searches",
       "description": ""
     },
     {
@@ -17034,7 +18120,12 @@
           "MISSING_PERSON_ADDED",
           "MISSING_PERSON_UPDATED",
           "MISSING_PERSON_REMOVED",
-          "MISSING_PERSON_DATA_PURGED"
+          "MISSING_PERSON_DATA_PURGED",
+          "SEARCH_COMMAND_POST_SET",
+          "SEARCH_CHECKED_OUT_BY_POST",
+          "SEARCH_SECTOR_CHANGED",
+          "SEARCH_SECTOR_STATUS_CHANGED",
+          "SEARCH_TEAM_CHANGED"
         ]
       },
       "IncidentEventCategory": {
@@ -20246,7 +21337,8 @@
           "incident-report.changed",
           "agency.notified",
           "kiosk.revoked",
-          "hydrant.updated"
+          "hydrant.updated",
+          "search.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -21136,6 +22228,1185 @@
         "required": [
           "hydrant",
           "applied"
+        ]
+      },
+      "SearchCommandPostSource": {
+        "type": "string",
+        "enum": [
+          "GPS",
+          "MAP"
+        ]
+      },
+      "SearchCommandPostResponseDto": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "Plaza de Antilhue, frente a la posta"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCommandPostSource"
+              }
+            ]
+          },
+          "setAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cap. Soto"
+          }
+        },
+        "required": [
+          "location",
+          "reference",
+          "source",
+          "setAt",
+          "setBy"
+        ]
+      },
+      "SearchPersonKind": {
+        "type": "string",
+        "enum": [
+          "FIREFIGHTER",
+          "GUEST"
+        ]
+      },
+      "SearchGuestResponseDto": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "type": "string",
+            "nullable": true,
+            "example": "Brigada Cruz Roja"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56912345678",
+            "description": "Only with searches:see-sensitive"
+          }
+        },
+        "required": [
+          "organization",
+          "phone"
+        ]
+      },
+      "SearchCheckInSource": {
+        "type": "string",
+        "enum": [
+          "QR",
+          "COMMAND_POST"
+        ]
+      },
+      "SearchPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The stay in the field (a new one after leaving and entering again)"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchPersonKind"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ana Pérez",
+            "description": "null after the purge (a guest)"
+          },
+          "company": {
+            "type": "string",
+            "nullable": true,
+            "example": "1ª Cía"
+          },
+          "guest": {
+            "nullable": true,
+            "description": "Only a guest",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchGuestResponseDto"
+              }
+            ]
+          },
+          "guestPhoneHidden": {
+            "type": "boolean",
+            "description": "true: the guest has a phone that is not shown (without searches:see-sensitive)"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isTeamLeader": {
+            "type": "boolean"
+          },
+          "checkedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "checkedOutAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "null: in the field"
+          },
+          "checkInSource": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInSource"
+              }
+            ]
+          },
+          "checkOutSource": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "firefighterId",
+          "name",
+          "company",
+          "guest",
+          "guestPhoneHidden",
+          "teamId",
+          "isTeamLeader",
+          "checkedInAt",
+          "checkedOutAt",
+          "checkInSource",
+          "checkOutSource"
+        ]
+      },
+      "SearchPersonnelResponseDto": {
+        "type": "object",
+        "properties": {
+          "inField": {
+            "type": "number",
+            "example": 14,
+            "description": "In the field now"
+          },
+          "people": {
+            "description": "The open stays first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "inField",
+          "people"
+        ]
+      },
+      "SearchSectorStatus": {
+        "type": "string",
+        "enum": [
+          "UNASSIGNED",
+          "SEARCHING",
+          "COVERED",
+          "COVERED_LOW_CONFIDENCE",
+          "SECOND_PASS"
+        ]
+      },
+      "SectorPolygonType": {
+        "type": "string",
+        "enum": [
+          "Polygon"
+        ]
+      },
+      "SectorPolygonResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "example": "Polygon",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectorPolygonType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "example": [
+              [
+                [
+                  -72.77,
+                  -39.45
+                ],
+                [
+                  -72.768,
+                  -39.45
+                ],
+                [
+                  -72.768,
+                  -39.452
+                ],
+                [
+                  -72.77,
+                  -39.45
+                ]
+              ]
+            ],
+            "description": "GeoJSON (WGS84): the outer ring, closed, [lng, lat]"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "SearchSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "A1"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Borde del estero"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSectorStatus"
+              }
+            ]
+          },
+          "polygon": {
+            "$ref": "#/components/schemas/SectorPolygonResponseDto"
+          },
+          "areaSquareMeters": {
+            "type": "number",
+            "example": 40000
+          },
+          "teamIds": {
+            "description": "The teams assigned (not dismissed)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "statusChangedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "statusChangedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Send it in the PUT (409 STALE_SEARCH_SECTOR)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "polygon",
+          "areaSquareMeters",
+          "teamIds",
+          "statusChangedAt",
+          "statusChangedBy",
+          "version"
+        ]
+      },
+      "SearchTeamType": {
+        "type": "string",
+        "enum": [
+          "FOOT",
+          "K9",
+          "DRONE",
+          "VEHICLE",
+          "WATER",
+          "OTHER"
+        ]
+      },
+      "SearchTeamStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "RESTING",
+          "DISMISSED"
+        ]
+      },
+      "SearchTeamResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "E-1"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamType"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamStatus"
+              }
+            ]
+          },
+          "leaderPersonId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: without a leader (it left the field)"
+          },
+          "memberPersonIds": {
+            "description": "In the field",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "Send it in the PUT (409 STALE_SEARCH_TEAM)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "leaderPersonId",
+          "memberPersonIds",
+          "sectorId",
+          "version"
+        ]
+      },
+      "SearchBoardMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "My stay in the field, if I am in it"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isTeamLeader": {
+            "type": "boolean"
+          },
+          "canCommand": {
+            "type": "boolean",
+            "description": "I can edit the board (searches:command, dispatch-center:operate or incidents:command)"
+          }
+        },
+        "required": [
+          "personId",
+          "teamId",
+          "isTeamLeader",
+          "canCommand"
+        ]
+      },
+      "SearchBoardResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isSearch": {
+            "type": "boolean",
+            "description": "The type is a search (contract 23); any emergency can have a board"
+          },
+          "commandPost": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCommandPostResponseDto"
+              }
+            ]
+          },
+          "personnel": {
+            "$ref": "#/components/schemas/SearchPersonnelResponseDto"
+          },
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSectorResponseDto"
+            }
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchTeamResponseDto"
+            }
+          },
+          "me": {
+            "$ref": "#/components/schemas/SearchBoardMeResponseDto"
+          }
+        },
+        "required": [
+          "incidentId",
+          "isSearch",
+          "commandPost",
+          "personnel",
+          "sectors",
+          "teams",
+          "me"
+        ]
+      },
+      "SetSearchCommandPostRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Plaza de Antilhue, frente a la posta"
+          },
+          "source": {
+            "description": "«Estoy en el puesto» (GPS) or the map",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCommandPostSource"
+              }
+            ]
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "location",
+          "source",
+          "occurredAt"
+        ]
+      },
+      "SearchQrResponseDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "example": "GERAB-S:…",
+            "description": "The content of the QR to show or print"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "rotatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When it was regenerated last"
+          }
+        },
+        "required": [
+          "value",
+          "version",
+          "rotatedAt"
+        ]
+      },
+      "SearchCheckInDirection": {
+        "type": "string",
+        "enum": [
+          "IN",
+          "OUT"
+        ]
+      },
+      "SearchGuestRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Juan Rojas",
+            "maxLength": 160
+          },
+          "organization": {
+            "type": "string",
+            "nullable": true,
+            "example": "Brigada Cruz Roja",
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 25,
+            "example": "+56 9 1234 5678",
+            "description": "Sensitive: only seen with searches:see-sensitive"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CreateSearchCheckInRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInDirection"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A firefighter of the fire department (one of firefighterId, personId or guest)"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "OUT: a person already in the control (also a guest)"
+          },
+          "guest": {
+            "description": "IN: a guest without an account (another fire department, a brigade, a civilian)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchGuestRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "occurredAt"
+        ]
+      },
+      "SearchCheckInWarning": {
+        "type": "string",
+        "enum": [
+          "ALREADY_IN_FIELD",
+          "NOT_IN_FIELD",
+          "OUT_OF_ORDER",
+          "FAR_FROM_COMMAND_POST"
+        ]
+      },
+      "SearchCheckInResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stay; null with NOT_IN_FIELD"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInDirection"
+              }
+            ]
+          },
+          "created": {
+            "type": "boolean",
+            "description": "false: nothing new (ALREADY_IN_FIELD, NOT_IN_FIELD, OUT_OF_ORDER)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchCheckInWarning"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "personId",
+          "direction",
+          "created",
+          "warnings"
+        ]
+      },
+      "SectorPolygonRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "example": "Polygon",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectorPolygonType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "description": "GeoJSON (WGS84): only the outer ring, [lng, lat], 3 to 200 points (closed or not)"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "UpdateSearchSectorRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "A1",
+            "maxLength": 10,
+            "description": "Unique in the search (without case)"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Borde del estero"
+          },
+          "polygon": {
+            "$ref": "#/components/schemas/SectorPolygonRequestDto"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version read: to edit; omitted to create"
+          }
+        },
+        "required": [
+          "code",
+          "polygon"
+        ]
+      },
+      "SearchGridBoundsRequestDto": {
+        "type": "object",
+        "properties": {
+          "minLat": {
+            "type": "number",
+            "example": -39.46
+          },
+          "maxLat": {
+            "type": "number",
+            "example": -39.44
+          },
+          "minLng": {
+            "type": "number",
+            "example": -72.79
+          },
+          "maxLng": {
+            "type": "number",
+            "example": -72.76
+          }
+        },
+        "required": [
+          "minLat",
+          "maxLat",
+          "minLng",
+          "maxLng"
+        ]
+      },
+      "CreateSearchSectorGridRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same grid again answers the same sectors"
+          },
+          "bounds": {
+            "description": "The area (one of bounds or polygon)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchGridBoundsRequestDto"
+              }
+            ]
+          },
+          "polygon": {
+            "description": "The area: the cells whose center is inside (not clipped)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectorPolygonRequestDto"
+              }
+            ]
+          },
+          "cellMeters": {
+            "type": "number",
+            "example": 200,
+            "minimum": 50,
+            "maximum": 2000
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4,
+            "example": "A",
+            "description": "The codes are <prefix><n>; without it, the first free letter"
+          }
+        },
+        "required": [
+          "id",
+          "cellMeters"
+        ]
+      },
+      "SearchSectorGridResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSectorResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sectors"
+        ]
+      },
+      "CreateSearchSectorStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSectorStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time (a late change does not overwrite a newer one)"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "occurredAt"
+        ]
+      },
+      "SearchSectorStatusChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "sector": {
+            "$ref": "#/components/schemas/SearchSectorResponseDto"
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "false: a newer change was already applied (it stays in the history and the log)"
+          }
+        },
+        "required": [
+          "sector",
+          "applied"
+        ]
+      },
+      "UpdateSearchTeamRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "E-1",
+            "maxLength": 40,
+            "description": "Unique in the search (without case)"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamType"
+              }
+            ]
+          },
+          "leaderPersonId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A person in the field (added to the members)"
+          },
+          "memberPersonIds": {
+            "description": "Persons in the field (422 PERSON_NOT_IN_FIELD); they leave their previous team",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "description": "DISMISSED: out of its sector, its members without a team",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamStatus"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version read: to edit; omitted to create"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "memberPersonIds",
+          "status"
+        ]
+      },
+      "SearchCheckInLocationRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateMySearchCheckInRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone (offline: sent later, the same id is not repeated)"
+          },
+          "token": {
+            "type": "string",
+            "example": "GERAB-S:…",
+            "description": "The content of the QR of the search (with or without the prefix)"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInDirection"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time (offline: when it happened)"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInLocationRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "direction",
+          "occurredAt"
+        ]
+      },
+      "MyActiveSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 61
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "address",
+          "personId",
+          "checkedInAt",
+          "teamId"
+        ]
+      },
+      "MySearchTeamResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "E-1"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamType"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamStatus"
+              }
+            ]
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pedro Soto"
+          },
+          "members": {
+            "type": "number",
+            "example": 5
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "sectorId",
+          "leaderName",
+          "members"
+        ]
+      },
+      "MySearchMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkedInAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "checkedOutAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isTeamLeader": {
+            "type": "boolean",
+            "description": "I lead my team: I change the status of its sector"
+          }
+        },
+        "required": [
+          "personId",
+          "checkedInAt",
+          "checkedOutAt",
+          "teamId",
+          "isTeamLeader"
+        ]
+      },
+      "MySearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 61
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "commandPost": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCommandPostResponseDto"
+              }
+            ]
+          },
+          "missingPersons": {
+            "description": "Who is searched, never with the sensitive data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
+            }
+          },
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSectorResponseDto"
+            }
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MySearchTeamResponseDto"
+            }
+          },
+          "inField": {
+            "type": "number",
+            "example": 14
+          },
+          "me": {
+            "$ref": "#/components/schemas/MySearchMeResponseDto"
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "address",
+          "commandPost",
+          "missingPersons",
+          "sectors",
+          "teams",
+          "inField",
+          "me"
         ]
       },
       "MissingPersonRequestDto": {
@@ -23807,7 +26078,8 @@
           "CONFIRMED",
           "QR",
           "DISPATCH_CENTER",
-          "OFFICER"
+          "OFFICER",
+          "SEARCH"
         ]
       },
       "CrewMemberResponseDto": {

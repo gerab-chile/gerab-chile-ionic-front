@@ -84,6 +84,9 @@ export const PERMISSIONS = {
   },
 } as const;
 
+/** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */
+export const SEARCH_BOARD_READ = [PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.INCIDENTS.COMMAND, PERMISSIONS.INCIDENTS.CLOSE];
+
 /** Quién crea y edita fichas de personas buscadas (`PUT /incidents/{id}/missing-persons/{id}`, contrato 23). */
 export const MISSING_PERSONS_WRITE = [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.INCIDENTS.COMMAND];
 

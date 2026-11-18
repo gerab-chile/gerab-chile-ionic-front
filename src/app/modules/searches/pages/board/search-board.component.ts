@@ -1,0 +1,261 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
+import { Geolocation } from '@capacitor/geolocation';
+import { AccessService, MISSING_PERSONS_WRITE, PERMISSIONS } from 'src/app/core/permissions';
+import { ThemeService } from 'src/app/core/services/theme.service';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { readApiError } from 'src/app/core/utils';
+import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
+import { CHECK_IN_WARNING_LABELS, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, toMapAreas } from 'src/app/shared/searches';
+import {
+  ButtonComponent,
+  CentralHeaderComponent,
+  ChipComponent,
+  ConfirmService,
+  IconComponent,
+  MapComponent,
+  MapMarker,
+  MapPoint,
+  NoticeComponent,
+  SKELETONS,
+  ToastService,
+  TplOps3colComponent,
+} from 'src/ui';
+import { environment } from 'src/environments/environment';
+import { SearchBoardStore } from '../../data-access/search-board.store';
+import { CheckInSheetComponent, GridSheetComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+
+type Mode = 'idle' | 'draw' | 'post';
+type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | null;
+
+/**
+ * Tablero de la búsqueda (T-106 y T-107 · contrato 24 · distribución de `tablet-comando-01`): a la izquierda la persona
+ * buscada y los equipos; al centro el mapa con el puesto de mando, los sectores pintados por estado (con texto y trama) y
+ * el último punto visto; a la derecha el personal en terreno y el QR. Lo usan el puesto (oficial a cargo o quien dirige
+ * búsquedas) y la central. Quien no puede dirigir (`me.canCommand`) lo ve sin botones de edición.
+ */
+@Component({
+  selector: 'app-search-board',
+  imports: [
+    ...SKELETONS,
+    ButtonComponent,
+    CentralHeaderComponent,
+    ChipComponent,
+    CheckInSheetComponent,
+    GridSheetComponent,
+    IconComponent,
+    MapComponent,
+    MissingPersonsSectionComponent,
+    NoticeComponent,
+    SearchPersonnelComponent,
+    SearchTeamsComponent,
+    SectorSheetComponent,
+    TeamSheetComponent,
+    TplOps3colComponent,
+  ],
+  providers: [SearchBoardStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './search-board.component.html',
+})
+export class SearchBoardComponent {
+  readonly #api = inject(SearchesApi);
+  readonly #toast = inject(ToastService);
+  readonly #confirm = inject(ConfirmService);
+  readonly #router = inject(Router);
+  readonly #theme = inject(ThemeService);
+  readonly #whoami = inject(WhoamiService);
+  readonly #access = inject(AccessService);
+  readonly store = inject(SearchBoardStore);
+
+  /** De la ruta `search/:incidentId`. */
+  readonly incidentId = input.required<string>();
+
+  protected readonly tilesUrl = environment.mapTilesUrl;
+  protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
+  protected readonly $tenantName = computed(() => this.#whoami.$whoami()?.user.tenantName ?? '');
+  protected readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
+  protected readonly canWriteMissingPersons = this.#access.can(MISSING_PERSONS_WRITE);
+  protected readonly isCentral = this.#access.can(PERMISSIONS.DISPATCH_CENTER.OPERATE);
+  protected readonly statuses = SECTOR_STATUSES;
+  protected readonly statusLabels = SECTOR_STATUS_LABELS;
+
+  protected readonly $now = signal(new Date());
+  protected readonly $mode = signal<Mode>('idle');
+  protected readonly $draft = signal<readonly MapPoint[]>([]);
+  protected readonly $sheet = signal<Sheet>(null);
+  protected readonly $sector = signal<SearchSector | null>(null);
+  protected readonly $team = signal<SearchTeam | null>(null);
+  protected readonly $qr = signal<SearchQr | null>(null);
+  protected readonly $busy = signal(false);
+
+  protected readonly $title = computed(() => {
+    const incident = this.store.$incident();
+    const type = incident?.confirmedType ?? incident?.type ?? incident?.preliminaryType;
+    return type ? `${type.code} ${type.name}` : 'Búsqueda de personas';
+  });
+  protected readonly $subtitle = computed(() => {
+    const incident = this.store.$incident();
+    if (!incident) return 'Búsqueda de personas';
+    const commander = incident.commander ? ` · Mando: ${incident.commander.roleName ? incident.commander.roleName + ' ' : ''}${incident.commander.name}` : ' · Sin oficial a cargo';
+    return `Emergencia ${incident.number} · ${incident.address.label ?? 'Punto en el mapa'}${commander}`;
+  });
+
+  protected readonly $areas = computed(() => toMapAreas(this.store.$board()?.sectors ?? [], this.$sector()?.id ?? null));
+  protected readonly $counts = computed(() => {
+    const sectors = this.store.$board()?.sectors ?? [];
+    return this.statuses.map((status) => ({ status, count: sectors.filter((sector) => sector.status === status).length })).filter((item) => item.count);
+  });
+  protected readonly $center = computed<MapPoint>(() => this.store.$board()?.commandPost?.location ?? this.store.$incident()?.location ?? environment.mapDefaultCenter);
+  protected readonly $markers = computed<MapMarker[]>(() => {
+    const markers: MapMarker[] = [];
+    const incident = this.store.$incident();
+    const post = this.store.$board()?.commandPost;
+    if (incident?.location) markers.push({ id: 'incident', kind: 'incident', point: incident.location, label: String(incident.number), title: `Emergencia ${incident.number}`, tone: 'alarm' });
+    if (post) markers.push({ id: 'post', kind: 'station', point: post.location, label: 'PC', title: `Puesto de mando${post.reference ? ': ' + post.reference : ''}`, tone: 'info' });
+    for (const person of incident?.missingPersons ?? []) {
+      if (person.lastSeen.location) markers.push({ id: `seen-${person.id}`, kind: 'station', point: person.lastSeen.location, label: 'Visto', title: `Última vez vista: ${person.fullName ?? 'persona buscada'}`, tone: 'warning' });
+    }
+    return markers;
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.incidentId();
+      untracked(() => {
+        this.store.$incidentId.set(id);
+        this.$qr.set(null);
+      });
+    });
+    // Quien dirige ve el QR para que entren y salgan: se pide una vez.
+    effect(() => {
+      if (this.store.$canCommand() && !untracked(() => this.$qr())) untracked(() => this.loadQr());
+    });
+    const clock = setInterval(() => this.$now.set(new Date()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
+  }
+
+  protected back() {
+    const id = this.incidentId();
+    void this.#router.navigateByUrl(this.isCentral ? '/dispatch' : `/officer/${id}`);
+  }
+
+  // ---------- Mapa: dibujar sectores y mover el puesto ----------
+  protected startDraw() {
+    this.$draft.set([]);
+    this.$sector.set(null);
+    this.$mode.set('draw');
+  }
+
+  protected cancelMode() {
+    this.$mode.set('idle');
+    this.$draft.set([]);
+  }
+
+  protected undoPoint() {
+    this.$draft.update((points) => points.slice(0, -1));
+  }
+
+  protected picked(point: MapPoint) {
+    if (this.$mode() === 'draw') return this.$draft.update((points) => [...points, point]);
+    if (this.$mode() === 'post') {
+      this.$mode.set('idle');
+      this.#setPost(point, 'MAP', null);
+    }
+  }
+
+  protected finishDraw(sheet: 'sector' | 'grid') {
+    if (this.$draft().length < 3) return this.#toast.show('Marca al menos 3 puntos en el mapa.', 'warning');
+    this.$sector.set(null);
+    this.$sheet.set(sheet);
+  }
+
+  protected openSector(id: string) {
+    if (this.$mode() !== 'idle') return;
+    const sector = this.store.$board()?.sectors.find((item) => item.id === id) ?? null;
+    if (!sector) return;
+    this.$sector.set(sector);
+    this.$sheet.set('sector');
+  }
+
+  protected sheetSaved() {
+    this.$sheet.set(null);
+    this.$sector.set(null);
+    this.$team.set(null);
+    if (this.$mode() === 'draw') this.cancelMode();
+    this.store.refresh();
+  }
+
+  protected closeSheet() {
+    this.$sheet.set(null);
+    this.$sector.set(null);
+    this.$team.set(null);
+  }
+
+  protected async postHere() {
+    this.$busy.set(true);
+    try {
+      const { coords } = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+      this.#setPost({ lat: coords.latitude, lng: coords.longitude }, 'GPS', Math.round(coords.accuracy ?? 0) || null);
+    } catch {
+      this.$busy.set(false);
+      this.#toast.show('No pudimos leer el GPS. Marca el puesto tocando el mapa.', 'warning');
+      this.$mode.set('post');
+    }
+  }
+
+  #setPost(location: MapPoint, source: 'GPS' | 'MAP', accuracyMeters: number | null) {
+    const reference = this.store.$board()?.commandPost?.reference ?? null;
+    this.$busy.set(true);
+    this.#api.setCommandPost(this.incidentId(), { id: crypto.randomUUID(), location, source, accuracyMeters, reference, occurredAt: new Date().toISOString() }).subscribe({
+      next: () => {
+        this.$busy.set(false);
+        this.#toast.show(source === 'GPS' ? `Puesto de mando aquí${accuracyMeters ? ` (± ${accuracyMeters} m)` : ''}.` : 'Puesto de mando marcado.');
+        this.store.refresh();
+      },
+      error: (error) => {
+        this.$busy.set(false);
+        this.#toast.show(searchErrorText(readApiError(error).code), 'error');
+      },
+    });
+  }
+
+  // ---------- Equipos y personal ----------
+  protected openTeam(team: SearchTeam | null) {
+    this.$team.set(team);
+    this.$sheet.set('team');
+  }
+
+  protected loadQr(regenerate = false) {
+    const request = regenerate ? this.#api.regenerateQr(this.incidentId()) : this.#api.qr(this.incidentId());
+    request.subscribe({
+      next: (qr) => {
+        this.$qr.set(qr);
+        if (regenerate) this.#toast.show('QR nuevo. El anterior ya no sirve para entrar; para salir, sí.');
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  protected async regenerateQr() {
+    const accepted = await this.#confirm.ask({
+      title: 'Regenerar el QR',
+      message: 'El QR impreso o mostrado hasta ahora deja de servir para entrar. Úsalo si se filtró o se perdió.',
+      confirmText: 'Regenerar',
+    });
+    if (accepted) this.loadQr(true);
+  }
+
+  protected async checkOut(person: SearchPerson) {
+    const name = person.name ?? 'el invitado';
+    const accepted = await this.#confirm.ask({ title: `Marcar la salida de ${name}`, message: 'Queda fuera de terreno y deja su equipo. Queda en la bitácora.', confirmText: 'Marcar salida' });
+    if (!accepted) return;
+    this.#api.checkIn(this.incidentId(), { id: crypto.randomUUID(), direction: 'OUT', occurredAt: new Date().toISOString(), personId: person.id }).subscribe({
+      next: (result) => {
+        const warning = result.warnings[0];
+        this.#toast.show(warning ? CHECK_IN_WARNING_LABELS[warning] : `Salida de ${name} registrada.`, warning ? 'warning' : 'success');
+        this.store.refresh();
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+}

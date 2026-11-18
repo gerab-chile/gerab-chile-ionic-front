@@ -17,6 +17,8 @@ const routes: Routes = [
       // «Emergencias» y «Cuartel» del voluntario (contrato 14).
       { path: 'incidents', loadChildren: () => import('../company/company.routes').then((m) => m.INCIDENT_ROUTES) },
       { path: 'station', loadChildren: () => import('../company/company.routes').then((m) => m.STATION_ROUTES) },
+      // La búsqueda en la que estoy en terreno (contrato 24).
+      { path: 'my-searches', loadChildren: () => import('../searches/searches.routes').then((m) => m.MY_SEARCH_ROUTES) },
       // Las citaciones son de la Fase 3: un enlace viejo vuelve al inicio.
       { path: 'meetings', redirectTo: 'home' },
     ],

@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/dispatch/dispatch.routes'),
   },
   {
+    // Tablero de una búsqueda de personas (contrato 24): pantalla completa, como la central.
+    path: 'search',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/searches/searches.routes'),
+  },
+  {
     // Alarma del voluntario: pantalla completa (roja), fuera del marco con menú.
     path: 'alerts',
     canActivate: [authGuard],

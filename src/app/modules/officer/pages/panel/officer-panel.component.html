@@ -44,6 +44,12 @@
         [search]="panel.incident.isSearch"
         [editable]="canWriteMissingPersons && !$closed()"
         (changed)="store.refresh()" />
+      @if (panel.incident.isSearch || panel.incident.missingPersons.length) {
+        <a app-button variant="tonal" size="lg" [routerLink]="['/search', panel.incident.id]">
+          <app-icon name="map" [size]="20" />
+          Tablero de la búsqueda
+        </a>
+      }
 
       @if (panel.firstActions.length) {
         <section class="bg-card border-border rounded-card border px-4 py-2">

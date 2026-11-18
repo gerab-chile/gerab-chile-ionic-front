@@ -29,11 +29,12 @@ export type MissingPersonCardView = Readonly<{
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4' },
   template: `
     @let person = $person();
-    <div class="flex items-start gap-3">
+    <!-- En una columna angosta, las acciones bajan de línea en vez de apretar el nombre. -->
+    <div class="flex flex-wrap items-start gap-3">
       <span class="bg-info-muted text-info flex size-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
         <app-icon name="user-search" [size]="22" />
       </span>
-      <div class="flex min-w-0 grow flex-col">
+      <div class="flex min-w-40 grow basis-0 flex-col">
         <h3 class="font-bold" [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ person.title }}</h3>
         @if (person.summary) {
           <p class="text-muted-foreground" [class]="$compact() ? 'text-caption' : 'text-body'">{{ person.summary }}</p>

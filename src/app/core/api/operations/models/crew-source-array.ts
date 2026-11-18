@@ -11,5 +11,6 @@ export const CREW_SOURCE: CrewSource[] = [
   'CONFIRMED',
   'QR',
   'DISPATCH_CENTER',
-  'OFFICER'
+  'OFFICER',
+  'SEARCH'
 ];

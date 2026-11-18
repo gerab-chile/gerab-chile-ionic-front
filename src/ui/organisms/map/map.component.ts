@@ -10,8 +10,18 @@ export type MapMarkerTone = 'alarm' | 'warning' | 'success' | 'inactive' | 'neut
 export type MapMarker = Readonly<{ id: string; kind: MapMarkerKind; point: MapPoint; label: string; title: string; tone: MapMarkerTone; selected?: boolean }>;
 /** Grifo del catastro (contrato 20): `highlighted` para los cercanos a la emergencia, más grandes y siempre con su código. */
 export type MapHydrant = Readonly<{ id: string; point: MapPoint; code: string; status: HydrantMarkStatus; highlighted?: boolean }>;
+/** Color de un área: el estado nunca va solo en el color, también en `label` y en la trama. */
+export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm';
+/**
+ * Un área del mapa (los sectores de una búsqueda, contrato 24): el anillo exterior, su etiqueta («A1 · Cubierto»), el
+ * color y si va rayada (`hatch`), para que el estado se lea sin depender del color.
+ */
+export type MapArea = Readonly<{ id: string; ring: readonly MapPoint[]; label: string; tone: MapAreaTone; hatch?: boolean; selected?: boolean }>;
 
 const HYDRANT_SOURCE = 'gerab-hydrants';
+const AREA_SOURCE = 'gerab-areas';
+const DRAFT_SOURCE = 'gerab-area-draft';
+const AREA_TONES: readonly MapAreaTone[] = ['success', 'warning', 'info', 'inactive', 'alarm'];
 const HYDRANT_STATUSES = Object.keys(HYDRANT_SHAPES) as HydrantMarkStatus[];
 /** Desde este zoom se lee el código de cada grifo; los destacados lo muestran siempre. */
 const HYDRANT_CODE_ZOOM = 15;
@@ -94,6 +104,11 @@ export class MapComponent {
   /** Tocar el mapa marca un punto (`pick`), por ejemplo para ubicar un grifo. */
   readonly $pickable = input<boolean>(false, { alias: 'pickable' });
   readonly $pick = output<MapPoint>({ alias: 'pick' });
+  /** Áreas (sectores de una búsqueda), debajo de los grifos y los marcadores. */
+  readonly $areas = input<readonly MapArea[]>([], { alias: 'areas' });
+  readonly $areaClick = output<string>({ alias: 'areaClick' });
+  /** El área que se está dibujando con `pickable`: sus puntos unidos con una línea punteada. */
+  readonly $draft = input<readonly MapPoint[]>([], { alias: 'draft' });
 
   protected readonly statuses = HYDRANT_STATUSES;
   protected readonly statusText = HYDRANT_STATUS_TEXT;
@@ -107,6 +122,8 @@ export class MapComponent {
   #markers = new Map<string, { marker: Marker; key: string }>();
   #fitted = false;
   #hydrantEvents = false;
+  #areaEvents = false;
+  #fittedAreas = false;
   #styledDark: boolean | null = null;
   #maplibre: typeof import('maplibre-gl') | null = null;
 
@@ -131,6 +148,13 @@ export class MapComponent {
       const hydrants = this.$hydrants();
       this.#styleVersion();
       if (map) void this.#syncHydrants(map, hydrants);
+    });
+    effect(() => {
+      const map = this.#map();
+      const areas = this.$areas();
+      const draft = this.$draft();
+      this.#styleVersion();
+      if (map) this.#syncAreas(map, areas, draft);
     });
     effect(() => {
       const map = this.#map();
@@ -164,6 +188,12 @@ export class MapComponent {
       map.addControl(new this.#maplibre.NavigationControl({ showCompass: false }), 'top-right');
       map.on('load', () => this.#map.set(map));
       map.on('click', (event) => {
+        // Mientras se marca un punto o se dibuja, tocar un área no la abre.
+        if (!this.$pickable() && this.#areaEvents) {
+          const hit = map.getLayer(`${AREA_SOURCE}-fill`) ? map.queryRenderedFeatures(event.point, { layers: [`${AREA_SOURCE}-fill`] })[0] : undefined;
+          const id = hit?.properties?.['id'];
+          if (typeof id === 'string') this.$areaClick.emit(id);
+        }
         if (this.$pickable()) this.$pick.emit({ lat: Number(event.lngLat.lat.toFixed(6)), lng: Number(event.lngLat.lng.toFixed(6)) });
       });
       // La columna cambia de tamaño (menú, ventana, modo): el lienzo la sigue.
@@ -272,6 +302,113 @@ export class MapComponent {
     map.on('mouseleave', HYDRANT_SOURCE, () => (map.getCanvas().style.cursor = ''));
   }
 
+  /**
+   * Las áreas van como capa GeoJSON con relleno suave, borde y su etiqueta en el centro; las rayadas llevan una trama.
+   * Van debajo de los grifos. El borrador (lo que se está dibujando) va encima, punteado.
+   */
+  #syncAreas(map: MaplibreMap, areas: readonly MapArea[], draft: readonly MapPoint[]) {
+    try {
+      this.#applyAreas(map, areas, draft);
+    } catch {
+      map.once('idle', () => this.#syncAreas(map, this.$areas(), this.$draft()));
+    }
+  }
+
+  #applyAreas(map: MaplibreMap, areas: readonly MapArea[], draft: readonly MapPoint[]) {
+    const ring = (points: readonly MapPoint[]) => {
+      const coordinates = points.map((p) => [p.lng, p.lat]);
+      if (coordinates.length) coordinates.push(coordinates[0]);
+      return coordinates;
+    };
+    const data: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features: areas.flatMap((area) => [
+        {
+          type: 'Feature' as const,
+          id: area.id,
+          geometry: { type: 'Polygon' as const, coordinates: [ring(area.ring)] },
+          properties: { id: area.id, tone: area.tone, hatch: !!area.hatch, selected: !!area.selected },
+        },
+        {
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: centroid(area.ring) },
+          properties: { id: area.id, label: area.label, tone: area.tone },
+        },
+      ]),
+    };
+    const draftData: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features: [
+        ...(draft.length > 1 ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: draft.length > 2 ? ring(draft) : draft.map((p) => [p.lng, p.lat]) }, properties: {} }] : []),
+        ...draft.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }, properties: {} })),
+      ],
+    };
+    const existing = map.getSource(AREA_SOURCE) as GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(data);
+      (map.getSource(DRAFT_SOURCE) as GeoJSONSource | undefined)?.setData(draftData);
+      this.#fitAreas(map, areas);
+      return;
+    }
+    if (!areas.length && !draft.length) return;
+    const styles = getComputedStyle(this.#host.nativeElement);
+    const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
+    const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string;
+    this.#hatchImage(map, color('foreground'));
+    const below = map.getLayer(HYDRANT_SOURCE) ? HYDRANT_SOURCE : undefined;
+    map.addSource(AREA_SOURCE, { type: 'geojson', data });
+    map.addLayer({ id: `${AREA_SOURCE}-fill`, type: 'fill', source: AREA_SOURCE, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': toneColor, 'fill-opacity': ['case', ['get', 'selected'], 0.35, 0.18] } }, below);
+    map.addLayer({ id: `${AREA_SOURCE}-hatch`, type: 'fill', source: AREA_SOURCE, filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['get', 'hatch']], paint: { 'fill-pattern': 'gerab-hatch', 'fill-opacity': 0.5 } }, below);
+    map.addLayer({ id: `${AREA_SOURCE}-line`, type: 'line', source: AREA_SOURCE, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': toneColor, 'line-width': ['case', ['get', 'selected'], 4, 2] } }, below);
+    map.addLayer({
+      id: `${AREA_SOURCE}-label`,
+      type: 'symbol',
+      source: AREA_SOURCE,
+      filter: ['==', ['geometry-type'], 'Point'],
+      layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 13, 'text-allow-overlap': false },
+      paint: { 'text-color': color('foreground'), 'text-halo-color': color('card'), 'text-halo-width': 2 },
+    });
+    map.addSource(DRAFT_SOURCE, { type: 'geojson', data: draftData });
+    map.addLayer({ id: `${DRAFT_SOURCE}-line`, type: 'line', source: DRAFT_SOURCE, filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': color('accent'), 'line-width': 3, 'line-dasharray': [2, 1.5] } });
+    map.addLayer({ id: `${DRAFT_SOURCE}-points`, type: 'circle', source: DRAFT_SOURCE, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': color('accent'), 'circle-stroke-color': color('card'), 'circle-stroke-width': 2 } });
+    this.#fitAreas(map, areas);
+    if (this.#areaEvents) return;
+    this.#areaEvents = true;
+    map.on('mouseenter', `${AREA_SOURCE}-fill`, () => {
+      if (!this.$pickable()) map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', `${AREA_SOURCE}-fill`, () => (map.getCanvas().style.cursor = ''));
+  }
+
+  /** La primera vez que hay áreas, el mapa las encuadra todas. */
+  #fitAreas(map: MaplibreMap, areas: readonly MapArea[]) {
+    if (this.#fittedAreas || !areas.length) return;
+    this.#fittedAreas = true;
+    const bounds = new this.#maplibre!.LngLatBounds();
+    for (const area of areas) for (const p of area.ring) bounds.extend([p.lng, p.lat]);
+    map.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
+  }
+
+  /** Trama diagonal para las áreas rayadas, con el color del texto del modo. */
+  #hatchImage(map: MaplibreMap, ink: string) {
+    if (map.hasImage('gerab-hatch')) map.removeImage('gerab-hatch');
+    const size = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d')!;
+    context.strokeStyle = ink;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(0, size);
+    context.lineTo(size, 0);
+    context.moveTo(-size / 2, size / 2);
+    context.lineTo(size / 2, -size / 2);
+    context.moveTo(size / 2, size * 1.5);
+    context.lineTo(size * 1.5, size / 2);
+    context.stroke();
+    map.addImage('gerab-hatch', context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+  }
+
   /** Una imagen por estado con los colores del modo actual (las variables de los tokens, ya resueltas). */
   async #hydrantImages(map: MaplibreMap) {
     const styles = getComputedStyle(this.#host.nativeElement);
@@ -333,4 +470,11 @@ export class MapComponent {
     });
     return button;
   }
+}
+
+/** Centro aproximado (promedio de los vértices) para la etiqueta del área. */
+function centroid(ring: readonly MapPoint[]): [number, number] {
+  if (!ring.length) return [0, 0];
+  const sum = ring.reduce((acc, p) => [acc[0] + p.lng, acc[1] + p.lat], [0, 0]);
+  return [sum[0] / ring.length, sum[1] / ring.length];
 }

@@ -1,13 +1,14 @@
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MyActiveSearch, SearchesApi } from 'src/app/shared/searches';
 import { finalize } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityStatus } from 'src/app/modules/alerts/data-access';
 import { CheckInResult, checkInMessage } from 'src/app/modules/kiosk/data-access';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
-import { NoticeComponent, QuickActionComponent, ToastService } from 'src/ui';
+import { ButtonComponent, IconComponent, NoticeComponent, QuickActionComponent, ToastService } from 'src/ui';
 import { HomeStore } from './data-access';
 import { OfficerOutbox } from 'src/app/modules/officer/data-access';
 import {
@@ -44,6 +45,9 @@ import {
     NoticeComponent,
     CompanyCardComponent,
     StationCheckInSheetComponent,
+    ButtonComponent,
+    IconComponent,
+    RouterLink,
   ],
   host: { class: 'grid items-start gap-3.5 @2xl:grid-cols-2 @6xl:grid-cols-3' },
 })
@@ -52,9 +56,21 @@ export class HomeComponent {
   readonly #router = inject(Router);
   readonly store = inject(HomeStore);
 
+  /** Búsquedas en las que estoy en terreno (contrato 24): un acceso arriba, sin volver a escanear. */
+  readonly #searches = inject(SearchesApi);
+  readonly $searches = signal<readonly MyActiveSearch[]>([]);
+
   constructor() {
     // Deslizar hacia abajo recarga la emergencia, la disponibilidad y «Mi compañía».
-    registerPullToRefresh(() => this.store.refresh());
+    registerPullToRefresh(() => {
+      this.#loadSearches();
+      return this.store.refresh();
+    });
+    this.#loadSearches();
+  }
+
+  #loadSearches() {
+    this.#searches.mySearches().subscribe({ next: (list) => this.$searches.set(list), error: () => this.$searches.set([]) });
   }
   readonly #user = inject(AuthService).$user;
   readonly #whoami = inject(WhoamiService);

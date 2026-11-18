@@ -72,15 +72,21 @@
         (markControlled)="markControlled()"
         (closeIncident)="openClose()"
         (assignCommander)="openCommander()">
-        <app-missing-persons-section
-          missingPersons
-          compact
-          class="border-border border-b px-4 py-3"
-          [incidentId]="incident.id"
-          [persons]="incident.missingPersons"
-          [search]="incident.isSearch"
-          [editable]="incident.status !== 'CLOSED'"
-          (changed)="missingPersonsChanged()" />
+        <div missingPersons class="border-border flex flex-col gap-3 border-b px-4 py-3 empty:hidden">
+          <app-missing-persons-section
+            compact
+            [incidentId]="incident.id"
+            [persons]="incident.missingPersons"
+            [search]="incident.isSearch"
+            [editable]="incident.status !== 'CLOSED'"
+            (changed)="missingPersonsChanged()" />
+          @if (incident.isSearch || incident.missingPersons.length) {
+            <a app-button variant="tonal" [routerLink]="['/search', incident.id]">
+              <app-icon name="map" [size]="18" />
+              Tablero de la búsqueda
+            </a>
+          }
+        </div>
         <app-incident-attendance attendance [incidentId]="incident.id" [responders]="incident.responders" [canEdit]="incident.status !== 'CLOSED'" />
       </app-incident-detail>
       <app-event-log class="grow" [events]="$events()" [dispatches]="incident.dispatches" [incidentNumber]="incident.number" [sending]="$recording()" (record)="record($event)" />

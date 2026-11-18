@@ -1,0 +1,146 @@
+import {
+  MySearchResponseDto,
+  SearchBoardResponseDto,
+  SearchCheckInWarning,
+  SearchPersonResponseDto,
+  SearchSectorResponseDto,
+  SearchSectorStatus,
+  SearchTeamResponseDto,
+  SearchTeamStatus,
+  SearchTeamType,
+} from 'src/app/core/api/operations/models';
+import { MapArea, MapAreaTone, MapPoint } from 'src/ui';
+
+/** Tablero de la búsqueda (contrato 24) y la versión del voluntario. */
+export type SearchBoard = Readonly<SearchBoardResponseDto>;
+export type MySearch = Readonly<MySearchResponseDto>;
+export type SearchSector = Readonly<SearchSectorResponseDto>;
+export type SearchTeam = Readonly<SearchTeamResponseDto>;
+export type SearchPerson = Readonly<SearchPersonResponseDto>;
+export type { SearchSectorStatus, SearchTeamStatus, SearchTeamType };
+
+export const SECTOR_STATUSES: readonly SearchSectorStatus[] = ['UNASSIGNED', 'SEARCHING', 'COVERED', 'COVERED_LOW_CONFIDENCE', 'SECOND_PASS'];
+
+export const SECTOR_STATUS_LABELS: Record<SearchSectorStatus, string> = {
+  UNASSIGNED: 'Sin asignar',
+  SEARCHING: 'En búsqueda',
+  COVERED: 'Cubierto',
+  COVERED_LOW_CONFIDENCE: 'Cubierto con poca confianza',
+  SECOND_PASS: 'Segunda pasada',
+};
+
+/** El color y la trama de cada estado en el mapa: el texto («A1 · Cubierto») va siempre en la etiqueta. */
+const SECTOR_LOOK: Record<SearchSectorStatus, { tone: MapAreaTone; hatch: boolean }> = {
+  UNASSIGNED: { tone: 'inactive', hatch: false },
+  SEARCHING: { tone: 'info', hatch: true },
+  COVERED: { tone: 'success', hatch: false },
+  COVERED_LOW_CONFIDENCE: { tone: 'warning', hatch: true },
+  SECOND_PASS: { tone: 'alarm', hatch: true },
+};
+
+export const TEAM_TYPES: readonly SearchTeamType[] = ['FOOT', 'K9', 'DRONE', 'VEHICLE', 'WATER', 'OTHER'];
+
+export const TEAM_TYPE_LABELS: Record<SearchTeamType, string> = {
+  FOOT: 'A pie',
+  K9: 'Perros',
+  DRONE: 'Dron',
+  VEHICLE: 'Vehículo',
+  WATER: 'Acuático',
+  OTHER: 'Otro',
+};
+
+export const TEAM_STATUSES: readonly SearchTeamStatus[] = ['ACTIVE', 'RESTING', 'DISMISSED'];
+
+export const TEAM_STATUS_LABELS: Record<SearchTeamStatus, string> = {
+  ACTIVE: 'Buscando',
+  RESTING: 'Descansando',
+  DISMISSED: 'Retirado',
+};
+
+export const CHECK_IN_WARNING_LABELS: Record<SearchCheckInWarning, string> = {
+  ALREADY_IN_FIELD: 'Ya estaba en terreno.',
+  NOT_IN_FIELD: 'No estaba registrado en terreno.',
+  OUT_OF_ORDER: 'La hora es anterior a su entrada: la entrada sigue abierta.',
+  FAR_FROM_COMMAND_POST: 'Está a más de 3 km del puesto de mando.',
+};
+
+/** El anillo exterior del polígono (GeoJSON [lng, lat], cerrado) como puntos, sin repetir el primero. */
+export function sectorRing(sector: Pick<SearchSector, 'polygon'>): MapPoint[] {
+  const ring = sector.polygon.coordinates[0] ?? [];
+  const points = ring.map(([lng, lat]) => ({ lat, lng }));
+  const first = points[0];
+  const last = points.at(-1);
+  if (first && last && points.length > 1 && first.lat === last.lat && first.lng === last.lng) points.pop();
+  return points;
+}
+
+/** Puntos dibujados → polígono GeoJSON (el backend lo cierra si hace falta). */
+export function toPolygon(points: readonly MapPoint[]) {
+  return { type: 'Polygon' as const, coordinates: [points.map((p) => [Number(p.lng.toFixed(7)), Number(p.lat.toFixed(7))])] };
+}
+
+/** Los sectores en el mapa, con su estado en la etiqueta: «A1 · Cubierto». */
+export function toMapAreas(sectors: readonly SearchSector[], selectedId: string | null = null, highlightId: string | null = null): MapArea[] {
+  return sectors.map((sector) => ({
+    id: sector.id,
+    ring: sectorRing(sector),
+    label: `${sector.code} · ${SECTOR_STATUS_LABELS[sector.status]}`,
+    ...SECTOR_LOOK[sector.status],
+    selected: sector.id === selectedId || sector.id === highlightId,
+  }));
+}
+
+/** «4,2 ha» o «850 m²». */
+export function areaLabel(squareMeters: number): string {
+  if (squareMeters >= 10_000) return `${(squareMeters / 10_000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} ha`;
+  return `${Math.round(squareMeters).toLocaleString('es-CL')} m²`;
+}
+
+/** «hace 2 h 10 min» desde la entrada. */
+export function sinceLabel(iso: string, now = new Date()): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+export function clock(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
+}
+
+/** Los errores del contrato 24 en palabras. */
+export function searchErrorText(code: string | null, details: Record<string, unknown> = {}): string {
+  switch (code) {
+    case 'INCIDENT_CLOSED':
+      return 'La emergencia ya está cerrada.';
+    case 'STALE_SEARCH_SECTOR':
+    case 'STALE_SEARCH_TEAM':
+      return 'Alguien lo cambió recién. Cargamos la versión nueva: revisa y vuelve a guardar.';
+    case 'DUPLICATE_SECTOR_CODE':
+      return 'Ya hay un sector con ese código.';
+    case 'DUPLICATE_TEAM_NAME':
+      return 'Ya hay un equipo con ese nombre.';
+    case 'SEARCH_QR_INVALID':
+      return 'Ese QR ya no sirve: puede ser de otra búsqueda, de una cerrada o uno anterior. Pide al puesto el QR vigente.';
+    case 'INVALID_POLYGON':
+      return POLYGON_REASONS[String(details['reason'])] ?? 'El sector no es válido. Dibújalo de nuevo.';
+    case 'GRID_TOO_LARGE':
+      return `La grilla tendría ${details['cells'] ?? 'más de 100'} celdas. Usa celdas más grandes o un área más chica (máximo ${details['max'] ?? 100}).`;
+    case 'PERSON_NOT_IN_FIELD':
+      return 'Una de las personas ya no está en terreno. Revisa el equipo.';
+    case 'FIREFIGHTER_NOT_FOUND':
+      return 'Ese voluntario no existe o no está activo.';
+    case 'PERMISSION_DENIED':
+      return 'Solo puedes cambiar el sector de tu equipo.';
+    default:
+      return 'No pudimos guardar. Revisa la conexión e inténtalo de nuevo.';
+  }
+}
+
+const POLYGON_REASONS: Record<string, string> = {
+  TOO_FEW_POINTS: 'Marca al menos 3 puntos.',
+  TOO_MANY_POINTS: 'El sector tiene demasiados puntos (hasta 200).',
+  SELF_INTERSECTING: 'Los bordes del sector se cruzan. Dibújalo de nuevo, siguiendo el contorno.',
+  OUT_OF_RANGE: 'El sector queda fuera de Chile.',
+  TOO_SMALL: 'El sector es muy chico (mínimo 100 m²).',
+  TOO_LARGE: 'El sector es muy grande (máximo 50 km²). Divídelo en varios.',
+};

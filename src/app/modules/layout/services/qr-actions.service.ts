@@ -4,13 +4,16 @@ import { AttendanceApi, Boarding, BoardingLocation, boardingErrorText, boardingM
 import { QrScannerService } from 'src/app/core/services/qr-scanner';
 import { readApiError } from 'src/app/core/utils';
 import { CheckInResult, checkInErrorText, checkInMessage, readGerabQr, StationCheckInApi } from 'src/app/modules/kiosk/data-access';
-import { ToastService } from 'src/ui';
+import { Router } from '@angular/router';
+import { CHECK_IN_WARNING_LABELS, SearchCheckInOutbox, searchErrorText, SearchesApi, searchQrIncidentId } from 'src/app/shared/searches';
+import { ConfirmService, ToastService } from 'src/ui';
 
 /**
  * El botón «Escanear» del centro de la barra inferior: lee un QR de GERAB y hace lo que corresponde:
  * - el del marcador del cuartel marca la entrada o la salida (contrato 09);
  * - el de un carro deja al voluntario en la tripulación o en la asistencia de la emergencia, con la posición del celular
- *   (contrato 15: a 200 m o menos del carro o de la emergencia).
+ *   (contrato 15: a 200 m o menos del carro o de la emergencia);
+ * - el de una búsqueda lo hace entrar o salir de terreno (contrato 24).
  * En el navegador, o sin cámara, se abre la hoja para escribir el código del marcador.
  */
 @Injectable({ providedIn: 'root' })
@@ -19,6 +22,10 @@ export class QrActionsService {
   readonly #checkIn = inject(StationCheckInApi);
   readonly #toast = inject(ToastService);
   readonly #attendance = inject(AttendanceApi);
+  readonly #searches = inject(SearchesApi);
+  readonly #searchOutbox = inject(SearchCheckInOutbox);
+  readonly #confirm = inject(ConfirmService);
+  readonly #router = inject(Router);
 
   /** Hoja para escribir el código del marcador. */
   readonly $manualCheckIn = signal(false);
@@ -42,6 +49,7 @@ export class QrActionsService {
     const qr = readGerabQr(result.value);
     if (!qr) return this.#toast.show('Ese QR no es de GERAB.', 'warning');
     if (qr.kind === 'KIOSK') this.#markStation(qr.code);
+    else if (qr.kind === 'SEARCH') void this.searchCheckIn(qr.token);
     else void this.#board(qr.token);
   }
 
@@ -64,6 +72,46 @@ export class QrActionsService {
         this.#toast.show(boardingErrorText(code, status, details), 'error');
       },
     });
+  }
+
+  /**
+   * QR de una búsqueda (contrato 24): si ya estoy en terreno en esa búsqueda, ofrece salir; si no, entra. Va con la
+   * posición y la hora real; sin señal queda en cola y sale sola al volver la conexión.
+   */
+  async searchCheckIn(token: string, direction?: 'IN' | 'OUT') {
+    const incidentId = searchQrIncidentId(token);
+    if (!direction) {
+      const active = incidentId ? await this.#activeSearch(incidentId) : false;
+      if (active) {
+        const leave = await this.#confirm.ask({ title: 'Salir de la búsqueda', message: 'Quedas fuera de terreno y dejas tu equipo.', confirmText: 'Salir', cancelText: 'Sigo en terreno' });
+        if (!leave) return;
+      }
+      direction = active ? 'OUT' : 'IN';
+    }
+    const location = await currentLocation();
+    if (incidentId) this.#searchOutbox.rememberToken(incidentId, token);
+    this.#searchOutbox.send({ id: crypto.randomUUID(), token, direction, occurredAt: new Date().toISOString(), location }).subscribe({
+      next: (result) => {
+        if (!result) {
+          this.#toast.show(direction === 'IN' ? 'Sin señal: tu entrada quedó guardada y se enviará al recuperarla.' : 'Sin señal: tu salida quedó guardada y se enviará al recuperarla.', 'warning');
+          return;
+        }
+        const warning = result.warnings.find((code) => code !== 'ALREADY_IN_FIELD' && code !== 'NOT_IN_FIELD');
+        const text = direction === 'IN' ? (result.created ? 'Entraste a la búsqueda.' : 'Ya estabas en terreno.') : 'Saliste de la búsqueda. Gracias.';
+        this.#toast.show(warning ? `${text} ${CHECK_IN_WARNING_LABELS[warning]}` : text, warning ? 'warning' : 'success');
+        if (direction === 'IN') void this.#router.navigate(['/my-searches', result.incidentId]);
+      },
+      error: (error) => {
+        const { code, details } = readApiError(error);
+        this.#toast.show(searchErrorText(code, details), 'error');
+      },
+    });
+  }
+
+  #activeSearch(incidentId: string): Promise<boolean> {
+    return new Promise((resolve) =>
+      this.#searches.mySearches().subscribe({ next: (list) => resolve(list.some((search) => search.incidentId === incidentId)), error: () => resolve(false) }),
+    );
   }
 
   #markStation(code: string) {
