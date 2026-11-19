@@ -1,11 +1,14 @@
 import {
+  SearchClueStatus,
+  SearchClueType,
+  SearchReportKind,
+  SearchSectorStatus,
   MySearchResponseDto,
   SearchBoardResponseDto,
   SearchCheckInWarning,
   SearchPersonResponseDto,
   SearchSectorResponseDto,
-  SearchSectorStatus,
-  SearchTeamResponseDto,
+  SearchBoardTeamResponseDto,
   SearchTeamStatus,
   SearchTeamType,
 } from 'src/app/core/api/operations/models';
@@ -15,9 +18,11 @@ import { MapArea, MapAreaTone, MapPoint } from 'src/ui';
 export type SearchBoard = Readonly<SearchBoardResponseDto>;
 export type MySearch = Readonly<MySearchResponseDto>;
 export type SearchSector = Readonly<SearchSectorResponseDto>;
-export type SearchTeam = Readonly<SearchTeamResponseDto>;
+export type { SearchSectorStatus };
+/** Un equipo del tablero, con su último reporte y su atraso (contrato 25). */
+export type SearchTeam = Readonly<SearchBoardTeamResponseDto>;
 export type SearchPerson = Readonly<SearchPersonResponseDto>;
-export type { SearchSectorStatus, SearchTeamStatus, SearchTeamType };
+export type { SearchTeamStatus, SearchTeamType };
 
 export const SECTOR_STATUSES: readonly SearchSectorStatus[] = ['UNASSIGNED', 'SEARCHING', 'COVERED', 'COVERED_LOW_CONFIDENCE', 'SECOND_PASS'];
 
@@ -63,6 +68,42 @@ export const CHECK_IN_WARNING_LABELS: Record<SearchCheckInWarning, string> = {
   OUT_OF_ORDER: 'La hora es anterior a su entrada: la entrada sigue abierta.',
   FAR_FROM_COMMAND_POST: 'Está a más de 3 km del puesto de mando.',
 };
+
+// ---------- Reportes e indicios (contrato 25) ----------
+export type { SearchClueStatus, SearchClueType, SearchReportKind };
+
+export const REPORT_KIND_LABELS: Record<SearchReportKind, string> = {
+  NO_NEWS: 'Sin novedad',
+  NEED_SUPPORT: 'Necesita apoyo',
+  CLUE_FOUND: 'Encontró un indicio',
+  SECTOR_FINISHED: 'Sector terminado',
+};
+
+export const CLUE_TYPES: readonly SearchClueType[] = ['CLOTHING', 'EQUIPMENT', 'PERSONAL_ITEM', 'FOOTPRINT', 'TESTIMONY', 'K9_ALERT', 'OTHER'];
+
+export const CLUE_TYPE_LABELS: Record<SearchClueType, string> = {
+  FOOTPRINT: 'Huella',
+  CLOTHING: 'Prenda',
+  EQUIPMENT: 'Implemento',
+  PERSONAL_ITEM: 'Objeto personal',
+  TESTIMONY: 'Testimonio',
+  K9_ALERT: 'Marca de perro',
+  OTHER: 'Otro',
+};
+
+export const CLUE_STATUS_LABELS: Record<SearchClueStatus, string> = {
+  REPORTED: 'Por revisar',
+  VERIFIED: 'Verificado',
+  DISCARDED: 'Descartado',
+};
+
+/** «Sin reporte hace 18 min» o «Reporta en 4 min», con el reloj del celular. */
+export function reportDueLabel(dueAt: string | null, now = new Date()): { text: string; overdue: boolean } | null {
+  if (!dueAt) return null;
+  const minutes = Math.round((now.getTime() - new Date(dueAt).getTime()) / 60_000);
+  if (minutes > 0) return { text: `Sin reporte hace ${minutes} min`, overdue: true };
+  return { text: `Reporta en ${Math.max(0, -minutes)} min`, overdue: false };
+}
 
 /** El anillo exterior del polígono (GeoJSON [lng, lat], cerrado) como puntos, sin repetir el primero. */
 export function sectorRing(sector: Pick<SearchSector, 'polygon'>): MapPoint[] {
@@ -130,7 +171,23 @@ export function searchErrorText(code: string | null, details: Record<string, unk
     case 'FIREFIGHTER_NOT_FOUND':
       return 'Ese voluntario no existe o no está activo.';
     case 'PERMISSION_DENIED':
-      return 'Solo puedes cambiar el sector de tu equipo.';
+      return 'No puedes hacer eso: solo el sector de tu equipo y tus propios indicios.';
+    case 'NOT_TEAM_LEADER':
+      return 'Ya no eres el jefe del equipo: el reporte no se guardó.';
+    case 'TEAM_WITHOUT_LEADER':
+      return 'El equipo no tiene jefe: asígnale uno para pedirle reporte.';
+    case 'STALE_SEARCH_CLUE':
+      return 'Alguien corrigió el indicio recién. Cargamos la versión nueva: revisa y vuelve a guardar.';
+    case 'CLUE_LOCATION_LOCKED':
+      return 'El lugar y la hora del indicio no se cambian: son la prueba de dónde y cuándo se encontró.';
+    case 'CLUE_FILES_LIMIT':
+      return `El indicio ya tiene ${details['max'] ?? 10} fotos, el máximo.`;
+    case 'FILE_TOO_LARGE':
+      return 'La foto pesa más de 10 MB.';
+    case 'FILE_TYPE_NOT_ALLOWED':
+      return 'Solo fotos JPEG, PNG, WebP o HEIC.';
+    case 'FILE_NOT_UPLOADED':
+      return 'La foto no alcanzó a subir. Inténtalo de nuevo.';
     default:
       return 'No pudimos guardar. Revisa la conexión e inténtalo de nuevo.';
   }

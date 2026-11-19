@@ -2,6 +2,15 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
+  createIncidentSearchClueCustody,
+  createIncidentSearchClueFile,
+  createIncidentSearchClueFileConfirmation,
+  createIncidentSearchClueReview,
+  createIncidentSearchTeamReportRequest,
+  createMySearchPositions,
+  createMySearchReport,
+  findIncidentSearchTeamPositions,
+  updateIncidentSearchClue,
   createIncidentSearchCheckIn,
   createIncidentSearchQr,
   createIncidentSearchSectorGrid,
@@ -17,6 +26,17 @@ import {
   updateIncidentSearchTeam,
 } from 'src/app/core/api/operations/functions';
 import {
+  CreateMySearchReportRequestDto,
+  CreateSearchClueCustodyRequestDto,
+  CreateSearchClueFileRequestDto,
+  CreateSearchClueReviewRequestDto,
+  SearchClueFileUploadResponseDto,
+  SearchClueResponseDto,
+  SearchPositionPointRequestDto,
+  SearchReportRequestResponseDto,
+  SearchReportResponseDto,
+  SearchTeamPositionsResponseDto,
+  UpdateSearchClueRequestDto,
   CreateMySearchCheckInRequestDto,
   CreateSearchCheckInRequestDto,
   CreateSearchSectorGridRequestDto,
@@ -30,11 +50,16 @@ import {
   UpdateSearchTeamRequestDto,
 } from 'src/app/core/api/operations/models';
 import { withEtag } from 'src/app/core/interceptor';
-import { MySearch, SearchBoard, SearchSector, SearchTeam } from './searches';
+import { MySearch, SearchBoard, SearchSector } from './searches';
 
 export type SearchCheckIn = Readonly<SearchCheckInResponseDto>;
 export type SearchQr = Readonly<SearchQrResponseDto>;
 export type MyActiveSearch = Readonly<MyActiveSearchResponseDto>;
+export type SearchClue = Readonly<SearchClueResponseDto>;
+export type SearchTeamPositions = Readonly<SearchTeamPositionsResponseDto>;
+export type SearchReportInput = CreateMySearchReportRequestDto;
+export type SearchClueInput = UpdateSearchClueRequestDto;
+export type SearchPositionPoint = SearchPositionPointRequestDto;
 
 /**
  * Puesto de mando, control de personal, sectores y equipos de una búsqueda (contrato 24). Toda escritura lleva un id
@@ -84,7 +109,42 @@ export class SearchesApi {
     return this.#api.invoke(createIncidentSearchSectorStatusChange, { id: incidentId, sectorId, body });
   }
 
-  saveTeam(incidentId: string, teamId: string, body: UpdateSearchTeamRequestDto): Observable<SearchTeam> {
+  /** «Pedir reporte» al jefe de un equipo: le llega como push (`pushed` dice si tenía celular registrado). */
+  requestReport(incidentId: string, teamId: string): Observable<SearchReportRequestResponseDto> {
+    return this.#api.invoke(createIncidentSearchTeamReportRequest, { id: incidentId, teamId, body: { id: crypto.randomUUID() } });
+  }
+
+  /** Posición y recorrido (6 h) de cada equipo, con ETag: se pide con cada `search.positions.updated`. */
+  teamPositions(incidentId: string): Observable<readonly SearchTeamPositions[]> {
+    return this.#api.invoke(findIncidentSearchTeamPositions, { id: incidentId }, withEtag());
+  }
+
+  // ---------- Indicios (contrato 25): el puesto y quien está en terreno ----------
+  /** Crea (sin `version`) o corrige el tipo, la descripción y «se movió» (con `version`). El punto y la hora no cambian. */
+  saveClue(incidentId: string, clueId: string, body: SearchClueInput): Observable<SearchClue> {
+    return this.#api.invoke(updateIncidentSearchClue, { id: incidentId, clueId, body });
+  }
+
+  clueFile(incidentId: string, clueId: string, body: CreateSearchClueFileRequestDto): Observable<SearchClueFileUploadResponseDto> {
+    return this.#api.invoke(createIncidentSearchClueFile, { id: incidentId, clueId, body });
+  }
+
+  /** Después de subir el archivo: el backend revisa el tipo y el peso y calcula su sha256. */
+  confirmClueFile(incidentId: string, clueId: string, fileId: string): Observable<SearchClue> {
+    return this.#api.invoke(createIncidentSearchClueFileConfirmation, { id: incidentId, clueId, fileId });
+  }
+
+  /** Entrega del objeto (cadena de custodia): solo se agrega. */
+  custody(incidentId: string, clueId: string, body: CreateSearchClueCustodyRequestDto): Observable<SearchClue> {
+    return this.#api.invoke(createIncidentSearchClueCustody, { id: incidentId, clueId, body });
+  }
+
+  /** Verificado, descartado o reabierto (`REPORTED`): solo el puesto. */
+  review(incidentId: string, clueId: string, body: CreateSearchClueReviewRequestDto): Observable<SearchClue> {
+    return this.#api.invoke(createIncidentSearchClueReview, { id: incidentId, clueId, body });
+  }
+
+  saveTeam(incidentId: string, teamId: string, body: UpdateSearchTeamRequestDto): Observable<unknown> {
     return this.#api.invoke(updateIncidentSearchTeam, { id: incidentId, teamId, body });
   }
 
@@ -99,5 +159,15 @@ export class SearchesApi {
 
   myCheckIn(body: CreateMySearchCheckInRequestDto): Observable<SearchCheckIn> {
     return this.#api.invoke(createMySearchCheckIn, { body });
+  }
+
+  /** Reporte de un toque del jefe de equipo (contrato 25). Uno atrasado responde `applied: false`. */
+  myReport(incidentId: string, body: SearchReportInput): Observable<SearchReportResponseDto> {
+    return this.#api.invoke(createMySearchReport, { incidentId, body });
+  }
+
+  /** Lote de posiciones del jefe de equipo (hasta 50): cada punto vuelve aceptado, repetido o descartado. */
+  myPositions(incidentId: string, points: readonly SearchPositionPoint[]) {
+    return this.#api.invoke(createMySearchPositions, { incidentId, body: { points: [...points] } });
   }
 }

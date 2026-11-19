@@ -7,5 +7,6 @@ import { VehicleWarningCode } from './vehicle-warning-code';
  * Each possible value of `VehicleWarningCode`
  */
 export const VEHICLE_WARNING_CODE: VehicleWarningCode[] = [
-  'STATION_WITHOUT_COMPANY'
+  'STATION_WITHOUT_COMPANY',
+  'UNKNOWN_SPECIALTY'
 ];

@@ -5,7 +5,7 @@ import { VehicleWarningCode } from '../models/vehicle-warning-code';
 export interface VehicleWarningResponseDto {
 
   /**
-   * STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway)
+   * STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway). UNKNOWN_SPECIALTY only comes from the import
    */
   code: VehicleWarningCode;
 }

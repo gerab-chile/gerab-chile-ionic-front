@@ -6,7 +6,7 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
-import { CHECK_IN_WARNING_LABELS, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, toMapAreas } from 'src/app/shared/searches';
+import { CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, toMapAreas } from 'src/app/shared/searches';
 import {
   ButtonComponent,
   CentralHeaderComponent,
@@ -16,6 +16,7 @@ import {
   MapComponent,
   MapMarker,
   MapPoint,
+  MapTrack,
   NoticeComponent,
   SKELETONS,
   ToastService,
@@ -23,10 +24,10 @@ import {
 } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, GridSheetComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, GridSheetComponent, SearchCluesComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
 
-type Mode = 'idle' | 'draw' | 'post';
-type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | null;
+type Mode = 'idle' | 'draw' | 'post' | 'clue';
+type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | null;
 
 /**
  * Tablero de la búsqueda (T-106 y T-107 · contrato 24 · distribución de `tablet-comando-01`): a la izquierda la persona
@@ -42,6 +43,9 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | null;
     CentralHeaderComponent,
     ChipComponent,
     CheckInSheetComponent,
+    ClueNewSheetComponent,
+    ClueSheetComponent,
+    SearchCluesComponent,
     GridSheetComponent,
     IconComponent,
     MapComponent,
@@ -87,6 +91,14 @@ export class SearchBoardComponent {
   protected readonly $team = signal<SearchTeam | null>(null);
   protected readonly $qr = signal<SearchQr | null>(null);
   protected readonly $busy = signal(false);
+  /** El indicio abierto (se busca en el tablero para que llegue actualizado). */
+  protected readonly $clueId = signal<string | null>(null);
+  protected readonly $clue = computed<SearchClue | null>(() => this.store.$board()?.clues.find((clue) => clue.id === this.$clueId()) ?? null);
+  /** El punto tocado para un indicio nuevo desde el tablero. */
+  protected readonly $cluePoint = signal<MapPoint | null>(null);
+  protected readonly $tracks = computed<MapTrack[]>(() =>
+    this.store.$positions().map((item) => ({ id: item.teamId, points: item.track.map((p) => ({ lat: p.lat, lng: p.lng })), tone: this.#teamTone(item.teamId) })),
+  );
 
   protected readonly $title = computed(() => {
     const incident = this.store.$incident();
@@ -114,6 +126,16 @@ export class SearchBoardComponent {
     if (post) markers.push({ id: 'post', kind: 'station', point: post.location, label: 'PC', title: `Puesto de mando${post.reference ? ': ' + post.reference : ''}`, tone: 'info' });
     for (const person of incident?.missingPersons ?? []) {
       if (person.lastSeen.location) markers.push({ id: `seen-${person.id}`, kind: 'station', point: person.lastSeen.location, label: 'Visto', title: `Última vez vista: ${person.fullName ?? 'persona buscada'}`, tone: 'warning' });
+    }
+    const board = this.store.$board();
+    for (const clue of board?.clues ?? []) {
+      markers.push({ id: `clue-${clue.id}`, kind: 'station', point: clue.location, label: CLUE_TYPE_LABELS[clue.type], title: `Indicio: ${CLUE_TYPE_LABELS[clue.type]} · ${CLUE_STATUS_LABELS[clue.status]}`, tone: clue.status === 'VERIFIED' ? 'success' : clue.status === 'DISCARDED' ? 'inactive' : 'warning' });
+    }
+    for (const item of this.store.$positions()) {
+      const team = board?.teams.find((t) => t.id === item.teamId);
+      if (!item.position || !team) continue;
+      const minutes = Math.max(0, Math.round((this.$now().getTime() - new Date(item.position.at).getTime()) / 60_000));
+      markers.push({ id: `team-${team.id}`, kind: 'vehicle', point: item.position, label: team.name, title: `Equipo ${team.name} · hace ${minutes} min`, tone: this.#teamTone(team.id) === 'alarm' ? 'alarm' : 'info' });
     }
     return markers;
   });
@@ -155,8 +177,19 @@ export class SearchBoardComponent {
     this.$draft.update((points) => points.slice(0, -1));
   }
 
+  /** Tocar un indicio en el mapa abre su detalle. */
+  protected markerClicked(id: string) {
+    if (id.startsWith('clue-')) this.$clueId.set(id.slice(5));
+  }
+
   protected picked(point: MapPoint) {
     if (this.$mode() === 'draw') return this.$draft.update((points) => [...points, point]);
+    if (this.$mode() === 'clue') {
+      this.$mode.set('idle');
+      this.$cluePoint.set(point);
+      this.$sheet.set('new-clue');
+      return;
+    }
     if (this.$mode() === 'post') {
       this.$mode.set('idle');
       this.#setPost(point, 'MAP', null);
@@ -219,7 +252,23 @@ export class SearchBoardComponent {
     });
   }
 
-  // ---------- Equipos y personal ----------
+  // ---------- Equipos, reportes y personal ----------
+  /** Atrasado o pidiendo apoyo: en rojo en el mapa. */
+  #teamTone(teamId: string): 'alarm' | 'info' {
+    const team = this.store.$board()?.teams.find((t) => t.id === teamId);
+    return team && (team.needsSupport || team.overdue) ? 'alarm' : 'info';
+  }
+
+  protected requestReport(team: SearchTeam) {
+    this.#api.requestReport(this.incidentId(), team.id).subscribe({
+      next: (result) => {
+        this.#toast.show(result.pushed ? `Se pidió reporte a ${team.name}: le llegó al celular.` : `Se pidió reporte a ${team.name}. Su jefe no tiene la app con avisos: lo verá al abrirla.`, result.pushed ? 'success' : 'warning');
+        this.store.refresh();
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
   protected openTeam(team: SearchTeam | null) {
     this.$team.set(team);
     this.$sheet.set('team');

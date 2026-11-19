@@ -19,7 +19,7 @@
       <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED'" (changed)="store.refresh()" />
     }
     @if (board) {
-      <app-search-teams [board]="board" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" />
+      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" />
     } @else if (!store.$error()) {
       <!-- Mientras carga, la misma forma del tablero: la ficha y los equipos. -->
       <app-card-skeleton [lines]="7" label="Cargando la persona buscada…" />
@@ -68,6 +68,12 @@
             <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
           </div>
         }
+        @case ('clue') {
+          <app-notice variant="info" icon="map-pin">Toca el mapa donde se encontró el indicio.</app-notice>
+          <div class="flex gap-2">
+            <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
+          </div>
+        }
         @case ('post') {
           <app-notice variant="info" icon="map-pin">Toca el mapa donde está el puesto de mando.</app-notice>
           <div class="flex gap-2">
@@ -103,8 +109,10 @@
       [markers]="$markers()"
       [areas]="$areas()"
       [draft]="$draft()"
+      [tracks]="$tracks()"
       [pickable]="$mode() !== 'idle'"
       (pick)="picked($event)"
+      (markerClick)="markerClicked($event)"
       (areaClick)="openSector($event)" />
 
     <div class="flex flex-wrap items-center gap-2" aria-label="Sectores por estado">
@@ -139,6 +147,7 @@
     }
     @if (board) {
       <app-search-personnel [board]="board" [qr]="$qr()" [now]="$now()" [canCommand]="canCommand" (register)="$sheet.set('check-in')" (regenerate)="regenerateQr()" (checkOut)="checkOut($event)" />
+      <app-search-clues [board]="board" [canCommand]="canCommand" (open)="$clueId.set($event.id)" (create)="$mode.set('clue')" />
     }
   </ng-container>
 </app-tpl-ops-3col>
@@ -148,4 +157,6 @@
   <app-grid-sheet [open]="$sheet() === 'grid'" [incidentId]="incidentId()" [points]="$draft()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-check-in-sheet [open]="$sheet() === 'check-in'" [incidentId]="incidentId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-clue-new-sheet [open]="$sheet() === 'new-clue'" [incidentId]="incidentId()" [point]="$cluePoint()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-clue-sheet [incidentId]="incidentId()" [board]="board" [clue]="$clue()" [canCommand]="canCommand" (changed)="store.refresh()" (dismiss)="$clueId.set(null)" />
 }

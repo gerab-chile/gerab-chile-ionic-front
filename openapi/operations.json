@@ -5962,6 +5962,876 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search/teams/{teamId}/report-requests": {
+      "post": {
+        "description": "A push to the phone of its leader and reportRequestedAt on the team until its next report. Idempotent by id.",
+        "operationId": "createIncidentSearchTeamReportRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchReportRequestRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchReportRequestResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchReportRequestResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TEAM_WITHOUT_LEADER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Pedir reporte» to a team",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/team-positions": {
+      "get": {
+        "description": "The last position and the track of the last 6 hours (simplified to 15 m, up to 200 points) of each team. Read it again after search.positions.updated, with If-None-Match.",
+        "operationId": "findIncidentSearchTeamPositions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchTeamPositionsResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where each team is (the position of its leader) and its track",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/clues/{clueId}": {
+      "put": {
+        "description": "Without version it creates it (the same content again: 200); with the version read it corrects the type, the description and «se movió», keeping the previous version. The location, its accuracy and foundAt are not corrected (422 CLUE_LOCATION_LOCKED). From the field (alerts:respond): in the field at foundAt, and only its own clues; it is also the report CLUE_FOUND of its team.",
+        "operationId": "updateIncidentSearchClue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSearchClueRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corrected, or the same create again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, the clue, or I was never in the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_SEARCH_CLUE { version } · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PERSON_NOT_IN_FIELD · CLUE_LOCATION_LOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register or correct a clue (the command post or the field)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/clues/{clueId}/files": {
+      "post": {
+        "description": "Step 1 of 3: PUT the file to uploadUrl, then confirm it. JPEG, PNG, WebP or HEIC, up to 10 MB and 10 per clue. The retry with the same id gives a new URL. Also after the close (the offline queue).",
+        "operationId": "createIncidentSearchClueFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchClueFileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TOO_LARGE · FILE_TYPE_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the clue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "CLUE_FILES_LIMIT { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The URL to upload a photo of a clue",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/clues/{clueId}/files/{fileId}/confirm": {
+      "post": {
+        "description": "Checks the size and the type in S3 and calculates its sha256. The photo is never edited nor deleted.",
+        "operationId": "createIncidentSearchClueFileConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency, the clue or the file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the photo of a clue",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/clues/{clueId}/custody": {
+      "post": {
+        "description": "Who received it, when and who handed it over; insert only, never deleted. The command post or who found it. Accepted after the close too.",
+        "operationId": "createIncidentSearchClueCustody",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchClueCustodyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the clue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hand over a clue (chain of custody)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/clues/{clueId}/review": {
+      "post": {
+        "description": "VERIFIED or DISCARDED with a note (REPORTED reopens it). The clue is never deleted; the reviews stay in its history.",
+        "operationId": "createIncidentSearchClueReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchClueReviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchClueResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the clue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Review a clue (the command post)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/me/searches/{incidentId}/reports": {
+      "post": {
+        "description": "NO_NEWS, NEED_SUPPORT or SECTOR_FINISHED (with sectorStatus: it changes the status of the sector of the team too). Only the leader of a team at occurredAt (403 NOT_TEAM_LEADER). Idempotent by id; a late report does not replace the last one (applied false). CLUE_FOUND is not sent: registering a clue is the report of its team.",
+        "operationId": "createMySearchReport",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMySearchReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchReportResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "I was never in the field of this search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report of a team leader (one tap)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/searches/{incidentId}/positions": {
+      "post": {
+        "description": "Up to 50 points, each with its id and the time it was taken. Accepted only while I led a team and was in the field at that time; otherwise DISCARDED with its reason (never an error: it is the offline queue). Send every 2 minutes while me.sharingLocation of GET /me/searches/{id}.",
+        "operationId": "createMySearchPositions",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMySearchPositionsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPositionsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "I was never in the field of this search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Positions of a team leader (a batch, offline too)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search": {
       "get": {
         "description": "The command post, the control of personnel (open stays first; the phone of a guest only with searches:see-sensitive), the sectors and the teams, and me. With If-None-Match: 304; again after search.updated.",
@@ -12954,15 +13824,16 @@
       "VehicleWarningCode": {
         "type": "string",
         "enum": [
-          "STATION_WITHOUT_COMPANY"
+          "STATION_WITHOUT_COMPANY",
+          "UNKNOWN_SPECIALTY"
         ],
-        "description": "STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway)"
+        "description": "STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway). UNKNOWN_SPECIALTY only comes from the import"
       },
       "VehicleWarningResponseDto": {
         "type": "object",
         "properties": {
           "code": {
-            "description": "STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway)",
+            "description": "STATION_WITHOUT_COMPANY: the station does not house the company of the vehicle (saved anyway). UNKNOWN_SPECIALTY only comes from the import",
             "allOf": [
               {
                 "$ref": "#/components/schemas/VehicleWarningCode"
@@ -16917,6 +17788,13 @@
             "maximum": 365,
             "description": "Contract 23: days after the close (CLOSED) to purge the personal data of the persons searched (the sensitive data, the name, the description…); only the statistics stay"
           },
+          "searchReportIntervalMinutes": {
+            "type": "number",
+            "example": 15,
+            "minimum": 5,
+            "maximum": 120,
+            "description": "Contract 25: minutes for a team of a search to report; after them the board marks it overdue"
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -16943,6 +17821,7 @@
           "alarmTones",
           "dispatchCenterPhone",
           "searchSensitiveRetentionDays",
+          "searchReportIntervalMinutes",
           "dispatchMode",
           "updatedAt"
         ]
@@ -17124,6 +18003,13 @@
             "maximum": 365,
             "example": 30,
             "description": "Contract 23: days after the close to purge the personal data of the persons searched (default 30)"
+          },
+          "searchReportIntervalMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 120,
+            "example": 15,
+            "description": "Contract 25: minutes for a team of a search to report (default 15)"
           }
         }
       },
@@ -17880,6 +18766,36 @@
           "updatedBy"
         ]
       },
+      "SearchSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "inField": {
+            "type": "number",
+            "example": 14,
+            "description": "Persons in the field"
+          },
+          "overdueTeams": {
+            "type": "number",
+            "example": 1,
+            "description": "Active teams without a report in the interval of the fire department"
+          },
+          "teamsNeedingSupport": {
+            "type": "number",
+            "example": 0
+          },
+          "cluesToReview": {
+            "type": "number",
+            "example": 2,
+            "description": "Clues not reviewed yet (REPORTED)"
+          }
+        },
+        "required": [
+          "inField",
+          "overdueTeams",
+          "teamsNeedingSupport",
+          "cluesToReview"
+        ]
+      },
       "IncidentDetailResponseDto": {
         "type": "object",
         "properties": {
@@ -18048,6 +18964,15 @@
             "items": {
               "$ref": "#/components/schemas/MissingPersonResponseDto"
             }
+          },
+          "searchSummary": {
+            "nullable": true,
+            "description": "Contract 25: the board of the search in short, for the dispatch center (null: the emergency has no board)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSummaryResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -18078,7 +19003,8 @@
           "agencyNotifications",
           "responders",
           "nearbyHydrants",
-          "missingPersons"
+          "missingPersons",
+          "searchSummary"
         ]
       },
       "IncidentEventType": {
@@ -18125,7 +19051,13 @@
           "SEARCH_CHECKED_OUT_BY_POST",
           "SEARCH_SECTOR_CHANGED",
           "SEARCH_SECTOR_STATUS_CHANGED",
-          "SEARCH_TEAM_CHANGED"
+          "SEARCH_TEAM_CHANGED",
+          "SEARCH_REPORTED",
+          "SEARCH_REPORT_REQUESTED",
+          "SEARCH_CLUE_REGISTERED",
+          "SEARCH_CLUE_UPDATED",
+          "SEARCH_CLUE_REVIEWED",
+          "SEARCH_CLUE_HANDED_OVER"
         ]
       },
       "IncidentEventCategory": {
@@ -21338,7 +22270,8 @@
           "agency.notified",
           "kiosk.revoked",
           "hydrant.updated",
-          "search.updated"
+          "search.updated",
+          "search.positions.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -22230,6 +23163,889 @@
           "applied"
         ]
       },
+      "CreateSearchReportRequestRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "SearchReportRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pushed": {
+            "type": "boolean",
+            "description": "The leader has a phone registered (the push goes after the commit)"
+          }
+        },
+        "required": [
+          "id",
+          "requestedAt",
+          "pushed"
+        ]
+      },
+      "SearchTeamPositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 6
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "accuracyM",
+          "at"
+        ]
+      },
+      "SearchTrackPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "at"
+        ]
+      },
+      "SearchTeamPositionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "nullable": true,
+            "description": "The last position of its leader",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamPositionResponseDto"
+              }
+            ]
+          },
+          "track": {
+            "description": "The last 6 hours, simplified to 15 m, up to 200 points",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchTrackPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "position",
+          "track"
+        ]
+      },
+      "SearchClueType": {
+        "type": "string",
+        "enum": [
+          "FOOTPRINT",
+          "CLOTHING",
+          "EQUIPMENT",
+          "PERSONAL_ITEM",
+          "TESTIMONY",
+          "K9_ALERT",
+          "OTHER"
+        ]
+      },
+      "UpdateSearchClueRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueType"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Pantufla café, pie izquierdo"
+          },
+          "location": {
+            "description": "Not corrected after created (422 CLUE_LOCATION_LOCKED)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8,
+            "description": "Not corrected after created"
+          },
+          "foundAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time it was found; not corrected after created"
+          },
+          "moved": {
+            "type": "boolean",
+            "description": "The object was moved from where it was found"
+          },
+          "movedNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Se retiró por la lluvia"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version read: to correct; omitted to create"
+          }
+        },
+        "required": [
+          "type",
+          "description",
+          "location",
+          "foundAt",
+          "moved"
+        ]
+      },
+      "SearchClueFoundByResponseDto": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stay in the field; null if the command post registered it"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ana Pérez"
+          }
+        },
+        "required": [
+          "personId",
+          "name"
+        ]
+      },
+      "SearchClueStatus": {
+        "type": "string",
+        "enum": [
+          "REPORTED",
+          "VERIFIED",
+          "DISCARDED"
+        ]
+      },
+      "SearchClueFileKind": {
+        "type": "string",
+        "enum": [
+          "PHOTO"
+        ]
+      },
+      "SearchClueFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueFileKind"
+              }
+            ]
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            "description": "Calculated by the backend when confirmed"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed, 10 minutes"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "takenAt",
+          "sha256",
+          "url"
+        ]
+      },
+      "SearchClueCustodyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ana Pérez"
+          },
+          "to": {
+            "type": "string",
+            "example": "Cabo Soto, Carabineros de Lanco"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "from",
+          "to",
+          "note"
+        ]
+      },
+      "SearchClueReviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "note",
+          "by",
+          "at"
+        ]
+      },
+      "SearchClueRevisionResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "The version replaced"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueType"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "moved": {
+            "type": "boolean"
+          },
+          "movedNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "changedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "type",
+          "description",
+          "moved",
+          "movedNote",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "SearchClueResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueType"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Pantufla café, pie izquierdo"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          },
+          "foundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "foundBy": {
+            "$ref": "#/components/schemas/SearchClueFoundByResponseDto"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The team of who found it, at that time"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Calculated when read, by the current sectors"
+          },
+          "moved": {
+            "type": "boolean"
+          },
+          "movedNote": {
+            "type": "string",
+            "nullable": true,
+            "example": "Se retiró por la lluvia"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueStatus"
+              }
+            ]
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "statusChangedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "statusChangedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "files": {
+            "description": "Confirmed photos, never edited nor deleted",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchClueFileResponseDto"
+            }
+          },
+          "custody": {
+            "description": "The chain of custody, oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchClueCustodyResponseDto"
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchClueReviewResponseDto"
+            }
+          },
+          "revisions": {
+            "description": "The versions replaced by a correction",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchClueRevisionResponseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "Send it in the PUT to correct (409 STALE_SEARCH_CLUE)"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "location",
+          "accuracyM",
+          "foundAt",
+          "foundBy",
+          "teamId",
+          "sectorId",
+          "moved",
+          "movedNote",
+          "status",
+          "statusNote",
+          "statusChangedAt",
+          "statusChangedBy",
+          "files",
+          "custody",
+          "reviews",
+          "revisions",
+          "version",
+          "createdAt"
+        ]
+      },
+      "CreateSearchClueFileRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone: the retry returns a new URL if the previous one expired"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "JPEG, PNG, WebP or HEIC"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 2400000,
+            "description": "Up to 10 MB"
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "contentType",
+          "sizeBytes",
+          "takenAt"
+        ]
+      },
+      "SearchClueFileUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "PUT the file here; null: already confirmed"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Headers of the PUT"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "CreateSearchClueCustodyRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was handed over"
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 160,
+            "example": "Cabo Soto, Carabineros de Lanco"
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160,
+            "description": "By default, who received it last (or who found it)"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "to"
+        ]
+      },
+      "CreateSearchClueReviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "REPORTED reopens it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "SearchReportRequestKind": {
+        "type": "string",
+        "enum": [
+          "NO_NEWS",
+          "NEED_SUPPORT",
+          "SECTOR_FINISHED"
+        ],
+        "description": "CLUE_FOUND is not sent: registering a clue is the report of its team (lastReport.kind is a SearchReportKind)"
+      },
+      "SearchCheckInLocationRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "SearchSectorFinishedStatus": {
+        "type": "string",
+        "enum": [
+          "COVERED",
+          "COVERED_LOW_CONFIDENCE"
+        ],
+        "description": "Only with SECTOR_FINISHED: the status of the sector of the team"
+      },
+      "CreateMySearchReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone (offline: sent later, the same id is not repeated)"
+          },
+          "kind": {
+            "description": "CLUE_FOUND is not sent: registering a clue is the report of its team (lastReport.kind is a SearchReportKind)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchReportRequestKind"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Camino cortado"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time (a late report does not replace the last one)"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCheckInLocationRequestDto"
+              }
+            ]
+          },
+          "sectorStatus": {
+            "nullable": true,
+            "description": "Only with SECTOR_FINISHED: the status of the sector of the team",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSectorFinishedStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "occurredAt"
+        ]
+      },
+      "SearchReportKind": {
+        "type": "string",
+        "enum": [
+          "NO_NEWS",
+          "NEED_SUPPORT",
+          "CLUE_FOUND",
+          "SECTOR_FINISHED"
+        ]
+      },
+      "SearchReportWarning": {
+        "type": "string",
+        "enum": [
+          "NO_SECTOR"
+        ]
+      },
+      "SearchReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team I led at occurredAt"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchReportKind"
+              }
+            ]
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "false: a newer report was already the last one (kept in the history and the log)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchReportWarning"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "teamId",
+          "kind",
+          "applied",
+          "warnings"
+        ]
+      },
+      "SearchPositionPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the phone took it"
+          },
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8,
+            "description": "More than 500 m: discarded (INACCURATE)"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateMySearchPositionsRequestDto": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchPositionPointRequestDto"
+            }
+          }
+        },
+        "required": [
+          "points"
+        ]
+      },
+      "SearchPositionStatus": {
+        "type": "string",
+        "enum": [
+          "ACCEPTED",
+          "DUPLICATE",
+          "DISCARDED"
+        ]
+      },
+      "SearchPositionDiscardReason": {
+        "type": "string",
+        "enum": [
+          "NOT_TEAM_LEADER",
+          "NOT_IN_FIELD",
+          "INACCURATE"
+        ]
+      },
+      "SearchPositionResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchPositionStatus"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchPositionDiscardReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reason"
+        ]
+      },
+      "SearchPositionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "One per point, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchPositionResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
       "SearchCommandPostSource": {
         "type": "string",
         "enum": [
@@ -22572,7 +24388,40 @@
           "DISMISSED"
         ]
       },
-      "SearchTeamResponseDto": {
+      "SearchLastReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchReportKind"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Camino cortado"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The real time of the report"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pedro Soto"
+          }
+        },
+        "required": [
+          "kind",
+          "note",
+          "at",
+          "by"
+        ]
+      },
+      "SearchBoardTeamResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -22619,6 +24468,34 @@
             "type": "number",
             "example": 2,
             "description": "Send it in the PUT (409 STALE_SEARCH_TEAM)"
+          },
+          "lastReport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchLastReportResponseDto"
+              }
+            ]
+          },
+          "needsSupport": {
+            "type": "boolean",
+            "description": "NEED_SUPPORT until its next report of another kind"
+          },
+          "reportDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The last report (or the start of the current leader) plus reportIntervalMinutes; null for RESTING or DISMISSED teams"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "reportDueAt passed when read (the front keeps the clock with reportDueAt)"
+          },
+          "reportRequestedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "«Pedir reporte» pending (cleared by its next report)"
           }
         },
         "required": [
@@ -22629,7 +24506,12 @@
           "leaderPersonId",
           "memberPersonIds",
           "sectorId",
-          "version"
+          "version",
+          "lastReport",
+          "needsSupport",
+          "reportDueAt",
+          "overdue",
+          "reportRequestedAt"
         ]
       },
       "SearchBoardMeResponseDto": {
@@ -22692,11 +24574,23 @@
           "teams": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SearchTeamResponseDto"
+              "$ref": "#/components/schemas/SearchBoardTeamResponseDto"
             }
           },
           "me": {
             "$ref": "#/components/schemas/SearchBoardMeResponseDto"
+          },
+          "reportIntervalMinutes": {
+            "type": "number",
+            "example": 15,
+            "description": "Contract 25: minutes for a team to report (of the fire department)"
+          },
+          "clues": {
+            "description": "Contract 25: the clues, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchClueResponseDto"
+            }
           }
         },
         "required": [
@@ -22706,7 +24600,9 @@
           "personnel",
           "sectors",
           "teams",
-          "me"
+          "me",
+          "reportIntervalMinutes",
+          "clues"
         ]
       },
       "SetSearchCommandPostRequestDto": {
@@ -23152,26 +25048,64 @@
           "status"
         ]
       },
-      "SearchCheckInLocationRequestDto": {
+      "SearchTeamResponseDto": {
         "type": "object",
         "properties": {
-          "lat": {
-            "type": "number",
-            "example": -39.4523
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "lng": {
-            "type": "number",
-            "example": -72.7747
+          "name": {
+            "type": "string",
+            "example": "E-1"
           },
-          "accuracyM": {
-            "type": "number",
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamType"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamStatus"
+              }
+            ]
+          },
+          "leaderPersonId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "example": 8
+            "description": "null: without a leader (it left the field)"
+          },
+          "memberPersonIds": {
+            "description": "In the field",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "Send it in the PUT (409 STALE_SEARCH_TEAM)"
           }
         },
         "required": [
-          "lat",
-          "lng"
+          "id",
+          "name",
+          "type",
+          "status",
+          "leaderPersonId",
+          "memberPersonIds",
+          "sectorId",
+          "version"
         ]
       },
       "CreateMySearchCheckInRequestDto": {
@@ -23332,6 +25266,22 @@
           "isTeamLeader": {
             "type": "boolean",
             "description": "I lead my team: I change the status of its sector"
+          },
+          "reportRequestedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 25: the command post asked my team to report"
+          },
+          "reportDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 25: when my team has to report (the same of the board); only the leader of an ACTIVE team, null otherwise"
+          },
+          "sharingLocation": {
+            "type": "boolean",
+            "description": "Contract 25: send my position every 2 minutes (I lead a team in the field) and show that it is shared"
           }
         },
         "required": [
@@ -23339,7 +25289,85 @@
           "checkedInAt",
           "checkedOutAt",
           "teamId",
-          "isTeamLeader"
+          "isTeamLeader",
+          "reportRequestedAt",
+          "reportDueAt",
+          "sharingLocation"
+        ]
+      },
+      "MySearchClueResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueType"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "foundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueStatus"
+              }
+            ]
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "I registered it: with its description and photos"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only mine"
+          },
+          "moved": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Only mine"
+          },
+          "movedNote": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only mine"
+          },
+          "files": {
+            "nullable": true,
+            "description": "Only mine",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchClueFileResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "location",
+          "foundAt",
+          "sectorId",
+          "status",
+          "mine",
+          "description",
+          "moved",
+          "movedNote",
+          "files"
         ]
       },
       "MySearchResponseDto": {
@@ -23394,6 +25422,18 @@
           },
           "me": {
             "$ref": "#/components/schemas/MySearchMeResponseDto"
+          },
+          "reportIntervalMinutes": {
+            "type": "number",
+            "example": 15,
+            "description": "Contract 25: minutes for a team to report (of the fire department), for the reminder of the leader"
+          },
+          "clues": {
+            "description": "Contract 25: the type, the point and the status (the details only of mine)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MySearchClueResponseDto"
+            }
           }
         },
         "required": [
@@ -23406,7 +25446,9 @@
           "sectors",
           "teams",
           "inField",
-          "me"
+          "me",
+          "reportIntervalMinutes",
+          "clues"
         ]
       },
       "MissingPersonRequestDto": {
@@ -26705,6 +28747,17 @@
         ],
         "description": "CANNOT_DEPART"
       },
+      "TabletRadioCodeAction": {
+        "type": "string",
+        "enum": [
+          "MARK_ON_SCENE",
+          "MARK_LEAVING_SCENE",
+          "MARK_IN_STATION",
+          "MARK_BREAKDOWN",
+          "MARK_COLLISION"
+        ],
+        "description": "RADIO_CODE: MARK_ON_SCENE (6-3), MARK_LEAVING_SCENE (6-9), MARK_IN_STATION (6-10), MARK_BREAKDOWN (6-11), MARK_COLLISION (6-12)"
+      },
       "VehicleTabletEventRequestDto": {
         "type": "object",
         "properties": {
@@ -26773,7 +28826,7 @@
             "description": "RADIO_CODE: MARK_ON_SCENE (6-3), MARK_LEAVING_SCENE (6-9), MARK_IN_STATION (6-10), MARK_BREAKDOWN (6-11), MARK_COLLISION (6-12)",
             "allOf": [
               {
-                "$ref": "#/components/schemas/RadioCodeAction"
+                "$ref": "#/components/schemas/TabletRadioCodeAction"
               }
             ]
           },
@@ -27424,7 +29477,7 @@
           "signerFirefighterId"
         ]
       },
-      "EquipmentMovementKind": {
+      "TabletEquipmentMovementKind": {
         "type": "string",
         "enum": [
           "MARK_UNAVAILABLE",
@@ -27474,7 +29527,7 @@
             "description": "The tablet does not change the quantity assigned",
             "allOf": [
               {
-                "$ref": "#/components/schemas/EquipmentMovementKind"
+                "$ref": "#/components/schemas/TabletEquipmentMovementKind"
               }
             ]
           },
@@ -27491,6 +29544,14 @@
           "quantity",
           "occurredAt",
           "kind"
+        ]
+      },
+      "EquipmentMovementKind": {
+        "type": "string",
+        "enum": [
+          "MARK_UNAVAILABLE",
+          "MARK_AVAILABLE",
+          "ADJUST"
         ]
       },
       "EquipmentMovementWarning": {

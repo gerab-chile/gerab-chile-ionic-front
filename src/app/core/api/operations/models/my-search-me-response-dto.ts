@@ -10,5 +10,20 @@ export interface MySearchMeResponseDto {
    */
   isTeamLeader: boolean;
   personId: string;
+
+  /**
+   * Contract 25: when my team has to report (the same of the board); only the leader of an ACTIVE team, null otherwise
+   */
+  reportDueAt: string | null;
+
+  /**
+   * Contract 25: the command post asked my team to report
+   */
+  reportRequestedAt: string | null;
+
+  /**
+   * Contract 25: send my position every 2 minutes (I lead a team in the field) and show that it is shared
+   */
+  sharingLocation: boolean;
   teamId: string | null;
 }

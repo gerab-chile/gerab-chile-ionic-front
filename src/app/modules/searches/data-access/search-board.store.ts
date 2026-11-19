@@ -5,7 +5,7 @@ import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { DispatchBoardApi, IncidentDetail } from 'src/app/modules/dispatch/data-access/dispatch-board.api';
 import { OfficerApi } from 'src/app/modules/officer/data-access/officer.api';
-import { SearchBoard, SearchesApi } from 'src/app/shared/searches';
+import { SearchBoard, SearchesApi, SearchTeamPositions } from 'src/app/shared/searches';
 
 /** Sin conexión en vivo, el tablero se vuelve a pedir cada 15 s (casi siempre 304). */
 const POLL_MS = 15_000;
@@ -24,6 +24,8 @@ export class SearchBoardStore {
 
   readonly $incidentId = signal<string | null>(null);
   readonly $board = signal<SearchBoard | null>(null);
+  /** Posición y recorrido de cada equipo (contrato 25): ruta aparte, con su propio aviso en vivo. */
+  readonly $positions = signal<readonly SearchTeamPositions[]>([]);
   readonly $incident = signal<IncidentDetail | null>(null);
   readonly $error = signal<'NOT_FOUND' | 'OFFLINE' | null>(null);
   readonly $canCommand = computed(() => !!this.$board()?.me.canCommand);
@@ -38,6 +40,21 @@ export class SearchBoardStore {
       types: ['search.updated', 'incident.updated'],
       pollMs: POLL_MS,
     });
+    const positionTicks = realtime.watch({
+      rooms: () => {
+        const id = this.$incidentId();
+        return id ? [`incident:${id}`] : [];
+      },
+      types: ['search.positions.updated'],
+      pollMs: 60_000,
+    });
+    toObservable(this.$incidentId)
+      .pipe(
+        filter((id): id is string => !!id),
+        switchMap((id) => positionTicks.pipe(switchMap(() => this.#searches.teamPositions(id).pipe(catchError(() => EMPTY))))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((positions) => this.$positions.set(positions));
     toObservable(this.$incidentId)
       .pipe(
         filter((id): id is string => !!id),

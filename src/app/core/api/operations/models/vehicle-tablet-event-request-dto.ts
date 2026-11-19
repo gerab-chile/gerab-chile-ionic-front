@@ -4,14 +4,14 @@
 import { CannotDepartReason } from '../models/cannot-depart-reason';
 import { CrewInputRequestDto } from '../models/crew-input-request-dto';
 import { HydrantStatus } from '../models/hydrant-status';
-import { RadioCodeAction } from '../models/radio-code-action';
+import { TabletRadioCodeAction } from '../models/tablet-radio-code-action';
 import { VehicleTabletEventType } from '../models/vehicle-tablet-event-type';
 export interface VehicleTabletEventRequestDto {
 
   /**
    * RADIO_CODE: MARK_ON_SCENE (6-3), MARK_LEAVING_SCENE (6-9), MARK_IN_STATION (6-10), MARK_BREAKDOWN (6-11), MARK_COLLISION (6-12)
    */
-  action?: RadioCodeAction;
+  action?: TabletRadioCodeAction;
 
   /**
    * CREW_TO_ZONE

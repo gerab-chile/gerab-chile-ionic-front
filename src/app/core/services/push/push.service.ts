@@ -12,7 +12,7 @@ import { AuthService } from 'src/app/modules/auth/pages/data-access';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
 type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
-type PushData = Readonly<{ type?: PushType; alertId?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST'; alertId?: string; incidentId?: string; teamName?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -95,12 +95,15 @@ export class PushService {
   #received(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if (data.type === 'PRE_ALERT_CANCELLED') return this.#toast.show('Preaviso cancelado: no hay salida por ahora.', 'warning');
+    // Con la app abierta, «Te piden reporte» (contrato 25) solo avisa: la búsqueda lo muestra arriba.
+    if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');
     this.#open(notification);
   }
 
   #open(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
+    if (data.type === 'SEARCH_REPORT_REQUEST' && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
   }
 }
 

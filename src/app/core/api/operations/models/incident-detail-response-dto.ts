@@ -14,6 +14,7 @@ import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-
 import { MissingPersonResponseDto } from '../models/missing-person-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
+import { SearchSummaryResponseDto } from '../models/search-summary-response-dto';
 export interface IncidentDetailResponseDto {
   address: IncidentSummaryAddressResponseDto;
   agencyNotifications: Array<AgencyNotificationLineResponseDto>;
@@ -71,6 +72,11 @@ export interface IncidentDetailResponseDto {
    * Firefighters going to the station or directly (contract 08)
    */
   respondersGoing: number;
+
+  /**
+   * Contract 25: the board of the search in short, for the dispatch center (null: the emergency has no board)
+   */
+  searchSummary: SearchSummaryResponseDto | null;
   status: IncidentStatus;
   statusChangedAt: string;
 

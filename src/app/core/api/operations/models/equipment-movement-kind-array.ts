@@ -8,5 +8,6 @@ import { EquipmentMovementKind } from './equipment-movement-kind';
  */
 export const EQUIPMENT_MOVEMENT_KIND: EquipmentMovementKind[] = [
   'MARK_UNAVAILABLE',
-  'MARK_AVAILABLE'
+  'MARK_AVAILABLE',
+  'ADJUST'
 ];

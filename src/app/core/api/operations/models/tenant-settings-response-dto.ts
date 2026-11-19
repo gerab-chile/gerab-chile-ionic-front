@@ -43,6 +43,11 @@ export interface TenantSettingsResponseDto {
   responseTimeTargets: ResponseTimeTargetsResponseDto;
 
   /**
+   * Contract 25: minutes for a team of a search to report; after them the board marks it overdue
+   */
+  searchReportIntervalMinutes: number;
+
+  /**
    * Contract 23: days after the close (CLOSED) to purge the personal data of the persons searched (the sensitive data, the name, the description…); only the statistics stay
    */
   searchSensitiveRetentionDays: number;

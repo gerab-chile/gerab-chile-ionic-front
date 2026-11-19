@@ -41,6 +41,11 @@ export interface UpdateTenantSettingsRequestDto {
   responseTimeTargets?: UpdateResponseTimeTargetsRequestDto;
 
   /**
+   * Contract 25: minutes for a team of a search to report (default 15)
+   */
+  searchReportIntervalMinutes?: number;
+
+  /**
    * Contract 23: days after the close to purge the personal data of the persons searched (default 30)
    */
   searchSensitiveRetentionDays?: number;

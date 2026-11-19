@@ -4,3 +4,6 @@ export * from './team-sheet.component';
 export * from './sector-sheet.component';
 export * from './grid-sheet.component';
 export * from './check-in-sheet.component';
+export * from './clue-new-sheet.component';
+export * from './search-clues.component';
+export * from './clue-sheet.component';

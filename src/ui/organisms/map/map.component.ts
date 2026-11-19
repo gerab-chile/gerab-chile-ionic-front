@@ -17,10 +17,13 @@ export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm';
  * color y si va rayada (`hatch`), para que el estado se lea sin depender del color.
  */
 export type MapArea = Readonly<{ id: string; ring: readonly MapPoint[]; label: string; tone: MapAreaTone; hatch?: boolean; selected?: boolean }>;
+/** Un recorrido (por dónde pasó un equipo de búsqueda, contrato 25): línea con su nombre en el extremo. */
+export type MapTrack = Readonly<{ id: string; points: readonly MapPoint[]; tone: MapAreaTone }>;
 
 const HYDRANT_SOURCE = 'gerab-hydrants';
 const AREA_SOURCE = 'gerab-areas';
 const DRAFT_SOURCE = 'gerab-area-draft';
+const TRACK_SOURCE = 'gerab-tracks';
 const AREA_TONES: readonly MapAreaTone[] = ['success', 'warning', 'info', 'inactive', 'alarm'];
 const HYDRANT_STATUSES = Object.keys(HYDRANT_SHAPES) as HydrantMarkStatus[];
 /** Desde este zoom se lee el código de cada grifo; los destacados lo muestran siempre. */
@@ -109,6 +112,8 @@ export class MapComponent {
   readonly $areaClick = output<string>({ alias: 'areaClick' });
   /** El área que se está dibujando con `pickable`: sus puntos unidos con una línea punteada. */
   readonly $draft = input<readonly MapPoint[]>([], { alias: 'draft' });
+  /** Recorridos (los equipos de una búsqueda): debajo de los marcadores. */
+  readonly $tracks = input<readonly MapTrack[]>([], { alias: 'tracks' });
 
   protected readonly statuses = HYDRANT_STATUSES;
   protected readonly statusText = HYDRANT_STATUS_TEXT;
@@ -155,6 +160,12 @@ export class MapComponent {
       const draft = this.$draft();
       this.#styleVersion();
       if (map) this.#syncAreas(map, areas, draft);
+    });
+    effect(() => {
+      const map = this.#map();
+      const tracks = this.$tracks();
+      this.#styleVersion();
+      if (map) this.#syncTracks(map, tracks);
     });
     effect(() => {
       const map = this.#map();
@@ -378,6 +389,36 @@ export class MapComponent {
       if (!this.$pickable()) map.getCanvas().style.cursor = 'pointer';
     });
     map.on('mouseleave', `${AREA_SOURCE}-fill`, () => (map.getCanvas().style.cursor = ''));
+  }
+
+  /** Los recorridos: una línea por equipo, con el color de su estado. */
+  #syncTracks(map: MaplibreMap, tracks: readonly MapTrack[]) {
+    try {
+      const data: GeoJSON.FeatureCollection = {
+        type: 'FeatureCollection',
+        features: tracks
+          .filter((track) => track.points.length > 1)
+          .map((track) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: track.points.map((p) => [p.lng, p.lat]) }, properties: { id: track.id, tone: track.tone } })),
+      };
+      const existing = map.getSource(TRACK_SOURCE) as GeoJSONSource | undefined;
+      if (existing) {
+        existing.setData(data);
+        return;
+      }
+      if (!data.features.length) return;
+      const styles = getComputedStyle(this.#host.nativeElement);
+      const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
+      map.addSource(TRACK_SOURCE, { type: 'geojson', data });
+      map.addLayer({
+        id: TRACK_SOURCE,
+        type: 'line',
+        source: TRACK_SOURCE,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string, 'line-width': 3, 'line-opacity': 0.8 },
+      }, map.getLayer(HYDRANT_SOURCE) ? HYDRANT_SOURCE : undefined);
+    } catch {
+      map.once('idle', () => this.#syncTracks(map, this.$tracks()));
+    }
   }
 
   /** La primera vez que hay áreas, el mapa las encuadra todas. */

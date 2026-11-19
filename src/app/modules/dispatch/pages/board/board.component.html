@@ -80,6 +80,20 @@
             [search]="incident.isSearch"
             [editable]="incident.status !== 'CLOSED'"
             (changed)="missingPersonsChanged()" />
+          @if (incident.searchSummary; as summary) {
+            <p class="text-body flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>{{ summary.inField }} en terreno</span>
+              @if (summary.overdueTeams) {
+                <span class="text-accent flex items-center gap-1 font-bold"><app-icon name="clock" [size]="16" />{{ summary.overdueTeams }} sin reportar</span>
+              }
+              @if (summary.teamsNeedingSupport) {
+                <span class="text-accent flex items-center gap-1 font-bold"><app-icon name="triangle-alert" [size]="16" />{{ summary.teamsNeedingSupport }} pide apoyo</span>
+              }
+              @if (summary.cluesToReview) {
+                <span class="text-warning flex items-center gap-1 font-bold"><app-icon name="search" [size]="16" />{{ summary.cluesToReview }} {{ summary.cluesToReview === 1 ? 'indicio' : 'indicios' }} por revisar</span>
+              }
+            </p>
+          }
           @if (incident.isSearch || incident.missingPersons.length) {
             <a app-button variant="tonal" [routerLink]="['/search', incident.id]">
               <app-icon name="map" [size]="18" />
