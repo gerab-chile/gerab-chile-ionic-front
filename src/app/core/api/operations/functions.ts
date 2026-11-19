@@ -231,6 +231,14 @@ export type { CreateVehicleLogClose$Params as CreateVehicleLogClose$Params } fro
 export { createVehicleLogClose as createVehicleLogClose } from './fn/vehicle-tablet-device/create-vehicle-log-close';
 export type { CreateVehicleTabletEquipmentMovement$Params as CreateVehicleTabletEquipmentMovement$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
 export { createVehicleTabletEquipmentMovement as createVehicleTabletEquipmentMovement } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
+export type { UpdateIncidentMissingPersonFinding$Params as UpdateIncidentMissingPersonFinding$Params } from './fn/searches/update-incident-missing-person-finding';
+export { updateIncidentMissingPersonFinding as updateIncidentMissingPersonFinding } from './fn/searches/update-incident-missing-person-finding';
+export type { CreateIncidentMissingPersonFindingReview$Params as CreateIncidentMissingPersonFindingReview$Params } from './fn/searches/create-incident-missing-person-finding-review';
+export { createIncidentMissingPersonFindingReview as createIncidentMissingPersonFindingReview } from './fn/searches/create-incident-missing-person-finding-review';
+export type { CreateIncidentSearchDemobilization$Params as CreateIncidentSearchDemobilization$Params } from './fn/searches/create-incident-search-demobilization';
+export { createIncidentSearchDemobilization as createIncidentSearchDemobilization } from './fn/searches/create-incident-search-demobilization';
+export type { CreateIncidentSearchResumption$Params as CreateIncidentSearchResumption$Params } from './fn/searches/create-incident-search-resumption';
+export { createIncidentSearchResumption as createIncidentSearchResumption } from './fn/searches/create-incident-search-resumption';
 export type { CreateIncidentSearchTeamReportRequest$Params as CreateIncidentSearchTeamReportRequest$Params } from './fn/searches/create-incident-search-team-report-request';
 export { createIncidentSearchTeamReportRequest as createIncidentSearchTeamReportRequest } from './fn/searches/create-incident-search-team-report-request';
 export type { FindIncidentSearchTeamPositions$Params as FindIncidentSearchTeamPositions$Params } from './fn/searches/find-incident-search-team-positions';

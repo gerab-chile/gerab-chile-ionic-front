@@ -219,6 +219,19 @@ export class CodesStepComponent {
     );
   }
 
+  /** Avisos 1-x sugeridos a la central con un hallazgo (contrato 26), con vida y sin vida. */
+  saveFindingNotifications(kind: 'alive' | 'deceased', value: string) {
+    const current = this.settings.value()?.searchFindingNotifications;
+    if (!current) return;
+    const codes = value.split(',').map((code) => code.trim()).filter(Boolean);
+    if (codes.join(',') === current[kind].join(',')) return;
+    this.saveAlertSetting(
+      { searchFindingNotifications: { ...current, [kind]: codes } },
+      `Guardado. Con un hallazgo ${kind === 'alive' ? 'con vida' : 'sin vida'} se sugiere: ${codes.join(', ') || 'ningún aviso'}.`,
+      'Alguna clave no existe en tu cuerpo. Usa claves 1-x, como 1-2.',
+    );
+  }
+
   saveAlertSetting(input: Parameters<IncidentCodesService['updateSettings']>[0], message = 'Guardado. Se aplica en la siguiente alarma.', invalidMessage?: string) {
     if (!this.canManage || !this.settings.hasValue()) return;
     if (input.shiftChangeTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.shiftChangeTime)) {

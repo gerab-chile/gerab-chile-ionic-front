@@ -3,7 +3,7 @@
 
 
 /**
- * MISSING (the find, with T-111)
+ * Contract 26: FOUND_ALIVE or FOUND_DECEASED for who sees the result of a finding; the public record (volunteer, tablet, alarm) gets FOUND instead of FOUND_DECEASED
  */
-export type MissingPersonStatus = 'MISSING' | 'FOUND_ALIVE' | 'FOUND_DECEASED';
+export type MissingPersonStatus = 'MISSING' | 'FOUND_ALIVE' | 'FOUND_DECEASED' | 'FOUND';
 

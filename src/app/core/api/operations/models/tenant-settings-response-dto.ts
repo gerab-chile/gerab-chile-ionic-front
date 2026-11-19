@@ -7,6 +7,7 @@ import { CrewPreferenceSettingsResponseDto } from '../models/crew-preference-set
 import { DispatchMode } from '../models/dispatch-mode';
 import { NoMinimumResourcesPolicy } from '../models/no-minimum-resources-policy';
 import { ResponseTimeTargetsResponseDto } from '../models/response-time-targets-response-dto';
+import { SearchFindingNotificationsResponseDto } from '../models/search-finding-notifications-response-dto';
 import { VehicleLogSignerPolicy } from '../models/vehicle-log-signer-policy';
 export interface TenantSettingsResponseDto {
 
@@ -41,6 +42,11 @@ export interface TenantSettingsResponseDto {
    * Targets of the response times (contract 12)
    */
   responseTimeTargets: ResponseTimeTargetsResponseDto;
+
+  /**
+   * Contract 26: the 1-x codes suggested to the dispatch center with each outcome of a finding
+   */
+  searchFindingNotifications: SearchFindingNotificationsResponseDto;
 
   /**
    * Contract 25: minutes for a team of a search to report; after them the board marks it overdue

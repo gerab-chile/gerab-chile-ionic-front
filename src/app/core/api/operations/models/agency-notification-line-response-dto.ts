@@ -6,6 +6,11 @@ export interface AgencyNotificationLineResponseDto {
   code: string;
 
   /**
+   * Contract 26: suggested by the finding of a missing person (searchFindingNotifications of the fire department: with life an ambulance, without life Carabineros)
+   */
+  fromFinding: boolean;
+
+  /**
    * In the autoNotifications of the type of the emergency
    */
   fromIncidentType: boolean;

@@ -9,5 +9,6 @@ import { MissingPersonStatus } from './missing-person-status';
 export const MISSING_PERSON_STATUS: MissingPersonStatus[] = [
   'MISSING',
   'FOUND_ALIVE',
-  'FOUND_DECEASED'
+  'FOUND_DECEASED',
+  'FOUND'
 ];

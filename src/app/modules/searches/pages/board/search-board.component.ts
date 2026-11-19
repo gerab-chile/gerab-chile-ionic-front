@@ -5,14 +5,17 @@ import { AccessService, MISSING_PERSONS_WRITE, PERMISSIONS } from 'src/app/core/
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
-import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
-import { CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, toMapAreas } from 'src/app/shared/searches';
+import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
+import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, toMapAreas } from 'src/app/shared/searches';
 import {
   ButtonComponent,
   CentralHeaderComponent,
   ChipComponent,
   ConfirmService,
+  FieldComponent,
+  FormSheetComponent,
   IconComponent,
+  InputComponent,
   MapComponent,
   MapMarker,
   MapPoint,
@@ -24,10 +27,10 @@ import {
 } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, GridSheetComponent, SearchCluesComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCluesComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
 
-type Mode = 'idle' | 'draw' | 'post' | 'clue';
-type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | null;
+type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding';
+type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | null;
 
 /**
  * Tablero de la búsqueda (T-106 y T-107 · contrato 24 · distribución de `tablet-comando-01`): a la izquierda la persona
@@ -45,6 +48,11 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | null;
     CheckInSheetComponent,
     ClueNewSheetComponent,
     ClueSheetComponent,
+    FindingSheetComponent,
+    SearchFindingsComponent,
+    FieldComponent,
+    FormSheetComponent,
+    InputComponent,
     SearchCluesComponent,
     GridSheetComponent,
     IconComponent,
@@ -96,6 +104,19 @@ export class SearchBoardComponent {
   protected readonly $clue = computed<SearchClue | null>(() => this.store.$board()?.clues.find((clue) => clue.id === this.$clueId()) ?? null);
   /** El punto tocado para un indicio nuevo desde el tablero. */
   protected readonly $cluePoint = signal<MapPoint | null>(null);
+  // ---------- Hallazgo y desmovilización (contrato 26) ----------
+  protected readonly demobilizationLabels = DEMOBILIZATION_LABELS;
+  protected readonly clock = searchClock;
+  protected readonly $findingPoint = signal<MapPoint | null>(null);
+  protected readonly $correcting = signal<MissingPersonFinding | null>(null);
+  protected readonly $demobilizeReason = signal<'FINDING' | 'SUSPENDED'>('FINDING');
+  protected readonly $demobilizeNote = signal('');
+  protected readonly $names = computed<Record<string, string>>(() => Object.fromEntries((this.store.$incident()?.missingPersons ?? []).map((person) => [person.id, missingPersonName(person)])));
+  protected readonly $findingPersons = computed<FindingPerson[]>(() =>
+    (this.store.$incident()?.missingPersons ?? []).filter((person) => person.status === 'MISSING').map((person) => ({ id: person.id, name: missingPersonName(person) })),
+  );
+  protected readonly $inFieldCount = computed(() => this.store.$board()?.personnel.inField ?? 0);
+
   protected readonly $tracks = computed<MapTrack[]>(() =>
     this.store.$positions().map((item) => ({ id: item.teamId, points: item.track.map((p) => ({ lat: p.lat, lng: p.lng })), tone: this.#teamTone(item.teamId) })),
   );
@@ -128,6 +149,11 @@ export class SearchBoardComponent {
       if (person.lastSeen.location) markers.push({ id: `seen-${person.id}`, kind: 'station', point: person.lastSeen.location, label: 'Visto', title: `Última vez vista: ${person.fullName ?? 'persona buscada'}`, tone: 'warning' });
     }
     const board = this.store.$board();
+    for (const finding of board?.findings ?? []) {
+      if (finding.state === 'VOIDED' || !finding.location) continue;
+      const alive = finding.outcome === 'FOUND_ALIVE';
+      markers.push({ id: `finding-${finding.id}`, kind: 'station', point: finding.location, label: alive ? 'Hallazgo con vida' : 'Hallazgo', title: findingOutcomeLabel(finding.outcome, finding.condition), tone: alive ? 'success' : 'alarm' });
+    }
     for (const clue of board?.clues ?? []) {
       markers.push({ id: `clue-${clue.id}`, kind: 'station', point: clue.location, label: CLUE_TYPE_LABELS[clue.type], title: `Indicio: ${CLUE_TYPE_LABELS[clue.type]} · ${CLUE_STATUS_LABELS[clue.status]}`, tone: clue.status === 'VERIFIED' ? 'success' : clue.status === 'DISCARDED' ? 'inactive' : 'warning' });
     }
@@ -184,6 +210,13 @@ export class SearchBoardComponent {
 
   protected picked(point: MapPoint) {
     if (this.$mode() === 'draw') return this.$draft.update((points) => [...points, point]);
+    if (this.$mode() === 'finding') {
+      this.$mode.set('idle');
+      this.$findingPoint.set(point);
+      this.$correcting.set(null);
+      this.$sheet.set('finding');
+      return;
+    }
     if (this.$mode() === 'clue') {
       this.$mode.set('idle');
       this.$cluePoint.set(point);
@@ -249,6 +282,74 @@ export class SearchBoardComponent {
         this.$busy.set(false);
         this.#toast.show(searchErrorText(readApiError(error).code), 'error');
       },
+    });
+  }
+
+  protected correctFinding(finding: MissingPersonFinding) {
+    this.$correcting.set(finding);
+    this.$findingPoint.set(null);
+    this.$sheet.set('finding');
+  }
+
+  protected confirmFinding(finding: MissingPersonFinding) {
+    this.#api.reviewFinding(this.incidentId(), finding.missingPersonId, { id: crypto.randomUUID(), action: 'CONFIRM' }).subscribe({
+      next: () => {
+        this.#toast.show('Hallazgo confirmado.');
+        this.store.refresh();
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  protected async voidFinding(finding: MissingPersonFinding) {
+    const accepted = await this.#confirm.ask({
+      title: 'Anular el hallazgo',
+      message: 'Úsalo solo si fue un error: la persona vuelve a «buscada» y la búsqueda sigue. Queda en el historial.',
+      confirmText: 'Anular hallazgo',
+      destructive: true,
+    });
+    if (!accepted) return;
+    this.#api.reviewFinding(this.incidentId(), finding.missingPersonId, { id: crypto.randomUUID(), action: 'VOID' }).subscribe({
+      next: () => {
+        this.#toast.show('Hallazgo anulado: la búsqueda sigue.');
+        this.store.refresh();
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  protected openDemobilize() {
+    const found = this.store.$board()?.findings.some((finding) => finding.state !== 'VOIDED');
+    this.$demobilizeReason.set(found ? 'FINDING' : 'SUSPENDED');
+    this.$demobilizeNote.set('');
+    this.$sheet.set('demobilize');
+  }
+
+  protected demobilize() {
+    this.$busy.set(true);
+    this.#api.demobilize(this.incidentId(), this.$demobilizeReason(), this.$demobilizeNote().trim() || null).subscribe({
+      next: () => {
+        this.$busy.set(false);
+        this.$sheet.set(null);
+        this.#toast.show(`Desmovilización enviada: les llegó un aviso a las ${this.$inFieldCount()} personas en terreno para volver al puesto.`);
+        this.store.refresh();
+      },
+      error: (error) => {
+        this.$busy.set(false);
+        this.#toast.show(searchErrorText(readApiError(error).code), 'error');
+      },
+    });
+  }
+
+  protected async resume() {
+    const accepted = await this.#confirm.ask({ title: 'Reanudar la búsqueda', message: 'Se quita la desmovilización. Queda en la bitácora.', confirmText: 'Reanudar' });
+    if (!accepted) return;
+    this.#api.resume(this.incidentId(), null).subscribe({
+      next: () => {
+        this.#toast.show('Búsqueda reanudada.');
+        this.store.refresh();
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
     });
   }
 

@@ -1,5 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { IconComponent } from '../../atoms';
+import { ChipComponent, ChipVariant, IconComponent } from '../../atoms';
 
 /** Una línea de la ficha: «Ropa · Chaleco azul, pantalón gris». */
 export type MissingPersonCardRow = Readonly<{ label: string; value: string }>;
@@ -11,6 +11,8 @@ export type MissingPersonCardRow = Readonly<{ label: string; value: string }>;
 export type MissingPersonCardView = Readonly<{
   title: string;
   summary: string;
+  /** El hallazgo (contrato 26): «Encontrada con vida», «Hallazgo registrado»… null mientras se busca. */
+  status?: Readonly<{ text: string; variant: ChipVariant }> | null;
   rows: readonly MissingPersonCardRow[];
   sensitive: readonly MissingPersonCardRow[] | null;
   sensitiveHidden: boolean;
@@ -24,7 +26,7 @@ export type MissingPersonCardView = Readonly<{
  */
 @Component({
   selector: 'app-missing-person-card',
-  imports: [IconComponent],
+  imports: [ChipComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4' },
   template: `
@@ -38,6 +40,9 @@ export type MissingPersonCardView = Readonly<{
         <h3 class="font-bold" [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ person.title }}</h3>
         @if (person.summary) {
           <p class="text-muted-foreground" [class]="$compact() ? 'text-caption' : 'text-body'">{{ person.summary }}</p>
+        }
+        @if (person.status; as status) {
+          <app-chip class="mt-1 self-start" [variant]="status.variant" dot>{{ status.text }}</app-chip>
         }
       </div>
       <ng-content select="[cardActions]" />

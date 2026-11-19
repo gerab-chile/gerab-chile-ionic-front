@@ -80,6 +80,14 @@
             [search]="incident.isSearch"
             [editable]="incident.status !== 'CLOSED'"
             (changed)="missingPersonsChanged()" />
+          @for (finding of incident.findings; track finding.id) {
+            @if (finding.state !== 'VOIDED') {
+              <app-notice [variant]="finding.outcome === 'FOUND_ALIVE' ? 'success' : 'critical'" [icon]="finding.outcome === 'FOUND_ALIVE' ? 'heart' : 'lock'">
+                {{ findingText(finding) }}{{ finding.state === 'REPORTED' ? ' · sin confirmar por el puesto' : '' }}.
+                {{ finding.outcome === 'FOUND_ALIVE' ? 'Avisa a la ambulancia (abajo, «Avisos a instituciones»).' : 'Restringido: no difundir. Avisa a Carabineros para el resguardo.' }}
+              </app-notice>
+            }
+          }
           @if (incident.searchSummary; as summary) {
             <p class="text-body flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>{{ summary.inField }} en terreno</span>
@@ -190,6 +198,14 @@
     [title]="'Cierre operativo de la emergencia ' + ($detail()?.number ?? '')"
     description="La emergencia deja de estar activa. Los carros aún pueden informar su regreso."
     (dismiss)="$closeSheet.set(false)">
+    @if ($peopleInField(); as people) {
+      <app-notice variant="critical" title="Quedan personas en terreno en la búsqueda">
+        {{ people.join(', ') }}. La emergencia no se cierra con gente en terreno: marca su salida en el tablero de la búsqueda.
+      </app-notice>
+      @if ($detail(); as incident) {
+        <a app-button variant="tonal" [routerLink]="['/search', incident.id]" (click)="$closeSheet.set(false)">Abrir el tablero de la búsqueda</a>
+      }
+    }
     @if ($closeBlockers(); as blockers) {
       <app-notice variant="warning" title="Hay carros que no están en el cuartel">
         {{ blockers.join(', ') }}. Puedes cerrar igual: escribe por qué.
@@ -200,7 +216,7 @@
     </app-field>
     <ng-container sheetActions>
       <button app-button variant="outline" type="button" (click)="$closeSheet.set(false)">Cancelar</button>
-      <button app-button variant="primary" type="button" [loading]="$closing()" [disabled]="!!$closeBlockers() && !$closeNote().trim()" (click)="confirmClose()">
+      <button app-button variant="primary" type="button" [loading]="$closing()" [disabled]="!!$peopleInField() || (!!$closeBlockers() && !$closeNote().trim())" (click)="confirmClose()">
         {{ $closeBlockers() ? 'Cerrar igual' : 'Cierre operativo' }}
       </button>
     </ng-container>

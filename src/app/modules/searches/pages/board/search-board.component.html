@@ -46,6 +46,13 @@
   }
 
   @if (board) {
+    <app-search-findings [board]="board" [names]="$names()" [canCommand]="canCommand" (confirm)="confirmFinding($event)" (correct)="correctFinding($event)" (void)="voidFinding($event)" />
+    @if (board.demobilization; as demobilization) {
+      <app-notice variant="critical" icon="triangle-alert">
+        Desmovilización {{ demobilizationLabels[demobilization.reason] }} desde las {{ clock(demobilization.at) }}{{ demobilization.note ? ' · ' + demobilization.note : '' }}.
+        {{ board.personnel.inField ? 'Siguen ' + board.personnel.inField + ' en terreno: márcales la salida a la derecha.' : 'Nadie sigue en terreno.' }}
+      </app-notice>
+    }
     @if (canCommand) {
       @switch ($mode()) {
         @case ('draw') {
@@ -65,6 +72,12 @@
               <app-icon name="undo-2" [size]="18" />
               Deshacer punto
             </button>
+            <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
+          </div>
+        }
+        @case ('finding') {
+          <app-notice variant="info" icon="map-pin">Toca el mapa donde se encontró a la persona.</app-notice>
+          <div class="flex gap-2">
             <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
           </div>
         }
@@ -94,6 +107,17 @@
               <app-icon name="map-pin" [size]="18" />
               {{ board.commandPost ? 'Mover puesto' : 'Marcar puesto' }}
             </button>
+            @if ($findingPersons().length) {
+              <button app-button type="button" variant="alarm" (click)="$mode.set('finding')">
+                <app-icon name="user-search" [size]="18" />
+                Hallazgo
+              </button>
+            }
+            @if (board.demobilization) {
+              <button app-button type="button" variant="outline" (click)="resume()">Reanudar</button>
+            } @else {
+              <button app-button type="button" variant="outline" (click)="openDemobilize()">Desmovilizar</button>
+            }
           </div>
         }
       }
@@ -158,5 +182,19 @@
   <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-check-in-sheet [open]="$sheet() === 'check-in'" [incidentId]="incidentId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-clue-new-sheet [open]="$sheet() === 'new-clue'" [incidentId]="incidentId()" [point]="$cluePoint()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-finding-sheet [open]="$sheet() === 'finding'" [incidentId]="incidentId()" [persons]="$correcting() ? [] : $findingPersons()" [point]="$findingPoint()" [correcting]="$correcting()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-form-sheet [open]="$sheet() === 'demobilize'" title="Desmovilizar" description="Les llega un aviso a todos los que están en terreno para volver al puesto y registrar su salida." (dismiss)="closeSheet()">
+    <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Por qué">
+      <button app-button type="button" size="lg" role="radio" [attr.aria-checked]="$demobilizeReason() === 'FINDING'" [variant]="$demobilizeReason() === 'FINDING' ? 'primary' : 'tonal'" (click)="$demobilizeReason.set('FINDING')">Por hallazgo</button>
+      <button app-button type="button" size="lg" role="radio" [attr.aria-checked]="$demobilizeReason() === 'SUSPENDED'" [variant]="$demobilizeReason() === 'SUSPENDED' ? 'primary' : 'tonal'" (click)="$demobilizeReason.set('SUSPENDED')">Suspender</button>
+    </div>
+    <app-field label="Nota (opcional)" for="demobilize-note" hint="Por ejemplo: se retoma mañana a las 07:00.">
+      <input app-input id="demobilize-note" maxlength="300" [value]="$demobilizeNote()" (input)="$demobilizeNote.set($any($event.target).value)" />
+    </app-field>
+    <ng-container sheetActions>
+      <button app-button type="button" variant="outline" (click)="closeSheet()">Cancelar</button>
+      <button app-button type="button" [loading]="$busy()" (click)="demobilize()">Desmovilizar</button>
+    </ng-container>
+  </app-form-sheet>
   <app-clue-sheet [incidentId]="incidentId()" [board]="board" [clue]="$clue()" [canCommand]="canCommand" (changed)="store.refresh()" (dismiss)="$clueId.set(null)" />
 }

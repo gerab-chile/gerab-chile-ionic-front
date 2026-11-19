@@ -5962,6 +5962,401 @@
         ]
       }
     },
+    "/operations/api/incidents/{incidentId}/missing-persons/{personId}/finding": {
+      "put": {
+        "description": "With life (and its condition) or without life. The record changes at once. From the field (alerts:respond): in the field at foundAt; a second report of the same finding is kept as duplicateOf and changes nothing; the response hides the result (resultHidden) to who does not see it. From the command post: replaces a finding not confirmed (409 FINDING_ALREADY_CONFIRMED otherwise). Without life the result is seen only by who reads the board and searches:fatal-notice (push with a neutral text). Idempotent by id.",
+        "operationId": "updateIncidentMissingPersonFinding",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMissingPersonFindingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonFindingResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonFindingResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the record, or I was never in the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FINDING_ALREADY_CONFIRMED · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PERSON_NOT_IN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register the finding of a missing person (the command post or the field)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{incidentId}/missing-persons/{personId}/finding/reviews": {
+      "post": {
+        "description": "CONFIRM; CORRECT with outcome (and condition with life), confirmed; VOID: it was a mistake, the record goes back to MISSING (never deleted). Idempotent by id.",
+        "operationId": "createIncidentMissingPersonFindingReview",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissingPersonFindingReviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonFindingResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonFindingResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the record · FINDING_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm, correct or void the finding (the command post)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/demobilizations": {
+      "post": {
+        "description": "A push to who is in the field: «Vuelvan al puesto de mando y registren su salida». Entering by QR is still accepted, with the warning SEARCH_DEMOBILIZED. Idempotent by id.",
+        "operationId": "createIncidentSearchDemobilization",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchDemobilizationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchDemobilizationResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchDemobilizationResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Demobilize the search (by finding or suspended)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/resumptions": {
+      "post": {
+        "description": "Removes the demobilization, with its line in the log. Not after the operational close (409 INCIDENT_CLOSED). Idempotent by id.",
+        "operationId": "createIncidentSearchResumption",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchResumptionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again, or nothing to resume (resumed false)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResumptionResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResumptionResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resume a demobilized search",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search/teams/{teamId}/report-requests": {
       "post": {
         "description": "A push to the phone of its leader and reportRequestedAt on the team until its next report. Idempotent by id.",
@@ -6870,7 +7265,7 @@
             "description": "Not modified (same ETag)"
           },
           "403": {
-            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close` or `searches:fatal-notice`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6903,7 +7298,8 @@
           "searches:command",
           "dispatch-center:operate",
           "incidents:command",
-          "incidents:close"
+          "incidents:close",
+          "searches:fatal-notice"
         ]
       }
     },
@@ -17717,6 +18113,35 @@
           "LOW"
         ]
       },
+      "SearchFindingNotificationsResponseDto": {
+        "type": "object",
+        "properties": {
+          "alive": {
+            "example": [
+              "1-2"
+            ],
+            "description": "With life (an ambulance, by default 1-2)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deceased": {
+            "example": [
+              "1-0"
+            ],
+            "description": "Without life (Carabineros, by default 1-0)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "alive",
+          "deceased"
+        ]
+      },
       "DispatchMode": {
         "type": "string",
         "enum": [
@@ -17795,6 +18220,14 @@
             "maximum": 120,
             "description": "Contract 25: minutes for a team of a search to report; after them the board marks it overdue"
           },
+          "searchFindingNotifications": {
+            "description": "Contract 26: the 1-x codes suggested to the dispatch center with each outcome of a finding",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchFindingNotificationsResponseDto"
+              }
+            ]
+          },
           "dispatchMode": {
             "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)",
             "allOf": [
@@ -17822,6 +18255,7 @@
           "dispatchCenterPhone",
           "searchSensitiveRetentionDays",
           "searchReportIntervalMinutes",
+          "searchFindingNotifications",
           "dispatchMode",
           "updatedAt"
         ]
@@ -17936,6 +18370,31 @@
           }
         }
       },
+      "SearchFindingNotificationsRequestDto": {
+        "type": "object",
+        "properties": {
+          "alive": {
+            "example": [
+              "1-2"
+            ],
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deceased": {
+            "example": [
+              "1-0"
+            ],
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "UpdateTenantSettingsRequestDto": {
         "type": "object",
         "properties": {
@@ -18010,6 +18469,14 @@
             "maximum": 120,
             "example": 15,
             "description": "Contract 25: minutes for a team of a search to report (default 15)"
+          },
+          "searchFindingNotifications": {
+            "description": "Contract 26: the 1-x codes suggested with each outcome of a finding (an omitted list is kept; [] none)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchFindingNotificationsRequestDto"
+              }
+            ]
           }
         }
       },
@@ -18308,6 +18775,10 @@
             "type": "boolean",
             "description": "In the autoNotifications of the type of the emergency"
           },
+          "fromFinding": {
+            "type": "boolean",
+            "description": "Contract 26: suggested by the finding of a missing person (searchFindingNotifications of the fire department: with life an ambulance, without life Carabineros)"
+          },
           "notification": {
             "nullable": true,
             "description": "The last one (a correction replaces it); null: pending",
@@ -18322,6 +18793,7 @@
           "code",
           "name",
           "fromIncidentType",
+          "fromFinding",
           "notification"
         ]
       },
@@ -18563,9 +19035,22 @@
         "enum": [
           "MISSING",
           "FOUND_ALIVE",
-          "FOUND_DECEASED"
+          "FOUND_DECEASED",
+          "FOUND"
         ],
-        "description": "MISSING (the find, with T-111)"
+        "description": "Contract 26: FOUND_ALIVE or FOUND_DECEASED for who sees the result of a finding; the public record (volunteer, tablet, alarm) gets FOUND instead of FOUND_DECEASED"
+      },
+      "MissingPersonFindingRegisteredResponseDto": {
+        "type": "object",
+        "properties": {
+          "registeredAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "registeredAt"
+        ]
       },
       "MissingPersonInformantResponseDto": {
         "type": "object",
@@ -18688,10 +19173,19 @@
             "$ref": "#/components/schemas/MissingPersonLastSeenResponseDto"
           },
           "status": {
-            "description": "MISSING (the find, with T-111)",
+            "description": "Contract 26: FOUND_ALIVE or FOUND_DECEASED for who sees the result of a finding; the public record (volunteer, tablet, alarm) gets FOUND instead of FOUND_DECEASED",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MissingPersonStatus"
+              }
+            ]
+          },
+          "finding": {
+            "nullable": true,
+            "description": "Contract 26: a finding was registered (never its outcome here); null without one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingRegisteredResponseDto"
               }
             ]
           },
@@ -18755,6 +19249,7 @@
           "carrying",
           "lastSeen",
           "status",
+          "finding",
           "purgedAt",
           "incidentId",
           "version",
@@ -18794,6 +19289,100 @@
           "overdueTeams",
           "teamsNeedingSupport",
           "cluesToReview"
+        ]
+      },
+      "MissingPersonFindingOutcome": {
+        "type": "string",
+        "enum": [
+          "FOUND_ALIVE",
+          "FOUND_DECEASED"
+        ]
+      },
+      "MissingPersonCondition": {
+        "type": "string",
+        "enum": [
+          "AMBULATORY",
+          "INJURED",
+          "CRITICAL"
+        ]
+      },
+      "MissingPersonFindingState": {
+        "type": "string",
+        "enum": [
+          "REPORTED",
+          "CONFIRMED",
+          "VOIDED"
+        ]
+      },
+      "MissingPersonFindingSource": {
+        "type": "string",
+        "enum": [
+          "FIELD",
+          "COMMAND_POST"
+        ]
+      },
+      "IncidentFindingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "missingPersonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingOutcome"
+              }
+            ]
+          },
+          "condition": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonCondition"
+              }
+            ]
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingState"
+              }
+            ]
+          },
+          "foundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "missingPersonId",
+          "outcome",
+          "condition",
+          "state",
+          "foundAt",
+          "location",
+          "source"
         ]
       },
       "IncidentDetailResponseDto": {
@@ -18973,6 +19562,13 @@
                 "$ref": "#/components/schemas/SearchSummaryResponseDto"
               }
             ]
+          },
+          "findings": {
+            "description": "Contract 26: the current finding of each record, with its result",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentFindingResponseDto"
+            }
           }
         },
         "required": [
@@ -19004,7 +19600,8 @@
           "responders",
           "nearbyHydrants",
           "missingPersons",
-          "searchSummary"
+          "searchSummary",
+          "findings"
         ]
       },
       "IncidentEventType": {
@@ -19057,7 +19654,12 @@
           "SEARCH_CLUE_REGISTERED",
           "SEARCH_CLUE_UPDATED",
           "SEARCH_CLUE_REVIEWED",
-          "SEARCH_CLUE_HANDED_OVER"
+          "SEARCH_CLUE_HANDED_OVER",
+          "SEARCH_FINDING_REGISTERED",
+          "SEARCH_FINDING_REVIEWED",
+          "SEARCH_FINDING_NOTICE",
+          "SEARCH_DEMOBILIZED",
+          "SEARCH_RESUMED"
         ]
       },
       "IncidentEventCategory": {
@@ -19821,10 +20423,19 @@
             "$ref": "#/components/schemas/MissingPersonLastSeenResponseDto"
           },
           "status": {
-            "description": "MISSING (the find, with T-111)",
+            "description": "Contract 26: FOUND_ALIVE or FOUND_DECEASED for who sees the result of a finding; the public record (volunteer, tablet, alarm) gets FOUND instead of FOUND_DECEASED",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MissingPersonStatus"
+              }
+            ]
+          },
+          "finding": {
+            "nullable": true,
+            "description": "Contract 26: a finding was registered (never its outcome here); null without one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingRegisteredResponseDto"
               }
             ]
           },
@@ -19848,6 +20459,7 @@
           "carrying",
           "lastSeen",
           "status",
+          "finding",
           "purgedAt"
         ]
       },
@@ -23163,6 +23775,430 @@
           "applied"
         ]
       },
+      "UpdateMissingPersonFindingRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          },
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingOutcome"
+              }
+            ]
+          },
+          "condition": {
+            "nullable": true,
+            "description": "Required with FOUND_ALIVE; not accepted with FOUND_DECEASED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonCondition"
+              }
+            ]
+          },
+          "foundAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time of the finding (from the field: in the field at that time)"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "outcome",
+          "foundAt",
+          "location"
+        ]
+      },
+      "MissingPersonFindingReporterResponseDto": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stay in the field; null from the command post"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ana Pérez"
+          }
+        },
+        "required": [
+          "personId",
+          "name"
+        ]
+      },
+      "MissingPersonFindingReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "by",
+          "source"
+        ]
+      },
+      "MissingPersonFindingReviewAction": {
+        "type": "string",
+        "enum": [
+          "CONFIRM",
+          "CORRECT",
+          "VOID"
+        ]
+      },
+      "MissingPersonFindingReviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingReviewAction"
+              }
+            ]
+          },
+          "outcome": {
+            "nullable": true,
+            "description": "Only CORRECT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingOutcome"
+              }
+            ]
+          },
+          "condition": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonCondition"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "outcome",
+          "condition",
+          "note",
+          "by",
+          "at"
+        ]
+      },
+      "MissingPersonFindingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "missingPersonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultHidden": {
+            "type": "boolean",
+            "description": "true: who asks does not see the result (the field without searches:fatal-notice): outcome, condition, state, location, note, reports and reviews come null or empty"
+          },
+          "outcome": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingOutcome"
+              }
+            ]
+          },
+          "condition": {
+            "nullable": true,
+            "description": "Only with life",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonCondition"
+              }
+            ]
+          },
+          "state": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingState"
+              }
+            ]
+          },
+          "foundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "location": {
+            "nullable": true,
+            "description": "null after the purge",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingSource"
+              }
+            ]
+          },
+          "reportedBy": {
+            "$ref": "#/components/schemas/MissingPersonFindingReporterResponseDto"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The sector at the moment of the finding"
+          },
+          "duplicateOf": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Another report of that finding (from the field): it changes nothing"
+          },
+          "registeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reports": {
+            "description": "The other reports of this finding",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonFindingReportResponseDto"
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonFindingReviewResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "missingPersonId",
+          "resultHidden",
+          "outcome",
+          "condition",
+          "state",
+          "foundAt",
+          "location",
+          "accuracyM",
+          "note",
+          "source",
+          "reportedBy",
+          "teamId",
+          "sectorId",
+          "duplicateOf",
+          "registeredAt",
+          "reports",
+          "reviews"
+        ]
+      },
+      "CreateMissingPersonFindingReviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingReviewAction"
+              }
+            ]
+          },
+          "outcome": {
+            "nullable": true,
+            "description": "Only CORRECT (required)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonFindingOutcome"
+              }
+            ]
+          },
+          "condition": {
+            "nullable": true,
+            "description": "Only CORRECT to FOUND_ALIVE (required)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonCondition"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ]
+      },
+      "SearchDemobilizationReason": {
+        "type": "string",
+        "enum": [
+          "FINDING",
+          "SUSPENDED"
+        ]
+      },
+      "CreateSearchDemobilizationRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchDemobilizationReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ]
+      },
+      "SearchDemobilizationResponseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchDemobilizationReason"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cap. Soto"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "by",
+          "note"
+        ]
+      },
+      "CreateSearchResumptionRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "SearchResumptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "resumed": {
+            "type": "boolean",
+            "description": "false: the search was not demobilized (nothing to resume)"
+          }
+        },
+        "required": [
+          "resumed"
+        ]
+      },
       "CreateSearchReportRequestRequestDto": {
         "type": "object",
         "properties": {
@@ -24591,6 +25627,22 @@
             "items": {
               "$ref": "#/components/schemas/SearchClueResponseDto"
             }
+          },
+          "findings": {
+            "description": "Contract 26: the findings with their result, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingPersonFindingResponseDto"
+            }
+          },
+          "demobilization": {
+            "nullable": true,
+            "description": "Contract 26: «Desmovilizar»; null while searching",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchDemobilizationResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -24602,7 +25654,9 @@
           "teams",
           "me",
           "reportIntervalMinutes",
-          "clues"
+          "clues",
+          "findings",
+          "demobilization"
         ]
       },
       "SetSearchCommandPostRequestDto": {
@@ -24755,7 +25809,8 @@
           "ALREADY_IN_FIELD",
           "NOT_IN_FIELD",
           "OUT_OF_ORDER",
-          "FAR_FROM_COMMAND_POST"
+          "FAR_FROM_COMMAND_POST",
+          "SEARCH_DEMOBILIZED"
         ]
       },
       "SearchCheckInResponseDto": {
@@ -25434,6 +26489,15 @@
             "items": {
               "$ref": "#/components/schemas/MySearchClueResponseDto"
             }
+          },
+          "demobilization": {
+            "nullable": true,
+            "description": "Contract 26: show «Vuelve al puesto de mando y registra tu salida» while it is not null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchDemobilizationResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -25448,7 +26512,8 @@
           "inField",
           "me",
           "reportIntervalMinutes",
-          "clues"
+          "clues",
+          "demobilization"
         ]
       },
       "MissingPersonRequestDto": {
@@ -25818,7 +26883,9 @@
           "NOT_OPERATIONALLY_CLOSED",
           "TYPE_NOT_CONFIRMED",
           "FIELD_REPORT_INCOMPLETE",
-          "VEHICLE_LOGS_PENDING"
+          "VEHICLE_LOGS_PENDING",
+          "PEOPLE_IN_FIELD",
+          "FINDING_NOT_CONFIRMED"
         ]
       },
       "CloseBlockerResponseDto": {

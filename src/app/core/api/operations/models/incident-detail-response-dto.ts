@@ -7,6 +7,7 @@ import { DispatchDetailResponseDto } from '../models/dispatch-detail-response-dt
 import { DispatchedVehicleResponseDto } from '../models/dispatched-vehicle-response-dto';
 import { GeoPointDto } from '../models/geo-point-dto';
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
+import { IncidentFindingResponseDto } from '../models/incident-finding-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
@@ -34,6 +35,11 @@ export interface IncidentDetailResponseDto {
    * IncidentFact
    */
   facts: Array<string>;
+
+  /**
+   * Contract 26: the current finding of each record, with its result
+   */
+  findings: Array<IncidentFindingResponseDto>;
 
   /**
    * First vehicle en route (or on scene, if nobody reported it leaving)

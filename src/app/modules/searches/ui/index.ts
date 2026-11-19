@@ -7,3 +7,5 @@ export * from './check-in-sheet.component';
 export * from './clue-new-sheet.component';
 export * from './search-clues.component';
 export * from './clue-sheet.component';
+export * from './finding-sheet.component';
+export * from './search-findings.component';

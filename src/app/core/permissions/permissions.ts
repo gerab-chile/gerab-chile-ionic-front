@@ -16,6 +16,8 @@ export const PERMISSIONS = {
     SEE_MODULE: 'searches:see-module',
     COMMAND: 'searches:command',
     SEE_SENSITIVE: 'searches:see-sensitive',
+    /** Ver el resultado de un hallazgo sin vida y recibir su aviso (contrato 26). */
+    FATAL_NOTICE: 'searches:fatal-notice',
   },
   MODULES: {
     SEE: 'modules:see-module',
@@ -85,7 +87,7 @@ export const PERMISSIONS = {
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */
-export const SEARCH_BOARD_READ = [PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.INCIDENTS.COMMAND, PERMISSIONS.INCIDENTS.CLOSE];
+export const SEARCH_BOARD_READ = [PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.INCIDENTS.COMMAND, PERMISSIONS.INCIDENTS.CLOSE, PERMISSIONS.SEARCHES.FATAL_NOTICE];
 
 /** Quién crea y edita fichas de personas buscadas (`PUT /incidents/{id}/missing-persons/{id}`, contrato 23). */
 export const MISSING_PERSONS_WRITE = [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.INCIDENTS.COMMAND];

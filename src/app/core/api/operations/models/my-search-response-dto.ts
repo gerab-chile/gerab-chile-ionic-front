@@ -6,6 +6,7 @@ import { MySearchClueResponseDto } from '../models/my-search-clue-response-dto';
 import { MySearchMeResponseDto } from '../models/my-search-me-response-dto';
 import { MySearchTeamResponseDto } from '../models/my-search-team-response-dto';
 import { SearchCommandPostResponseDto } from '../models/search-command-post-response-dto';
+import { SearchDemobilizationResponseDto } from '../models/search-demobilization-response-dto';
 import { SearchSectorResponseDto } from '../models/search-sector-response-dto';
 export interface MySearchResponseDto {
   address: string | null;
@@ -15,6 +16,11 @@ export interface MySearchResponseDto {
    */
   clues: Array<MySearchClueResponseDto>;
   commandPost: SearchCommandPostResponseDto | null;
+
+  /**
+   * Contract 26: show «Vuelve al puesto de mando y registra tu salida» while it is not null
+   */
+  demobilization: SearchDemobilizationResponseDto | null;
   inField: number;
   incidentId: string;
   me: MySearchMeResponseDto;

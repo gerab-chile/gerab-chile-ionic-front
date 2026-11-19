@@ -7,11 +7,12 @@ import { RealtimeService } from 'src/app/core/services/realtime';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { readApiError } from 'src/app/core/utils';
 import { QrActionsService } from 'src/app/modules/layout/services/qr-actions.service';
-import { toMissingPersonCard } from 'src/app/shared/missing-persons';
+import { missingPersonName, toMissingPersonCard } from 'src/app/shared/missing-persons';
 import {
   CLUE_STATUS_LABELS,
   CLUE_TYPE_LABELS,
   clock,
+  DEMOBILIZATION_LABELS,
   MySearch,
   SearchFieldOutbox,
   SearchLocationSharing,
@@ -41,6 +42,7 @@ import {
 } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { ClueNewSheetComponent } from '../../ui/clue-new-sheet.component';
+import { FindingPerson, FindingSheetComponent } from '../../ui/finding-sheet.component';
 
 /** Sin conexión en vivo, cada 30 s (casi siempre 304). */
 const POLL_MS = 30_000;
@@ -53,7 +55,7 @@ const POLL_MS = 30_000;
  */
 @Component({
   selector: 'app-my-search',
-  imports: [ButtonComponent, ClueNewSheetComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MissingPersonCardComponent, NoticeComponent, RouterLink, SectionLabelComponent],
+  imports: [ButtonComponent, ClueNewSheetComponent, FindingSheetComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MissingPersonCardComponent, NoticeComponent, RouterLink, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -66,6 +68,15 @@ const POLL_MS = 30_000;
         <h1 class="font-display text-screen-title font-bold">Búsqueda N° {{ search.number }}</h1>
         <p class="text-body text-muted-foreground">{{ search.address ?? 'Punto en el mapa' }} · {{ search.inField }} en terreno</p>
       </header>
+
+      @if (search.demobilization && !search.me.checkedOutAt) {
+        <app-notice variant="critical" icon="triangle-alert">
+          Desmovilización ({{ demobilizationLabels[search.demobilization.reason] }}): vuelve al puesto de mando y registra tu salida.
+        </app-notice>
+      }
+      @if ($findingSent()) {
+        <app-notice variant="warning" icon="clock">Hallazgo registrado: espera instrucciones del puesto.</app-notice>
+      }
 
       @if (search.me.checkedOutAt) {
         <app-notice variant="info">Saliste de la búsqueda a las {{ clock(search.me.checkedOutAt) }}. Para volver, escanea el QR del puesto.</app-notice>
@@ -142,6 +153,13 @@ const POLL_MS = 30_000;
         [markers]="$markers()"
         [areas]="$areas()" />
 
+      @if (!search.me.checkedOutAt && $findingPersons().length) {
+        <button app-button type="button" size="xl" variant="alarm" (click)="$findingOpen.set(true)">
+          <app-icon name="user-search" [size]="24" />
+          Hallazgo
+        </button>
+      }
+
       @if (!search.me.checkedOutAt) {
         <button app-button type="button" size="lg" variant="tonal" (click)="$clueOpen.set(true)">
           <app-icon name="search" [size]="20" />
@@ -173,6 +191,7 @@ const POLL_MS = 30_000;
           Salir de la búsqueda
         </button>
       }
+      <app-finding-sheet [open]="$findingOpen()" [incidentId]="incidentId()" [persons]="$findingPersons()" (saved)="findingSaved()" (dismiss)="$findingOpen.set(false)" />
       <app-clue-new-sheet [open]="$clueOpen()" [incidentId]="incidentId()" (saved)="clueSaved()" (dismiss)="$clueOpen.set(false)" />
     } @else if ($error(); as error) {
       <app-notice variant="info">{{ error }}</app-notice>
@@ -204,6 +223,14 @@ export class MySearchComponent {
   protected readonly clueStatus = CLUE_STATUS_LABELS;
   protected readonly $note = signal('');
   protected readonly $clueOpen = signal(false);
+  protected readonly $findingOpen = signal(false);
+  /** Este celular registró un hallazgo: el resultado no se difunde, se espera al puesto. */
+  protected readonly $findingSent = signal(false);
+  protected readonly demobilizationLabels = DEMOBILIZATION_LABELS;
+  /** Las personas que siguen buscándose (las que tienen hallazgo ya no se ofrecen). */
+  protected readonly $findingPersons = computed<FindingPerson[]>(() =>
+    (this.$search()?.missingPersons ?? []).filter((person) => person.status === 'MISSING').map((person) => ({ id: person.id, name: missingPersonName(person) })),
+  );
   /** Hasta que el backend lo recalcule, el último reporte que mandó este celular (sin señal, el reloj no espera). */
   protected readonly $lastReportAt = signal<number | null>(null);
   protected readonly card = toMissingPersonCard;
@@ -317,6 +344,12 @@ export class MySearchComponent {
     this.$lastReportAt.set(Date.now());
     const text = kind === 'NO_NEWS' ? 'Reportaste: sin novedad.' : kind === 'NEED_SUPPORT' ? 'Pediste apoyo al puesto.' : 'Reportaste el sector terminado.';
     this.#toast.show(navigator.onLine ? text : `${text} Sin señal: sale al recuperarla.`, navigator.onLine ? 'success' : 'warning');
+    setTimeout(() => this.#refresh(), 1500);
+  }
+
+  protected findingSaved() {
+    this.$findingOpen.set(false);
+    this.$findingSent.set(true);
     setTimeout(() => this.#refresh(), 1500);
   }
 

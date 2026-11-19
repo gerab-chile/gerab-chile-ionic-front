@@ -148,7 +148,7 @@ const DOT: Record<string, string> = {
               [attr.aria-label]="'Registrar aviso a ' + agencyLabel(line)"
               (click)="$notify.emit(line)">
               <app-icon name="phone" [size]="14" />
-              {{ agencyLabel(line) }}
+              {{ agencyLabel(line) }}{{ line.fromFinding ? ' · sugerido por el hallazgo' : '' }}
             </button>
           }
         }

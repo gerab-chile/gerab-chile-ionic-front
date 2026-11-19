@@ -98,12 +98,21 @@ export function toMissingPersonCard(person: MissingPerson | MissingPersonPublic)
   return {
     title: person.purgedAt ? 'Datos borrados' : missingPersonName(person),
     summary,
+    status: STATUS_CHIPS[person.status] ?? null,
     rows,
     sensitive,
     sensitiveHidden: 'sensitiveHidden' in person && person.sensitiveHidden,
     purged: person.purgedAt ? `Los datos que identificaban a la persona se borraron el ${dateTime(person.purgedAt)}, como pide el plazo del cuerpo.` : null,
   };
 }
+
+/** El estado de la ficha (contrato 26), con texto: nunca solo el color. */
+const STATUS_CHIPS: Partial<Record<string, { text: string; variant: 'success' | 'warning' | 'critical' }>> = {
+  FOUND_ALIVE: { text: 'Encontrada con vida', variant: 'success' },
+  FOUND_DECEASED: { text: 'Hallazgo sin vida', variant: 'critical' },
+  // Lo que ve quien no puede saber el resultado.
+  FOUND: { text: 'Hallazgo registrado', variant: 'warning' },
+};
 
 function dateTime(iso: string): string {
   return new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });

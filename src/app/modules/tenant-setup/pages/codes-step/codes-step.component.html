@@ -158,6 +158,20 @@
           </div>
           <div class="border-border flex flex-col gap-3 border-t px-4 py-3">
             <span class="flex flex-col">
+              <span class="text-body font-bold">Avisos sugeridos con un hallazgo</span>
+              <span class="text-caption text-muted-foreground">Al registrar el hallazgo de una persona buscada, la central ve estos avisos 1-x sugeridos. Claves separadas por coma.</span>
+            </span>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <app-field label="Con vida" for="finding-alive" hint="Por ejemplo: 1-2 (ambulancia).">
+                <input app-input mono id="finding-alive" [value]="settings.value().searchFindingNotifications.alive.join(', ')" [disabled]="!canManage || $savingPolicy()" (change)="saveFindingNotifications('alive', $any($event.target).value)" />
+              </app-field>
+              <app-field label="Sin vida" for="finding-deceased" hint="Por ejemplo: 1-0 (Carabineros).">
+                <input app-input mono id="finding-deceased" [value]="settings.value().searchFindingNotifications.deceased.join(', ')" [disabled]="!canManage || $savingPolicy()" (change)="saveFindingNotifications('deceased', $any($event.target).value)" />
+              </app-field>
+            </div>
+          </div>
+          <div class="border-border flex flex-col gap-3 border-t px-4 py-3">
+            <span class="flex flex-col">
               <span class="text-body font-bold">Tonos de alarma</span>
               <span class="text-caption text-muted-foreground">Cómo suena la alarma en el celular y la tablet según la prioridad. Una clave puede tener su propio tono (en «Editar»).</span>
             </span>

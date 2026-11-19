@@ -67,6 +67,7 @@ export const CHECK_IN_WARNING_LABELS: Record<SearchCheckInWarning, string> = {
   NOT_IN_FIELD: 'No estaba registrado en terreno.',
   OUT_OF_ORDER: 'La hora es anterior a su entrada: la entrada sigue abierta.',
   FAR_FROM_COMMAND_POST: 'Está a más de 3 km del puesto de mando.',
+  SEARCH_DEMOBILIZED: 'La búsqueda está desmovilizada: vuelve al puesto de mando.',
 };
 
 // ---------- Reportes e indicios (contrato 25) ----------
@@ -96,6 +97,31 @@ export const CLUE_STATUS_LABELS: Record<SearchClueStatus, string> = {
   VERIFIED: 'Verificado',
   DISCARDED: 'Descartado',
 };
+
+// ---------- Hallazgo (contrato 26) ----------
+export const CONDITION_LABELS: Record<'AMBULATORY' | 'INJURED' | 'CRITICAL', string> = {
+  AMBULATORY: 'Camina',
+  INJURED: 'Lesionada',
+  CRITICAL: 'Grave',
+};
+
+export const FINDING_STATE_LABELS: Record<'REPORTED' | 'CONFIRMED' | 'VOIDED', string> = {
+  REPORTED: 'sin confirmar',
+  CONFIRMED: 'confirmado por el puesto',
+  VOIDED: 'anulado',
+};
+
+export const DEMOBILIZATION_LABELS: Record<'FINDING' | 'SUSPENDED', string> = {
+  FINDING: 'por hallazgo',
+  SUSPENDED: 'búsqueda suspendida',
+};
+
+/** «Hallazgo con vida · lesionada» o «Hallazgo sin vida». */
+export function findingOutcomeLabel(outcome: 'FOUND_ALIVE' | 'FOUND_DECEASED' | null, condition: 'AMBULATORY' | 'INJURED' | 'CRITICAL' | null): string {
+  if (!outcome) return 'Hallazgo registrado';
+  if (outcome === 'FOUND_DECEASED') return 'Hallazgo sin vida';
+  return condition ? `Hallazgo con vida · ${CONDITION_LABELS[condition].toLowerCase()}` : 'Hallazgo con vida';
+}
 
 /** «Sin reporte hace 18 min» o «Reporta en 4 min», con el reloj del celular. */
 export function reportDueLabel(dueAt: string | null, now = new Date()): { text: string; overdue: boolean } | null {
@@ -186,6 +212,12 @@ export function searchErrorText(code: string | null, details: Record<string, unk
       return 'La foto pesa más de 10 MB.';
     case 'FILE_TYPE_NOT_ALLOWED':
       return 'Solo fotos JPEG, PNG, WebP o HEIC.';
+    case 'FINDING_ALREADY_CONFIRMED':
+      return 'El hallazgo ya está confirmado: corrígelo con «Corregir».';
+    case 'FINDING_NOT_FOUND':
+      return 'Esa persona ya no tiene un hallazgo vigente.';
+    case 'PEOPLE_IN_FIELD':
+      return 'Quedan personas en terreno: márcales la salida antes de cerrar.';
     case 'FILE_NOT_UPLOADED':
       return 'La foto no alcanzó a subir. Inténtalo de nuevo.';
     default:

@@ -48,6 +48,8 @@ const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {
   TYPE_NOT_CONFIRMED: 'Falta confirmar la clave.',
   FIELD_REPORT_INCOMPLETE: 'Faltan datos obligatorios en la toma de datos.',
   VEHICLE_LOGS_PENDING: 'Faltan bitácoras por validar.',
+  PEOPLE_IN_FIELD: 'Quedan personas en terreno en la búsqueda: el puesto debe marcar su salida.',
+  FINDING_NOT_CONFIRMED: 'Falta que el puesto confirme el hallazgo.',
 };
 
 /** «Faltan bitácoras por validar: B-2, R-1.» */

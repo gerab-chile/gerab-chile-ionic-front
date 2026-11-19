@@ -10,7 +10,8 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityBoard } from 'src/app/modules/kiosk/data-access';
-import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
+import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
+import { findingOutcomeLabel } from 'src/app/shared/searches';
 import { HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView, HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { environment } from 'src/environments/environment';
 import {
@@ -507,9 +508,19 @@ export class BoardComponent {
     });
   }
 
+  /** «Hallazgo con vida · lesionada: Rosa Pérez» para la central (contrato 26). */
+  protected findingText(finding: IncidentDetail['findings'][number]): string {
+    const person = this.$detail()?.missingPersons.find((item) => item.id === finding.missingPersonId);
+    return `${findingOutcomeLabel(finding.outcome, finding.condition)}${person ? ': ' + missingPersonName(person) : ''}`;
+  }
+
+  /** Búsqueda con gente en terreno (contrato 26): no se cierra, ni forzado. La lista va a la hoja de cierre. */
+  readonly $peopleInField = signal<readonly string[] | null>(null);
+
   openClose() {
     this.$closeNote.set('');
     this.$closeBlockers.set(null);
+    this.$peopleInField.set(null);
     this.$closeSheet.set(true);
   }
 
@@ -529,6 +540,11 @@ export class BoardComponent {
       (error) => {
         this.$closing.set(false);
         const apiError = readApiError(error);
+        if (apiError.code === 'PEOPLE_IN_FIELD') {
+          const people = (apiError.details['people'] as { name?: string | null; teamName?: string | null }[] | undefined) ?? [];
+          this.$peopleInField.set(people.map((p) => `${p.name ?? 'Invitado'}${p.teamName ? ' (' + p.teamName + ')' : ''}`));
+          return true;
+        }
         if (apiError.code === 'VEHICLES_NOT_IN_STATION') {
           const vehicles = (apiError.details['vehicles'] as { vehicleCode?: string; code?: string }[] | undefined) ?? [];
           this.$closeBlockers.set(vehicles.map((v) => v.vehicleCode ?? v.code ?? '').filter(Boolean));

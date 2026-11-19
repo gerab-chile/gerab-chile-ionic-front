@@ -2,6 +2,10 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
+  createIncidentMissingPersonFindingReview,
+  createIncidentSearchDemobilization,
+  createIncidentSearchResumption,
+  updateIncidentMissingPersonFinding,
   createIncidentSearchClueCustody,
   createIncidentSearchClueFile,
   createIncidentSearchClueFileConfirmation,
@@ -26,6 +30,10 @@ import {
   updateIncidentSearchTeam,
 } from 'src/app/core/api/operations/functions';
 import {
+  CreateMissingPersonFindingReviewRequestDto,
+  MissingPersonFindingResponseDto,
+  SearchDemobilizationReason,
+  UpdateMissingPersonFindingRequestDto,
   CreateMySearchReportRequestDto,
   CreateSearchClueCustodyRequestDto,
   CreateSearchClueFileRequestDto,
@@ -60,6 +68,8 @@ export type SearchTeamPositions = Readonly<SearchTeamPositionsResponseDto>;
 export type SearchReportInput = CreateMySearchReportRequestDto;
 export type SearchClueInput = UpdateSearchClueRequestDto;
 export type SearchPositionPoint = SearchPositionPointRequestDto;
+export type MissingPersonFinding = Readonly<MissingPersonFindingResponseDto>;
+export type FindingInput = UpdateMissingPersonFindingRequestDto;
 
 /**
  * Puesto de mando, control de personal, sectores y equipos de una búsqueda (contrato 24). Toda escritura lleva un id
@@ -146,6 +156,26 @@ export class SearchesApi {
 
   saveTeam(incidentId: string, teamId: string, body: UpdateSearchTeamRequestDto): Observable<unknown> {
     return this.#api.invoke(updateIncidentSearchTeam, { id: incidentId, teamId, body });
+  }
+
+  // ---------- Hallazgo y desmovilización (contrato 26) ----------
+  /** Desde el puesto o desde terreno. Desde terreno vuelve con `resultHidden`: el resultado no se difunde. */
+  finding(incidentId: string, personId: string, body: FindingInput): Observable<MissingPersonFinding> {
+    return this.#api.invoke(updateIncidentMissingPersonFinding, { incidentId, personId, body });
+  }
+
+  /** El puesto confirma, corrige o anula (era un error: la ficha vuelve a «buscada»). */
+  reviewFinding(incidentId: string, personId: string, body: CreateMissingPersonFindingReviewRequestDto): Observable<MissingPersonFinding> {
+    return this.#api.invoke(createIncidentMissingPersonFindingReview, { incidentId, personId, body });
+  }
+
+  /** «Vuelvan al puesto»: push a todos los que están en terreno. */
+  demobilize(incidentId: string, reason: SearchDemobilizationReason, note: string | null): Observable<unknown> {
+    return this.#api.invoke(createIncidentSearchDemobilization, { id: incidentId, body: { id: crypto.randomUUID(), reason, note } });
+  }
+
+  resume(incidentId: string, note: string | null): Observable<unknown> {
+    return this.#api.invoke(createIncidentSearchResumption, { id: incidentId, body: { id: crypto.randomUUID(), note } });
   }
 
   // ---------- Celular del voluntario ----------

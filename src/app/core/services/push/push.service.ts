@@ -12,7 +12,7 @@ import { AuthService } from 'src/app/modules/auth/pages/data-access';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
 type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST'; alertId?: string; incidentId?: string; teamName?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION'; alertId?: string; incidentId?: string; teamName?: string; number?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -97,13 +97,20 @@ export class PushService {
     if (data.type === 'PRE_ALERT_CANCELLED') return this.#toast.show('Preaviso cancelado: no hay salida por ahora.', 'warning');
     // Con la app abierta, «Te piden reporte» (contrato 25) solo avisa: la búsqueda lo muestra arriba.
     if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');
+    // Contrato 26: el aviso de hallazgo nunca trae el resultado ni el nombre; se abre el tablero, que sí lo muestra.
+    if (data.type === 'SEARCH_FINDING') return this.#toast.show(`Búsqueda${data.number ? ' N° ' + data.number : ''} · Hallazgo registrado. Ábrela desde el aviso o la central.`, 'warning');
+    if (data.type === 'SEARCH_DEMOBILIZATION') {
+      this.#toast.show('Desmovilización: vuelve al puesto de mando y registra tu salida.', 'warning');
+      return this.#open(notification);
+    }
     this.#open(notification);
   }
 
   #open(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
-    if (data.type === 'SEARCH_REPORT_REQUEST' && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+    if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+    if (data.type === 'SEARCH_FINDING' && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
   }
 }
 
