@@ -2,6 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect
 import type { GeoJSONSource, Map as MaplibreMap, Marker, StyleSpecification } from 'maplibre-gl';
 import { cx } from 'src/app/shared/utils/classnames';
 import { HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg } from '../../atoms';
+import { buildVectorContext, MapBounds, MapContextLevel, MapVectorContext } from './map-context';
 
 export type MapPoint = Readonly<{ lat: number; lng: number }>;
 export type MapMarkerKind = 'incident' | 'station' | 'vehicle' | 'pin';
@@ -176,6 +177,32 @@ export class MapComponent {
       const focus = this.$focus();
       if (focus) this.#map()?.easeTo({ center: [focus.lng, focus.lat], zoom: Math.max(this.#map()!.getZoom(), 15) });
     });
+  }
+
+  /**
+   * Los caminos, el agua y los lugares de una zona en vectores (contrato 27), para un esquema sin teselas. Encuadra la
+   * zona sin animación, espera a que carguen sus teselas, junta lo que hay y vuelve a la vista de antes. null sin mapa.
+   */
+  async vectorContext(bounds: MapBounds, level: MapContextLevel = 1): Promise<MapVectorContext | null> {
+    const map = this.#map();
+    if (!map) return null;
+    const view = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+    try {
+      map.fitBounds([[bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.maxLat]], { duration: 0, padding: 0, maxZoom: 15 });
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, 6000);
+        map.once('idle', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+      const query = (sourceLayer: string) => map.querySourceFeatures('protomaps', { sourceLayer });
+      return buildVectorContext({ roads: query('roads'), water: query('water'), places: query('places') }, bounds, level);
+    } catch {
+      return null;
+    } finally {
+      map.jumpTo(view);
+    }
   }
 
   async #init() {

@@ -231,6 +231,12 @@ export type { CreateVehicleLogClose$Params as CreateVehicleLogClose$Params } fro
 export { createVehicleLogClose as createVehicleLogClose } from './fn/vehicle-tablet-device/create-vehicle-log-close';
 export type { CreateVehicleTabletEquipmentMovement$Params as CreateVehicleTabletEquipmentMovement$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
 export { createVehicleTabletEquipmentMovement as createVehicleTabletEquipmentMovement } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
+export type { FindAllIncidentSearchCaseReports$Params as FindAllIncidentSearchCaseReports$Params } from './fn/searches/find-all-incident-search-case-reports';
+export { findAllIncidentSearchCaseReports as findAllIncidentSearchCaseReports } from './fn/searches/find-all-incident-search-case-reports';
+export type { CreateIncidentSearchCaseReport$Params as CreateIncidentSearchCaseReport$Params } from './fn/searches/create-incident-search-case-report';
+export { createIncidentSearchCaseReport as createIncidentSearchCaseReport } from './fn/searches/create-incident-search-case-report';
+export type { FindIncidentSearchCaseReportPdf$Params as FindIncidentSearchCaseReportPdf$Params } from './fn/searches/find-incident-search-case-report-pdf';
+export { findIncidentSearchCaseReportPdf as findIncidentSearchCaseReportPdf } from './fn/searches/find-incident-search-case-report-pdf';
 export type { UpdateIncidentMissingPersonFinding$Params as UpdateIncidentMissingPersonFinding$Params } from './fn/searches/update-incident-missing-person-finding';
 export { updateIncidentMissingPersonFinding as updateIncidentMissingPersonFinding } from './fn/searches/update-incident-missing-person-finding';
 export type { CreateIncidentMissingPersonFindingReview$Params as CreateIncidentMissingPersonFindingReview$Params } from './fn/searches/create-incident-missing-person-finding-review';

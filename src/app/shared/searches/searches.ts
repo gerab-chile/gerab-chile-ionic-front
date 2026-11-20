@@ -123,6 +123,23 @@ export function findingOutcomeLabel(outcome: 'FOUND_ALIVE' | 'FOUND_DECEASED' | 
   return condition ? `Hallazgo con vida · ${CONDITION_LABELS[condition].toLowerCase()}` : 'Hallazgo con vida';
 }
 
+// ---------- Reporte de búsqueda (contrato 27) ----------
+export const CASE_REPORT_RECIPIENTS = ['POLICE', 'PROSECUTOR', 'SENAPRED', 'OTHER'] as const;
+
+export const CASE_REPORT_RECIPIENT_LABELS: Record<(typeof CASE_REPORT_RECIPIENTS)[number], string> = {
+  POLICE: 'Carabineros o PDI',
+  PROSECUTOR: 'Fiscalía',
+  SENAPRED: 'SENAPRED',
+  OTHER: 'Otra institución',
+};
+
+export const CASE_REPORT_STATUS_LABELS: Record<'GENERATING' | 'READY' | 'FAILED' | 'PURGED', string> = {
+  GENERATING: 'En preparación',
+  READY: 'Listo',
+  FAILED: 'No se pudo armar',
+  PURGED: 'PDF borrado por el plazo del cuerpo',
+};
+
 /** «Sin reporte hace 18 min» o «Reporta en 4 min», con el reloj del celular. */
 export function reportDueLabel(dueAt: string | null, now = new Date()): { text: string; overdue: boolean } | null {
   if (!dueAt) return null;

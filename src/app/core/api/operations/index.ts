@@ -118,6 +118,7 @@ export type { CreateMyStationCheckInRequestDto } from './models/create-my-statio
 export type { CreateMyVehicleBoardingRequestDto } from './models/create-my-vehicle-boarding-request-dto';
 export type { CreatePreAlertCancellationRequestDto } from './models/create-pre-alert-cancellation-request-dto';
 export type { CreatePreAlertRequestDto } from './models/create-pre-alert-request-dto';
+export type { CreateSearchCaseReportRequestDto } from './models/create-search-case-report-request-dto';
 export type { CreateSearchCheckInRequestDto } from './models/create-search-check-in-request-dto';
 export type { CreateSearchClueCustodyRequestDto } from './models/create-search-clue-custody-request-dto';
 export type { CreateSearchClueFileRequestDto } from './models/create-search-clue-file-request-dto';
@@ -410,6 +411,10 @@ export type { ResponseTimeTargetsResponseDto } from './models/response-time-targ
 export type { SearchBoardMeResponseDto } from './models/search-board-me-response-dto';
 export type { SearchBoardResponseDto } from './models/search-board-response-dto';
 export type { SearchBoardTeamResponseDto } from './models/search-board-team-response-dto';
+export type { SearchCaseReportPdfResponseDto } from './models/search-case-report-pdf-response-dto';
+export type { SearchCaseReportRecipient } from './models/search-case-report-recipient';
+export type { SearchCaseReportResponseDto } from './models/search-case-report-response-dto';
+export type { SearchCaseReportStatus } from './models/search-case-report-status';
 export type { SearchCheckInDirection } from './models/search-check-in-direction';
 export type { SearchCheckInLocationRequestDto } from './models/search-check-in-location-request-dto';
 export type { SearchCheckInResponseDto } from './models/search-check-in-response-dto';
@@ -435,6 +440,13 @@ export type { SearchGridBoundsRequestDto } from './models/search-grid-bounds-req
 export type { SearchGuestRequestDto } from './models/search-guest-request-dto';
 export type { SearchGuestResponseDto } from './models/search-guest-response-dto';
 export type { SearchLastReportResponseDto } from './models/search-last-report-response-dto';
+export type { SearchMapContextRequestDto } from './models/search-map-context-request-dto';
+export type { SearchMapPlaceRequestDto } from './models/search-map-place-request-dto';
+export type { SearchMapRoadKind } from './models/search-map-road-kind';
+export type { SearchMapRoadRequestDto } from './models/search-map-road-request-dto';
+export type { SearchMapWaterAreaRequestDto } from './models/search-map-water-area-request-dto';
+export type { SearchMapWaterKind } from './models/search-map-water-kind';
+export type { SearchMapWaterRequestDto } from './models/search-map-water-request-dto';
 export type { SearchPersonKind } from './models/search-person-kind';
 export type { SearchPersonnelResponseDto } from './models/search-personnel-response-dto';
 export type { SearchPersonResponseDto } from './models/search-person-response-dto';
@@ -803,6 +815,12 @@ export type { CreateVehicleLogClose$Params as CreateVehicleLogClose$Params } fro
 export { createVehicleLogClose as createVehicleLogClose } from './fn/vehicle-tablet-device/create-vehicle-log-close';
 export type { CreateVehicleTabletEquipmentMovement$Params as CreateVehicleTabletEquipmentMovement$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
 export { createVehicleTabletEquipmentMovement as createVehicleTabletEquipmentMovement } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
+export type { FindAllIncidentSearchCaseReports$Params as FindAllIncidentSearchCaseReports$Params } from './fn/searches/find-all-incident-search-case-reports';
+export { findAllIncidentSearchCaseReports as findAllIncidentSearchCaseReports } from './fn/searches/find-all-incident-search-case-reports';
+export type { CreateIncidentSearchCaseReport$Params as CreateIncidentSearchCaseReport$Params } from './fn/searches/create-incident-search-case-report';
+export { createIncidentSearchCaseReport as createIncidentSearchCaseReport } from './fn/searches/create-incident-search-case-report';
+export type { FindIncidentSearchCaseReportPdf$Params as FindIncidentSearchCaseReportPdf$Params } from './fn/searches/find-incident-search-case-report-pdf';
+export { findIncidentSearchCaseReportPdf as findIncidentSearchCaseReportPdf } from './fn/searches/find-incident-search-case-report-pdf';
 export type { UpdateIncidentMissingPersonFinding$Params as UpdateIncidentMissingPersonFinding$Params } from './fn/searches/update-incident-missing-person-finding';
 export { updateIncidentMissingPersonFinding as updateIncidentMissingPersonFinding } from './fn/searches/update-incident-missing-person-finding';
 export type { CreateIncidentMissingPersonFindingReview$Params as CreateIncidentMissingPersonFindingReview$Params } from './fn/searches/create-incident-missing-person-finding-review';

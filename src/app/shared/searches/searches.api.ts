@@ -2,6 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
+  createIncidentSearchCaseReport,
+  findAllIncidentSearchCaseReports,
+  findIncidentSearchCaseReportPdf,
   createIncidentMissingPersonFindingReview,
   createIncidentSearchDemobilization,
   createIncidentSearchResumption,
@@ -30,6 +33,9 @@ import {
   updateIncidentSearchTeam,
 } from 'src/app/core/api/operations/functions';
 import {
+  CreateSearchCaseReportRequestDto,
+  SearchCaseReportPdfResponseDto,
+  SearchCaseReportResponseDto,
   CreateMissingPersonFindingReviewRequestDto,
   MissingPersonFindingResponseDto,
   SearchDemobilizationReason,
@@ -69,6 +75,9 @@ export type SearchReportInput = CreateMySearchReportRequestDto;
 export type SearchClueInput = UpdateSearchClueRequestDto;
 export type SearchPositionPoint = SearchPositionPointRequestDto;
 export type MissingPersonFinding = Readonly<MissingPersonFindingResponseDto>;
+export type SearchCaseReport = Readonly<SearchCaseReportResponseDto>;
+export type SearchCaseReportPdf = Readonly<SearchCaseReportPdfResponseDto>;
+export type SearchCaseReportInput = CreateSearchCaseReportRequestDto;
 export type FindingInput = UpdateMissingPersonFindingRequestDto;
 
 /**
@@ -176,6 +185,22 @@ export class SearchesApi {
 
   resume(incidentId: string, note: string | null): Observable<unknown> {
     return this.#api.invoke(createIncidentSearchResumption, { id: incidentId, body: { id: crypto.randomUUID(), note } });
+  }
+
+  // ---------- Reporte de búsqueda para otras instituciones (contrato 27) ----------
+  /** Los reportes generados, el más nuevo primero. */
+  caseReports(incidentId: string): Observable<readonly SearchCaseReport[]> {
+    return this.#api.invoke(findAllIncidentSearchCaseReports, { id: incidentId });
+  }
+
+  /** Toma la foto de los datos a esta hora; el PDF se arma en segundo plano (`search.updated` al quedar listo). */
+  createCaseReport(incidentId: string, body: SearchCaseReportInput): Observable<SearchCaseReport> {
+    return this.#api.invoke(createIncidentSearchCaseReport, { id: incidentId, body });
+  }
+
+  /** URL firmada de 10 minutos: se pide justo al abrir, nunca se guarda. */
+  caseReportPdf(incidentId: string, reportId: string): Observable<SearchCaseReportPdf> {
+    return this.#api.invoke(findIncidentSearchCaseReportPdf, { id: incidentId, reportId });
   }
 
   // ---------- Celular del voluntario ----------

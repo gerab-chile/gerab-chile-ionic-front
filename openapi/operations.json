@@ -5962,6 +5962,234 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search/case-reports": {
+      "post": {
+        "description": "For Carabineros or PDI, the Fiscalía, SENAPRED or another institution. Takes the snapshot of the data now (cutoffAt), with the next version of the emergency, and the PDF is made in the background (GENERATING, then READY with search.updated). includeMedical needs searches:see-sensitive (403) and is audited; without includePersonnelNames the personnel goes as totals by institution. Also with the emergency closed. Idempotent by id.",
+        "operationId": "createIncidentSearchCaseReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchCaseReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCaseReportResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCaseReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate the printable case report of the search",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      },
+      "get": {
+        "description": "Newest first: for whom, when, by whom and what each one included (what was given to each institution).",
+        "operationId": "findAllIncidentSearchCaseReports",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchCaseReportResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The case reports generated of the search",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/case-reports/{reportId}/pdf": {
+      "get": {
+        "description": "READY: a signed URL of 10 minutes. GENERATING: url null (FAILED or stuck: queued again). PURGED: deleted after the retention of the fire department. A report with medical data needs searches:see-sensitive (403) and each access is audited.",
+        "operationId": "findIncidentSearchCaseReportPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCaseReportPdfResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The PDF of a case report",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
     "/operations/api/incidents/{incidentId}/missing-persons/{personId}/finding": {
       "put": {
         "description": "With life (and its condition) or without life. The record changes at once. From the field (alerts:respond): in the field at foundAt; a second report of the same finding is kept as duplicateOf and changes nothing; the response hides the result (resultHidden) to who does not see it. From the command post: replaces a finding not confirmed (409 FINDING_ALREADY_CONFIRMED otherwise). Without life the result is seen only by who reads the board and searches:fatal-notice (push with a neutral text). Idempotent by id.",
@@ -23773,6 +24001,351 @@
         "required": [
           "hydrant",
           "applied"
+        ]
+      },
+      "SearchCaseReportRecipient": {
+        "type": "string",
+        "enum": [
+          "POLICE",
+          "PROSECUTOR",
+          "SENAPRED",
+          "OTHER"
+        ]
+      },
+      "SearchMapRoadKind": {
+        "type": "string",
+        "enum": [
+          "MAJOR",
+          "MINOR",
+          "PATH"
+        ]
+      },
+      "SearchMapRoadRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Camino a Malalhue"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchMapRoadKind"
+              }
+            ]
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "[lng, lat], 2 points or more",
+            "example": [
+              [
+                -72.61,
+                -39.47
+              ],
+              [
+                -72.6,
+                -39.471
+              ]
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "line"
+        ]
+      },
+      "SearchMapWaterKind": {
+        "type": "string",
+        "enum": [
+          "RIVER",
+          "STREAM"
+        ]
+      },
+      "SearchMapWaterRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Estero Las Mercedes"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchMapWaterKind"
+              }
+            ]
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "[lng, lat], 2 points or more"
+          }
+        },
+        "required": [
+          "kind",
+          "line"
+        ]
+      },
+      "SearchMapWaterAreaRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Laguna Los Patos"
+          },
+          "ring": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "[lng, lat], 3 points or more (closed or not)"
+          }
+        },
+        "required": [
+          "ring"
+        ]
+      },
+      "SearchMapPlaceRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Malalhue"
+          },
+          "point": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "example": [
+              -72.6,
+              -39.48
+            ],
+            "description": "[lng, lat]"
+          }
+        },
+        "required": [
+          "name",
+          "point"
+        ]
+      },
+      "SearchMapContextRequestDto": {
+        "type": "object",
+        "properties": {
+          "roads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchMapRoadRequestDto"
+            }
+          },
+          "water": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchMapWaterRequestDto"
+            }
+          },
+          "waterAreas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchMapWaterAreaRequestDto"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchMapPlaceRequestDto"
+            }
+          }
+        }
+      },
+      "CreateSearchCaseReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          },
+          "recipient": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCaseReportRecipient"
+              }
+            ]
+          },
+          "recipientDetail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Carabineros de Lanco",
+            "description": "Required with OTHER"
+          },
+          "includeMedical": {
+            "type": "boolean",
+            "description": "The medical data and who reported (searches:see-sensitive); off by default"
+          },
+          "includePersonnelNames": {
+            "type": "boolean",
+            "description": "The list of the personnel with their names; without it, the totals by institution"
+          },
+          "context": {
+            "description": "Roads, water and places for the scheme (OpenStreetMap). Up to 400 lines and areas, 4000 points and 100 places (422 CONTEXT_TOO_LARGE); without it, the scheme without them",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchMapContextRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "recipient",
+          "includeMedical",
+          "includePersonnelNames"
+        ]
+      },
+      "SearchCaseReportStatus": {
+        "type": "string",
+        "enum": [
+          "GENERATING",
+          "READY",
+          "FAILED",
+          "PURGED"
+        ]
+      },
+      "SearchCaseReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Correlative per emergency; each report is another document"
+          },
+          "recipient": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCaseReportRecipient"
+              }
+            ]
+          },
+          "recipientDetail": {
+            "type": "string",
+            "nullable": true,
+            "example": "Carabineros de Lanco"
+          },
+          "includeMedical": {
+            "type": "boolean"
+          },
+          "includePersonnelNames": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCaseReportStatus"
+              }
+            ]
+          },
+          "cutoffAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The data of the PDF are the ones at this time"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cap. Soto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the PDF was ready"
+          },
+          "purgedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When its PDF and snapshot were deleted (retention of the fire department)"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "recipient",
+          "recipientDetail",
+          "includeMedical",
+          "includePersonnelNames",
+          "status",
+          "cutoffAt",
+          "createdBy",
+          "createdAt",
+          "generatedAt",
+          "purgedAt"
+        ]
+      },
+      "SearchCaseReportPdfResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCaseReportStatus"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed, 10 minutes; null while GENERATING or after PURGED"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "url",
+          "expiresAt"
         ]
       },
       "UpdateMissingPersonFindingRequestDto": {

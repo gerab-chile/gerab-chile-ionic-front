@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Geolocation } from '@capacitor/geolocation';
 import { AccessService, MISSING_PERSONS_WRITE, PERMISSIONS } from 'src/app/core/permissions';
@@ -6,7 +6,7 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
-import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, toMapAreas } from 'src/app/shared/searches';
+import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, toMapAreas } from 'src/app/shared/searches';
 import {
   ButtonComponent,
   CentralHeaderComponent,
@@ -17,6 +17,7 @@ import {
   IconComponent,
   InputComponent,
   MapComponent,
+  MapContextLevel,
   MapMarker,
   MapPoint,
   MapTrack,
@@ -27,7 +28,7 @@ import {
 } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCluesComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
 
 type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding';
 type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | null;
@@ -49,6 +50,7 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
     ClueNewSheetComponent,
     ClueSheetComponent,
     FindingSheetComponent,
+    SearchCaseReportsComponent,
     SearchFindingsComponent,
     FieldComponent,
     FormSheetComponent,
@@ -88,6 +90,8 @@ export class SearchBoardComponent {
   protected readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
   protected readonly canWriteMissingPersons = this.#access.can(MISSING_PERSONS_WRITE);
   protected readonly isCentral = this.#access.can(PERMISSIONS.DISPATCH_CENTER.OPERATE);
+  /** Reporte para otras instituciones (contrato 27): quien dirige, la central y los oficiales; no quien solo recibe el aviso fatal. */
+  protected readonly canCaseReports = this.#access.can([PERMISSIONS.SEARCHES.COMMAND, PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.INCIDENTS.COMMAND, PERMISSIONS.INCIDENTS.CLOSE]);
   protected readonly statuses = SECTOR_STATUSES;
   protected readonly statusLabels = SECTOR_STATUS_LABELS;
 
@@ -116,6 +120,30 @@ export class SearchBoardComponent {
     (this.store.$incident()?.missingPersons ?? []).filter((person) => person.status === 'MISSING').map((person) => ({ id: person.id, name: missingPersonName(person) })),
   );
   protected readonly $inFieldCount = computed(() => this.store.$board()?.personnel.inField ?? 0);
+
+  private readonly mapView = viewChild(MapComponent);
+  /**
+   * El contexto del terreno para el esquema del reporte (contrato 27): la caja de todo lo de la búsqueda (sectores,
+   * puesto, indicios, hallazgos, la emergencia), más un margen del 15 %, juntada del mapa del tablero.
+   */
+  protected readonly searchContext = (level: MapContextLevel) => {
+    const board = this.store.$board();
+    const points: MapPoint[] = [
+      ...(board?.sectors ?? []).flatMap((sector) => sectorRing(sector)),
+      ...(board?.commandPost ? [board.commandPost.location] : []),
+      ...(board?.clues ?? []).map((clue) => clue.location),
+      ...(board?.findings ?? []).flatMap((finding) => (finding.location ? [finding.location] : [])),
+      ...(this.store.$incident()?.location ? [this.store.$incident()!.location!] : []),
+    ];
+    const map = this.mapView();
+    if (!points.length || !map) return Promise.resolve(null);
+    const lats = points.map((p) => p.lat);
+    const lngs = points.map((p) => p.lng);
+    const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+    const padLat = Math.max((maxLat - minLat) * 0.15, 0.002);
+    const padLng = Math.max((maxLng - minLng) * 0.15, 0.002);
+    return map.vectorContext({ minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng }, level);
+  };
 
   protected readonly $tracks = computed<MapTrack[]>(() =>
     this.store.$positions().map((item) => ({ id: item.teamId, points: item.track.map((p) => ({ lat: p.lat, lng: p.lng })), tone: this.#teamTone(item.teamId) })),

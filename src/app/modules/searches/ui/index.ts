@@ -9,3 +9,4 @@ export * from './search-clues.component';
 export * from './clue-sheet.component';
 export * from './finding-sheet.component';
 export * from './search-findings.component';
+export * from './search-case-reports.component';
