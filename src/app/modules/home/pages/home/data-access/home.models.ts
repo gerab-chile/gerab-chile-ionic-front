@@ -20,6 +20,8 @@ export type ActiveIncident = Readonly<{
   startedAt: Date;
   vehicles: VehicleStatus[];
   firefightersEnRoute: number;
+  /** Simulacro (contrato 28). */
+  isDrill: boolean;
 }>;
 
 export type MeetingNotice = Readonly<{ weekday: string; day: number; title: string; detail: string }>;

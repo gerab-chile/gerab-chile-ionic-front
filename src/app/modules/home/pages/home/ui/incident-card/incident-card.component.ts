@@ -1,18 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, ChipComponent, HeadingComponent, IconComponent } from 'src/ui';
+import { ButtonComponent, ChipComponent, DrillBannerComponent, HeadingComponent, IconComponent } from 'src/ui';
 import { ActiveIncident } from '../../data-access/index';
 
 /** Emergencia en curso de tu compañía (tarjeta roja del inicio). */
 @Component({
   selector: 'app-incident-card',
-  imports: [HeadingComponent, IconComponent, ChipComponent, ButtonComponent],
+  imports: [DrillBannerComponent, HeadingComponent, IconComponent, ChipComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-primary text-primary-foreground rounded-card flex flex-col gap-2.5 p-4', role: 'region', 'aria-label': 'Emergencia en curso' },
   template: `
     @let incident = $incident();
     <div class="flex items-center gap-2">
       <span class="bg-alarm ring-alarm/30 size-2.5 shrink-0 animate-pulse rounded-full ring-4" aria-hidden="true"></span>
-      <span class="text-micro grow font-bold tracking-wide uppercase">En curso · Tu compañía</span>
+      <span class="text-micro grow font-bold tracking-wide uppercase">{{ incident.isDrill ? 'Simulacro' : 'En curso' }} · Tu compañía</span>
+      @if (incident.isDrill) {
+        <app-drill-banner compact />
+      }
       <span class="text-body font-mono whitespace-nowrap" [attr.aria-label]="'Tiempo desde el despacho ' + $timer()">{{ $timer() }}</span>
     </div>
 

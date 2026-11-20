@@ -6,6 +6,15 @@ export interface DuplicateIncidentResponseDto {
   createdAt: string;
   distanceMeters: number;
   incidentId: string;
+
+  /**
+   * Contract 28: always the one of the request (the duplicates do not cross the series)
+   */
+  isDrill: boolean;
+
+  /**
+   * Of its series (contract 28: S-{number} if isDrill)
+   */
   number: number;
   typeCode: string | null;
   typeName: string | null;

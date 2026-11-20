@@ -1,3 +1,5 @@
+import { incidentNumberLabel } from 'src/app/shared/drills';
+import { DrillBannerComponent } from 'src/ui';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { coverageLine, INCIDENT_STATUS_LABELS, IncidentPriority, IncidentSummary } from '../../../data-access';
 
@@ -11,6 +13,7 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
 /** Emergencia activa en la lista de la central (escritorio-01): número, clave, tiempo, nombre, dirección y carros. */
 @Component({
   selector: 'app-incident-summary-card',
+  imports: [DrillBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -22,11 +25,14 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
       [attr.aria-pressed]="$selected()"
       (click)="$choose.emit()">
       <span class="flex items-center gap-2.5">
-        <span class="font-display text-body-lg flex size-7 shrink-0 items-center justify-center rounded-md font-bold" [class]="$badge()">{{ incident.number }}</span>
+        <span class="font-display text-body-lg flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1 font-bold" [class]="$badge()">{{ numberLabel(incident.number, incident.isDrill) }}</span>
         <span class="text-body-lg font-mono whitespace-nowrap">{{ incident.type?.code ?? 'Sin clave' }}</span>
         <span class="grow"></span>
         <span class="text-body text-muted-foreground font-mono" [attr.aria-label]="'Tiempo desde la alarma ' + $elapsed()">{{ $elapsed() }}</span>
       </span>
+      @if (incident.isDrill) {
+        <app-drill-banner compact class="self-start" />
+      }
       @if (incident.type) {
         <span class="text-body-lg font-bold">{{ incident.type.name }}</span>
       }
@@ -54,6 +60,7 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
 })
 export class IncidentSummaryCardComponent {
   readonly $incident = input.required<IncidentSummary>({ alias: 'incident' });
+  protected readonly numberLabel = incidentNumberLabel;
   readonly $now = input.required<Date>({ alias: 'now' });
   readonly $selected = input<boolean>(false, { alias: 'selected' });
   readonly $choose = output<void>({ alias: 'choose' });

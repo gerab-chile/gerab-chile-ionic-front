@@ -27,6 +27,9 @@
     }
   </ng-container>
 
+  @if (board?.isDrill || incident?.isDrill) {
+    <app-drill-banner text="Simulacro de búsqueda: no es una persona desaparecida de verdad y el reporte no se entrega a nadie." />
+  }
   @if (incident) {
     <div class="flex flex-col gap-1">
       <h1 class="font-display text-screen-title font-bold">{{ $title() }}</h1>

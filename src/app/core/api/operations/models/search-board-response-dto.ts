@@ -29,6 +29,11 @@ export interface SearchBoardResponseDto {
   incidentId: string;
 
   /**
+   * Contract 28: a drill (S-{number}); «SIMULACRO» fixed on the screen
+   */
+  isDrill: boolean;
+
+  /**
    * The type is a search (contract 23); any emergency can have a board
    */
   isSearch: boolean;

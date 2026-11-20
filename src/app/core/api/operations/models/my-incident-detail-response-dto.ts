@@ -27,6 +27,11 @@ export interface MyIncidentDetailResponseDto {
   incidentId: string;
 
   /**
+   * Contract 28: a drill; «SIMULACRO» fixed in «Mis emergencias» and the detail
+   */
+  isDrill: boolean;
+
+  /**
    * Contract 23: the type is a search of missing persons
    */
   isSearch: boolean;
@@ -45,6 +50,10 @@ export interface MyIncidentDetailResponseDto {
    * My last answer to the alarm
    */
   myResponse: AlertResponseType | null;
+
+  /**
+   * Of its series (contract 28: S-{number} if isDrill)
+   */
   number: number;
   receivedAt: string;
 

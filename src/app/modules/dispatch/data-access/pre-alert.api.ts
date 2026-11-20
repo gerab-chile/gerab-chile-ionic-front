@@ -13,6 +13,8 @@ export type PreAlertInput = Readonly<{
   incidentTypeId: string | null;
   priority: IncidentPriority | null;
   trigger: PreAlertTrigger;
+  /** Simulacro (contrato 28): el mismo valor que irá en `POST /incidents` (si no, 409 DRILL_MISMATCH). */
+  isDrill?: boolean;
 }>;
 
 export type PreAlertSent = Readonly<CreatedPreAlertResponseDto>;

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CommandIncident } from 'src/app/modules/officer/data-access';
-import { ButtonComponent, ChipComponent, HeadingComponent, IconComponent } from 'src/ui';
+import { ButtonComponent, ChipComponent, DrillBannerComponent, HeadingComponent, IconComponent } from 'src/ui';
 
 /**
  * Emergencia activa donde el oficial puede mandar (contrato 11, `GET /me/command-incidents`): «Tomar el mando» o, si ya
@@ -8,13 +8,16 @@ import { ButtonComponent, ChipComponent, HeadingComponent, IconComponent } from 
  */
 @Component({
   selector: 'app-command-card',
-  imports: [ButtonComponent, ChipComponent, HeadingComponent, IconComponent],
+  imports: [DrillBannerComponent, ButtonComponent, ChipComponent, HeadingComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-2.5 border p-4 material:border-0 material:shadow-xs', role: 'region', 'aria-label': 'Mando de la emergencia' },
   template: `
     @let incident = $incident();
     <div class="flex items-center gap-2">
-      <span class="text-micro text-muted-foreground grow font-bold tracking-wide uppercase">{{ incident.isCommander ? 'Estás a cargo' : 'Oficial' }} · N° {{ incident.number }}</span>
+      <span class="text-micro text-muted-foreground grow font-bold tracking-wide uppercase">{{ incident.isCommander ? 'Estás a cargo' : 'Oficial' }} · {{ incident.isDrill ? 'S-' : 'N° ' }}{{ incident.number }}</span>
+      @if (incident.isDrill) {
+        <app-drill-banner compact />
+      }
       @if (incident.pendingSignature) {
         <app-chip variant="warning" dot>Parte por firmar</app-chip>
       }
@@ -23,7 +26,7 @@ import { ButtonComponent, ChipComponent, HeadingComponent, IconComponent } from 
       @if (incident.typeCode) {
         <span app-heading level="card-title" class="text-accent whitespace-nowrap">{{ incident.typeCode }}</span>
       }
-      <h2 app-heading level="card-title" class="line-clamp-2" [attr.title]="incident.typeName">{{ incident.typeName ?? 'Emergencia N° ' + incident.number }}</h2>
+      <h2 app-heading level="card-title" class="line-clamp-2" [attr.title]="incident.typeName">{{ incident.typeName ?? (incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + incident.number }}</h2>
     </div>
     <p class="text-body text-muted-foreground flex items-center gap-1.5">
       <app-icon name="map-pin" [size]="18" />

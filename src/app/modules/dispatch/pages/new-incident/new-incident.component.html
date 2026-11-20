@@ -8,8 +8,15 @@
     }
   </app-central-header>
 
+  @if ($isDrill()) {
+    <app-drill-banner text="Estás creando un simulacro: la alarma dirá «SIMULACRO», no se avisa a otras instituciones y no cuenta en los informes." />
+  }
   <div class="flex flex-wrap items-center gap-3.5">
-    <h1 app-heading level="alarm-title" class="grow">Nueva emergencia</h1>
+    <h1 app-heading level="alarm-title" class="grow">{{ $isDrill() ? 'Nuevo simulacro' : 'Nueva emergencia' }}</h1>
+    <label class="text-body min-h-touch flex items-center gap-2" [title]="$preAlert() ? 'Ya se mandó el preaviso: no se puede cambiar' : ''">
+      Es simulacro
+      <app-toggle ariaLabel="Es simulacro" [checked]="$isDrill()" [disabled]="!!$preAlert()" (changed)="$isDrill.set($event)" />
+    </label>
     <p class="text-body text-muted-foreground flex items-center gap-2">
       <app-icon name="clock" [size]="18" />
       Llamado recibido {{ time($receivedAt()) }} ·
@@ -89,7 +96,7 @@
       }
       <button app-button variant="primary" size="xl" full type="button" [loading]="$busy() === 'alarm'" (click)="createIncident(true)">
         <app-icon name="siren" [size]="26" [strokeWidth]="2.2" />
-        Dar la alarma · {{ $selectedVehicleIds().length }} {{ $selectedVehicleIds().length === 1 ? 'carro' : 'carros' }}
+        {{ $isDrill() ? 'Dar la alarma de simulacro' : 'Dar la alarma' }} · {{ $selectedVehicleIds().length }} {{ $selectedVehicleIds().length === 1 ? 'carro' : 'carros' }}
       </button>
       <div class="grid grid-cols-2 gap-2.5">
         <button app-button variant="tonal" type="button" [loading]="$busy() === 'save'" (click)="createIncident(false)">Guardar sin despachar</button>

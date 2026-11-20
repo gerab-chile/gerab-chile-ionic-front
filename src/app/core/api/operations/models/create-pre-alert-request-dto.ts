@@ -18,6 +18,11 @@ export interface CreatePreAlertRequestDto {
   incidentTypeId?: string | null;
 
   /**
+   * Contract 28: the pre-alert of a drill («SIMULACRO» in the push). POST /incidents with this id must say the same
+   */
+  isDrill?: boolean;
+
+  /**
    * The point of the address: the nearest station is chosen
    */
   location: GeoPointDto;

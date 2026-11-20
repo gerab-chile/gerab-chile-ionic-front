@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { INCIDENT_STATUS_LABELS } from 'src/app/modules/dispatch/data-access/dispatch-labels';
-import { ChipComponent, IconComponent } from 'src/ui';
+import { ChipComponent, DrillBannerComponent, IconComponent } from 'src/ui';
 import { clock, day, MY_RESPONSE_LABELS, MyIncident } from '../data-access';
 
 /**
@@ -9,7 +9,7 @@ import { clock, day, MY_RESPONSE_LABELS, MyIncident } from '../data-access';
  */
 @Component({
   selector: 'a[app-my-incident-row]',
-  imports: [ChipComponent, IconComponent],
+  imports: [DrillBannerComponent, ChipComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'border-border flex min-h-touch w-full items-center gap-3 border-t py-3 text-left first:border-t-0' },
   template: `
@@ -24,9 +24,12 @@ import { clock, day, MY_RESPONSE_LABELS, MyIncident } from '../data-access';
         }
       </span>
       <span class="text-caption text-muted-foreground truncate">
-        N° {{ incident.number }} · {{ $day() }} · <span class="font-mono">{{ $time() }}</span>{{ incident.address ? ' · ' + incident.address : '' }}
+        {{ incident.isDrill ? 'Simulacro S-' : 'N° ' }}{{ incident.number }} · {{ $day() }} · <span class="font-mono">{{ $time() }}</span>{{ incident.address ? ' · ' + incident.address : '' }}
       </span>
       <span class="flex flex-wrap gap-1">
+        @if (incident.isDrill) {
+          <app-drill-banner compact />
+        }
         @if (incident.myResponse) {
           <app-chip [variant]="incident.myResponse === 'NOT_AVAILABLE' ? 'neutral' : 'success'">{{ responses[incident.myResponse] }}</app-chip>
         } @else if (incident.iWent) {

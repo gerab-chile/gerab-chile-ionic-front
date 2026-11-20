@@ -1,5 +1,6 @@
+import { incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
 import {
   AGENCY_LABELS,
   clockTime,
@@ -30,11 +31,14 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent],
+  imports: [DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': "'Emergencia ' + $incident().number" },
+  host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
     @let incident = $incident();
+    @if (incident.isDrill) {
+      <app-drill-banner class="px-4 pt-3" text="No es una emergencia real: no se avisa a otras instituciones y no cuenta en los informes." />
+    }
     <header class="border-accent border-border flex flex-col gap-2 border-t-4 border-b px-4 pt-3.5 pb-3">
       <div class="flex items-baseline gap-2.5">
         @if (incident.type) {
@@ -44,7 +48,7 @@ const DOT: Record<string, string> = {
         <span class="text-body-lg font-mono" [attr.aria-label]="'Tiempo desde la alarma ' + $elapsed()">{{ $elapsed() }}</span>
       </div>
       <p class="text-caption text-muted-foreground">
-        Emergencia {{ incident.number }} · {{ incident.address.label ?? 'Punto marcado en el mapa' }}
+        {{ title(incident.number, incident.isDrill) }} · {{ incident.address.label ?? 'Punto marcado en el mapa' }}
         @if (incident.reference) {
           · {{ incident.reference }}
         }
@@ -172,6 +176,7 @@ const DOT: Record<string, string> = {
 })
 export class IncidentDetailComponent {
   readonly $incident = input.required<IncidentDetail>({ alias: 'incident' });
+  protected readonly title = incidentTitle;
   readonly $now = input.required<Date>({ alias: 'now' });
   readonly $firstActions = input<readonly string[]>([], { alias: 'firstActions' });
   readonly $changeDispatch = output<DispatchDetail>({ alias: 'changeDispatch' });

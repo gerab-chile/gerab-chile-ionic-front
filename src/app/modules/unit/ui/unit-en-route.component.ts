@@ -18,7 +18,7 @@ import { UnitMapComponent } from './unit-map.component';
   template: `
     @let dispatch = $dispatch();
     <div class="grid flex-1 gap-5 lg:grid-cols-[1fr_26rem]">
-      <app-unit-map class="min-h-80" [incident]="dispatch.incident.location" [incidentLabel]="'Emergencia N° ' + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
+      <app-unit-map class="min-h-80" [incident]="dispatch.incident.location" [incidentLabel]="(dispatch.incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
 
       <div class="flex flex-col gap-5">
         <div class="flex items-end gap-3">

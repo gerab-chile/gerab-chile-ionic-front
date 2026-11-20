@@ -18,6 +18,15 @@ export interface VehicleHistoryLogResponseDto {
   dispatchId: string;
   fuelLevel: FuelLevel | null;
   incidentId: string;
+
+  /**
+   * Contract 28: a departure to a drill. It counts in the life of the vehicle (km, pump, fuel); show «Simulacro»
+   */
+  incidentIsDrill: boolean;
+
+  /**
+   * Of its series (contract 28: S-{number} if incidentIsDrill)
+   */
   incidentNumber: number;
   incidentYear: number;
 

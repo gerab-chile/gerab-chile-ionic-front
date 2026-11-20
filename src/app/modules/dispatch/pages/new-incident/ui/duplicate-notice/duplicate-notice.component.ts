@@ -1,3 +1,4 @@
+import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ButtonComponent, IconComponent } from 'src/ui';
 import { distanceLabel, DuplicateIncident } from '../../../../data-access';
@@ -14,17 +15,19 @@ import { distanceLabel, DuplicateIncident } from '../../../../data-access';
     <div class="flex min-w-60 grow basis-0 flex-col">
       <b class="text-body-lg">Posible llamado duplicado</b>
       <span class="text-body">
-        Emergencia {{ incident.number }} · {{ incident.typeCode ? incident.typeCode + ' ' + incident.typeName : 'sin clave' }} activa a
+        {{ title(incident.number, incident.isDrill) }} · {{ incident.typeCode ? incident.typeCode + ' ' + incident.typeName : 'sin clave' }} activa a
         {{ distance(incident.distanceMeters) }}{{ incident.address ? ' (' + incident.address + ')' : '' }}, hace {{ $minutes() }} min.
       </span>
     </div>
     <div class="flex shrink-0 gap-2.5">
-      <button app-button variant="alarm" type="button" [loading]="$linking()" (click)="$link.emit()">Unir a la emergencia {{ incident.number }}</button>
+      <button app-button variant="alarm" type="button" [loading]="$linking()" (click)="$link.emit()">Unir {{ incident.isDrill ? 'al simulacro' : 'a la emergencia' }} {{ numberLabel(incident.number, incident.isDrill) }}</button>
       <button app-button variant="tonal" type="button" (click)="$dismiss.emit()">Es otra</button>
     </div>
   `,
 })
 export class DuplicateNoticeComponent {
+  protected readonly title = incidentTitle;
+  protected readonly numberLabel = incidentNumberLabel;
   readonly $incident = input.required<DuplicateIncident>({ alias: 'incident' });
   /** Hora actual (la página la avanza cada segundo). */
   readonly $now = input.required<Date>({ alias: 'now' });

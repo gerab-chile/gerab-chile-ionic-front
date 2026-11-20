@@ -16,6 +16,7 @@ import {
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
+import { incidentTitle } from 'src/app/shared/drills';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import {
   emptyMissingPersonDraft,
@@ -34,9 +35,11 @@ import {
   HeadingComponent,
   IconComponent,
   InputComponent,
+  DrillBannerComponent,
   NoticeComponent,
   OptionCardComponent,
   RadioComponent,
+  ToggleComponent,
   ToastService,
   TplOps3colComponent,
   SKELETONS,
@@ -109,6 +112,8 @@ const NO_SEARCH: SearchState = { options: [], searching: false, error: null };
     CallerInstructionsCardComponent,
     MissingPersonFormComponent,
     NoticeComponent,
+    DrillBannerComponent,
+    ToggleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-incident.component.html',
@@ -221,6 +226,7 @@ export class NewIncidentComponent {
       communeId: address?.communeId ?? null,
       facts: this.$facts(),
       incidentTypeId: this.$chosenType()?.id ?? null,
+      isDrill: this.$isDrill(),
     };
   });
 
@@ -295,6 +301,7 @@ export class NewIncidentComponent {
         incidentTypeId: this.$type()?.id ?? null,
         priority: this.$priority(),
         trigger,
+        ...(this.$isDrill() ? { isDrill: true } : {}),
       })
       .pipe(finalize(() => this.$sendingPreAlert.set(false)))
       .subscribe({
@@ -383,6 +390,11 @@ export class NewIncidentComponent {
     return !!type && !!this.$types()?.find((option) => option.id === type.id)?.isSearch;
   });
   readonly $missingDraft = signal<MissingPersonDraft>(emptyMissingPersonDraft());
+  /**
+   * Simulacro (contrato 28): se elige antes de dar la alarma y no cambia después. Con un preaviso ya enviado queda fijo,
+   * porque el preaviso se convierte en la alarma con el mismo valor.
+   */
+  readonly $isDrill = signal(false);
   readonly $missingProblem = signal<string | null>(null);
   readonly canSeeSensitive = inject(AccessService).can(PERMISSIONS.SEARCHES.SEE_SENSITIVE);
 
@@ -457,6 +469,7 @@ export class NewIncidentComponent {
             priority: this.$priority(),
             dispatchVehicleIds,
             missingPersons,
+            isDrill: this.$isDrill(),
           }),
         ),
         finalize(() => this.$busy.set(null)),
@@ -467,7 +480,10 @@ export class NewIncidentComponent {
           this.#warnDispatches(incident);
           this.reset();
         },
-        error: (error) => this.#failed(error, 'No se pudo guardar la emergencia. Inténtalo de nuevo: no se duplicará.'),
+        error: (error) =>
+          readApiError(error).code === 'DRILL_MISMATCH'
+            ? this.#toast.show('El preaviso se mandó con otro valor de «Es simulacro». Deja el interruptor como estaba al preavisar.', 'error')
+            : this.#failed(error, 'No se pudo guardar la emergencia. Inténtalo de nuevo: no se duplicará.'),
       });
   }
 
@@ -556,6 +572,7 @@ export class NewIncidentComponent {
     this.$address.set(null);
     this.$chosenType.set(null);
     this.$missingDraft.set(emptyMissingPersonDraft());
+    this.$isDrill.set(false);
     this.$missingProblem.set(null);
     this.$priorityOverride.set(null);
     this.$vehicleOverrides.set({});
@@ -642,9 +659,10 @@ export class NewIncidentComponent {
 
   #createdMessage(incident: CreatedIncident, dispatch: boolean): string {
     const type = incident.preliminaryType ? ` · ${incident.preliminaryType.code} ${incident.preliminaryType.name}` : '';
-    if (!dispatch || !incident.dispatches.length) return `Emergencia ${incident.number}${type} guardada sin despacho.`;
+    const title = incidentTitle(incident.number, incident.isDrill);
+    if (!dispatch || !incident.dispatches.length) return `${title}${type} guardada sin despacho.`;
     const count = incident.dispatches.length;
-    return `Emergencia ${incident.number}${type}: alarma dada a ${count} ${count === 1 ? 'carro' : 'carros'}.`;
+    return `${title}${type}: alarma ${incident.isDrill ? 'de simulacro ' : ''}dada a ${count} ${count === 1 ? 'carro' : 'carros'}.`;
   }
 
   /** Despachos con aviso (fuera de servicio, en otra emergencia, sin maquinista): se informan, no se bloquean. */

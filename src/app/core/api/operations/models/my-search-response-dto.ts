@@ -23,6 +23,11 @@ export interface MySearchResponseDto {
   demobilization: SearchDemobilizationResponseDto | null;
   inField: number;
   incidentId: string;
+
+  /**
+   * Contract 28: a drill (S-{number}); «SIMULACRO» fixed on the screen
+   */
+  isDrill: boolean;
   me: MySearchMeResponseDto;
 
   /**

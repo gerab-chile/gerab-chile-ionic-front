@@ -29,7 +29,7 @@ export type ResponseTimeTargets = Readonly<ResponseTimeTargetsResponseDto>;
 export type MonthTimes = Readonly<{ month: string; times: ResponseTimes }>;
 
 /** Los filtros de los informes. Fechas `YYYY-MM-DD` en la hora del cuerpo; sin fechas, el mes en curso (hasta 366 días). */
-export type ReportFilters = Readonly<{ from?: string; to?: string; incidentTypeId?: string; companyId?: string; status?: IncidentStatus[] }>;
+export type ReportFilters = Readonly<{ from?: string; to?: string; incidentTypeId?: string; companyId?: string; status?: IncidentStatus[]; /** Simulacros (contrato 28): sin esto no cuentan. */ includeDrills?: boolean }>;
 
 /** Los tramos en el orden del informe, con la llave de `SegmentTimes`. */
 export const SEGMENTS: readonly Readonly<{ segment: ResponseTimeSegment; key: keyof SegmentTimes; label: string }>[] = [
@@ -98,7 +98,7 @@ function isoDate(date: Date): string {
 }
 
 function clean(filters: ReportFilters) {
-  return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined && value !== '' && !(Array.isArray(value) && !value.length))) as ReportFilters;
+  return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined && value !== '' && value !== false && !(Array.isArray(value) && !value.length))) as ReportFilters;
 }
 
 /** «1:35» o «31:00» (minutos y segundos); sobre una hora, «1:02:05». */

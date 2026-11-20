@@ -13,6 +13,11 @@ export interface MyAlertPreAlertResponseDto {
    * The id that the emergency will have
    */
   id: string;
+
+  /**
+   * Contract 28: the pre-alert of a drill
+   */
+  isDrill: boolean;
   location: GeoPointDto;
   priority: IncidentPriority | null;
   status: PreAlertStatus;

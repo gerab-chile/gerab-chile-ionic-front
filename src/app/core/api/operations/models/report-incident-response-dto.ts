@@ -16,6 +16,15 @@ export interface ReportIncidentResponseDto {
    */
   falseAlarm: boolean;
   incidentId: string;
+
+  /**
+   * Contract 28: a drill (only with includeDrills=true)
+   */
+  isDrill: boolean;
+
+  /**
+   * Of its series (contract 28: S-{number} if isDrill)
+   */
   number: number;
   overTarget: Array<ResponseTimeSegment>;
   receivedAt: string;

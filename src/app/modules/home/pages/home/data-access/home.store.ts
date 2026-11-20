@@ -44,13 +44,14 @@ export class HomeStore {
     const view = alertView(alert);
     const responders = alert.companyResponders;
     return {
-      code: view.code ?? `Emergencia ${view.number ?? ''}`.trim(),
+      code: view.code ?? `${view.isDrill ? 'Simulacro S-' : 'Emergencia '}${view.number ?? ''}`.trim(),
       title: view.name ?? '',
       address: view.address ?? 'Punto marcado en el mapa',
       distance: `${alert.company.number}ª Cía`,
       startedAt: new Date(alert.sentAt),
       vehicles: alert.vehicles.map((v) => ({ code: v.code, label: VEHICLE_STATUS_LABELS[v.vehicleStatus] ?? v.vehicleStatus, state: VEHICLE_STATE[v.vehicleStatus] ?? 'inactive' })),
       firefightersEnRoute: responders ? responders.goingToStation + responders.goingToScene : 0,
+      isDrill: view.isDrill,
     };
   });
   /** Ya respondí que voy (al cuartel o directo). */

@@ -38,6 +38,8 @@ export type AlertView = Readonly<{
   facts: readonly string[];
   /** Búsqueda de personas (contrato 23): la ficha sin datos sensibles. */
   missingPersons: readonly MissingPersonPublic[];
+  /** Simulacro (contrato 28): la franja «SIMULACRO» y el número «S-3». */
+  isDrill: boolean;
 }>;
 
 export function alertView(alert: MyAlert): AlertView {
@@ -52,6 +54,7 @@ export function alertView(alert: MyAlert): AlertView {
       location: incident.location,
       facts: incident.facts,
       missingPersons: incident.missingPersons ?? [],
+      isDrill: !!incident.isDrill,
     };
   }
   const pre = alert.preAlert;
@@ -64,5 +67,6 @@ export function alertView(alert: MyAlert): AlertView {
     location: pre?.location ?? null,
     facts: [],
     missingPersons: [],
+    isDrill: !!pre?.isDrill,
   };
 }

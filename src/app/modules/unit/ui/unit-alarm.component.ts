@@ -1,6 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { AlarmToneService, DEFAULT_TONES } from 'src/app/core/services/alarm-tone';
-import { ButtonComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, RadioComponent, SectionLabelComponent } from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, RadioComponent, SectionLabelComponent } from 'src/ui';
 import {
   CANNOT_DEPART_LABELS,
   CannotDepartReason,
@@ -30,7 +30,7 @@ type CrewRow = CrewCandidate & { selected: boolean; role: CrewSelection['role'];
  */
 @Component({
   selector: 'app-unit-alarm',
-  imports: [ButtonComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, RadioComponent, SectionLabelComponent, UnitMapComponent],
+  imports: [DrillBannerComponent, ButtonComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, RadioComponent, SectionLabelComponent, UnitMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background text-foreground' },
   template: `
@@ -61,12 +61,15 @@ type CrewRow = CrewCandidate & { selected: boolean; role: CrewSelection['role'];
             Toca para activar el sonido
           </button>
         }
+        @if (incident.isDrill) {
+          <app-drill-banner text="Sal igual que en una emergencia real: es un ejercicio del cuerpo." />
+        }
         <div class="flex flex-col">
           @if (incident.type) {
             <span app-heading level="alarm-code" class="whitespace-nowrap">{{ incident.type.code }}</span>
             <h1 app-heading level="alarm-title" id="alarm-title">{{ incident.type.name }}</h1>
           } @else {
-            <h1 app-heading level="alarm-title" id="alarm-title">Emergencia N° {{ incident.number }}</h1>
+            <h1 app-heading level="alarm-title" id="alarm-title">{{ incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ' }}{{ incident.number }}</h1>
           }
         </div>
         <div class="flex flex-col gap-1">
@@ -74,7 +77,7 @@ type CrewRow = CrewCandidate & { selected: boolean; role: CrewSelection['role'];
           <p class="text-body-lg">{{ $where() }}</p>
         </div>
 
-        <app-unit-map class="min-h-56 flex-1" [incident]="incident.location" [incidentLabel]="'Emergencia N° ' + incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="incident.nearbyHydrants" />
+        <app-unit-map class="min-h-56 flex-1" [incident]="incident.location" [incidentLabel]="(incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="incident.nearbyHydrants" />
 
         <ul class="flex flex-wrap gap-2.5" aria-label="Hechos y otros carros">
           @for (fact of incident.facts; track fact) {

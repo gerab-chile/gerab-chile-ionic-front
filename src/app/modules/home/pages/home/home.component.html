@@ -8,7 +8,7 @@
 @for (search of $searches(); track search.incidentId) {
   <a app-button size="lg" class="@2xl:col-span-2" [routerLink]="['/my-searches', search.incidentId]">
     <app-icon name="user-search" [size]="22" />
-    En terreno · Búsqueda N° {{ search.number }}
+    En terreno · {{ search.isDrill ? 'Simulacro S-' : 'Búsqueda N° ' }}{{ search.number }}
   </a>
 }
 

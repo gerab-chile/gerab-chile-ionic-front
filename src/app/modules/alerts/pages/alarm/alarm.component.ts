@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlarmToneService, DEFAULT_TONES } from 'src/app/core/services/alarm-tone';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
 import { missingPersonName, missingPersonSummary } from 'src/app/shared/missing-persons';
 import { AlertResponse, alertView, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
 
@@ -17,7 +17,7 @@ import { AlertResponse, alertView, dispatchText, distanceText, factsText, Firefi
  */
 @Component({
   selector: 'app-alarm',
-  imports: [TplFullscreenAlertComponent, ButtonComponent, HeadingComponent, IconComponent],
+  imports: [DrillBannerComponent, TplFullscreenAlertComponent, ButtonComponent, HeadingComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './alarm.component.html',
 })

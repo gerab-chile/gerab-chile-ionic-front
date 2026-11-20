@@ -30,6 +30,11 @@ export interface FindResponseTimesReport$Params {
  * The emergencies where a vehicle of the company went
  */
   companyId?: string;
+
+/**
+ * Contract 28: true also the drills (each row with isDrill); by default they do not count
+ */
+  includeDrills?: boolean;
 }
 
 export function findResponseTimesReport(http: HttpClient, rootUrl: string, params?: FindResponseTimesReport$Params, context?: HttpContext): Observable<StrictHttpResponse<ResponseTimesReportResponseDto>> {
@@ -39,6 +44,7 @@ export function findResponseTimesReport(http: HttpClient, rootUrl: string, param
     rb.query('to', params.to, {});
     rb.query('incidentTypeId', params.incidentTypeId, {});
     rb.query('companyId', params.companyId, {});
+    rb.query('includeDrills', params.includeDrills, {});
   }
 
   return http.request(

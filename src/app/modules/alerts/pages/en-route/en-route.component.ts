@@ -5,7 +5,7 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { CheckInResult, checkInMessage } from 'src/app/modules/kiosk/data-access';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
 import { environment } from 'src/environments/environment';
-import { ButtonComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MissingPersonCardComponent, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MissingPersonCardComponent, ToastService, TopBarComponent } from 'src/ui';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
 import { alertView, FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
 import { Milestone, MilestonesComponent } from '../../ui/milestones.component';
@@ -25,7 +25,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-en-route',
-  imports: [TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent, StationCheckInSheetComponent],
+  imports: [DrillBannerComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent, StationCheckInSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './en-route.component.html',
@@ -60,7 +60,7 @@ export class EnRouteComponent {
   readonly $toScene = computed(() => this.$alert()?.myResponse?.response === 'GOING_TO_SCENE');
   readonly $title = computed(() => {
     const view = this.$view();
-    return view ? `${view.code ?? `Emergencia ${view.number ?? ''}`.trim()} · En camino` : 'En camino';
+    return view ? `${view.isDrill ? 'Simulacro · ' : ''}${view.code ?? `Emergencia ${view.number ?? ''}`.trim()} · En camino` : 'En camino';
   });
 
   readonly $markers = computed<MapMarker[]>(() => {
@@ -72,7 +72,7 @@ export class EnRouteComponent {
     }
     const view = alertView(alert);
     if (view.location) {
-      markers.push({ id: 'incident', kind: 'incident', point: view.location, label: String(view.number ?? '!'), title: `Emergencia ${view.number ?? ''}`.trim(), tone: 'alarm' });
+      markers.push({ id: 'incident', kind: 'incident', point: view.location, label: view.number ? `${view.isDrill ? 'S-' : ''}${view.number}` : '!', title: `${view.isDrill ? 'Simulacro S-' : 'Emergencia '}${view.number ?? ''}`.trim(), tone: 'alarm' });
     }
     return markers;
   });

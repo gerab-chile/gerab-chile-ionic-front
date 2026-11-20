@@ -1,3 +1,4 @@
+import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -259,8 +260,8 @@ export class BoardComponent {
               id: `i:${incident.id}`,
               kind: 'incident',
               point: incident.location,
-              label: String(incident.number),
-              title: `Emergencia ${incident.number}${incident.type ? ` · ${incident.type.code} ${incident.type.name}` : ''}`,
+              label: incidentNumberLabel(incident.number, incident.isDrill),
+              title: `${incidentTitle(incident.number, incident.isDrill)}${incident.type ? ` · ${incident.type.code} ${incident.type.name}` : ''}`,
               tone: incident.priority === 'MEDIUM' || incident.priority === 'LOW' ? 'warning' : 'alarm',
               selected: incident.id === this.$selectedId(),
             },

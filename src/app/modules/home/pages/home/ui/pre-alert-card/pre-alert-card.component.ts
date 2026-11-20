@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, HeadingComponent, IconComponent } from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent } from 'src/ui';
 import { alertView, MyAlert } from 'src/app/modules/alerts/data-access';
 
 /**
@@ -8,7 +8,7 @@ import { alertView, MyAlert } from 'src/app/modules/alerts/data-access';
  */
 @Component({
   selector: 'app-pre-alert-card',
-  imports: [ButtonComponent, HeadingComponent, IconComponent],
+  imports: [DrillBannerComponent, ButtonComponent, HeadingComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-alarm text-alarm-foreground rounded-card flex flex-col gap-2 p-4', role: 'region', 'aria-label': 'Posible salida' },
   template: `
@@ -18,6 +18,9 @@ import { alertView, MyAlert } from 'src/app/modules/alerts/data-access';
       <app-icon name="triangle-alert" [size]="16" />
       Posible salida · {{ alert.company.number }}ª Cía
     </span>
+    @if (view.isDrill) {
+      <app-drill-banner compact class="self-start" />
+    }
     <div class="flex flex-wrap items-baseline gap-x-2.5">
       @if (view.code) {
         <span app-heading level="card-title" class="whitespace-nowrap">{{ view.code }}</span>

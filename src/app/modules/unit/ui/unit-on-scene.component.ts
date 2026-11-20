@@ -68,7 +68,7 @@ import { VehicleLogComponent } from './vehicle-log.component';
     </div>
 
     <section class="bg-card border-border rounded-card flex min-h-0 flex-col gap-4 border p-5">
-      <app-unit-map class="min-h-48" [incident]="dispatch.incident.location" [incidentLabel]="'Emergencia N° ' + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
+      <app-unit-map class="min-h-48" [incident]="dispatch.incident.location" [incidentLabel]="(dispatch.incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
       <app-unit-incident-news compact [dispatch]="dispatch" />
       <app-vehicle-log class="flex-1" [dispatchId]="dispatch.dispatchId" [vehicleCode]="$vehicleCode()" />
       <button app-button type="button" variant="tonal" size="lg" full (click)="$openSheet.emit('note')">

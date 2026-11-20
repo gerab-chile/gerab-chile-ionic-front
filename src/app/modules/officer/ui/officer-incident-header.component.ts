@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
-import { HeadingComponent, IconComponent } from 'src/ui';
+import { DrillBannerComponent, HeadingComponent, IconComponent } from 'src/ui';
 import { CommandPanel, rankPrefix, stopwatch } from '../data-access';
 
 /**
@@ -10,16 +10,19 @@ import { CommandPanel, rankPrefix, stopwatch } from '../data-access';
  */
 @Component({
   selector: 'app-officer-incident-header',
-  imports: [HeadingComponent, IconComponent],
+  imports: [DrillBannerComponent, HeadingComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'dark bg-background text-foreground rounded-card flex flex-col gap-2 p-4', role: 'region', 'aria-label': 'Emergencia' },
   template: `
     @let incident = $panel().incident;
+    @if (incident.isDrill) {
+      <app-drill-banner compact class="self-start" />
+    }
     <div class="flex items-baseline gap-2">
       @if ($type(); as type) {
         <span app-heading level="alarm-title" class="text-accent whitespace-nowrap">{{ type.code }}</span>
       }
-      <h2 app-heading level="card-title" class="line-clamp-3 grow" [attr.title]="$type()?.name">{{ $type()?.name ?? 'Emergencia N° ' + incident.number }}</h2>
+      <h2 app-heading level="card-title" class="line-clamp-3 grow" [attr.title]="$type()?.name">{{ $type()?.name ?? (incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + incident.number }}</h2>
       <span class="text-body-lg shrink-0 font-mono" [attr.aria-label]="'Tiempo desde el llamado ' + $timer()">{{ $timer() }}</span>
     </div>
     <p class="text-body text-muted-foreground">{{ incident.address.label ?? 'Punto marcado en el mapa' }} · {{ $commanderLine() }}</p>

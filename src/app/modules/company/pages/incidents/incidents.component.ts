@@ -74,7 +74,7 @@ export class IncidentsComponent {
   /** «10-0 Llamado estructural, N° 43, 10 nov · 01:25». */
   protected rowLabel(incident: MyIncident): string {
     const type = incident.type ? `${incident.type.code} ${incident.type.name}` : 'Sin clave';
-    return `${type}, N° ${incident.number}, ${dayAndTime(incident.receivedAt)}`;
+    return `${type}, ${incident.isDrill ? 'simulacro S-' : 'N° '}${incident.number}, ${dayAndTime(incident.receivedAt)}`;
   }
 
   more() {

@@ -7,25 +7,7 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, toMapAreas } from 'src/app/shared/searches';
-import {
-  ButtonComponent,
-  CentralHeaderComponent,
-  ChipComponent,
-  ConfirmService,
-  FieldComponent,
-  FormSheetComponent,
-  IconComponent,
-  InputComponent,
-  MapComponent,
-  MapContextLevel,
-  MapMarker,
-  MapPoint,
-  MapTrack,
-  NoticeComponent,
-  SKELETONS,
-  ToastService,
-  TplOps3colComponent,
-} from 'src/ui';
+import { ButtonComponent, CentralHeaderComponent, ChipComponent, ConfirmService, DrillBannerComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, MapContextLevel, MapMarker, MapPoint, MapTrack, NoticeComponent, SKELETONS, ToastService, TplOps3colComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
 import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
@@ -41,7 +23,7 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
  */
 @Component({
   selector: 'app-search-board',
-  imports: [
+  imports: [DrillBannerComponent, 
     ...SKELETONS,
     ButtonComponent,
     CentralHeaderComponent,
@@ -158,7 +140,7 @@ export class SearchBoardComponent {
     const incident = this.store.$incident();
     if (!incident) return 'Búsqueda de personas';
     const commander = incident.commander ? ` · Mando: ${incident.commander.roleName ? incident.commander.roleName + ' ' : ''}${incident.commander.name}` : ' · Sin oficial a cargo';
-    return `Emergencia ${incident.number} · ${incident.address.label ?? 'Punto en el mapa'}${commander}`;
+    return `${incident.isDrill ? 'Simulacro S-' : 'Emergencia '}${incident.number} · ${incident.address.label ?? 'Punto en el mapa'}${commander}`;
   });
 
   protected readonly $areas = computed(() => toMapAreas(this.store.$board()?.sectors ?? [], this.$sector()?.id ?? null));
@@ -171,7 +153,7 @@ export class SearchBoardComponent {
     const markers: MapMarker[] = [];
     const incident = this.store.$incident();
     const post = this.store.$board()?.commandPost;
-    if (incident?.location) markers.push({ id: 'incident', kind: 'incident', point: incident.location, label: String(incident.number), title: `Emergencia ${incident.number}`, tone: 'alarm' });
+    if (incident?.location) markers.push({ id: 'incident', kind: 'incident', point: incident.location, label: `${incident.isDrill ? 'S-' : ''}${incident.number}`, title: `${incident.isDrill ? 'Simulacro S-' : 'Emergencia '}${incident.number}`, tone: 'alarm' });
     if (post) markers.push({ id: 'post', kind: 'station', point: post.location, label: 'PC', title: `Puesto de mando${post.reference ? ': ' + post.reference : ''}`, tone: 'info' });
     for (const person of incident?.missingPersons ?? []) {
       if (person.lastSeen.location) markers.push({ id: `seen-${person.id}`, kind: 'station', point: person.lastSeen.location, label: 'Visto', title: `Última vez vista: ${person.fullName ?? 'persona buscada'}`, tone: 'warning' });

@@ -58,6 +58,7 @@ export class NewCallApi {
         location: input.location ?? undefined,
         communeId: input.communeId ?? undefined,
         incidentTypeId: input.incidentTypeId ?? undefined,
+        ...(input.isDrill ? { isDrill: true } : {}),
       },
     });
   }
@@ -82,6 +83,7 @@ export class NewCallApi {
         priority: input.priority ?? undefined,
         dispatchVehicleIds: [...input.dispatchVehicleIds],
         ...(input.missingPersons?.length ? { missingPersons: [...input.missingPersons] } : {}),
+        ...(input.isDrill ? { isDrill: true } : {}),
       },
     });
   }

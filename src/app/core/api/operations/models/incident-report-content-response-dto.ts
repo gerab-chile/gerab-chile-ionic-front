@@ -22,6 +22,11 @@ export interface IncidentReportContentResponseDto {
   fieldReport: Array<ReportFieldResponseDto>;
 
   /**
+   * Contract 28: a drill (number of the series S-{number}); show «SIMULACRO» with text
+   */
+  isDrill: boolean;
+
+  /**
    * The milestones of the log
    */
   log: Array<ReportLogLineResponseDto>;

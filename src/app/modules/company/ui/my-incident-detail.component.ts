@@ -3,7 +3,7 @@ import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { INCIDENT_STATUS_LABELS } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import { SEGMENTS, segmentDuration } from 'src/app/modules/dispatch/data-access/reports.api';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
-import { ChipComponent, CodeComponent, MissingPersonCardComponent, SectionLabelComponent } from 'src/ui';
+import { ChipComponent, CodeComponent, DrillBannerComponent, MissingPersonCardComponent, SectionLabelComponent } from 'src/ui';
 import { clock, CREW_ROLE_LABELS, day, INCIDENT_TIMES, LOG_ORIGIN_LABELS, MY_RESPONSE_LABELS, MyIncidentDetail, MyIncidentVehicle } from '../data-access';
 
 /**
@@ -13,13 +13,16 @@ import { clock, CREW_ROLE_LABELS, day, INCIDENT_TIMES, LOG_ORIGIN_LABELS, MY_RES
  */
 @Component({
   selector: 'app-my-incident-detail',
-  imports: [ChipComponent, CodeComponent, MissingPersonCardComponent, SectionLabelComponent],
+  imports: [DrillBannerComponent, ChipComponent, CodeComponent, MissingPersonCardComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
     @let incident = $incident();
     <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs @4xl:col-span-2" aria-labelledby="incident-title">
-      <p class="text-caption text-muted-foreground">N° {{ incident.number }}-{{ incident.year }} · {{ $day() }} · <span class="font-mono">{{ $time() }}</span></p>
+      @if (incident.isDrill) {
+        <app-drill-banner text="Fue un ejercicio del cuerpo: no cuenta en los informes." />
+      }
+      <p class="text-caption text-muted-foreground">{{ incident.isDrill ? 'Simulacro S-' : 'N° ' }}{{ incident.number }}-{{ incident.year }} · {{ $day() }} · <span class="font-mono">{{ $time() }}</span></p>
       <h1 id="incident-title" class="flex flex-wrap items-baseline gap-x-3">
         @if (incident.type) {
           <span class="font-display text-alarm-title text-accent font-bold">{{ incident.type.code }}</span>

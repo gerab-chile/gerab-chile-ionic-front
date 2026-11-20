@@ -2674,7 +2674,7 @@
     },
     "/operations/api/incidents": {
       "post": {
-        "description": "The emergency with its preliminary type, its call and the dispatches of the vehicles, with the log. Only the address (label or location) is required. Idempotent: the same id answers 200 with what was saved.",
+        "description": "The emergency with its preliminary type, its call and the dispatches of the vehicles, with the log. Only the address (label or location) is required. Idempotent: the same id answers 200 with what was saved. Contract 28: isDrill creates a drill (its own number S-{number}, «SIMULACRO» in the push, no 1-x suggested, out of the reports), fixed for ever.",
         "operationId": "createIncident",
         "parameters": [],
         "requestBody": {
@@ -2739,7 +2739,7 @@
             }
           },
           "409": {
-            "description": "ID_CONFLICT: the id is used by another fire department",
+            "description": "ID_CONFLICT: the id is used by another fire department. DRILL_MISMATCH { preAlertIsDrill } (contract 28): isDrill is not the one of the pre-alert with the same id",
             "content": {
               "application/json": {
                 "schema": {
@@ -13244,6 +13244,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "includeDrills",
+            "required": false,
+            "in": "query",
+            "description": "Contract 28: true also the drills (each row with isDrill); by default they do not count",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -13366,6 +13376,16 @@
                 "$ref": "#/components/schemas/IncidentStatus"
               }
             }
+          },
+          {
+            "name": "includeDrills",
+            "required": false,
+            "in": "query",
+            "description": "Contract 28: true also the drills (each row with isDrill); by default they do not count",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -13470,6 +13490,16 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "includeDrills",
+            "required": false,
+            "in": "query",
+            "description": "Contract 28: true also the drills (each row with isDrill); by default they do not count",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -16810,6 +16840,11 @@
             "type": "string",
             "format": "uuid",
             "description": "Type chosen by the dispatch center: not replaced"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "default": false,
+            "description": "Contract 28: «Es simulacro» is on. The possible duplicates are only of the same series (drills with a drill, real with real)"
           }
         }
       },
@@ -16883,7 +16918,13 @@
           },
           "number": {
             "type": "number",
-            "example": 1
+            "example": 1,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: always the one of the request (the duplicates do not cross the series)"
           },
           "typeCode": {
             "type": "string",
@@ -16911,6 +16952,7 @@
         "required": [
           "incidentId",
           "number",
+          "isDrill",
           "typeCode",
           "typeName",
           "address",
@@ -17537,6 +17579,11 @@
               "format": "uuid"
             }
           },
+          "isDrill": {
+            "type": "boolean",
+            "default": false,
+            "description": "Contract 28: a drill. Fixed when created (never changed). It has its own number (S-1, S-2… by year), shows «SIMULACRO» everywhere, suggests no 1-x notice and does not count in the reports. With a pre-alert of the same id it must say the same (409 DRILL_MISMATCH)"
+          },
           "missingPersons": {
             "maxItems": 10,
             "description": "Contract 23: the records of the persons searched, created with the emergency in one trip (the same body as PUT /incidents/{incidentId}/missing-persons/{id}, with its id)",
@@ -17676,11 +17723,16 @@
           "number": {
             "type": "number",
             "example": 1,
-            "description": "Correlative of the fire department in the year"
+            "description": "Correlative of the fire department in the year (contract 28: of its series; a drill is S-{number})"
           },
           "year": {
             "type": "number",
             "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (its number is of the series S-1, S-2…)"
           },
           "status": {
             "allOf": [
@@ -17737,6 +17789,7 @@
           "id",
           "number",
           "year",
+          "isDrill",
           "status",
           "priority",
           "preliminaryType",
@@ -17972,11 +18025,17 @@
           },
           "number": {
             "type": "number",
-            "example": 1
+            "example": 1,
+            "description": "Correlative of its series in the year (contract 28: a drill is S-{number})"
           },
           "year": {
             "type": "number",
             "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports"
           },
           "status": {
             "allOf": [
@@ -18047,6 +18106,7 @@
           "id",
           "number",
           "year",
+          "isDrill",
           "status",
           "priority",
           "type",
@@ -19622,11 +19682,17 @@
           },
           "number": {
             "type": "number",
-            "example": 1
+            "example": 1,
+            "description": "Correlative of its series in the year (contract 28: a drill is S-{number})"
           },
           "year": {
             "type": "number",
             "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports"
           },
           "status": {
             "allOf": [
@@ -19803,6 +19869,7 @@
           "id",
           "number",
           "year",
+          "isDrill",
           "status",
           "priority",
           "type",
@@ -20700,7 +20767,13 @@
           },
           "number": {
             "type": "number",
-            "example": 12
+            "example": 12,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill; «SIMULACRO» fixed in the alarm, «En camino» and the detail"
           },
           "year": {
             "type": "number",
@@ -20770,6 +20843,7 @@
         "required": [
           "id",
           "number",
+          "isDrill",
           "year",
           "status",
           "priority",
@@ -20798,6 +20872,11 @@
             "type": "string",
             "format": "uuid",
             "description": "The id that the emergency will have"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: the pre-alert of a drill"
           },
           "status": {
             "allOf": [
@@ -20836,6 +20915,7 @@
         },
         "required": [
           "id",
+          "isDrill",
           "status",
           "expiresAt",
           "addressLabel",
@@ -21522,6 +21602,11 @@
                 "$ref": "#/components/schemas/PreAlertTrigger"
               }
             ]
+          },
+          "isDrill": {
+            "type": "boolean",
+            "default": false,
+            "description": "Contract 28: the pre-alert of a drill («SIMULACRO» in the push). POST /incidents with this id must say the same"
           }
         },
         "required": [
@@ -21578,6 +21663,11 @@
               }
             ]
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: of a drill"
+          },
           "sentAt": {
             "format": "date-time",
             "type": "string"
@@ -21629,6 +21719,7 @@
           "id",
           "status",
           "trigger",
+          "isDrill",
           "sentAt",
           "expiresAt",
           "cancelledAt",
@@ -21683,6 +21774,11 @@
               }
             ]
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: of a drill"
+          },
           "sentAt": {
             "format": "date-time",
             "type": "string"
@@ -21730,6 +21826,7 @@
           "id",
           "status",
           "trigger",
+          "isDrill",
           "sentAt",
           "expiresAt",
           "cancelledAt",
@@ -26163,6 +26260,11 @@
             "type": "boolean",
             "description": "The type is a search (contract 23); any emergency can have a board"
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (S-{number}); «SIMULACRO» fixed on the screen"
+          },
           "commandPost": {
             "nullable": true,
             "allOf": [
@@ -26221,6 +26323,7 @@
         "required": [
           "incidentId",
           "isSearch",
+          "isDrill",
           "commandPost",
           "personnel",
           "sectors",
@@ -26792,6 +26895,11 @@
             "type": "number",
             "example": 2026
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (S-{number}); «SIMULACRO» fixed on the screen"
+          },
           "address": {
             "type": "string",
             "nullable": true
@@ -26814,6 +26922,7 @@
           "incidentId",
           "number",
           "year",
+          "isDrill",
           "address",
           "personId",
           "checkedInAt",
@@ -27013,6 +27122,11 @@
             "type": "number",
             "example": 2026
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (S-{number}); «SIMULACRO» fixed on the screen"
+          },
           "address": {
             "type": "string",
             "nullable": true
@@ -27077,6 +27191,7 @@
           "incidentId",
           "number",
           "year",
+          "isDrill",
           "address",
           "commandPost",
           "missingPersons",
@@ -27183,6 +27298,11 @@
             "type": "number",
             "example": 2026
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (number of the series S-{number}); show «SIMULACRO» with text"
+          },
           "typeCode": {
             "type": "string",
             "nullable": true,
@@ -27230,6 +27350,7 @@
           "incidentId",
           "number",
           "year",
+          "isDrill",
           "typeCode",
           "typeName",
           "address",
@@ -29058,6 +29179,11 @@
             "type": "number",
             "example": 2026
           },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (number of the series S-{number}); show «SIMULACRO» with text"
+          },
           "preliminaryType": {
             "nullable": true,
             "allOf": [
@@ -29136,6 +29262,7 @@
           "timeZone",
           "number",
           "year",
+          "isDrill",
           "preliminaryType",
           "confirmedType",
           "priority",
@@ -29537,7 +29664,13 @@
           },
           "number": {
             "type": "number",
-            "example": 12
+            "example": 12,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill; «SIMULACRO» next to the type, on the way and on scene"
           },
           "status": {
             "allOf": [
@@ -29637,6 +29770,7 @@
         "required": [
           "id",
           "number",
+          "isDrill",
           "status",
           "priority",
           "type",
@@ -30209,7 +30343,13 @@
           },
           "number": {
             "type": "number",
-            "example": 12
+            "example": 12,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill; «SIMULACRO» next to the type, on the way and on scene"
           },
           "status": {
             "allOf": [
@@ -30320,6 +30460,7 @@
         "required": [
           "id",
           "number",
+          "isDrill",
           "status",
           "priority",
           "type",
@@ -32426,11 +32567,17 @@
           },
           "number": {
             "type": "number",
-            "example": 21
+            "example": 21,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
           },
           "year": {
             "type": "number",
             "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill; «SIMULACRO» fixed in «Mis emergencias» and the detail"
           },
           "receivedAt": {
             "format": "date-time",
@@ -32486,6 +32633,7 @@
           "incidentId",
           "number",
           "year",
+          "isDrill",
           "receivedAt",
           "type",
           "address",
@@ -32710,11 +32858,17 @@
           },
           "number": {
             "type": "number",
-            "example": 21
+            "example": 21,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
           },
           "year": {
             "type": "number",
             "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill; «SIMULACRO» fixed in «Mis emergencias» and the detail"
           },
           "receivedAt": {
             "format": "date-time",
@@ -32823,6 +32977,7 @@
           "incidentId",
           "number",
           "year",
+          "isDrill",
           "receivedAt",
           "type",
           "address",
@@ -33666,10 +33821,16 @@
             "format": "uuid"
           },
           "incidentNumber": {
-            "type": "number"
+            "type": "number",
+            "description": "Of its series (contract 28: S-{number} if incidentIsDrill)"
           },
           "incidentYear": {
             "type": "number"
+          },
+          "incidentIsDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a departure to a drill. It counts in the life of the vehicle (km, pump, fuel); show «Simulacro»"
           },
           "status": {
             "description": "OPEN with returnedReason: returned",
@@ -33781,6 +33942,7 @@
           "incidentId",
           "incidentNumber",
           "incidentYear",
+          "incidentIsDrill",
           "status",
           "departedAt",
           "returnedAt",
@@ -34195,11 +34357,17 @@
           },
           "number": {
             "type": "number",
-            "example": 21
+            "example": 21,
+            "description": "Of its series (contract 28: S-{number} if isDrill)"
           },
           "year": {
             "type": "number",
             "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean",
+            "example": false,
+            "description": "Contract 28: a drill (only with includeDrills=true)"
           },
           "receivedAt": {
             "format": "date-time",
@@ -34280,6 +34448,7 @@
           "incidentId",
           "number",
           "year",
+          "isDrill",
           "receivedAt",
           "type",
           "address",

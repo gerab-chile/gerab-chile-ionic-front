@@ -30,6 +30,11 @@ export interface ExportReportIncidents$Params {
  * The emergencies where a vehicle of the company went
  */
   companyId?: string;
+
+/**
+ * Contract 28: true also the drills (each row with isDrill); by default they do not count
+ */
+  includeDrills?: boolean;
   status?: Array<IncidentStatus>;
 }
 
@@ -40,6 +45,7 @@ export function exportReportIncidents(http: HttpClient, rootUrl: string, params?
     rb.query('to', params.to, {});
     rb.query('incidentTypeId', params.incidentTypeId, {});
     rb.query('companyId', params.companyId, {});
+    rb.query('includeDrills', params.includeDrills, {});
     rb.query('status', params.status, {});
   }
 

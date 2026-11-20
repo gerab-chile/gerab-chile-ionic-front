@@ -27,19 +27,7 @@ import {
   TEAM_TYPE_LABELS,
   toMapAreas,
 } from 'src/app/shared/searches';
-import {
-  ButtonComponent,
-  ConfirmService,
-  FormSkeletonComponent,
-  IconComponent,
-  MapComponent,
-  MapMarker,
-  MissingPersonCardComponent,
-  InputComponent,
-  NoticeComponent,
-  SectionLabelComponent,
-  ToastService,
-} from 'src/ui';
+import { ButtonComponent, ConfirmService, DrillBannerComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MapMarker, MissingPersonCardComponent, NoticeComponent, SectionLabelComponent, ToastService } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { ClueNewSheetComponent } from '../../ui/clue-new-sheet.component';
 import { FindingPerson, FindingSheetComponent } from '../../ui/finding-sheet.component';
@@ -55,7 +43,7 @@ const POLL_MS = 30_000;
  */
 @Component({
   selector: 'app-my-search',
-  imports: [ButtonComponent, ClueNewSheetComponent, FindingSheetComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MissingPersonCardComponent, NoticeComponent, RouterLink, SectionLabelComponent],
+  imports: [DrillBannerComponent, ButtonComponent, ClueNewSheetComponent, FindingSheetComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MissingPersonCardComponent, NoticeComponent, RouterLink, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -65,7 +53,10 @@ const POLL_MS = 30_000;
     </a>
     @if ($search(); as search) {
       <header class="flex flex-col gap-1">
-        <h1 class="font-display text-screen-title font-bold">Búsqueda N° {{ search.number }}</h1>
+        @if (search.isDrill) {
+          <app-drill-banner text="Simulacro de búsqueda: trabaja como en una búsqueda real." />
+        }
+        <h1 class="font-display text-screen-title font-bold">{{ search.isDrill ? 'Simulacro de búsqueda S-' : 'Búsqueda N° ' }}{{ search.number }}</h1>
         <p class="text-body text-muted-foreground">{{ search.address ?? 'Punto en el mapa' }} · {{ search.inField }} en terreno</p>
       </header>
 

@@ -48,6 +48,11 @@ export interface IncidentDetailResponseDto {
   id: string;
 
   /**
+   * Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports
+   */
+  isDrill: boolean;
+
+  /**
    * Contract 23: that type is a search of missing persons (the front shows the record of the person)
    */
   isSearch: boolean;
@@ -62,6 +67,10 @@ export interface IncidentDetailResponseDto {
    * Contract 20: up to 3 hydrants within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location
    */
   nearbyHydrants: NearbyHydrantsResponseDto | null;
+
+  /**
+   * Correlative of its series in the year (contract 28: a drill is S-{number})
+   */
   number: number;
   operationallyClosedAt: string | null;
   preliminaryType: IncidentSummaryTypeResponseDto | null;

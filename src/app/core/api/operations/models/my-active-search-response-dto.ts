@@ -5,6 +5,11 @@ export interface MyActiveSearchResponseDto {
   address: string | null;
   checkedInAt: string;
   incidentId: string;
+
+  /**
+   * Contract 28: a drill (S-{number}); «SIMULACRO» fixed on the screen
+   */
+  isDrill: boolean;
   number: number;
   personId: string;
   teamId: string | null;

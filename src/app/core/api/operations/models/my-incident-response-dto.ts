@@ -20,9 +20,18 @@ export interface MyIncidentResponseDto {
   incidentId: string;
 
   /**
+   * Contract 28: a drill; «SIMULACRO» fixed in «Mis emergencias» and the detail
+   */
+  isDrill: boolean;
+
+  /**
    * My last answer to the alarm
    */
   myResponse: AlertResponseType | null;
+
+  /**
+   * Of its series (contract 28: S-{number} if isDrill)
+   */
   number: number;
   receivedAt: string;
   status: IncidentStatus;

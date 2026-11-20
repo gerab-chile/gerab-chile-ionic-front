@@ -12,6 +12,11 @@ export interface CommandIncidentResponseDto {
    * The account is the officer in charge: «Panel del oficial a cargo»; if not, «Tomar el mando»
    */
   isCommander: boolean;
+
+  /**
+   * Contract 28: a drill (number of the series S-{number}); show «SIMULACRO» with text
+   */
+  isDrill: boolean;
   number: number;
 
   /**

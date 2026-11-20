@@ -66,6 +66,8 @@ export type SuggestionsInput = Readonly<{
   communeId: number | null;
   facts: readonly IncidentFact[];
   incidentTypeId: string | null;
+  /** Simulacro (contrato 28): las sugerencias no proponen avisos a instituciones. */
+  isDrill?: boolean;
 }>;
 
 export type CallInput = Readonly<{
@@ -94,6 +96,8 @@ export type CreateIncidentInput = Readonly<{
   preliminaryTypeId: string | null;
   priority: IncidentPriority | null;
   dispatchVehicleIds: readonly string[];
+  /** Simulacro (contrato 28): se elige al crearla y no cambia después. */
+  isDrill?: boolean;
   /** Búsqueda de personas (contrato 23): la ficha se crea con la emergencia, en el mismo viaje. */
   missingPersons?: readonly NewMissingPersonRequestDto[];
 }>;

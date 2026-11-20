@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent, NoticeComponent, SKELETONS, TplTabletUnitComponent, UnitHeaderComponent } from 'src/ui';
 import { clockTime, CrewCandidate, CrewSelection, distanceLabel, FACT_LABELS, SelfDispatchIncident, UnitDeviceStore, UnitStore, VEHICLE_TYPE_LABELS, VehicleTabletApi } from '../../data-access';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 
@@ -14,7 +14,7 @@ import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
  */
 @Component({
   selector: 'app-unit-incidents',
-  imports: [...SKELETONS, ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, RouterLink, TplTabletUnitComponent, UnitAlarmComponent, UnitHeaderComponent],
+  imports: [DrillBannerComponent, ...SKELETONS, ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, RouterLink, TplTabletUnitComponent, UnitAlarmComponent, UnitHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let state = $state();
@@ -44,9 +44,12 @@ import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
         <ul class="flex flex-col gap-3">
           @for (incident of $incidents(); track incident.id) {
             <li class="bg-card border-border rounded-card flex flex-wrap items-center gap-5 border p-5">
-              <span class="text-status-code w-24 shrink-0 font-mono">{{ incident.type?.code ?? 'N° ' + incident.number }}</span>
+              <span class="text-status-code w-24 shrink-0 font-mono">{{ incident.type?.code ?? (incident.isDrill ? 'S-' : 'N° ') + incident.number }}</span>
               <div class="flex min-w-0 grow flex-col gap-1">
-                <p class="text-card-title font-bold">{{ incident.type?.name ?? 'Emergencia N° ' + incident.number }}</p>
+                <p class="text-card-title font-bold">{{ incident.type?.name ?? (incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + incident.number }}</p>
+                @if (incident.isDrill) {
+                  <app-drill-banner compact class="self-start" />
+                }
                 <p class="text-body-lg">{{ incident.address ?? 'Punto marcado en el mapa' }}</p>
                 <p class="text-body text-muted-foreground">{{ summary(incident) }}</p>
               </div>

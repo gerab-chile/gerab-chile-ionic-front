@@ -32,6 +32,11 @@ export interface SelfDispatchIncidentResponseDto {
   id: string;
 
   /**
+   * Contract 28: a drill; «SIMULACRO» next to the type, on the way and on scene
+   */
+  isDrill: boolean;
+
+  /**
    * Contract 23: the type is a search of missing persons
    */
   isSearch: boolean;
@@ -46,6 +51,10 @@ export interface SelfDispatchIncidentResponseDto {
    * Contract 20: the nearest hydrants of the emergency for the attack card (above the first actions): up to 3 within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location
    */
   nearbyHydrants: NearbyHydrantsResponseDto | null;
+
+  /**
+   * Of its series (contract 28: S-{number} if isDrill)
+   */
   number: number;
   priority: IncidentPriority;
   reference: string | null;

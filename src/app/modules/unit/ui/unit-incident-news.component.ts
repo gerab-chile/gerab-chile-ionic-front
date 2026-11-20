@@ -1,6 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
-import { FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
 import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitHydrants } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
@@ -19,11 +19,14 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
     @let dispatch = $dispatch();
+    @if (dispatch.incident.isDrill) {
+      <app-drill-banner [compact]="$compact()" text="Es un ejercicio: trabaja como en una emergencia real." />
+    }
     @if ($news(); as news) {
       <app-notice [variant]="news.variant">{{ news.text }}</app-notice>
     }

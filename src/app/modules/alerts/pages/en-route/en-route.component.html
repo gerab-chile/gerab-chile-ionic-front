@@ -9,12 +9,15 @@
 
   @if (current) {
     <div class="bg-background rounded-t-sheet -mt-5 flex flex-col gap-4 px-4 pt-4 pb-5">
+      @if (view?.isDrill) {
+        <app-drill-banner />
+      }
       <div class="flex flex-col gap-0.5">
         <div class="flex items-baseline gap-2">
           @if (view?.code) {
             <span app-heading level="card-title" class="text-accent whitespace-nowrap">{{ view?.code }}</span>
           }
-          <h2 app-heading level="card-title">{{ view?.name ?? 'Emergencia ' + (view?.number ?? '') }}</h2>
+          <h2 app-heading level="card-title">{{ view?.name ?? (view?.isDrill ? 'Simulacro S-' : 'Emergencia ') + (view?.number ?? '') }}</h2>
         </div>
         <p class="text-body text-muted-foreground">{{ view?.address ?? 'Punto marcado en el mapa' }} · alarma {{ time(current.sentAt) }}</p>
       </div>

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FUEL_LABELS, thousands } from 'src/app/modules/unit/data-access/vehicle-tablet.labels';
-import { HeadingComponent, IconComponent, SectionLabelComponent } from 'src/ui';
+import { DrillBannerComponent, HeadingComponent, IconComponent, SectionLabelComponent } from 'src/ui';
 import { ReportContent } from '../data-access';
 
 /**
@@ -9,13 +9,16 @@ import { ReportContent } from '../data-access';
  */
 @Component({
   selector: 'app-report-preview',
-  imports: [HeadingComponent, IconComponent, SectionLabelComponent],
+  imports: [DrillBannerComponent, HeadingComponent, IconComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-5 border p-4' },
   template: `
     @let content = $content();
     <div class="flex flex-col gap-1">
-      <p class="text-caption text-muted-foreground">{{ content.tenantName }} · Parte N° {{ content.number }}/{{ content.year }}</p>
+      @if (content.isDrill) {
+        <app-drill-banner text="Parte de simulacro: no cuenta en los informes." />
+      }
+      <p class="text-caption text-muted-foreground">{{ content.tenantName }} · {{ content.isDrill ? 'Parte de simulacro S-' : 'Parte N° ' }}{{ content.number }}/{{ content.year }}</p>
       <h2 app-heading level="card-title">
         @if (content.confirmedType; as type) {
           <span class="text-accent">{{ type.code }}</span> {{ type.name }}

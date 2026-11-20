@@ -18,6 +18,11 @@ export interface MyAlertIncidentResponseDto {
   id: string;
 
   /**
+   * Contract 28: a drill; «SIMULACRO» fixed in the alarm, «En camino» and the detail
+   */
+  isDrill: boolean;
+
+  /**
    * Contract 23: the type is a search of missing persons
    */
   isSearch: boolean;
@@ -27,6 +32,10 @@ export interface MyAlertIncidentResponseDto {
    * Contract 23: who is searched, never with the sensitive data
    */
   missingPersons: Array<MissingPersonPublicResponseDto>;
+
+  /**
+   * Of its series (contract 28: S-{number} if isDrill)
+   */
   number: number;
   priority: IncidentPriority;
   status: IncidentStatus;

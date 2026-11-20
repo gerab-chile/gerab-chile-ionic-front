@@ -31,6 +31,11 @@ export interface FindAllReportIncidents$Params {
  * One or more (repeated or separated by commas). Default: all
  */
   status?: Array<IncidentStatus>;
+
+/**
+ * Contract 28: true also the drills (each row with isDrill); by default they do not count
+ */
+  includeDrills?: boolean;
 }
 
 export function findAllReportIncidents(http: HttpClient, rootUrl: string, params?: FindAllReportIncidents$Params, context?: HttpContext): Observable<StrictHttpResponse<{
@@ -46,6 +51,7 @@ export function findAllReportIncidents(http: HttpClient, rootUrl: string, params
     rb.query('incidentTypeId', params.incidentTypeId, {});
     rb.query('companyId', params.companyId, {});
     rb.query('status', params.status, {});
+    rb.query('includeDrills', params.includeDrills, {});
   }
 
   return http.request(

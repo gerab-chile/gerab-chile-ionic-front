@@ -20,7 +20,12 @@ export interface CreatedIncidentResponseDto {
   id: string;
 
   /**
-   * Correlative of the fire department in the year
+   * Contract 28: a drill (its number is of the series S-1, S-2…)
+   */
+  isDrill: boolean;
+
+  /**
+   * Correlative of the fire department in the year (contract 28: of its series; a drill is S-{number})
    */
   number: number;
   preliminaryType: IncidentTypeRefResponseDto | null;

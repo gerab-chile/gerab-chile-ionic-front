@@ -26,6 +26,11 @@ export interface PreAlertResponseDto {
   id: string;
 
   /**
+   * Contract 28: of a drill
+   */
+  isDrill: boolean;
+
+  /**
    * Firefighters that got it (0-8 and without account excluded)
    */
   recipients: number;

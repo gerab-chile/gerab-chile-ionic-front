@@ -5,23 +5,7 @@ import { catchError, of } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
-import {
-  ButtonComponent,
-  CentralHeaderComponent,
-  DATA_TABLE,
-  EmptyStateComponent,
-  FieldComponent,
-  HeadingComponent,
-  IconComponent,
-  InputComponent,
-  NoticeComponent,
-  PaginationTableComponent,
-  SectionLabelComponent,
-  SelectComponent,
-  ToastService,
-  TplStationScreenComponent,
-  SKELETONS,
-} from 'src/ui';
+import { ButtonComponent, CentralHeaderComponent, DATA_TABLE, DrillBannerComponent, EmptyStateComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, PaginationTableComponent, SectionLabelComponent, SelectComponent, SKELETONS, ToastService, ToggleComponent, TplStationScreenComponent } from 'src/ui';
 import { centralNavFor, segmentDuration, INCIDENT_STATUS_LABELS, NewCallApi, ReportFilters, ReportsApi, ResponseTimeTargets, saveFile, SEGMENTS } from '../../data-access';
 import { ResponseTimesComponent } from './ui/response-times.component';
 import { TargetsSheetComponent } from './ui/targets-sheet.component';
@@ -36,7 +20,7 @@ const PER_PAGE = 25;
  */
 @Component({
   selector: 'app-reports',
-  imports: [...SKELETONS, 
+  imports: [ToggleComponent, DrillBannerComponent, ...SKELETONS, 
     TplStationScreenComponent,
     CentralHeaderComponent,
     ...DATA_TABLE,
@@ -93,6 +77,13 @@ const PER_PAGE = 25;
               </select>
             </app-field>
           }
+          <div class="flex items-center gap-3">
+            <span class="flex grow flex-col">
+              <span class="text-body font-bold">Incluir simulacros</span>
+              <span class="text-caption text-muted-foreground">Apagado, los simulacros no cuentan en los tiempos ni en el listado.</span>
+            </span>
+            <app-toggle ariaLabel="Incluir simulacros" [checked]="$includeDrills()" (changed)="setDrills($event)" />
+          </div>
         </section>
 
         <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="times-title">
@@ -158,7 +149,7 @@ const PER_PAGE = 25;
                   <tr app-tr>
                     <td app-td>
                       <span class="flex max-w-44 flex-col">
-                        <span class="whitespace-nowrap"><b class="font-mono">N° {{ row.number }}</b><span class="text-caption ml-2 text-muted-foreground font-mono">{{ when(row.receivedAt) }}</span></span>
+                        <span class="whitespace-nowrap"><b class="font-mono">{{ row.isDrill ? 'S-' : 'N° ' }}{{ row.number }}</b>@if (row.isDrill) {<app-drill-banner compact class="ml-2" />}<span class="text-caption ml-2 text-muted-foreground font-mono">{{ when(row.receivedAt) }}</span></span>
                         <span class="text-caption text-muted-foreground truncate" [attr.title]="row.address">{{ row.address ?? 'Punto marcado en el mapa' }}</span>
                       </span>
                     </td>
@@ -233,6 +224,7 @@ export class ReportsComponent {
   protected readonly $to = signal(this.#query.get('to') ?? monthEnd(0));
   protected readonly $typeId = signal(this.#query.get('type') ?? '');
   protected readonly $companyId = signal(this.#query.get('company') ?? '');
+  protected readonly $includeDrills = signal(this.#query.get('drills') === '1');
   protected readonly $page = signal(1);
   protected readonly $exporting = signal(false);
 
@@ -241,6 +233,7 @@ export class ReportsComponent {
     to: this.$to(),
     ...(this.$typeId() ? { incidentTypeId: this.$typeId() } : {}),
     ...(this.$companyId() ? { companyId: this.$companyId() } : {}),
+    ...(this.$includeDrills() ? { includeDrills: true } : {}),
   }));
   protected readonly timesResource = rxResource({ params: () => this.$filters(), stream: ({ params }) => this.#api.responseTimes(params) });
   protected readonly incidentsResource = rxResource({ params: () => ({ filters: this.$filters(), page: this.$page() }), stream: ({ params }) => this.#api.incidents(params.filters, params.page, PER_PAGE) });
@@ -309,6 +302,11 @@ export class ReportsComponent {
     this.#afterFilter();
   }
 
+  setDrills(include: boolean) {
+    this.$includeDrills.set(include);
+    this.#afterFilter();
+  }
+
   setPeriod(period: 'month' | 'last-month' | 'year') {
     const now = new Date();
     if (period === 'year') {
@@ -324,7 +322,7 @@ export class ReportsComponent {
 
   #afterFilter() {
     this.$page.set(1);
-    void this.#router.navigate([], { queryParams: { from: this.$from(), to: this.$to(), type: this.$typeId() || null, company: this.$companyId() || null }, replaceUrl: true });
+    void this.#router.navigate([], { queryParams: { from: this.$from(), to: this.$to(), type: this.$typeId() || null, company: this.$companyId() || null, drills: this.$includeDrills() ? '1' : null }, replaceUrl: true });
   }
 
   export() {

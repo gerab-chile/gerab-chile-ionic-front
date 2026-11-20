@@ -17,6 +17,11 @@ export interface SuggestIncidentRequestDto {
   incidentTypeId?: string;
 
   /**
+   * Contract 28: «Es simulacro» is on. The possible duplicates are only of the same series (drills with a drill, real with real)
+   */
+  isDrill?: boolean;
+
+  /**
    * Without it: no duplicates nor distances
    */
   location?: GeoPointDto;

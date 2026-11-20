@@ -26,6 +26,11 @@ export interface CreateIncidentRequestDto {
   id: string;
 
   /**
+   * Contract 28: a drill. Fixed when created (never changed). It has its own number (S-1, S-2… by year), shows «SIMULACRO» everywhere, suggests no 1-x notice and does not count in the reports. With a pre-alert of the same id it must say the same (409 DRILL_MISMATCH)
+   */
+  isDrill?: boolean;
+
+  /**
    * Contract 23: the records of the persons searched, created with the emergency in one trip (the same body as PUT /incidents/{incidentId}/missing-persons/{id}, with its id)
    */
   missingPersons?: Array<NewMissingPersonRequestDto>;

@@ -94,7 +94,7 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
           @for (log of $logs(); track log.vehicleLogId; let first = $first) {
             <li class="flex flex-col gap-1 py-2.5" [class.border-t]="!first" [class.border-border]="!first">
               <div class="flex items-center justify-between gap-2">
-                <button app-button variant="text" type="button" class="px-0!" (click)="$openLog.emit(log.dispatchId)">Emergencia N° {{ log.incidentNumber }}/{{ log.incidentYear }}</button>
+                <button app-button variant="text" type="button" class="px-0!" (click)="$openLog.emit(log.dispatchId)">{{ log.incidentIsDrill ? 'Simulacro S-' : 'Emergencia N° ' }}{{ log.incidentNumber }}/{{ log.incidentYear }}</button>
                 <app-chip [variant]="logStatus[log.status]?.variant ?? 'neutral'">{{ log.returnedReason && log.status === 'OPEN' ? 'Devuelta' : (logStatus[log.status]?.label ?? log.status) }}</app-chip>
               </div>
               <p class="text-caption text-muted-foreground">{{ logLine(log) }}</p>

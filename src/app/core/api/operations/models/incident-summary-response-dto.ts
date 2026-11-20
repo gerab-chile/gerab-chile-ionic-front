@@ -16,10 +16,19 @@ export interface IncidentSummaryResponseDto {
   id: string;
 
   /**
+   * Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports
+   */
+  isDrill: boolean;
+
+  /**
    * Contract 23: that type is a search of missing persons (the front shows the record of the person)
    */
   isSearch: boolean;
   location: GeoPointDto | null;
+
+  /**
+   * Correlative of its series in the year (contract 28: a drill is S-{number})
+   */
   number: number;
   priority: IncidentPriority;
   receivedAt: string;
