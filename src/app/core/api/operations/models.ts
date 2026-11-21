@@ -174,6 +174,7 @@ export type { FieldReportResponseDto } from './models/field-report-response-dto'
 export type { FieldReportSaveResponseDto } from './models/field-report-save-response-dto';
 export type { FieldReportValueRequestDto } from './models/field-report-value-request-dto';
 export type { FieldReportValueResponseDto } from './models/field-report-value-response-dto';
+export type { FindFileUrlResponseDto } from './models/find-file-url-response-dto';
 export type { FirefighterImportErrorCode } from './models/firefighter-import-error-code';
 export type { FirefighterRequestDto } from './models/firefighter-request-dto';
 export type { FirefighterResponseDto } from './models/firefighter-response-dto';
@@ -294,6 +295,9 @@ export type { MissingPersonInformantRequestDto } from './models/missing-person-i
 export type { MissingPersonInformantResponseDto } from './models/missing-person-informant-response-dto';
 export type { MissingPersonLastSeenRequestDto } from './models/missing-person-last-seen-request-dto';
 export type { MissingPersonLastSeenResponseDto } from './models/missing-person-last-seen-response-dto';
+export type { MissingPersonPhotoResponseDto } from './models/missing-person-photo-response-dto';
+export type { MissingPersonPhotoUploadRequestDto } from './models/missing-person-photo-upload-request-dto';
+export type { MissingPersonPhotoUploadResponseDto } from './models/missing-person-photo-upload-response-dto';
 export type { MissingPersonProfile } from './models/missing-person-profile';
 export type { MissingPersonPublicResponseDto } from './models/missing-person-public-response-dto';
 export type { MissingPersonRequestDto } from './models/missing-person-request-dto';

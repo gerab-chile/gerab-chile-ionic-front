@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { finalize } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
 import { CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, CLUE_TYPES, clock, SearchBoard, SearchClue, SearchClueStatus, SearchClueType, SearchesApi, searchErrorText, SearchFieldOutbox } from 'src/app/shared/searches';
-import { ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, SelectComponent, ToastService } from 'src/ui';
+import { ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, SelectComponent, SignedImageComponent, ToastService } from 'src/ui';
+import { FilesService } from 'src/app/core/services/files';
 
 /**
  * Detalle de un indicio en el tablero (contrato 25): las fotos (con su huella sha256), dónde y cuándo se encontró, la
@@ -11,7 +12,7 @@ import { ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent,
  */
 @Component({
   selector: 'app-clue-sheet',
-  imports: [ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, SelectComponent],
+  imports: [ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, SelectComponent, SignedImageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -21,10 +22,10 @@ import { ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent,
         @if (clue.files.length) {
           <div class="flex gap-2 overflow-x-auto">
             @for (file of clue.files; track file.id) {
-              @if (file.url) {
-                <a [href]="file.url" target="_blank" rel="noopener" class="shrink-0" [attr.aria-label]="'Abrir la foto de las ' + clock(file.takenAt)">
-                  <img [src]="file.url" alt="Foto del indicio" class="rounded-tile border-border size-28 border object-cover" />
-                </a>
+              @if (file.url || file.fileId) {
+                <button type="button" class="shrink-0" [attr.aria-label]="'Abrir la foto de las ' + clock(file.takenAt)" (click)="openFile(file)">
+                  <app-signed-image class="rounded-tile border-border size-28 border" alt="Foto del indicio" [src]="file.url" [expiresAt]="file.urlExpiresAt" [fileId]="file.fileId" />
+                </button>
               }
             }
           </div>
@@ -127,6 +128,7 @@ export class ClueSheetComponent {
   readonly #api = inject(SearchesApi);
   readonly #outbox = inject(SearchFieldOutbox);
   readonly #toast = inject(ToastService);
+  readonly #files = inject(FilesService);
 
   readonly $incidentId = input.required<string>({ alias: 'incidentId' });
   readonly $board = input.required<SearchBoard>({ alias: 'board' });
@@ -166,6 +168,18 @@ export class ClueSheetComponent {
         this.$to.set('');
         this.$problem.set(null);
       });
+    });
+  }
+
+  /** Abre la foto en grande con una URL vigente (la de la lista puede haber vencido). */
+  protected openFile(file: SearchClue['files'][number]) {
+    const target = window.open('', '_blank');
+    void this.#files.freshUrl(file.url, file.urlExpiresAt, file.fileId).then((url) => {
+      if (url && target) target.location.href = url;
+      else {
+        target?.close();
+        this.#toast.show('La foto ya no está disponible.', 'warning');
+      }
     });
   }
 

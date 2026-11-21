@@ -3,6 +3,7 @@
 
 import { MissingPersonFindingRegisteredResponseDto } from '../models/missing-person-finding-registered-response-dto';
 import { MissingPersonLastSeenResponseDto } from '../models/missing-person-last-seen-response-dto';
+import { MissingPersonPhotoResponseDto } from '../models/missing-person-photo-response-dto';
 import { MissingPersonProfile } from '../models/missing-person-profile';
 import { MissingPersonSex } from '../models/missing-person-sex';
 import { MissingPersonStatus } from '../models/missing-person-status';
@@ -33,6 +34,11 @@ export interface MissingPersonPublicResponseDto {
   fullName: string | null;
   id: string;
   lastSeen: MissingPersonLastSeenResponseDto;
+
+  /**
+   * Contract 29: the photo, also in the public record (tablet, alarm, the phone in the field); null without photo or after the purge
+   */
+  photo: MissingPersonPhotoResponseDto | null;
   profile: MissingPersonProfile;
 
   /**

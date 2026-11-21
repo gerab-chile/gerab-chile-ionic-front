@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { AuthApi } from 'src/app/core/api/auth';
 import { whoami } from 'src/app/core/api/auth/functions';
+import { signedUrlExpired } from 'src/ui';
 import { WhoamiDto } from './whoami.dto';
 
 /** Quién está conectado: datos, roles y permisos (GET /users/whoami). Se carga al iniciar sesión y al abrir la app. */
@@ -15,9 +16,10 @@ export class WhoamiService {
 
   #inFlight$: Observable<WhoamiDto | null> | null = null;
 
-  /** Carga una vez (o espera la carga en curso). */
+  /** Carga una vez (o espera la carga en curso). Si la URL de la foto de perfil venció (12 horas, contrato 29), se vuelve a pedir. */
   load(): Promise<WhoamiDto | null> {
-    if (this.$whoami()) return Promise.resolve(this.$whoami());
+    const current = this.$whoami();
+    if (current && !signedUrlExpired(current.user.profileImageUrlExpiresAt)) return Promise.resolve(current);
     return firstValueFrom(this.refetch());
   }
 

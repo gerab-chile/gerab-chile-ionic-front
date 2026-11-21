@@ -29,6 +29,12 @@ export type { CreateTenant$Params as CreateTenant$Params } from './fn/tenants/cr
 export { createTenant as createTenant } from './fn/tenants/create-tenant';
 export type { UpdateTenant$Params as UpdateTenant$Params } from './fn/tenants/update-tenant';
 export { updateTenant as updateTenant } from './fn/tenants/update-tenant';
+export type { CreateTenantLogo$Params as CreateTenantLogo$Params } from './fn/tenants/create-tenant-logo';
+export { createTenantLogo as createTenantLogo } from './fn/tenants/create-tenant-logo';
+export type { DeleteTenantLogo$Params as DeleteTenantLogo$Params } from './fn/tenants/delete-tenant-logo';
+export { deleteTenantLogo as deleteTenantLogo } from './fn/tenants/delete-tenant-logo';
+export type { CreateTenantLogoConfirmation$Params as CreateTenantLogoConfirmation$Params } from './fn/tenants/create-tenant-logo-confirmation';
+export { createTenantLogoConfirmation as createTenantLogoConfirmation } from './fn/tenants/create-tenant-logo-confirmation';
 export type { FindAllModules$Params as FindAllModules$Params } from './fn/roles-and-permissions/find-all-modules';
 export { findAllModules as findAllModules } from './fn/roles-and-permissions/find-all-modules';
 export type { CreateModule$Params as CreateModule$Params } from './fn/roles-and-permissions/create-module';

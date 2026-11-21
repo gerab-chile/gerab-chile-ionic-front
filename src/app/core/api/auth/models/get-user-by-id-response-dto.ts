@@ -17,9 +17,14 @@ export interface GetUserByIdResponseDto {
   profileImageFileId?: string | null;
 
   /**
-   * Temporary URL of the profile image (valid 1 hour)
+   * Signed URL of the profile image (contract 29: valid 12 hours)
    */
   profileImageUrl?: string | null;
+
+  /**
+   * Contract 29: when profileImageUrl expires
+   */
+  profileImageUrlExpiresAt?: string | null;
   provinceName: string | null;
   regionName: string | null;
   regionOrdinal: string | null;

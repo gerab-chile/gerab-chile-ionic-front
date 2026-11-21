@@ -15,6 +15,8 @@ import { provideOperationsApiConfiguration } from './app/core/api/operations';
 import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { RouteReuseStrategy } from '@angular/router';
+import { FilesService } from './app/core/services/files';
+import { SIGNED_URL_RENEWER } from './ui';
 
 if (environment.production) {
   enableProdMode();
@@ -39,6 +41,8 @@ bootstrapApplication(AppComponent, {
     provideOperationsApiConfiguration(environment.baseUrl),
     // Íconos Lucide empaquetados (src/ui/atoms/icon/icons.ts).
     provideAppIcons(),
+    // Las imágenes privadas (contrato 29) renuevan su URL firmada antes de que venza.
+    { provide: SIGNED_URL_RENEWER, useFactory: () => { const files = inject(FilesService); return (fileId: string) => files.renew(fileId); } },
     // Los overlays del CDK usan la top layer nativa (popover) por defecto, que queda sobre cualquier z-index.
     // Se desactiva para que el toast global (z-[9999]) se muestre encima de los modales.
     { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },

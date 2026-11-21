@@ -1,5 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { ChipComponent, ChipVariant, IconComponent } from '../../atoms';
+import { ChipComponent, ChipVariant, IconComponent, SignedImageComponent } from '../../atoms';
 
 /** Una línea de la ficha: «Ropa · Chaleco azul, pantalón gris». */
 export type MissingPersonCardRow = Readonly<{ label: string; value: string }>;
@@ -17,25 +17,33 @@ export type MissingPersonCardView = Readonly<{
   sensitive: readonly MissingPersonCardRow[] | null;
   sensitiveHidden: boolean;
   purged: string | null;
+  /** La foto (contrato 29): una URL firmada que vence; la imagen pide otra con `fileId`. */
+  photo?: Readonly<{ src: string; expiresAt: string | null; fileId: string }> | null;
 }>;
 
 /**
  * Ficha de la persona buscada (contrato 23): quién es, cómo se ve y dónde la vieron por última vez. Los datos médicos y
- * de contacto van aparte, con candado, y solo si quien mira tiene permiso; si existen y no puede verlos, se dice. Las
+ * de contacto van aparte, con candado, la foto (si hay) va a la izquierda, y solo si quien mira tiene permiso; si existen y no puede verlos, se dice. Las
  * acciones (editar, quitar) se proyectan con `[cardActions]`. `compact` es para la alarma y la tablet.
  */
 @Component({
   selector: 'app-missing-person-card',
-  imports: [ChipComponent, IconComponent],
+  imports: [ChipComponent, IconComponent, SignedImageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4' },
   template: `
     @let person = $person();
     <!-- En una columna angosta, las acciones bajan de línea en vez de apretar el nombre. -->
     <div class="flex flex-wrap items-start gap-3">
-      <span class="bg-info-muted text-info flex size-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
-        <app-icon name="user-search" [size]="22" />
-      </span>
+      @if (person.photo; as photo) {
+        <app-signed-image class="rounded-tile border-border shrink-0 border" [class]="$compact() ? 'size-16' : 'size-24'" [alt]="'Foto de ' + person.title" [src]="photo.src" [expiresAt]="photo.expiresAt" [fileId]="photo.fileId">
+          <app-icon name="user-search" [size]="22" />
+        </app-signed-image>
+      } @else {
+        <span class="bg-info-muted text-info flex size-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+          <app-icon name="user-search" [size]="22" />
+        </span>
+      }
       <div class="flex min-w-40 grow basis-0 flex-col">
         <h3 class="font-bold" [class]="$compact() ? 'text-body' : 'text-body-lg'">{{ person.title }}</h3>
         @if (person.summary) {

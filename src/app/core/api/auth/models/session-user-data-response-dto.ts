@@ -13,9 +13,14 @@ export interface SessionUserDataResponseDto {
   name: string;
 
   /**
-   * Temporary URL of the profile image
+   * Signed URL of the profile image (contract 29: valid 12 hours)
    */
   profileImageUrl: string | null;
+
+  /**
+   * Contract 29: when profileImageUrl expires (signed, 12 hours); read again whoami before. null without image
+   */
+  profileImageUrlExpiresAt: string | null;
   rut: string | null;
   status: string;
 
@@ -25,7 +30,7 @@ export interface SessionUserDataResponseDto {
   tenantId: string | null;
 
   /**
-   * Temporary URL of the badge of the fire department
+   * Contract 29: fixed URL of the crest of the fire department (public/, it never expires; with CDN). null without crest
    */
   tenantLogoUrl: string | null;
   tenantName: string | null;

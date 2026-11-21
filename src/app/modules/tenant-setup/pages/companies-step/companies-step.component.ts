@@ -36,7 +36,7 @@ import {
   StationDto,
   TenantStructureService,
 } from '../../data-access';
-import { SpecialtiesCatalogComponent, SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent } from '../../ui';
+import { SpecialtiesCatalogComponent, SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent, TenantCrestComponent } from '../../ui';
 
 type AddressSearch = Readonly<{ results: AddressCandidateResponseDto[]; searching: boolean; message: string | null }>;
 const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null };
@@ -47,6 +47,7 @@ const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null 
   templateUrl: './companies-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TenantCrestComponent,
     ReactiveFormsModule,
     TplSetupWizardComponent,
     StepHeaderComponent,

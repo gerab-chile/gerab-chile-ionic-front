@@ -3,6 +3,11 @@
 
 import { SearchClueFileKind } from '../models/search-clue-file-kind';
 export interface SearchClueFileResponseDto {
+
+  /**
+   * Contract 29: the file, to renew its URL with GET /files/{fileId}/url
+   */
+  fileId: string;
   id: string;
   kind: SearchClueFileKind;
 
@@ -16,4 +21,9 @@ export interface SearchClueFileResponseDto {
    * Signed, 10 minutes
    */
   url: string | null;
+
+  /**
+   * Contract 29: when the URL expires (ask GET /files/{fileId}/url before); null without URL
+   */
+  urlExpiresAt: string | null;
 }

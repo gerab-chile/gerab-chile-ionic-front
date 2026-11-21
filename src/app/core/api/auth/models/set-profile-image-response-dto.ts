@@ -4,7 +4,12 @@
 export interface SetProfileImageResponseDto {
 
   /**
-   * Temporary URL of the new profile image (valid 1 hour)
+   * Signed URL of the new profile image (contract 29: valid 12 hours)
    */
   profileImageUrl: string | null;
+
+  /**
+   * Contract 29: when profileImageUrl expires (signed, 12 hours); read again whoami before. null without image
+   */
+  profileImageUrlExpiresAt: string | null;
 }

@@ -12,6 +12,9 @@ export type { CreatedTenantResponseDto } from './models/created-tenant-response-
 export type { CreateModuleRequestDto } from './models/create-module-request-dto';
 export type { CreatePermissionRequestDto } from './models/create-permission-request-dto';
 export type { CreateRoleRequestDto } from './models/create-role-request-dto';
+export type { CreateTenantLogoConfirmationResponseDto } from './models/create-tenant-logo-confirmation-response-dto';
+export type { CreateTenantLogoRequestDto } from './models/create-tenant-logo-request-dto';
+export type { CreateTenantLogoResponseDto } from './models/create-tenant-logo-response-dto';
 export type { CreateTenantRequestDto } from './models/create-tenant-request-dto';
 export type { CreateTenantResponseDto } from './models/create-tenant-response-dto';
 export type { DeleteUserResponseDto } from './models/delete-user-response-dto';

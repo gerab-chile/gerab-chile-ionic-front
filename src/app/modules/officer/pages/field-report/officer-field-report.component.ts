@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
-import { ButtonComponent, IconComponent, NoticeComponent, ProgressBarComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
+import { ButtonComponent, IconComponent, NoticeComponent, ProgressBarComponent, SectionLabelComponent, SignedImageComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import { FieldReport, FieldValue, OfficerApi, OfficerOutbox, OfficerPhotos, TypeOption } from '../../data-access';
 import { OfficerTypeSheetComponent, TypeChoice } from '../../ui/officer-type-sheet.component';
 import { FieldReportFieldComponent } from '../../ui/field-report-field.component';
@@ -13,7 +13,7 @@ import { FieldReportFieldComponent } from '../../ui/field-report-field.component
  */
 @Component({
   selector: 'app-officer-field-report',
-  imports: [...SKELETONS, ButtonComponent, FieldReportFieldComponent, IconComponent, NoticeComponent, OfficerTypeSheetComponent, ProgressBarComponent, SectionLabelComponent, TopBarComponent],
+  imports: [...SKELETONS, ButtonComponent, FieldReportFieldComponent, IconComponent, NoticeComponent, OfficerTypeSheetComponent, ProgressBarComponent, SectionLabelComponent, SignedImageComponent, TopBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -56,11 +56,7 @@ import { FieldReportFieldComponent } from '../../ui/field-report-field.component
               <ul class="grid grid-cols-3 gap-2">
                 @for (photo of report.photos; track photo.id) {
                   <li class="bg-muted rounded-tile aspect-square overflow-hidden">
-                    @if (photo.url) {
-                      <img class="size-full object-cover" [src]="photo.url" [alt]="photo.caption ?? 'Foto de la emergencia'" loading="lazy" />
-                    } @else {
-                      <span class="text-muted-foreground flex size-full items-center justify-center"><app-icon name="image-off" [size]="24" /></span>
-                    }
+                    <app-signed-image class="size-full" [src]="photo.url" [expiresAt]="photo.urlExpiresAt" [fileId]="photo.fileId" [alt]="photo.caption ?? 'Foto de la emergencia'" />
                   </li>
                 }
               </ul>

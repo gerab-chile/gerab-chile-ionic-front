@@ -180,6 +180,7 @@ export type { FieldReportResponseDto } from './models/field-report-response-dto'
 export type { FieldReportSaveResponseDto } from './models/field-report-save-response-dto';
 export type { FieldReportValueRequestDto } from './models/field-report-value-request-dto';
 export type { FieldReportValueResponseDto } from './models/field-report-value-response-dto';
+export type { FindFileUrlResponseDto } from './models/find-file-url-response-dto';
 export type { FirefighterImportErrorCode } from './models/firefighter-import-error-code';
 export type { FirefighterRequestDto } from './models/firefighter-request-dto';
 export type { FirefighterResponseDto } from './models/firefighter-response-dto';
@@ -300,6 +301,9 @@ export type { MissingPersonInformantRequestDto } from './models/missing-person-i
 export type { MissingPersonInformantResponseDto } from './models/missing-person-informant-response-dto';
 export type { MissingPersonLastSeenRequestDto } from './models/missing-person-last-seen-request-dto';
 export type { MissingPersonLastSeenResponseDto } from './models/missing-person-last-seen-response-dto';
+export type { MissingPersonPhotoResponseDto } from './models/missing-person-photo-response-dto';
+export type { MissingPersonPhotoUploadRequestDto } from './models/missing-person-photo-upload-request-dto';
+export type { MissingPersonPhotoUploadResponseDto } from './models/missing-person-photo-upload-response-dto';
 export type { MissingPersonProfile } from './models/missing-person-profile';
 export type { MissingPersonPublicResponseDto } from './models/missing-person-public-response-dto';
 export type { MissingPersonRequestDto } from './models/missing-person-request-dto';
@@ -689,6 +693,12 @@ export type { UpdateIncidentMissingPerson$Params as UpdateIncidentMissingPerson$
 export { updateIncidentMissingPerson as updateIncidentMissingPerson } from './fn/incidents/update-incident-missing-person';
 export type { DeleteIncidentMissingPerson$Params as DeleteIncidentMissingPerson$Params } from './fn/incidents/delete-incident-missing-person';
 export { deleteIncidentMissingPerson as deleteIncidentMissingPerson } from './fn/incidents/delete-incident-missing-person';
+export type { CreateIncidentMissingPersonPhoto$Params as CreateIncidentMissingPersonPhoto$Params } from './fn/incidents/create-incident-missing-person-photo';
+export { createIncidentMissingPersonPhoto as createIncidentMissingPersonPhoto } from './fn/incidents/create-incident-missing-person-photo';
+export type { DeleteIncidentMissingPersonPhoto$Params as DeleteIncidentMissingPersonPhoto$Params } from './fn/incidents/delete-incident-missing-person-photo';
+export { deleteIncidentMissingPersonPhoto as deleteIncidentMissingPersonPhoto } from './fn/incidents/delete-incident-missing-person-photo';
+export type { CreateIncidentMissingPersonPhotoConfirmation$Params as CreateIncidentMissingPersonPhotoConfirmation$Params } from './fn/incidents/create-incident-missing-person-photo-confirmation';
+export { createIncidentMissingPersonPhotoConfirmation as createIncidentMissingPersonPhotoConfirmation } from './fn/incidents/create-incident-missing-person-photo-confirmation';
 export type { CreateCall$Params as CreateCall$Params } from './fn/calls/create-call';
 export { createCall as createCall } from './fn/calls/create-call';
 export type { FindTenantSettings$Params as FindTenantSettings$Params } from './fn/tenant-settings/find-tenant-settings';
@@ -863,6 +873,8 @@ export type { CreateIncidentSearchSectorStatusChange$Params as CreateIncidentSea
 export { createIncidentSearchSectorStatusChange as createIncidentSearchSectorStatusChange } from './fn/searches/create-incident-search-sector-status-change';
 export type { UpdateIncidentSearchTeam$Params as UpdateIncidentSearchTeam$Params } from './fn/searches/update-incident-search-team';
 export { updateIncidentSearchTeam as updateIncidentSearchTeam } from './fn/searches/update-incident-search-team';
+export type { FindFileUrl$Params as FindFileUrl$Params } from './fn/files/find-file-url';
+export { findFileUrl as findFileUrl } from './fn/files/find-file-url';
 export type { FindAllMyCommandIncidents$Params as FindAllMyCommandIncidents$Params } from './fn/command-officer-app/find-all-my-command-incidents';
 export { findAllMyCommandIncidents as findAllMyCommandIncidents } from './fn/command-officer-app/find-all-my-command-incidents';
 export type { FindIncidentCommandPanel$Params as FindIncidentCommandPanel$Params } from './fn/command-officer-app/find-incident-command-panel';

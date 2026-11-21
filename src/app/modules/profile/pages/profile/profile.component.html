@@ -11,7 +11,9 @@
   @if (user) {
     <div class="flex items-center gap-3.5">
       @if ($imageUrl(); as imageUrl) {
-        <img [src]="imageUrl" alt="" class="size-14 shrink-0 rounded-full object-cover" />
+        <app-signed-image class="size-14 shrink-0 rounded-full" [src]="imageUrl" [expiresAt]="$imageExpiresAt()" [alt]="'Foto de ' + $fullName()">
+          <app-avatar [name]="$fullName()" size="l" />
+        </app-signed-image>
       } @else {
         <app-avatar [name]="$fullName()" size="l" />
       }

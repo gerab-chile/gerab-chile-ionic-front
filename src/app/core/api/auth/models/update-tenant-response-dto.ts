@@ -6,5 +6,10 @@ export interface UpdateTenantResponseDto {
   dispatchMode: DispatchMode;
   id: string;
   name: string;
+
+  /**
+   * Contract 29: fixed URL of the crest (null without crest)
+   */
+  tenantLogoUrl: string | null;
   timeZone: string;
 }

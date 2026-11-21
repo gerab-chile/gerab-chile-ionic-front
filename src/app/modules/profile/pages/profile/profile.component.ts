@@ -20,6 +20,7 @@ import {
   NoticeComponent,
   PasswordFieldComponent,
   SectionLabelComponent,
+  SignedImageComponent,
   SkeletonComponent,
   ToastService,
 } from 'src/ui';
@@ -49,6 +50,7 @@ const PASSWORD_SECTION = 'change-password';
     PasswordFieldComponent,
     NoticeComponent,
     SectionLabelComponent,
+    SignedImageComponent,
     SkeletonComponent,
   ],
   host: { class: 'grid items-start gap-3.5 @4xl:grid-cols-2' },
@@ -83,6 +85,7 @@ export class ProfileComponent {
   });
   readonly $statusCode = computed(() => this.$profile()?.statusCode ?? this.$whoami()?.user.statusCode ?? '');
   readonly $imageUrl = computed(() => this.$profile()?.profileImageUrl ?? this.$whoami()?.user.profileImageUrl ?? null);
+  readonly $imageExpiresAt = computed(() => this.$profile()?.profileImageUrlExpiresAt ?? this.$whoami()?.user.profileImageUrlExpiresAt ?? null);
   readonly $hasContact = computed(() => {
     const p = this.$profile();
     return !!(p && (p.address || p.cellphone || p.phone || p.city || p.communeName));
@@ -219,8 +222,8 @@ export class ProfileComponent {
   removeImage() {
     this.#profile.removeImage().subscribe({
       next: () => {
-        this.$profile.update((profile) => (profile ? { ...profile, profileImageUrl: null, profileImageFileId: null } : profile));
-        this.#whoami.patchUser({ profileImageUrl: null });
+        this.$profile.update((profile) => (profile ? { ...profile, profileImageUrl: null, profileImageUrlExpiresAt: null, profileImageFileId: null } : profile));
+        this.#whoami.patchUser({ profileImageUrl: null, profileImageUrlExpiresAt: null });
         this.#toast.show('Foto quitada.', 'success');
       },
       error: () => this.#toast.show('No pudimos quitar la foto. Inténtalo de nuevo.', 'error'),

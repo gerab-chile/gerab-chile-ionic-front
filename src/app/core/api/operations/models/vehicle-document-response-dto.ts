@@ -9,9 +9,19 @@ export interface VehicleDocumentResponseDto {
   fileContentType: string | null;
 
   /**
+   * Contract 29: the file, to renew its URL with GET /files/{fileId}/url
+   */
+  fileId: string | null;
+
+  /**
    * Signed URL of 10 minutes (null: without a file)
    */
   fileUrl: string | null;
+
+  /**
+   * Contract 29: when the URL expires (ask GET /files/{fileId}/url before); null without URL
+   */
+  fileUrlExpiresAt: string | null;
   id: string;
 
   /**

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { FilesService } from 'src/app/core/services/files';
 import { VEHICLE_TYPE_LABELS } from 'src/app/modules/tenant-setup/data-access/operations-labels';
 import { FUEL_LABELS, thousands } from 'src/app/modules/unit/data-access/vehicle-tablet.labels';
-import { ButtonComponent, ChipComponent, ChipVariant, ColumnChartComponent, ColumnPoint, HeadingComponent, IconComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption, StatComponent } from 'src/ui';
+import { ButtonComponent, ChipComponent, ChipVariant, ColumnChartComponent, ColumnPoint, HeadingComponent, IconComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption, StatComponent, ToastService } from 'src/ui';
 import { documentLabel, HistoryLog, longDate, MaintenanceOrder, MaintenanceStatusInput, shortDate, VehicleAttentionKind, VehicleDocument, VehicleHistory } from '../../../data-access';
 
 type Tab = 'summary' | 'logs' | 'orders' | 'documents';
@@ -161,8 +162,8 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
                 <span class="text-caption" [class]="document.state === 'OK' || document.superseded ? 'text-muted-foreground' : 'text-warning font-bold'">
                   {{ document.state === 'EXPIRED' ? 'Venció el ' : 'Vence el ' }}{{ longDate(document.expiresOn) }}
                 </span>
-                @if (document.fileUrl) {
-                  <a class="text-caption text-accent underline-offset-4 hover:underline" target="_blank" rel="noopener" [href]="document.fileUrl">Ver archivo</a>
+                @if (document.fileUrl || document.fileId) {
+                  <button type="button" class="text-caption text-accent self-start underline-offset-4 hover:underline" (click)="openFile(document)">Ver archivo</button>
                 }
               </div>
               @if ($canManage() && !document.superseded) {
@@ -183,6 +184,21 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
   `,
 })
 export class VehicleHistoryComponent {
+  readonly #files = inject(FilesService);
+  readonly #toast = inject(ToastService);
+
+  /** Abre el archivo con una URL vigente: la de la lista vence a los 10 minutos (contrato 29). */
+  protected openFile(document: VehicleDocument) {
+    const target = window.open('', '_blank');
+    void this.#files.freshUrl(document.fileUrl, document.fileUrlExpiresAt, document.fileId).then((url) => {
+      if (url && target) target.location.href = url;
+      else {
+        target?.close();
+        this.#toast.show('El archivo ya no está disponible.', 'warning');
+      }
+    });
+  }
+
   readonly $history = input.required<VehicleHistory>({ alias: 'history' });
   /** La flota dice si está en una emergencia (la hoja de vida trae el estado del carro). */
   readonly $onIncident = input(false, { alias: 'onIncident' });

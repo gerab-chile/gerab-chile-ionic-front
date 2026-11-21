@@ -22,3 +22,4 @@ export * from './radio';
 export * from './choice-chip';
 export * from './qr-code';
 export * from './hydrant-mark';
+export * from './signed-image';

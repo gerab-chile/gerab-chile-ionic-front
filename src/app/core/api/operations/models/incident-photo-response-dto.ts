@@ -4,6 +4,11 @@
 export interface IncidentPhotoResponseDto {
   by: string | null;
   caption: string | null;
+
+  /**
+   * Contract 29: the file, to renew its URL with GET /files/{fileId}/url
+   */
+  fileId: string;
   id: string;
   lat: number | null;
   lng: number | null;
@@ -13,4 +18,9 @@ export interface IncidentPhotoResponseDto {
    * Signed URL of 10 minutes
    */
   url: string | null;
+
+  /**
+   * Contract 29: when the URL expires (ask GET /files/{fileId}/url before); null without URL
+   */
+  urlExpiresAt: string | null;
 }

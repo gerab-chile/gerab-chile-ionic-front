@@ -8719,6 +8719,350 @@
         ]
       }
     },
+    "/operations/api/incidents/{incidentId}/missing-persons/{id}/photo": {
+      "post": {
+        "description": "Step 1 of 3: PUT the file to uploadUrl with uploadHeaders, then POST …/photo/{fileId}/confirm. JPEG or PNG up to 5 MB. The photo goes in the record (also the public one: tablet, alarm, phone) and in the case report; it is purged with the retention of the fire department",
+        "operationId": "createIncidentMissingPersonPhoto",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissingPersonPhotoUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonPhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED { allowed } (JPEG or PNG) · FILE_TOO_LARGE { maxBytes } (5 MB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `searches:command` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the record do not exist, or are of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · MISSING_PERSON_PURGED (purged by the retention)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload URL of the photo of a person searched (contract 29)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "searches:command",
+          "incidents:command"
+        ]
+      },
+      "delete": {
+        "description": "The file is deleted; a line in the log without personal data. Idempotent",
+        "operationId": "deleteIncidentMissingPersonPhoto",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record without photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `searches:command` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the record do not exist, or are of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · MISSING_PERSON_PURGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the photo of a person searched (contract 29)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "searches:command",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{incidentId}/missing-persons/{id}/photo/{fileId}/confirm": {
+      "post": {
+        "description": "Step 3 of 3: checks in S3 the type and the size; it is the photo of the record and the old one is deleted. A line in the log without personal data, and incident.updated. Idempotent",
+        "operationId": "createIncidentMissingPersonPhotoConfirmation",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record with its photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingPersonResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED: what was uploaded is not JPEG or PNG of up to 5 MB (it is deleted)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `searches:command` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FILE_NOT_FOUND (not a photo of this fire department) · the emergency or the record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED (PUT it first) · INCIDENT_CLOSED · MISSING_PERSON_PURGED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the photo of a person searched (contract 29)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "searches:command",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/files/{fileId}/url": {
+      "get": {
+        "description": "Before a URL expires (urlExpiresAt), without reading again the whole resource. It checks the fire department and that who asks reads the resource of the file, with the same rule of its read: the photos of the field report, the PDF of the report, the documents of the vehicles, the photos of the clues, the case reports (with medical data also searches:see-sensitive) and the photo of a person searched. The crest does not expire; the profile photo is renewed with whoami (12 hours)",
+        "operationId": "findFileUrl",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindFileUrlResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see` or `fleet:manage` or `tenant-settings:manage` or `searches:command` or `searches:fatal-notice` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FILE_NOT_FOUND: it does not exist, is of another fire department, was deleted or who asks can not read it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A new signed URL of a file (contract 29)",
+        "tags": [
+          "Files"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "reports:see",
+          "fleet:manage",
+          "tenant-settings:manage",
+          "searches:command",
+          "searches:fatal-notice",
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/me/command-incidents": {
       "get": {
         "description": "Not closed (also OPERATIONALLY_CLOSED, to sign) where my firefighter responded «voy», goes in a vehicle or is in charge. isCommander: «Panel del oficial a cargo»; if not, «Tomar el mando». Empty without a firefighter linked.",
@@ -13708,6 +14052,10 @@
     },
     {
       "name": "Realtime",
+      "description": ""
+    },
+    {
+      "name": "Files",
       "description": ""
     }
   ],
@@ -19283,6 +19631,31 @@
           "nearestOutside"
         ]
       },
+      "MissingPersonPhotoResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Renew the URL with GET /files/{fileId}/url"
+          },
+          "url": {
+            "type": "string",
+            "description": "Signed URL of 10 minutes (CloudFront, or presigned S3 without CDN)"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When url expires"
+          }
+        },
+        "required": [
+          "fileId",
+          "url",
+          "urlExpiresAt"
+        ]
+      },
       "MissingPersonLastSeenResponseDto": {
         "type": "object",
         "properties": {
@@ -19407,6 +19780,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "photo": {
+            "nullable": true,
+            "description": "Contract 29: the photo, also in the public record (tablet, alarm, the phone in the field); null without photo or after the purge",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonPhotoResponseDto"
+              }
+            ]
+          },
           "fullName": {
             "type": "string",
             "nullable": true,
@@ -19492,11 +19874,6 @@
             "example": 3,
             "description": "Send it in the PUT to edit (409 STALE_MISSING_PERSON if another change was saved first)"
           },
-          "photo": {
-            "type": "null",
-            "nullable": true,
-            "description": "Reserved for the photo (T-021): always null"
-          },
           "sensitive": {
             "nullable": true,
             "description": "Only with searches:see-sensitive (each access is audited); null without it or without sensitive data",
@@ -19526,6 +19903,7 @@
         },
         "required": [
           "id",
+          "photo",
           "fullName",
           "alias",
           "age",
@@ -19541,7 +19919,6 @@
           "purgedAt",
           "incidentId",
           "version",
-          "photo",
           "sensitive",
           "sensitiveHidden",
           "createdAt",
@@ -20664,6 +21041,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "photo": {
+            "nullable": true,
+            "description": "Contract 29: the photo, also in the public record (tablet, alarm, the phone in the field); null without photo or after the purge",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonPhotoResponseDto"
+              }
+            ]
+          },
           "fullName": {
             "type": "string",
             "nullable": true,
@@ -20743,6 +21129,7 @@
         },
         "required": [
           "id",
+          "photo",
           "fullName",
           "alias",
           "age",
@@ -25115,6 +25502,17 @@
             "type": "string",
             "nullable": true,
             "description": "Signed, 10 minutes"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 29: when the URL expires (ask GET /files/{fileId}/url before); null without URL"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 29: the file, to renew its URL with GET /files/{fileId}/url"
           }
         },
         "required": [
@@ -25122,7 +25520,9 @@
           "kind",
           "takenAt",
           "sha256",
-          "url"
+          "url",
+          "urlExpiresAt",
+          "fileId"
         ]
       },
       "SearchClueCustodyResponseDto": {
@@ -27283,6 +27683,78 @@
           }
         }
       },
+      "MissingPersonPhotoUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "image/jpeg or image/png (what the PDF of the case report embeds)"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 812345,
+            "description": "Bytes, up to 5 MB"
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "MissingPersonPhotoUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Confirm it after the PUT: POST …/photo/{fileId}/confirm"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "PUT the file here (presigned S3 URL)"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "Content-Type": "image/jpeg"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The upload URL expires (15 minutes)"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "FindFileUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "A new signed URL (CloudFront, or presigned S3 without CDN)"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When it expires: the validity of its folder (10 minutes)"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ]
+      },
       "CommandIncidentResponseDto": {
         "type": "object",
         "properties": {
@@ -28222,6 +28694,17 @@
             "nullable": true,
             "description": "Signed URL of 10 minutes"
           },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 29: when the URL expires (ask GET /files/{fileId}/url before); null without URL"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 29: the file, to renew its URL with GET /files/{fileId}/url"
+          },
           "by": {
             "type": "string",
             "nullable": true,
@@ -28235,6 +28718,8 @@
           "lng",
           "caption",
           "url",
+          "urlExpiresAt",
+          "fileId",
           "by"
         ]
       },
@@ -33541,6 +34026,18 @@
             "nullable": true,
             "description": "Signed URL of 10 minutes (null: without a file)"
           },
+          "fileUrlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 29: when the URL expires (ask GET /files/{fileId}/url before); null without URL"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 29: the file, to renew its URL with GET /files/{fileId}/url"
+          },
           "fileContentType": {
             "type": "string",
             "nullable": true,
@@ -33565,6 +34062,8 @@
           "superseded",
           "notes",
           "fileUrl",
+          "fileUrlExpiresAt",
+          "fileId",
           "fileContentType",
           "createdAt",
           "updatedAt"

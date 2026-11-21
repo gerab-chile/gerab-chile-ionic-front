@@ -102,6 +102,7 @@ export function toMissingPersonCard(person: MissingPerson | MissingPersonPublic)
     rows,
     sensitive,
     sensitiveHidden: 'sensitiveHidden' in person && person.sensitiveHidden,
+    photo: !person.purgedAt && person.photo ? { src: person.photo.url, expiresAt: person.photo.urlExpiresAt, fileId: person.photo.fileId } : null,
     purged: person.purgedAt ? `Los datos que identificaban a la persona se borraron el ${dateTime(person.purgedAt)}, como pide el plazo del cuerpo.` : null,
   };
 }

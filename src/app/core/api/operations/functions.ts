@@ -105,6 +105,12 @@ export type { UpdateIncidentMissingPerson$Params as UpdateIncidentMissingPerson$
 export { updateIncidentMissingPerson as updateIncidentMissingPerson } from './fn/incidents/update-incident-missing-person';
 export type { DeleteIncidentMissingPerson$Params as DeleteIncidentMissingPerson$Params } from './fn/incidents/delete-incident-missing-person';
 export { deleteIncidentMissingPerson as deleteIncidentMissingPerson } from './fn/incidents/delete-incident-missing-person';
+export type { CreateIncidentMissingPersonPhoto$Params as CreateIncidentMissingPersonPhoto$Params } from './fn/incidents/create-incident-missing-person-photo';
+export { createIncidentMissingPersonPhoto as createIncidentMissingPersonPhoto } from './fn/incidents/create-incident-missing-person-photo';
+export type { DeleteIncidentMissingPersonPhoto$Params as DeleteIncidentMissingPersonPhoto$Params } from './fn/incidents/delete-incident-missing-person-photo';
+export { deleteIncidentMissingPersonPhoto as deleteIncidentMissingPersonPhoto } from './fn/incidents/delete-incident-missing-person-photo';
+export type { CreateIncidentMissingPersonPhotoConfirmation$Params as CreateIncidentMissingPersonPhotoConfirmation$Params } from './fn/incidents/create-incident-missing-person-photo-confirmation';
+export { createIncidentMissingPersonPhotoConfirmation as createIncidentMissingPersonPhotoConfirmation } from './fn/incidents/create-incident-missing-person-photo-confirmation';
 export type { CreateCall$Params as CreateCall$Params } from './fn/calls/create-call';
 export { createCall as createCall } from './fn/calls/create-call';
 export type { FindTenantSettings$Params as FindTenantSettings$Params } from './fn/tenant-settings/find-tenant-settings';
@@ -279,6 +285,8 @@ export type { CreateIncidentSearchSectorStatusChange$Params as CreateIncidentSea
 export { createIncidentSearchSectorStatusChange as createIncidentSearchSectorStatusChange } from './fn/searches/create-incident-search-sector-status-change';
 export type { UpdateIncidentSearchTeam$Params as UpdateIncidentSearchTeam$Params } from './fn/searches/update-incident-search-team';
 export { updateIncidentSearchTeam as updateIncidentSearchTeam } from './fn/searches/update-incident-search-team';
+export type { FindFileUrl$Params as FindFileUrl$Params } from './fn/files/find-file-url';
+export { findFileUrl as findFileUrl } from './fn/files/find-file-url';
 export type { FindAllMyCommandIncidents$Params as FindAllMyCommandIncidents$Params } from './fn/command-officer-app/find-all-my-command-incidents';
 export { findAllMyCommandIncidents as findAllMyCommandIncidents } from './fn/command-officer-app/find-all-my-command-incidents';
 export type { FindIncidentCommandPanel$Params as FindIncidentCommandPanel$Params } from './fn/command-officer-app/find-incident-command-panel';

@@ -10,6 +10,7 @@ import {
   MissingPersonCardComponent,
   NoticeComponent,
   SectionLabelComponent,
+  SignedImageComponent,
   ToastService,
 } from 'src/ui';
 import { draftFromMissingPerson, emptyMissingPersonDraft, MissingPersonDraft, missingPersonDraftProblem, missingPersonDraftToInput } from './missing-person-draft';
@@ -25,7 +26,7 @@ import { MissingPersonsApi } from './missing-persons.api';
  */
 @Component({
   selector: 'app-missing-persons-section',
-  imports: [ButtonComponent, FormSheetComponent, IconComponent, MissingPersonCardComponent, MissingPersonFormComponent, NoticeComponent, SectionLabelComponent],
+  imports: [ButtonComponent, FormSheetComponent, IconComponent, MissingPersonCardComponent, MissingPersonFormComponent, NoticeComponent, SectionLabelComponent, SignedImageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3 empty:hidden' },
   template: `
@@ -61,6 +62,31 @@ import { MissingPersonsApi } from './missing-persons.api';
 
     <app-form-sheet [open]="$open()" [title]="$editing() ? 'Ficha de ' + name($editing()!) : 'Persona buscada'" description="Lo que ven todos los que buscan. Se puede corregir a medida que llega información." (dismiss)="close()">
       @if ($open()) {
+        @if ($editing(); as editing) {
+          <div class="flex flex-wrap items-center gap-3">
+            @if (editing.photo; as photo) {
+              <app-signed-image class="rounded-tile border-border size-20 shrink-0 border" [alt]="'Foto de ' + name(editing)" [src]="photo.url" [expiresAt]="photo.urlExpiresAt" [fileId]="photo.fileId" />
+            } @else {
+              <span class="bg-muted text-muted-foreground rounded-tile flex size-20 shrink-0 items-center justify-center" aria-hidden="true"><app-icon name="camera" [size]="24" /></span>
+            }
+            <span class="flex min-w-40 grow basis-0 flex-col">
+              <span class="text-body font-bold">{{ editing.photo ? 'Foto de la persona' : 'Sin foto' }}</span>
+              <span class="text-caption text-muted-foreground">JPEG o PNG de hasta 5 MB. La ven los equipos en terreno; no va en el aviso al celular.</span>
+            </span>
+            <span class="flex flex-wrap gap-2">
+              @if (editing.photo) {
+                <button app-button type="button" variant="text" [disabled]="$photoBusy()" (click)="removePhoto()">Quitar foto</button>
+              }
+              <button app-button type="button" variant="tonal" [loading]="$photoBusy()" (click)="photoInput.click()">
+                <app-icon name="camera" [size]="18" />
+                {{ editing.photo ? 'Cambiar foto' : 'Agregar foto' }}
+              </button>
+            </span>
+            <input #photoInput type="file" class="sr-only" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true" (change)="photoPicked(photoInput)" />
+          </div>
+        } @else {
+          <p class="text-caption text-muted-foreground">La foto se agrega después de guardar la ficha.</p>
+        }
         <app-missing-person-form prefix="mp-sheet" [sensitive]="$canSeeSensitive()" [draft]="$draft()" (draftChange)="$draft.set($event)" />
         @if ($editing()?.sensitiveHidden) {
           <app-notice variant="info">Hay datos médicos y de contacto que no puedes ver. Al guardar se conservan.</app-notice>
@@ -99,6 +125,7 @@ export class MissingPersonsSectionComponent {
   protected readonly $draft = signal<MissingPersonDraft>(emptyMissingPersonDraft());
   protected readonly $problem = signal<string | null>(null);
   protected readonly $saving = signal(false);
+  protected readonly $photoBusy = signal(false);
   protected readonly $canSeeSensitive = computed(() => {
     const editing = this.$editing();
     if (editing) return !!editing.sensitive || (!editing.sensitiveHidden && this.#access.can(PERMISSIONS.SEARCHES.SEE_SENSITIVE));
@@ -163,6 +190,45 @@ export class MissingPersonsSectionComponent {
       });
   }
 
+  /** La foto se sube aparte de «Guardar»: queda al tiro y la ficha vuelve con su versión nueva. */
+  protected async photoPicked(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    const person = this.$editing();
+    if (!file || !person) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) return this.$problem.set('La foto tiene que ser JPEG o PNG.');
+    if (file.size > PHOTO_MAX_BYTES) return this.$problem.set('La foto pesa más de 5 MB. Achícala e inténtalo de nuevo.');
+    this.$problem.set(null);
+    this.$photoBusy.set(true);
+    try {
+      this.$editing.set(await this.#api.uploadPhoto(this.$incidentId(), person.id, file));
+      this.#toast.show('Foto guardada. Los equipos ya la ven.');
+      this.$changed.emit();
+    } catch (error) {
+      this.$problem.set(missingPersonError(readApiError(error).code));
+    } finally {
+      this.$photoBusy.set(false);
+    }
+  }
+
+  protected async removePhoto() {
+    const person = this.$editing();
+    if (!person) return;
+    const accepted = await this.#confirm.ask({ title: 'Quitar la foto', message: `Se borra la foto de ${missingPersonName(person)}.`, confirmText: 'Quitar foto', destructive: true });
+    if (!accepted) return;
+    this.$photoBusy.set(true);
+    this.#api
+      .removePhoto(this.$incidentId(), person.id)
+      .pipe(finalize(() => this.$photoBusy.set(false)))
+      .subscribe({
+        next: (saved) => {
+          this.$editing.set(saved);
+          this.$changed.emit();
+        },
+        error: (error) => this.$problem.set(missingPersonError(readApiError(error).code)),
+      });
+  }
+
   protected async remove() {
     const person = this.$editing();
     if (!person) return;
@@ -188,13 +254,24 @@ export class MissingPersonsSectionComponent {
   }
 }
 
-/** Los errores del contrato 23 en palabras. */
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Los errores del contrato 23 (y de la foto, contrato 29) en palabras. */
 export function missingPersonError(code: string | null): string {
   switch (code) {
     case 'INCIDENT_CLOSED':
       return 'La emergencia ya está cerrada: la ficha no se puede cambiar.';
     case 'MISSING_PERSON_IDENTITY':
       return 'Escribe el nombre o, si no se sabe, una descripción de la persona.';
+    case 'MISSING_PERSON_PURGED':
+      return 'Los datos de esta ficha ya se borraron por el plazo del cuerpo.';
+    case 'FILE_TYPE_NOT_ALLOWED':
+      return 'La foto tiene que ser JPEG o PNG.';
+    case 'FILE_TOO_LARGE':
+      return 'La foto pesa más de 5 MB. Achícala e inténtalo de nuevo.';
+    case 'FILE_NOT_UPLOADED':
+    case 'UPLOAD_FAILED':
+      return 'La foto no alcanzó a subirse. Inténtalo de nuevo.';
     case 'MISSING_PERSONS_LIMIT':
       return `Una emergencia tiene hasta ${MISSING_PERSONS_MAX} fichas.`;
     case 'PERMISSION_DENIED':
