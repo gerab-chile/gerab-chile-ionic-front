@@ -1,36 +1,37 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>GERAB · Siempre 0-9</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Alarmas, disponibilidad y bitácora de tu cuerpo de bomberos, en tu bolsillo.">
-  <link rel="canonical" href="https://gerab.cl/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="GERAB">
-  <meta property="og:url" content="https://gerab.cl/">
-  <meta property="og:title" content="GERAB · Siempre 0-9">
-  <meta property="og:locale" content="es_CL">
-  <meta name="twitter:card" content="summary">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#B3161B">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="icon" type="image/svg+xml" href="assets/brand/gerab-icono-rojo.svg">
-  <!-- Aplica el modo antes de pintar (la página es HTML estático): por defecto, el del dispositivo. -->
-  <script>
-    (function () {
-      try {
-        var mode = null;
-        try { mode = localStorage.getItem('gerab-landing.mode'); } catch (e) {}
-        mode = mode || 'system';
-        var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    })();
-  </script>
-</head>
-<body>
-  <lnd-root></lnd-root>
-</body>
+<!DOCTYPE html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <title>GERAB · Central de alarmas para cuerpos de bomberos</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="GERAB une la central, los carros y los voluntarios en una sola emergencia: del llamado al parte, con hora y autor. Siempre 0-9." />
+    <meta name="theme-color" content="#161616" />
+    <link rel="canonical" href="https://gerab.cl/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GERAB" />
+    <meta property="og:url" content="https://gerab.cl/" />
+    <meta property="og:title" content="GERAB · La central de alarmas que tu cuerpo merece" />
+    <meta property="og:description" content="Del llamado al parte, con hora y autor en cada paso. Siempre 0-9." />
+    <meta property="og:locale" content="es_CL" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="assets/brand/gerab-simbolo-color.svg" />
+    <link rel="preload" href="assets/fonts/BigShoulders-Bold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="assets/fonts/WorkSans-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <!-- Las animaciones de entrada se activan antes de pintar. Sin JavaScript, todo se ve igual (landing.css). -->
+    <script>
+      (function () {
+        try {
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            document.documentElement.classList.add('fx');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <lnd-root></lnd-root>
+  </body>
 </html>

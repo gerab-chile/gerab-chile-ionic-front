@@ -4,10 +4,7 @@
 @source '../../../src/ui';
 
 /*
- * Landing (gerab.cl). Usa los mismos tokens de marca que la app (src/theme/tokens.css).
+ * Landing (gerab.cl): diseño propio de la web comercial (landing.css), con las fuentes empaquetadas de tokens.css.
  * El efecto vidrio solo se permite aquí, y nunca sobre el logo.
  */
-
-html {
-  scroll-behavior: smooth;
-}
+@import './landing.css';

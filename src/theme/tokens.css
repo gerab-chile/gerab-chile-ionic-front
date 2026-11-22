@@ -78,6 +78,22 @@
   --spacing-touch: var(--touch-value);
 }
 
+/*
+ * Web comercial (gerab.cl, projects/landing): colores fijos, que no cambian con el modo. Alterna bloques claros
+ * (paper) y de noche (night). Tokens agregados para la landing; la app no los usa.
+ */
+@theme {
+  --color-night: #161616;
+  --color-night-2: #1F1E1C;
+  --color-night-3: #2A2926;
+  --color-night-line: #34322E;
+  --color-night-muted: #B9B3A7;
+  --color-paper: #F4F1EA;
+  --color-cream: #FFF5DC;
+  --color-ember: #D7262C;
+  --color-signal: #3CCB7F;
+}
+
 @layer base {
   :root {
     --background: #F4F1EA; --foreground: #161616;

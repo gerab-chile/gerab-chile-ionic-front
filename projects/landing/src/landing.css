@@ -1,0 +1,412 @@
+/*
+ * GERAB · gerab.cl. Lo visual va en Tailwind, en las plantillas, con los tokens de src/theme/tokens.css. Aquí queda
+ * solo lo que Tailwind no expresa bien: las animaciones (@keyframes) y los estados que cambia el script de la landing
+ * (ui/effects.ts): apariciones al bajar, el divisor del antes y después, la forma del equipo en «Cómo funciona», el
+ * acordeón, los degradados y máscaras del hero. El vidrio solo se usa aquí, nunca sobre el logo.
+ */
+
+@theme {
+  --animate-breathe: breathe 7s ease-in-out infinite;
+  --animate-beacon: beacon 2s infinite;
+  --animate-blink: blink 1.2s steps(2) infinite;
+  --animate-dash: dash 1.2s linear infinite;
+  --animate-ring: ring 2s ease-out infinite;
+  --animate-ticker: ticker 48s linear infinite;
+  --animate-wheel: wheel 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  --animate-press: press 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  --animate-log-in: log-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --ease-landing: cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes breathe {
+    50% {
+      transform: scale(1.08);
+      opacity: 0.85;
+    }
+  }
+  @keyframes beacon {
+    0% {
+      box-shadow: 0 0 0 0 rgb(60 203 127 / 0.6);
+    }
+    70% {
+      box-shadow: 0 0 0 10px rgb(60 203 127 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(60 203 127 / 0);
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.2;
+    }
+  }
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -13;
+    }
+  }
+  @keyframes ring {
+    from {
+      transform: scale(0.6);
+      opacity: 1;
+    }
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes wheel {
+    0% {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes press {
+    0%,
+    70%,
+    100% {
+      transform: scale(1);
+    }
+    76% {
+      transform: scale(0.95);
+    }
+  }
+  @keyframes log-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes wave {
+    50% {
+      height: 100%;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+    color-scheme: light;
+  }
+  body {
+    @apply bg-paper text-night sm:text-body-lg overflow-x-hidden font-sans text-base antialiased;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  ::selection {
+    @apply bg-alarm text-night;
+  }
+  :focus-visible {
+    @apply outline-alarm outline-3 outline-offset-3 rounded-md;
+  }
+}
+
+/* ---------- Apariciones (el script pone .fx en <html> antes de pintar; sin él, todo se ve) ---------- */
+.fx [data-reveal] {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 1s var(--ease-landing), transform 1s var(--ease-landing);
+  transition-delay: var(--d, 0s);
+}
+.fx [data-reveal='left'] {
+  transform: translateX(-48px);
+}
+.fx [data-reveal='right'] {
+  transform: translateX(48px);
+}
+.fx [data-reveal='scale'] {
+  transform: scale(0.94);
+}
+.fx [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+.fx .lnd-fade {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.9s var(--ease-landing), transform 0.9s var(--ease-landing);
+  transition-delay: var(--d, 0s);
+}
+.fx .ready .lnd-fade {
+  opacity: 1;
+  transform: none;
+}
+.fx .lnd-line > span {
+  display: inline-block;
+  transform: translateY(105%);
+  transition: transform 1.1s var(--ease-landing);
+  transition-delay: var(--d, 0s);
+}
+.fx .ready .lnd-line > span {
+  transform: none;
+}
+.split-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.06em;
+}
+.split-word > span {
+  display: inline-block;
+  transform: translateY(110%);
+  transition: transform 0.9s var(--ease-landing);
+  transition-delay: calc(var(--i) * 45ms);
+}
+.in .split-word > span {
+  transform: none;
+}
+
+/* ---------- Botón: brillo que sigue al puntero ---------- */
+.lnd-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.22), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.lnd-btn:hover::after {
+  opacity: 1;
+}
+
+/* ---------- Hero: cuadrícula, resplandor y consola ---------- */
+.lnd-hero-grid {
+  background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 70% 40%, #000 30%, transparent 80%);
+}
+.lnd-hero-glow {
+  background: radial-gradient(circle, rgb(179 22 27 / 0.42), rgb(242 183 5 / 0.08) 45%, transparent 68%);
+}
+.lnd-console {
+  background: linear-gradient(160deg, rgb(44 42 38 / 0.92), rgb(28 27 25 / 0.94));
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  contain: layout paint;
+  transform: perspective(1400px) rotateY(var(--ry, -8deg)) rotateX(var(--rx, 4deg));
+  transition: transform 0.6s var(--ease-landing);
+}
+@media (max-width: 1023px) {
+  .lnd-console {
+    transform: none;
+  }
+}
+.lnd-console-map {
+  background: radial-gradient(circle at 60% 40%, rgb(242 183 5 / 0.06), transparent 60%);
+}
+.lnd-glass {
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+.lnd-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- Antes y después: el divisor ---------- */
+.lnd-compare {
+  --pos: 50%;
+}
+.lnd-compare-after {
+  clip-path: inset(0 0 0 var(--pos));
+}
+.lnd-compare-handle {
+  left: var(--pos);
+}
+
+/* ---------- Cómo funciona: la forma del equipo y lo que se está escribiendo ---------- */
+.lnd-device {
+  width: min(100%, 560px);
+  aspect-ratio: 4 / 3;
+  transition: width 0.5s var(--ease-landing), aspect-ratio 0.5s var(--ease-landing),
+    border-radius 0.5s var(--ease-landing);
+}
+.lnd-device[data-form='phone'] {
+  width: min(100%, 300px);
+  aspect-ratio: 9 / 18.5;
+  border-radius: 40px;
+}
+.lnd-device[data-form='desk'] {
+  width: min(100%, 580px);
+  aspect-ratio: 16 / 11;
+}
+.lnd-device[data-form='phone'] .lnd-screen {
+  border-radius: 30px;
+}
+@media (max-width: 1023px) {
+  .lnd-device,
+  .lnd-device[data-form='desk'] {
+    width: min(100%, 360px);
+  }
+  .lnd-device[data-form='phone'] {
+    width: min(52%, 190px);
+  }
+}
+.lnd-rail {
+  transform-origin: 0 0;
+  transform: scaleY(0);
+}
+.lnd-typing::after {
+  content: '▍';
+  color: var(--color-alarm);
+  animation: var(--animate-blink);
+  margin-left: 1px;
+}
+.lnd-check::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border: 2px solid var(--color-night);
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+.lnd-pulse::before,
+.lnd-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / 0.5);
+  animation: var(--animate-ring);
+}
+.lnd-pulse::after {
+  animation-delay: 0.9s;
+}
+
+/* ---------- Claves: pantalla de radio ---------- */
+.lnd-scanlines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px);
+}
+.lnd-wave i {
+  height: 20%;
+}
+.tx .lnd-wave i {
+  animation: wave 0.9s ease-in-out infinite;
+}
+
+/* ---------- Preguntas: el acordeón ---------- */
+.lnd-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.5s var(--ease-landing);
+}
+[aria-expanded='true'] + .lnd-answer {
+  grid-template-rows: 1fr;
+}
+.lnd-plus::before,
+.lnd-plus::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  margin: -1px 0 0 -6px;
+  background: currentColor;
+  transition: transform 0.4s var(--ease-landing);
+}
+.lnd-plus::after {
+  transform: rotate(90deg);
+}
+[aria-expanded='true'] .lnd-plus::after {
+  transform: rotate(0);
+}
+
+/* ---------- Precio y pie ---------- */
+.lnd-price-glow::after {
+  content: '';
+  position: absolute;
+  right: -80px;
+  top: -80px;
+  width: 320px;
+  height: 320px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(242 183 5 / 0.5), transparent 65%);
+}
+.lnd-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-night-line);
+  transition: color 0.6s;
+}
+.group:hover .lnd-outline {
+  color: var(--color-primary);
+  -webkit-text-stroke-color: var(--color-primary);
+}
+
+/* ---------- Módulos: luz que sigue al puntero ---------- */
+.lnd-spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, -100px) var(--my, -100px),
+    rgb(242 183 5 / 0.16),
+    transparent 45%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.lnd-spot:hover::before {
+  opacity: 1;
+}
+
+/* ---------- Movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
+  .split-word > span {
+    transform: none !important;
+  }
+  .lnd-console {
+    transform: none;
+  }
+}
+
+/* La cinta de claves se detiene al pasar el puntero. */
+.lnd-ticker:hover > * {
+  animation-play-state: paused;
+}
+
+/* Cada paso de «Cómo funciona» ocupa casi una pantalla, para que el equipo cambie al bajar. */
+.lnd-step {
+  min-height: 60vh;
+}
+@media (min-width: 1024px) {
+  .lnd-step {
+    min-height: 72vh;
+  }
+}
