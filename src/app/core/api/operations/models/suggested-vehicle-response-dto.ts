@@ -26,7 +26,7 @@ export interface SuggestedVehicleResponseDto {
   driversAtStation: number;
 
   /**
-   * null while there is no calculation of routes
+   * Contract 30: minutes from its station (route of HERE), only for the 5 available nearest in a straight line; they are sorted by it. null: the others, without a route provider, or HERE did not answer in 800 ms (then all by straight line)
    */
   etaMinutes: number | null;
 

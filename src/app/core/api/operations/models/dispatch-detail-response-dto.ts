@@ -10,6 +10,11 @@ import { VehicleType } from '../models/vehicle-type';
 export interface DispatchDetailResponseDto {
 
   /**
+   * Contract 30: the time of arrival of the last route (every 60 s en route)
+   */
+  arrivalAt: string | null;
+
+  /**
    * First time on scene
    */
   arrivedAt: string | null;
@@ -32,7 +37,7 @@ export interface DispatchDetailResponseDto {
   departedAt: string | null;
 
   /**
-   * null until there is a route
+   * Contract 30: minutes until the arrival while en route, ceil((arrivalAt - now) / 60); null without route (the front uses the straight line)
    */
   etaMinutes: number | null;
   id: string;
@@ -42,6 +47,11 @@ export interface DispatchDetailResponseDto {
    * Last GPS position of the tablet of the vehicle (contract 10); null if it never sent one
    */
   position: DispatchPositionResponseDto | null;
+
+  /**
+   * Contract 30: the meters of the route when it was calculated
+   */
+  routeDistanceMeters: number | null;
 
   /**
    * Real time of the current status

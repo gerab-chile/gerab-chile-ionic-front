@@ -3,7 +3,13 @@
 
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 export interface TabletOtherVehicleResponseDto {
+  arrivalAt: string | null;
   code: string;
+
+  /**
+   * Contract 30: minutes until its arrival while en route; null without route
+   */
+  etaMinutes: number | null;
   status: DispatchVehicleStatus;
   statusAt: string;
 }

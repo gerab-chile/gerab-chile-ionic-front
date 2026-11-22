@@ -103,7 +103,7 @@ export class UnitIncidentsComponent {
     if (code === 'SELF_DISPATCH_NOT_ALLOWED') return 'El cuerpo despacha por central: las alarmas llegan solas a la tablet.';
     return status === 0 ? 'No hay conexión. La lista se actualiza al recuperarla.' : 'No se pudieron cargar las emergencias.';
   });
-  protected readonly $others = computed(() => (this.$chosen()?.incident.dispatchedVehicles ?? []).map((vehicle) => ({ code: vehicle.code, status: 'EN_ROUTE' as const, statusAt: this.$chosen()!.at })));
+  protected readonly $others = computed(() => (this.$chosen()?.incident.dispatchedVehicles ?? []).map((vehicle) => ({ code: vehicle.code, status: 'EN_ROUTE' as const, statusAt: this.$chosen()!.at, etaMinutes: null, arrivalAt: null })));
 
   /**
    * Sin despacho no llegan `crewCandidates` (el contrato los trae dentro de `dispatch`): por ahora la tablet ofrece a

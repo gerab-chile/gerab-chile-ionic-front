@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
-import { HYDRANTS_ACCESS, PERMISSIONS, permissionGuard } from 'src/app/core/permissions';
+import { HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
 import { HydrantsComponent } from './pages/hydrants/hydrants.component';
+import { PremisesComponent } from './pages/premises/premises.component';
 import { ModulesComponent } from './pages/modules/modules.component';
 import { PermissionsComponent } from './pages/permissions/permissions.component';
 import { RolesComponent } from './pages/roles/roles.component';
@@ -31,6 +32,13 @@ const routes: Routes = [
     component: HydrantsComponent,
     canActivate: [permissionGuard],
     data: { permission: HYDRANTS_ACCESS },
+  },
+  {
+    // GET /premises acepta premises:manage, tenant-settings:manage o dispatch-center:operate (contrato 30).
+    path: 'premises',
+    component: PremisesComponent,
+    canActivate: [permissionGuard],
+    data: { permission: PREMISES_ACCESS },
   },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

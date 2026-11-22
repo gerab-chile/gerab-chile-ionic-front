@@ -37,6 +37,16 @@ export interface VehicleWithWarningsResponseDto {
    * At the last close; RESERVE or QUARTER: to refuel
    */
   fuelLevel: FuelLevel | null;
+
+  /**
+   * Contract 30: gross weight in tons, for the route of a truck (HERE); null: a generic truck
+   */
+  grossWeightTons: number | null;
+
+  /**
+   * Contract 30: height in meters, for the route of a truck (HERE); null: a generic truck
+   */
+  heightMeters: number | null;
   id: string;
 
   /**

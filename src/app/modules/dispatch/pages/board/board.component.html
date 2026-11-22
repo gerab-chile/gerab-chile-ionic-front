@@ -71,7 +71,8 @@
         (dispatchMore)="openDispatch()"
         (markControlled)="markControlled()"
         (closeIncident)="openClose()"
-        (assignCommander)="openCommander()">
+        (assignCommander)="openCommander()"
+        (addNote)="$noteIncidentId.set(incident.id)">
         <div missingPersons class="border-border flex flex-col gap-3 border-b px-4 py-3 empty:hidden">
           <app-missing-persons-section
             compact
@@ -221,6 +222,8 @@
       </button>
     </ng-container>
   </app-form-sheet>
+
+  <app-field-note-sheet [incidentId]="$noteIncidentId()" (saved)="noteSaved()" (dismiss)="$noteIncidentId.set(null)" />
 </app-tpl-ops-3col>
 
 @if ($detail(); as incident) {

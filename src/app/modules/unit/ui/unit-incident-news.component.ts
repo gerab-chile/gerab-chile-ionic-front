@@ -1,7 +1,10 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { toAttackCard } from 'src/app/shared/premises';
+import { minutesUntil } from 'src/app/shared/routing';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
-import { DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
-import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitHydrants } from '../data-access';
+import { AttackCardComponent, ToastService, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitHydrants, VehicleTabletApi } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
 
@@ -15,11 +18,11 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
 
 /**
  * Lo que llega de la emergencia mientras el carro va o está en el lugar: su estado según el mando, los avisos críticos,
- * la persona buscada (contrato 23), los grifos cercanos (contrato 20, tocar uno cambia su estado), las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
+ * la persona buscada (contrato 23), los grifos cercanos (contrato 20, tocar uno cambia su estado), la ficha del lugar (contrato 30), las primeras medidas de la clave (contrato 18) y los otros carros. En ruta va completo en la columna derecha; en el lugar, `compact`, con los carros en una línea.
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [AttackCardComponent, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -47,6 +50,8 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
 
     <app-nearby-hydrants actionable [nearby]="dispatch.incident.nearbyHydrants" [compact]="$compact()" (picked)="catalog.select($event)" />
 
+    <app-attack-card noteAction [card]="$attackCard()" [compact]="$compact()" (addNote)="$addNote.emit()" (fileOpened)="openFile($event)" />
+
     <app-first-actions [actions]="dispatch.incident.firstActions" [compact]="$compact()" />
 
     @if (dispatch.otherVehicles.length) {
@@ -57,7 +62,7 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
             <li class="flex items-center gap-3" [class]="$compact() ? 'text-body' : 'text-body-lg'">
               <app-status-dot [state]="dot[other.status] ?? 'inactive'" />
               <span class="font-mono" [class.w-14]="!$compact()">{{ other.code }}</span>
-              <span class="text-muted-foreground">{{ statusLabels[other.status] }} · {{ clock(other.statusAt) }}</span>
+              <span class="text-muted-foreground">{{ statusLabels[other.status] }} · {{ eta(other) ?? clock(other.statusAt) }}</span>
             </li>
           }
         </ul>
@@ -69,11 +74,38 @@ export class UnitIncidentNewsComponent {
   readonly $dispatch = input.required<TabletDispatch>({ alias: 'dispatch' });
   readonly $compact = input(false, { alias: 'compact', transform: booleanAttribute });
 
+  /** «Agregar nota del lugar» (contrato 30): la abre la pantalla que contiene la hoja. */
+  readonly $addNote = output<void>({ alias: 'addNote' });
+
   protected readonly catalog = inject(UnitHydrants);
+  readonly #api = inject(VehicleTabletApi);
+  readonly #toast = inject(ToastService);
+  protected readonly $attackCard = computed(() => toAttackCard(this.$dispatch().incident.attackCard));
   protected readonly clock = clockTime;
   /** Persona buscada (contrato 23): la ficha sin datos sensibles, arriba de los grifos. */
   protected readonly card = toMissingPersonCard;
   protected readonly dot = DOT;
   protected readonly statusLabels = DISPATCH_STATUS_LABELS;
+  /** «2 min» de un carro en ruta, descontado desde su hora de llegada; sin ruta, la hora de su estado. */
+  protected eta(other: TabletDispatch['otherVehicles'][number]): string | null {
+    if (other.status !== 'EN_ROUTE' && other.status !== 'ALERTED') return null;
+    const minutes = minutesUntil(other.arrivalAt) ?? other.etaMinutes;
+    return minutes === null ? null : `${minutes} min`;
+  }
+
+  /** Plano o foto de la ficha: la URL firmada se pide al abrirlo (solo los de la tarjeta de esta emergencia). */
+  protected openFile(fileId: string) {
+    const target = window.open('', '_blank');
+    firstValueFrom(this.#api.fileUrl(fileId)).then(
+      ({ url }: { url: string }) => {
+        if (target) target.location.href = url;
+      },
+      () => {
+        target?.close();
+        this.#toast.show('El archivo no está disponible sin conexión o ya no está en la ficha.', 'warning');
+      },
+    );
+  }
+
   protected readonly $news = computed(() => INCIDENT_NEWS[this.$dispatch().incident.status] ?? null);
 }

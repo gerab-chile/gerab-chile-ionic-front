@@ -25,6 +25,16 @@ export interface CreateVehicleRequestDto {
   companyId: string | null;
 
   /**
+   * Contract 30: gross weight in tons, for the route of a truck
+   */
+  grossWeightTons?: number | null;
+
+  /**
+   * Contract 30: height in meters, for the route of a truck
+   */
+  heightMeters?: number | null;
+
+  /**
    * Minimum crew to leave (contract 09): only a warning in the kiosk. null or absent = not defined
    */
   minimumCrew?: number | null;

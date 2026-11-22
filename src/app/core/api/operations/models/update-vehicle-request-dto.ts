@@ -21,6 +21,16 @@ export interface UpdateVehicleRequestDto {
   companyId?: string | null;
 
   /**
+   * Contract 30: gross weight in tons, for the route of a truck. null removes it
+   */
+  grossWeightTons?: number | null;
+
+  /**
+   * Contract 30: height in meters, for the route of a truck (HERE does not send it under a low bridge). null removes it
+   */
+  heightMeters?: number | null;
+
+  /**
    * Minimum crew to leave (contract 09): only a warning in the kiosk. null removes it
    */
   minimumCrew?: number | null;

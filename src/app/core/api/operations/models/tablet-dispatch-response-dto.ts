@@ -4,6 +4,7 @@
 import { CrewCandidateResponseDto } from '../models/crew-candidate-response-dto';
 import { CrewMemberResponseDto } from '../models/crew-member-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
+import { DispatchRouteResponseDto } from '../models/dispatch-route-response-dto';
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 import { TabletCriticalEventResponseDto } from '../models/tablet-critical-event-response-dto';
 import { TabletIncidentResponseDto } from '../models/tablet-incident-response-dto';
@@ -12,6 +13,7 @@ import { TabletPumpResponseDto } from '../models/tablet-pump-response-dto';
 import { TabletWaterResponseDto } from '../models/tablet-water-response-dto';
 export interface TabletDispatchResponseDto {
   alertedAt: string;
+  arrivalAt: string | null;
   arrivedAt: string | null;
 
   /**
@@ -37,13 +39,18 @@ export interface TabletDispatchResponseDto {
   distanceMeters: number | null;
 
   /**
-   * null until there is a route provider
+   * Contract 30: minutes until the arrival while en route (route of HERE), ceil((arrivalAt - now) / 60); null without route: use distanceMeters
    */
   etaMinutes: number | null;
   incident: TabletIncidentResponseDto;
   mode: DispatchMode;
   otherVehicles: Array<TabletOtherVehicleResponseDto>;
   pump: TabletPumpResponseDto;
+
+  /**
+   * Contract 30: the route while en route (line, next maneuvers in Spanish, from where). null: no route provider, no position nor station, or HERE did not answer. Offline: keep the last one
+   */
+  route: DispatchRouteResponseDto | null;
   status: DispatchVehicleStatus;
   statusAt: string;
 

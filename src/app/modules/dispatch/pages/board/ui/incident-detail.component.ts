@@ -1,6 +1,9 @@
 import { incidentTitle } from 'src/app/shared/drills';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { FilesService } from 'src/app/core/services/files';
+import { toAttackCard } from 'src/app/shared/premises';
+import { minutesUntil } from 'src/app/shared/routing';
+import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
 import {
   AGENCY_LABELS,
   clockTime,
@@ -26,12 +29,13 @@ const DOT: Record<string, string> = {
 /**
  * Detalle de la emergencia elegida (columna derecha de escritorio-01): clave, tiempo, dirección, cobertura, carros con
  * su estado (un toque para cambiarlo por radio), avisos a instituciones y acciones (despachar otro carro, controlado,
- * cierre operativo). Bajo el encabezado, las primeras medidas de la clave (contrato 18). La bitácora va aparte
+ * cierre operativo). Bajo el encabezado, las primeras medidas de la clave (contrato 18), los grifos cercanos y la ficha
+ * del lugar (contrato 30), con el tiempo de llegada de cada carro en ruta. La bitácora va aparte
  * (app-event-log).
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent],
+  imports: [AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
@@ -99,6 +103,12 @@ const DOT: Record<string, string> = {
       </div>
     }
 
+    @if ($attackCard(); as card) {
+      <div class="border-border border-b px-4 py-3">
+        <app-attack-card compact [noteAction]="$open()" [card]="card" (addNote)="$addNote.emit()" (fileOpened)="openFile($event)" />
+      </div>
+    }
+
     <section class="border-border flex flex-col gap-1 border-b px-4 py-3" aria-labelledby="dispatches-title">
       <div class="flex items-center gap-2">
         <app-section-label id="dispatches-title" class="grow">Carros en esta emergencia</app-section-label>
@@ -117,7 +127,7 @@ const DOT: Record<string, string> = {
           (click)="$changeDispatch.emit(dispatch)">
           <span class="size-2.5 shrink-0 rounded-full" [class]="dotOf(dispatch)" aria-hidden="true"></span>
           <span class="text-body-lg w-12 shrink-0 font-mono">{{ dispatch.vehicleCode }}</span>
-          <span class="grow">{{ statusOf(dispatch) }} · {{ time(dispatch.statusAt) }}</span>
+          <span class="grow">{{ statusOf(dispatch) }} · {{ eta(dispatch) ?? time(dispatch.statusAt) }}</span>
           @if (dispatch.task) {
             <span class="text-muted-foreground">{{ dispatch.task }}</span>
           }
@@ -190,7 +200,13 @@ export class IncidentDetailComponent {
   /** Contrato 20: un grifo cercano tocado, para cambiar su estado. */
   readonly $hydrantPicked = output<string>({ alias: 'hydrantPicked' });
 
+  /** Contrato 30: nota del lugar desde la central. */
+  readonly $addNote = output<void>({ alias: 'addNote' });
+
+  readonly #files = inject(FilesService);
+  readonly #toast = inject(ToastService);
   protected readonly time = clockTime;
+  protected readonly $attackCard = computed(() => toAttackCard(this.$incident().attackCard));
   protected readonly $open = computed(() => !['OPERATIONALLY_CLOSED', 'CLOSED'].includes(this.$incident().status));
   protected readonly $elapsed = computed(() => duration(this.$incident().createdAt, this.$now()));
   protected readonly $firstDeparture = computed(() => {
@@ -198,6 +214,25 @@ export class IncidentDetailComponent {
     return incident.firstDepartureAt ? duration(incident.createdAt, incident.firstDepartureAt, false) : null;
   });
   protected readonly $coverage = computed(() => coverageChips(this.$incident().coverage));
+
+  /** «llega en 4 min» de un carro en ruta (contrato 30), descontado desde su hora de llegada. */
+  protected eta(dispatch: DispatchDetail): string | null {
+    if (dispatch.vehicleStatus !== 'EN_ROUTE') return null;
+    const minutes = minutesUntil(dispatch.arrivalAt, this.$now().getTime()) ?? dispatch.etaMinutes;
+    return minutes === null ? null : `llega en ${minutes} min`;
+  }
+
+  /** Plano o foto de la ficha del lugar: la URL firmada se pide al abrirlo (contrato 29). */
+  protected openFile(fileId: string) {
+    const target = window.open('', '_blank');
+    void this.#files.renew(fileId).then((signed) => {
+      if (signed && target) target.location.href = signed.url;
+      else {
+        target?.close();
+        this.#toast.show('El archivo ya no está disponible.', 'warning');
+      }
+    });
+  }
 
   protected statusOf(dispatch: DispatchDetail): string {
     return DISPATCH_STATUS_LABELS[dispatch.vehicleStatus] ?? dispatch.vehicleStatus;

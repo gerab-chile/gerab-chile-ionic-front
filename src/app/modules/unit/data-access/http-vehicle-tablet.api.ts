@@ -15,6 +15,7 @@ import {
   findKioskPairingStatus,
   findVehicleLogCloseDraft,
   findVehicleTabletDispatchLog,
+  findVehicleTabletFileUrl,
   findVehicleTabletState,
   updateVehicleTabletDriver,
 } from 'src/app/core/api/operations/functions';
@@ -112,6 +113,10 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
 
   equipmentMovement(input: EquipmentMovementInput): Observable<EquipmentMovement> {
     return this.#withToken((context) => this.#api.invoke(createVehicleTabletEquipmentMovement, { body: input }, context));
+  }
+
+  fileUrl(fileId: string): Observable<Readonly<{ url: string; expiresAt: string | null }>> {
+    return this.#withToken((context) => this.#api.invoke(findVehicleTabletFileUrl, { fileId }, context));
   }
 
   hydrants(etag: string | null): Observable<Readonly<{ etag: string | null; hydrants: readonly Hydrant[] }> | null> {

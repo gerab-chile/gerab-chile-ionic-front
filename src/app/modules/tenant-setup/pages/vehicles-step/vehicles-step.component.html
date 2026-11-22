@@ -187,6 +187,17 @@
         </app-field>
       </div>
     </fieldset>
+    <fieldset class="flex flex-col gap-2">
+      <legend class="text-body text-muted-foreground pb-1">Tamaño del carro (opcional). La ruta en la tablet evita pasos bajo nivel y puentes con límite de peso.</legend>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <app-field label="Alto (m)" for="vehicle-height" [error]="fieldError('heightMeters')">
+          <input app-input mono id="vehicle-height" inputmode="decimal" maxlength="4" autocomplete="off" placeholder="3,2" formControlName="heightMeters" [invalid]="!!fieldError('heightMeters')" />
+        </app-field>
+        <app-field label="Peso bruto (t)" for="vehicle-weight" [error]="fieldError('grossWeightTons')">
+          <input app-input mono id="vehicle-weight" inputmode="decimal" maxlength="4" autocomplete="off" placeholder="16" formControlName="grossWeightTons" [invalid]="!!fieldError('grossWeightTons')" />
+        </app-field>
+      </div>
+    </fieldset>
     <app-field label="Capacidades (opcional)" for="vehicle-capabilities" hint="Separadas por coma. Por ejemplo: altura, rescate vehicular.">
       <input app-input id="vehicle-capabilities" formControlName="capabilities" />
     </app-field>

@@ -3,7 +3,17 @@
 
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 export interface DispatchedVehicleResponseDto {
+
+  /**
+   * Contract 30: the time of arrival (fixed between two calculations)
+   */
+  arrivalAt: string | null;
   code: string;
+
+  /**
+   * Contract 30: minutes until the arrival of a vehicle en route (route of HERE); null without route
+   */
+  etaMinutes: number | null;
   vehicleId: string;
   vehicleStatus: DispatchVehicleStatus;
 }

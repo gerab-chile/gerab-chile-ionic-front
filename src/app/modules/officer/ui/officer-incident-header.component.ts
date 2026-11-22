@@ -1,3 +1,4 @@
+import { minutesUntil } from 'src/app/shared/routing';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { DrillBannerComponent, HeadingComponent, IconComponent } from 'src/ui';
@@ -35,7 +36,7 @@ import { CommandPanel, rankPrefix, stopwatch } from '../data-access';
         @for (dispatch of incident.dispatches; track dispatch.id) {
           <li class="bg-muted text-body flex items-center gap-2 rounded-full px-3 py-1">
             <b class="font-mono font-semibold">{{ dispatch.vehicleCode }}</b>
-            <span class="text-muted-foreground first-letter:uppercase">{{ statusLabels[dispatch.vehicleStatus] ?? dispatch.vehicleStatus }}</span>
+            <span class="text-muted-foreground first-letter:uppercase">{{ statusLabels[dispatch.vehicleStatus] ?? dispatch.vehicleStatus }}{{ eta(dispatch) }}</span>
           </li>
         }
       </ul>
@@ -51,6 +52,13 @@ export class OfficerIncidentHeaderComponent {
   readonly $confirmType = output<void>({ alias: 'confirmType' });
 
   protected readonly statusLabels = VEHICLE_STATUS_LABELS;
+
+  /** « · 4 min» de un carro en ruta (contrato 30); `elapsed` cambia cada segundo y vuelve a pintar. */
+  protected eta(dispatch: CommandPanel['incident']['dispatches'][number]): string {
+    if (dispatch.vehicleStatus !== 'EN_ROUTE') return '';
+    const minutes = minutesUntil(dispatch.arrivalAt) ?? dispatch.etaMinutes;
+    return minutes === null ? '' : ` · ${minutes} min`;
+  }
   protected readonly $timer = computed(() => stopwatch(this.$elapsed()));
   /** La confirmada, si no la preliminar. */
   protected readonly $type = computed(() => {

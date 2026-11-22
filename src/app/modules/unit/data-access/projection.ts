@@ -56,7 +56,10 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
       if (status === 'IN_STATION' || status === 'OUT_OF_SERVICE') return finish(state, dispatch, status, event.occurredAt);
       // Al 6-9 el backend desconecta el grifo solo (contrato 21).
       const water = status === 'LEAVING_SCENE' ? { ...dispatch.water, hydrant: null, hydrantId: null, hydrantConnectedAt: null } : dispatch.water;
-      return { ...state, dispatch: { ...dispatch, status, statusAt: event.occurredAt, arrivedAt: status === 'ON_SCENE' ? event.occurredAt : dispatch.arrivedAt, water } };
+      // Al llegar (6-3) el backend deja de calcular la ruta (contrato 30).
+      const arrived = status === 'ON_SCENE';
+      const route = arrived ? { route: null, etaMinutes: null, arrivalAt: null } : {};
+      return { ...state, dispatch: { ...dispatch, status, statusAt: event.occurredAt, arrivedAt: arrived ? event.occurredAt : dispatch.arrivedAt, water, ...route } };
     }
     case 'PUMP_STARTED':
       return dispatch.pump.inUseSince ? state : { ...state, dispatch: { ...dispatch, pump: { ...dispatch.pump, inUseSince: event.occurredAt } } };
@@ -82,6 +85,26 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
     case 'WATER_LEVEL': {
       const tank = state.vehicle.waterTankLiters;
       return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, percent: event.percent, liters: tank === null ? null : Math.round((tank * event.percent) / 100) } } };
+    }
+    // Contrato 30: la nota del lugar se ve al instante, «Sin revisar», también sin señal.
+    case 'FIELD_NOTE': {
+      const card = dispatch.incident.attackCard;
+      const location = event.fieldNote.location ?? dispatch.incident.location;
+      if (!card || !location || card.fieldNotes.some((note) => note.id === event.id)) return state;
+      const note = {
+        id: event.id,
+        kind: event.fieldNote.kind,
+        title: event.fieldNote.title,
+        detail: event.fieldNote.detail ?? null,
+        severity: event.fieldNote.severity,
+        location,
+        reviewStatus: 'PENDING' as const,
+        origin: 'VEHICLE_TABLET' as const,
+        vehicleCode: state.vehicle.code,
+        authorName: null,
+        occurredAt: event.occurredAt,
+      };
+      return { ...state, dispatch: { ...dispatch, incident: { ...dispatch.incident, attackCard: { ...card, fieldNotes: [note, ...card.fieldNotes] } } } };
     }
     case 'CREW_CONFIRMED': {
       if (dispatch.crew.some((member) => member.firefighterId === event.firefighterId)) return state;
@@ -139,7 +162,9 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     incident: rest,
     distanceMeters,
     etaMinutes: null,
-    otherVehicles: dispatchedVehicles.map((vehicle) => ({ code: vehicle.code, status: 'EN_ROUTE', statusAt: at })),
+    arrivalAt: null,
+    route: null,
+    otherVehicles: dispatchedVehicles.map((vehicle) => ({ code: vehicle.code, status: 'EN_ROUTE', statusAt: at, etaMinutes: null, arrivalAt: null })),
     criticalEvents: [],
     crewCandidates: [],
     crew: [],

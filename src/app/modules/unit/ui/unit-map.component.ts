@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { environment } from 'src/environments/environment';
-import { IconComponent, MapComponent, MapHydrant, MapMarker } from 'src/ui';
+import { IconComponent, MapComponent, MapHydrant, MapMarker, MapTrack } from 'src/ui';
 import { HydrantNearby, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { GeoPoint, UnitHydrants } from '../data-access';
 
 /**
- * Mapa de la salida (decisión del usuario 1: «el mapa nunca desaparece de la tablet»): la emergencia y el carro, con
- * «Abrir en Waze» (T-046). Sin ruta paso a paso: la navegación la hace Waze. Encima, los grifos del cuerpo con su estado
+ * Mapa de la salida (decisión del usuario 1: «el mapa nunca desaparece de la tablet»): la emergencia, el carro y la
+ * ruta (contrato 30), con «Abrir en Waze» (T-046). La navegación por voz la hace Waze. Encima, los grifos del cuerpo con su estado
  * (contrato 20), también en reposo; tocar uno abre el cambio de su estado.
  */
 @Component({
@@ -16,7 +16,8 @@ import { GeoPoint, UnitHydrants } from '../data-access';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'rounded-card border-border relative block min-h-64 overflow-hidden border' },
   template: `
-    <app-map class="absolute! inset-0" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [label]="$label()" (hydrantClick)="catalog.select($event)" />
+    <app-map class="absolute! inset-0" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [tracks]="$tracks()" [label]="$label()" (hydrantClick)="catalog.select($event)" />
+    <ng-content />
     @if ($incident(); as incident) {
       <a
         class="bg-card text-card-foreground border-border text-body min-h-touch absolute bottom-3 left-3 flex items-center gap-2 rounded-full border px-4 font-bold shadow"
@@ -39,6 +40,9 @@ export class UnitMapComponent {
   /** Los cercanos a la emergencia, destacados. */
   readonly $nearby = input<HydrantNearby | null>(null, { alias: 'nearby' });
   readonly $label = input<string>('Mapa de la salida', { alias: 'label' });
+  /** La línea de la ruta hasta la emergencia (contrato 30). Encima va la próxima indicación (contenido proyectado). */
+  readonly $route = input<readonly GeoPoint[]>([], { alias: 'route' });
+  protected readonly $tracks = computed<MapTrack[]>(() => (this.$route().length > 1 ? [{ id: 'route', points: this.$route(), tone: 'info' }] : []));
 
   protected readonly $hydrants = computed<MapHydrant[]>(() => toMapHydrants(this.catalog.$hydrants(), nearbyIds(this.$nearby())));
 

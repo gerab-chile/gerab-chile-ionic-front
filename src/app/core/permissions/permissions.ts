@@ -8,6 +8,11 @@ export const PERMISSIONS = {
     SEE_MODULE: 'hydrants:see-module',
     MANAGE: 'hydrants:manage',
   },
+  /** Inmuebles y notas desde terreno (contrato 30): `manage` es para quien hace los pre-planes. */
+  PREMISES: {
+    SEE_MODULE: 'premises:see-module',
+    MANAGE: 'premises:manage',
+  },
   /**
    * Búsqueda de personas (contrato 23): `command` dirige una búsqueda y edita fichas; `see-sensitive` ve y escribe los
    * datos médicos y de contacto de la persona buscada.
@@ -94,6 +99,11 @@ export const MISSING_PERSONS_WRITE = [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMI
 
 /** Quién lee el catastro de grifos (`GET /hydrants` y la sala `hydrants:<tenantId>`, contrato 22): basta uno. */
 export const HYDRANTS_ACCESS = [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE];
+
+/** Quién lee los inmuebles (`GET /premises`, contrato 30): la ficha y los planos no son para todo el cuerpo. */
+export const PREMISES_ACCESS = [PERMISSIONS.PREMISES.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.DISPATCH_CENTER.OPERATE];
+/** Quién edita los inmuebles y revisa las notas desde terreno. */
+export const PREMISES_MANAGE = [PERMISSIONS.PREMISES.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE];
 
 /** Material mayor (contratos 10 y 12): cada sección con quién la ve. */
 export const MATERIAL_ACCESS = {

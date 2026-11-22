@@ -67,9 +67,10 @@ import { VehicleLogComponent } from './vehicle-log.component';
       </div>
     </div>
 
-    <section class="bg-card border-border rounded-card flex min-h-0 flex-col gap-4 border p-5">
+    <!-- Con la ficha del lugar (contrato 30) el contenido pasa el alto de la pantalla: la columna se desplaza por dentro. -->
+    <section class="bg-card border-border rounded-card flex min-h-0 flex-col gap-4 border p-5 lg:overflow-y-auto">
       <app-unit-map class="min-h-48" [incident]="dispatch.incident.location" [incidentLabel]="(dispatch.incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" />
-      <app-unit-incident-news compact [dispatch]="dispatch" />
+      <app-unit-incident-news compact [dispatch]="dispatch" (addNote)="$openSheet.emit('place-note')" />
       <app-vehicle-log class="flex-1" [dispatchId]="dispatch.dispatchId" [vehicleCode]="$vehicleCode()" />
       <button app-button type="button" variant="tonal" size="lg" full (click)="$openSheet.emit('note')">
         <app-icon name="mic" [size]="22" />

@@ -26,6 +26,7 @@ import {
   QualifiedDriverResponseDto,
   SelfDispatchIncidentResponseDto,
   TabletDispatchResponseDto,
+  TabletFieldNoteRequestDto,
   TabletIncidentResponseDto,
   VehicleDriverResponseDto,
   VehicleEquipmentItemResponseDto,
@@ -107,6 +108,9 @@ export type VehicleTabletState = Readonly<Omit<VehicleTabletStateResponseDto, 'd
 
 export type CrewSelection = Readonly<{ firefighterId: string; role: CrewRole }>;
 
+/** Contrato 30: nota del lugar desde la tablet; el `id` del evento es el de la nota. Sin `location`, el punto de la emergencia. */
+export type TabletFieldNote = Readonly<TabletFieldNoteRequestDto>;
+
 /** Lo común de cada evento: lo crea la tablet con su id y su hora real, y sale en lote. */
 type EventBase = Readonly<{ id: string; occurredAt: string; dispatchId: string; reportedBy?: string }>;
 /**
@@ -131,6 +135,7 @@ export type VehicleTabletEvent =
     | Readonly<{ type: 'CREW_TO_ZONE'; count: number }>
     | Readonly<{ type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean }>
     | Readonly<{ type: 'CREW_CONFIRMED'; firefighterId: string }>
+    | Readonly<{ type: 'FIELD_NOTE'; fieldNote: TabletFieldNote }>
   ));
 
 /**

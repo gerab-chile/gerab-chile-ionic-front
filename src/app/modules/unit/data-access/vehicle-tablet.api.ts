@@ -53,5 +53,7 @@ export abstract class VehicleTabletApi {
    * `GET /vehicle-tablet/hydrants` con `If-None-Match` (contrato 20): `null` si no cambió nada (304). El ETag se guarda
    * en el equipo junto a la lista, por eso no usa el caché en memoria de `withEtag()`.
    */
+  /** `GET /vehicle-tablet/files/{fileId}/url` (contrato 30): solo planos de la tarjeta de su emergencia; 404 si no. */
+  abstract fileUrl(fileId: string): Observable<Readonly<{ url: string; expiresAt: string | null }>>;
   abstract hydrants(etag: string | null): Observable<Readonly<{ etag: string | null; hydrants: readonly Hydrant[] }> | null>;
 }

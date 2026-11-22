@@ -5962,6 +5962,1137 @@
         ]
       }
     },
+    "/operations/api/premises": {
+      "get": {
+        "description": "premises:manage, tenant-settings:manage or dispatch-center:operate (premises:see-module is only the menu). Not archived unless archived=true; q searches in the name and the address. With If-None-Match: 304 when nothing changed (also after premises.updated).",
+        "operationId": "findAllPremises",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Searches in the name and the address",
+            "schema": {
+              "example": "Aromos",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PremisesScope"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "description": "true: only the archived ones (false by default)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesListResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The premises of the fire department (Administración › Inmuebles)",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "post": {
+        "description": "A building (BUILDING, 30 m by default) or a street, passage or sector (AREA, 150 m by default), with the lines of its attack card. The address with the usual autocomplete (/geocoding/*) and the point draggable on the map.",
+        "operationId": "createPremises",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePremisesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PREMISES_RADIUS_OUT_OF_RANGE { min, max } · the validation (location is required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PREMISES_TOO_MANY_ITEMS { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A new premises (pre-plan)",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/premises/nearby": {
+      "get": {
+        "description": "The BUILDING whose radius contains the point (nearest first, up to 3) and the lines of the AREA that contain it (up to 20). The same calculation of the attackCard of an emergency.",
+        "operationId": "findPremisesNearby",
+        "parameters": [
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -39.4537,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -72.7734,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesNearbyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The attack card of a point, without the notes of the field (preview)",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/premises/{id}": {
+      "get": {
+        "description": "With its lines in order, its plans and photos with their signed URL (contract 29: renew with GET /files/{fileId}/url) and its version for the PATCH.",
+        "operationId": "findPremises",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND: it does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A premises (also archived)",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "patch": {
+        "description": "Any subset of the fields, with the version read. items replaces the list (an item with its id keeps it). The emergencies in course see the change at once; the closed ones keep their photo.",
+        "operationId": "updatePremises",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePremisesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PREMISES_RADIUS_OUT_OF_RANGE { min, max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND · the company does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_PREMISES { version } · PREMISES_ARCHIVED · PREMISES_TOO_MANY_ITEMS { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a premises",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "delete": {
+        "description": "Never deleted: it stops applying to the emergencies; the closed ones keep what was seen (their photo). Again: nothing changes.",
+        "operationId": "archivePremises",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND: it does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a premises",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/premises/{id}/restore": {
+      "post": {
+        "description": "It applies again to the emergencies. Again: nothing changes.",
+        "operationId": "restorePremises",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND: it does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore an archived premises",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/premises/{id}/files": {
+      "post": {
+        "description": "Then PUT the file to uploadUrl with uploadHeaders and confirm it (POST …/files/{fileId}/confirm), as in contract 29. PDF, JPEG, PNG or WEBP, up to 20 MB; up to 20 files per premises. The id is of the client: a retry returns the same file with a new URL (uploadUrl null: already confirmed).",
+        "operationId": "createPremisesFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePremisesFileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED { allowed } · FILE_TOO_LARGE { maxBytes }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PREMISES_ARCHIVED · PREMISES_TOO_MANY_FILES { max } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A plan or a photo of a premises (1/3): the URL to upload it",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/premises/{id}/files/{fileId}/confirm": {
+      "post": {
+        "description": "Checks in S3 the type and the size (contract 29) and the file enters the premises and its attack card. Again: the same premises.",
+        "operationId": "createPremisesFileConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED: what was uploaded is not an allowed file of up to 20 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND · FILE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED: the PUT did not happen · PREMISES_ARCHIVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A plan or a photo of a premises (3/3): confirm the upload",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/premises/{id}/files/{fileId}": {
+      "delete": {
+        "description": "It leaves the premises and the attack card of the emergencies in course; the object is not deleted (a closed emergency can still open it). Again: nothing changes.",
+        "operationId": "deletePremisesFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PREMISES_NOT_FOUND · FILE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take a plan or a photo out of a premises",
+        "tags": [
+          "Premises"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/field-notes": {
+      "post": {
+        "description": "It is seen at once in the attackCard of this emergency («Sin revisar», PENDING), with its line in the log (important when CRITICAL) and field-note.created. It enters the permanent premises only when who has premises:manage approves it. Without location: the point of the emergency. The tablet sends its notes in POST /vehicle-tablet/events/batch (FIELD_NOTE).",
+        "operationId": "createIncidentFieldNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFieldNoteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again: the same note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldNoteResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldNoteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FIELD_NOTE_LOCATION_REQUIRED: without location and the emergency without one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A note of the field about the place of the emergency (officer or dispatch center)",
+        "tags": [
+          "Field notes"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/field-notes": {
+      "get": {
+        "description": "PENDING by default, newest first (up to 500). field-note.created and field-note.reviewed in the room of the fire department say when to read it again.",
+        "operationId": "findAllFieldNotes",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "PENDING by default",
+            "schema": {
+              "$ref": "#/components/schemas/FieldNoteReviewStatus"
+            }
+          },
+          {
+            "name": "incidentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldNoteListResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The notes of the field to review (Administración › Inmuebles)",
+        "tags": [
+          "Field notes"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/field-notes/{id}/approve": {
+      "post": {
+        "description": "With premisesId it is added as a line of that premises; without it, a new BUILDING at the point of the note with the address of the emergency. kind, title, detail and severity correct the note before it enters.",
+        "operationId": "createFieldNoteApproval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFieldNoteApprovalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldNoteApprovalResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIELD_NOTE_NOT_FOUND · PREMISES_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FIELD_NOTE_ALREADY_REVIEWED { reviewStatus } · PREMISES_ARCHIVED · PREMISES_TOO_MANY_ITEMS { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a note of the field",
+        "tags": [
+          "Field notes"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/field-notes/{id}/dismiss": {
+      "post": {
+        "description": "It stays in its emergency as DISMISSED (never deleted) and does not enter any premises.",
+        "operationId": "createFieldNoteDismissal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFieldNoteDismissalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldNoteResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FIELD_NOTE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FIELD_NOTE_ALREADY_REVIEWED { reviewStatus }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dismiss a note of the field",
+        "tags": [
+          "Field notes"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/files/{fileId}/url": {
+      "get": {
+        "description": "Only a file of the attackCard of the emergency where the vehicle is dispatched (calculated now or its photo when it closed), with the validity of its folder (10 min). The same answer as GET /files/{fileId}/url.",
+        "operationId": "findVehicleTabletFileUrl",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremisesFileUrlResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FILE_NOT_FOUND: it is not in the attack card of the emergency of the vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "A signed URL of a plan or a photo of the attack card (the tablet)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search/case-reports": {
       "post": {
         "description": "For Carabineros or PDI, the Fiscalía, SENAPRED or another institution. Takes the snapshot of the data now (cutoffAt), with the next version of the emergency, and the PDF is made in the background (GENERATING, then READY with search.updated). includeMedical needs searches:see-sensitive (403) and is audited; without includePersonnelNames the personnel goes as totals by institution. Also with the emergency closed. Idempotent by id.",
@@ -8997,7 +10128,7 @@
     },
     "/operations/api/files/{fileId}/url": {
       "get": {
-        "description": "Before a URL expires (urlExpiresAt), without reading again the whole resource. It checks the fire department and that who asks reads the resource of the file, with the same rule of its read: the photos of the field report, the PDF of the report, the documents of the vehicles, the photos of the clues, the case reports (with medical data also searches:see-sensitive) and the photo of a person searched. The crest does not expire; the profile photo is renewed with whoami (12 hours)",
+        "description": "Before a URL expires (urlExpiresAt), without reading again the whole resource. It checks the fire department and that who asks reads the resource of the file, with the same rule of its read: the photos of the field report, the PDF of the report, the documents of the vehicles, the photos of the clues, the case reports (with medical data also searches:see-sensitive) the photo of a person searched and the plans and photos of a premises (contract 30). The crest does not expire; the profile photo is renewed with whoami (12 hours)",
         "operationId": "findFileUrl",
         "parameters": [
           {
@@ -9021,7 +10152,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see` or `fleet:manage` or `tenant-settings:manage` or `searches:command` or `searches:fatal-notice` or `alerts:respond`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see` or `fleet:manage` or `tenant-settings:manage` or `searches:command` or `searches:fatal-notice` or `alerts:respond` or `premises:manage`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9059,7 +10190,8 @@
           "tenant-settings:manage",
           "searches:command",
           "searches:fatal-notice",
-          "alerts:respond"
+          "alerts:respond",
+          "premises:manage"
         ]
       }
     },
@@ -13967,6 +15099,14 @@
       "description": ""
     },
     {
+      "name": "Premises",
+      "description": ""
+    },
+    {
+      "name": "Field notes",
+      "description": ""
+    },
+    {
       "name": "Import templates",
       "description": ""
     },
@@ -14621,6 +15761,18 @@
             "nullable": true,
             "description": "Capacity of the water tank (liters); null: not defined"
           },
+          "heightMeters": {
+            "type": "number",
+            "example": 3.4,
+            "nullable": true,
+            "description": "Contract 30: height in meters, for the route of a truck (HERE); null: a generic truck"
+          },
+          "grossWeightTons": {
+            "type": "number",
+            "example": 16,
+            "nullable": true,
+            "description": "Contract 30: gross weight in tons, for the route of a truck (HERE); null: a generic truck"
+          },
           "fuelLevel": {
             "nullable": true,
             "description": "At the last close; RESERVE or QUARTER: to refuel",
@@ -14696,6 +15848,8 @@
           "odometerKm",
           "pumpHours",
           "waterTankLiters",
+          "heightMeters",
+          "grossWeightTons",
           "fuelLevel",
           "equipmentUnavailable",
           "qualifiedDriversCount",
@@ -14794,6 +15948,22 @@
             "minimum": 0,
             "maximum": 50000,
             "description": "Capacity of the water tank (liters). null removes it"
+          },
+          "heightMeters": {
+            "type": "number",
+            "example": 3.4,
+            "nullable": true,
+            "minimum": 1.5,
+            "maximum": 5,
+            "description": "Contract 30: height in meters, for the route of a truck"
+          },
+          "grossWeightTons": {
+            "type": "number",
+            "example": 16,
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Contract 30: gross weight in tons, for the route of a truck"
           },
           "brand": {
             "type": "string",
@@ -14928,6 +16098,18 @@
             "nullable": true,
             "description": "Capacity of the water tank (liters); null: not defined"
           },
+          "heightMeters": {
+            "type": "number",
+            "example": 3.4,
+            "nullable": true,
+            "description": "Contract 30: height in meters, for the route of a truck (HERE); null: a generic truck"
+          },
+          "grossWeightTons": {
+            "type": "number",
+            "example": 16,
+            "nullable": true,
+            "description": "Contract 30: gross weight in tons, for the route of a truck (HERE); null: a generic truck"
+          },
           "fuelLevel": {
             "nullable": true,
             "description": "At the last close; RESERVE or QUARTER: to refuel",
@@ -14991,6 +16173,8 @@
           "odometerKm",
           "pumpHours",
           "waterTankLiters",
+          "heightMeters",
+          "grossWeightTons",
           "fuelLevel",
           "equipmentUnavailable",
           "qualifiedDriversCount",
@@ -15086,6 +16270,22 @@
             "minimum": 0,
             "maximum": 50000,
             "description": "Capacity of the water tank (liters). null removes it"
+          },
+          "heightMeters": {
+            "type": "number",
+            "example": 3.4,
+            "nullable": true,
+            "minimum": 1.5,
+            "maximum": 5,
+            "description": "Contract 30: height in meters, for the route of a truck (HERE does not send it under a low bridge). null removes it"
+          },
+          "grossWeightTons": {
+            "type": "number",
+            "example": 16,
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Contract 30: gross weight in tons, for the route of a truck. null removes it"
           },
           "brand": {
             "type": "string",
@@ -17388,7 +18588,8 @@
           "etaMinutes": {
             "type": "number",
             "nullable": true,
-            "description": "null while there is no calculation of routes"
+            "example": 5,
+            "description": "Contract 30: minutes from its station (route of HERE), only for the 5 available nearest in a straight line; they are sorted by it. null: the others, without a route provider, or HERE did not answer in 800 ms (then all by straight line)"
           },
           "qualifiedDriversCount": {
             "type": "number",
@@ -18209,12 +19410,26 @@
                 "$ref": "#/components/schemas/DispatchVehicleStatus"
               }
             ]
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 4,
+            "description": "Contract 30: minutes until the arrival of a vehicle en route (route of HERE); null without route"
+          },
+          "arrivalAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 30: the time of arrival (fixed between two calculations)"
           }
         },
         "required": [
           "vehicleId",
           "code",
-          "vehicleStatus"
+          "vehicleStatus",
+          "etaMinutes",
+          "arrivalAt"
         ]
       },
       "CoverageItemResponseDto": {
@@ -19281,7 +20496,20 @@
           "etaMinutes": {
             "type": "number",
             "nullable": true,
-            "description": "null until there is a route"
+            "example": 4,
+            "description": "Contract 30: minutes until the arrival while en route, ceil((arrivalAt - now) / 60); null without route (the front uses the straight line)"
+          },
+          "arrivalAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 30: the time of arrival of the last route (every 60 s en route)"
+          },
+          "routeDistanceMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 1900,
+            "description": "Contract 30: the meters of the route when it was calculated"
           },
           "task": {
             "type": "string",
@@ -19331,6 +20559,8 @@
           "departedAt",
           "arrivedAt",
           "etaMinutes",
+          "arrivalAt",
+          "routeDistanceMeters",
           "task",
           "warnings",
           "position",
@@ -19629,6 +20859,405 @@
           "radiusMeters",
           "hydrants",
           "nearestOutside"
+        ]
+      },
+      "PremisesScope": {
+        "type": "string",
+        "enum": [
+          "BUILDING",
+          "AREA"
+        ],
+        "description": "Always BUILDING here (the AREA come in areaItems)"
+      },
+      "PremisesUse": {
+        "type": "string",
+        "enum": [
+          "HOUSING",
+          "COMMERCE",
+          "INDUSTRY",
+          "SCHOOL",
+          "HEALTH",
+          "PUBLIC_ASSEMBLY",
+          "OTHER"
+        ]
+      },
+      "ConstructionMaterial": {
+        "type": "string",
+        "enum": [
+          "CONCRETE",
+          "MASONRY",
+          "ADOBE",
+          "WOOD",
+          "STEEL",
+          "LIGHTWEIGHT",
+          "OTHER"
+        ]
+      },
+      "PremisesItemKind": {
+        "type": "string",
+        "enum": [
+          "ACCESS",
+          "HAZARD",
+          "UTILITY",
+          "WATER",
+          "NOTE"
+        ],
+        "description": "ACCESS accesses, HAZARD risks, UTILITY cuts, WATER other water, NOTE other"
+      },
+      "PremisesItemSeverity": {
+        "type": "string",
+        "enum": [
+          "INFO",
+          "WARNING",
+          "CRITICAL"
+        ],
+        "description": "The front shows it with an icon and a text, never only with a color"
+      },
+      "PremisesItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "ACCESS accesses, HAZARD risks, UTILITY cuts, WATER other water, NOTE other",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Pasaje angosto",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "example": "La escala Q-1 entra solo por Los Robles",
+            "maxLength": 200
+          },
+          "severity": {
+            "description": "The front shows it with an icon and a text, never only with a color",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "detail",
+          "severity"
+        ]
+      },
+      "PremisesFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its signed URL: GET /files/{fileId}/url (GET /vehicle-tablet/files/{fileId}/url in the tablet)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Plano 1er piso.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 812345
+          }
+        },
+        "required": [
+          "fileId",
+          "name",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "AttackCardPremisesResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "example": "Los Aromos 1234, Lanco"
+          },
+          "scope": {
+            "description": "Always BUILDING here (the AREA come in areaItems)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesScope"
+              }
+            ]
+          },
+          "distanceMeters": {
+            "type": "number",
+            "example": 8,
+            "description": "From the point of the emergency"
+          },
+          "use": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUse"
+              }
+            ]
+          },
+          "floors": {
+            "type": "number",
+            "nullable": true
+          },
+          "basements": {
+            "type": "number",
+            "nullable": true
+          },
+          "construction": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConstructionMaterial"
+            }
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesItemResponseDto"
+            }
+          },
+          "files": {
+            "description": "Without URL (the state of the tablet keeps its ETag): ask it when opening the file",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesFileResponseDto"
+            }
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "scope",
+          "distanceMeters",
+          "use",
+          "floors",
+          "basements",
+          "construction",
+          "companyId",
+          "items",
+          "files",
+          "updatedAt"
+        ]
+      },
+      "AttackCardAreaItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "ACCESS accesses, HAZARD risks, UTILITY cuts, WATER other water, NOTE other",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Pasaje angosto",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "example": "La escala Q-1 entra solo por Los Robles",
+            "maxLength": 200
+          },
+          "severity": {
+            "description": "The front shows it with an icon and a text, never only with a color",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          },
+          "premisesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "premisesName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pasaje Los Aromos"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "detail",
+          "severity",
+          "premisesId",
+          "premisesName"
+        ]
+      },
+      "FieldNoteReviewStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "DISMISSED"
+        ],
+        "description": "PENDING: «Sin revisar»"
+      },
+      "IncidentEventOrigin": {
+        "type": "string",
+        "enum": [
+          "DISPATCH_CENTER",
+          "VEHICLE_TABLET",
+          "OFFICER",
+          "SYSTEM"
+        ]
+      },
+      "AttackCardFieldNoteResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Cilindros de gas en el patio"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "reviewStatus": {
+            "description": "PENDING: «Sin revisar»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldNoteReviewStatus"
+              }
+            ]
+          },
+          "origin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventOrigin"
+              }
+            ]
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-2",
+            "description": "The vehicle, when the tablet left it"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The user, when the officer or the dispatch center left it"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The real time (offline it arrives later)"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "detail",
+          "severity",
+          "location",
+          "reviewStatus",
+          "origin",
+          "vehicleCode",
+          "authorName",
+          "occurredAt"
+        ]
+      },
+      "AttackCardResponseDto": {
+        "type": "object",
+        "properties": {
+          "premises": {
+            "description": "The BUILDING whose radius contains the point, nearest first, up to 3",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttackCardPremisesResponseDto"
+            }
+          },
+          "areaItems": {
+            "description": "The lines of the AREA whose radius contains the point, up to 20",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttackCardAreaItemResponseDto"
+            }
+          },
+          "fieldNotes": {
+            "description": "The notes of the field of this emergency, newest first (also the dismissed ones)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttackCardFieldNoteResponseDto"
+            }
+          },
+          "frozenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The time of the photo of a closed emergency; null: calculated now"
+          }
+        },
+        "required": [
+          "premises",
+          "areaItems",
+          "fieldNotes",
+          "frozenAt"
         ]
       },
       "MissingPersonPhotoResponseDto": {
@@ -20218,6 +21847,15 @@
               }
             ]
           },
+          "attackCard": {
+            "nullable": true,
+            "description": "Contract 30: the premises (BUILDING) and the lines of the AREA whose radius contains the point, and the notes of the field of this emergency. Its photo when it closed (frozenAt). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttackCardResponseDto"
+              }
+            ]
+          },
           "missingPersons": {
             "description": "Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)",
             "type": "array",
@@ -20271,6 +21909,7 @@
           "agencyNotifications",
           "responders",
           "nearbyHydrants",
+          "attackCard",
           "missingPersons",
           "searchSummary",
           "findings"
@@ -20331,7 +21970,8 @@
           "SEARCH_FINDING_REVIEWED",
           "SEARCH_FINDING_NOTICE",
           "SEARCH_DEMOBILIZED",
-          "SEARCH_RESUMED"
+          "SEARCH_RESUMED",
+          "FIELD_NOTE_ADDED"
         ]
       },
       "IncidentEventCategory": {
@@ -20343,16 +21983,6 @@
           "NOTE"
         ],
         "description": "How to paint it"
-      },
-      "IncidentEventOrigin": {
-        "type": "string",
-        "enum": [
-          "DISPATCH_CENTER",
-          "VEHICLE_TABLET",
-          "OFFICER",
-          "SYSTEM"
-        ],
-        "description": "Who records it"
       },
       "IncidentEventReporterResponseDto": {
         "type": "object",
@@ -23595,7 +25225,11 @@
           "kiosk.revoked",
           "hydrant.updated",
           "search.updated",
-          "search.positions.updated"
+          "search.positions.updated",
+          "premises.updated",
+          "field-note.created",
+          "field-note.reviewed",
+          "dispatch.eta-updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -24485,6 +26119,893 @@
         "required": [
           "hydrant",
           "applied"
+        ]
+      },
+      "PremisesSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Colegio San José"
+          },
+          "address": {
+            "type": "string",
+            "example": "Los Aromos 1234, Lanco"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "scope": {
+            "description": "BUILDING a building; AREA a street, a passage or a sector",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesScope"
+              }
+            ]
+          },
+          "radiusMeters": {
+            "type": "number",
+            "example": 30,
+            "description": "Up to where it applies, from location (BUILDING 5 to 100, AREA 20 to 500)"
+          },
+          "use": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUse"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "itemsCount": {
+            "type": "number",
+            "example": 3
+          },
+          "filesCount": {
+            "type": "number",
+            "example": 1
+          },
+          "pendingNotesCount": {
+            "type": "number",
+            "example": 0,
+            "description": "Notes of the field pending of review whose point is inside its radius"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "location",
+          "scope",
+          "radiusMeters",
+          "use",
+          "companyId",
+          "itemsCount",
+          "filesCount",
+          "pendingNotesCount",
+          "archivedAt",
+          "updatedAt"
+        ]
+      },
+      "PremisesListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesSummaryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PremisesNearbyResponseDto": {
+        "type": "object",
+        "properties": {
+          "premises": {
+            "description": "The BUILDING whose radius contains the point, nearest first, up to 3",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttackCardPremisesResponseDto"
+            }
+          },
+          "areaItems": {
+            "description": "The lines of the AREA whose radius contains the point, up to 20",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttackCardAreaItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "premises",
+          "areaItems"
+        ]
+      },
+      "PremisesFileWithUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its signed URL: GET /files/{fileId}/url (GET /vehicle-tablet/files/{fileId}/url in the tablet)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Plano 1er piso.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 812345
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id sent when it was uploaded"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL (contract 29); null if the file is not readable"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When url expires: renew it with GET /files/{fileId}/url"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "name",
+          "contentType",
+          "sizeBytes",
+          "id",
+          "url",
+          "urlExpiresAt",
+          "createdAt"
+        ]
+      },
+      "PremisesUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ana Díaz"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "PremisesResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Colegio San José"
+          },
+          "address": {
+            "type": "string",
+            "example": "Los Aromos 1234, Lanco"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesScope"
+              }
+            ]
+          },
+          "radiusMeters": {
+            "type": "number",
+            "example": 30
+          },
+          "use": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUse"
+              }
+            ]
+          },
+          "floors": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "basements": {
+            "type": "number",
+            "nullable": true,
+            "example": 0
+          },
+          "construction": {
+            "type": "array",
+            "example": [
+              "ADOBE",
+              "WOOD"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConstructionMaterial"
+            }
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "items": {
+            "description": "The lines of the attack card, in order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesItemResponseDto"
+            }
+          },
+          "files": {
+            "description": "Plans and photos, with their signed URL",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesFileWithUrlResponseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 4,
+            "description": "Send it in the PATCH (409 STALE_PREMISES if it changed)"
+          },
+          "archivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUserResponseDto"
+              }
+            ]
+          },
+          "updatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUserResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "location",
+          "scope",
+          "radiusMeters",
+          "use",
+          "floors",
+          "basements",
+          "construction",
+          "companyId",
+          "items",
+          "files",
+          "version",
+          "archivedAt",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "updatedBy"
+        ]
+      },
+      "PremisesItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Pasaje angosto",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "La escala Q-1 entra solo por Los Robles"
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of an existing line (keeps it); without it, a new line"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "severity"
+        ]
+      },
+      "PremisesPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4537,
+            "minimum": -56,
+            "maximum": -17
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7734,
+            "minimum": -110,
+            "maximum": -66
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreatePremisesRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Colegio San José"
+          },
+          "radiusMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 30,
+            "description": "Up to where it applies, from location. BUILDING 5 to 100 (30 by default), AREA 20 to 500 (150 by default): 400 PREMISES_RADIUS_OUT_OF_RANGE { min, max }"
+          },
+          "floors": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 200,
+            "example": 2
+          },
+          "basements": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20,
+            "example": 0
+          },
+          "construction": {
+            "type": "array",
+            "example": [
+              "ADOBE"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConstructionMaterial"
+            }
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "items": {
+            "maxItems": 30,
+            "description": "The lines of the attack card, in order (up to 30). In the PATCH it replaces the list",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesItemRequestDto"
+            }
+          },
+          "address": {
+            "type": "string",
+            "example": "Los Aromos 1234, Lanco",
+            "maxLength": 300
+          },
+          "location": {
+            "description": "The point of the address (draggable on the map)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesPointRequestDto"
+              }
+            ]
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesScope"
+              }
+            ]
+          },
+          "use": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "address",
+          "location",
+          "scope",
+          "use"
+        ]
+      },
+      "UpdatePremisesRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Colegio San José"
+          },
+          "radiusMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 30,
+            "description": "Up to where it applies, from location. BUILDING 5 to 100 (30 by default), AREA 20 to 500 (150 by default): 400 PREMISES_RADIUS_OUT_OF_RANGE { min, max }"
+          },
+          "floors": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 200,
+            "example": 2
+          },
+          "basements": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20,
+            "example": 0
+          },
+          "construction": {
+            "type": "array",
+            "example": [
+              "ADOBE"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConstructionMaterial"
+            }
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "items": {
+            "maxItems": 30,
+            "description": "The lines of the attack card, in order (up to 30). In the PATCH it replaces the list",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremisesItemRequestDto"
+            }
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "location": {
+            "$ref": "#/components/schemas/PremisesPointRequestDto"
+          },
+          "scope": {
+            "description": "A new scope without radiusMeters takes its default radius",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesScope"
+              }
+            ]
+          },
+          "use": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUse"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 4,
+            "description": "The version read (409 STALE_PREMISES { version } if it changed)"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CreatePremisesFileRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again renews the upload URL (idempotent)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Plano 1er piso.pdf",
+            "maxLength": 150
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf",
+            "description": "PDF, JPEG, PNG or WEBP (400 FILE_TYPE_NOT_ALLOWED { allowed })"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 812345,
+            "description": "Up to 20 MB (400 FILE_TOO_LARGE { maxBytes })"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "PremisesFileUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Confirm with POST /premises/{id}/files/{fileId}/confirm"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "PUT the file here with uploadHeaders; null: already confirmed"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "Content-Type": "application/pdf"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "CreateFieldNoteRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Pasaje angosto",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "La escala Q-1 entra solo por Los Robles"
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again answers the same note (idempotent)"
+          },
+          "location": {
+            "nullable": true,
+            "description": "null: the point of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesPointRequestDto"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "description": "The real time (offline it arrives later)"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "severity",
+          "id",
+          "occurredAt"
+        ]
+      },
+      "FieldNoteResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Cilindros de gas en el patio"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "reviewStatus": {
+            "description": "PENDING: «Sin revisar»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldNoteReviewStatus"
+              }
+            ]
+          },
+          "origin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventOrigin"
+              }
+            ]
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-2",
+            "description": "The vehicle, when the tablet left it"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The user, when the officer or the dispatch center left it"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The real time (offline it arrives later)"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "reviewedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesUserResponseDto"
+              }
+            ]
+          },
+          "premisesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The premises where it entered (APPROVED)"
+          },
+          "dismissReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "detail",
+          "severity",
+          "location",
+          "reviewStatus",
+          "origin",
+          "vehicleCode",
+          "authorName",
+          "occurredAt",
+          "incidentId",
+          "createdAt",
+          "reviewedAt",
+          "reviewedBy",
+          "premisesId",
+          "dismissReason"
+        ]
+      },
+      "FieldNoteListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldNoteResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateFieldNoteApprovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "premisesId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The premises where it enters; without it, a new BUILDING at the point of the note"
+          },
+          "kind": {
+            "description": "Corrects the note before it enters",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          }
+        }
+      },
+      "FieldNoteApprovalResponseDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "$ref": "#/components/schemas/FieldNoteResponseDto"
+          },
+          "premisesId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The premises where it entered (new or existing)"
+          }
+        },
+        "required": [
+          "note",
+          "premisesId"
+        ]
+      },
+      "CreateFieldNoteDismissalRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Ya no está"
+          }
+        }
+      },
+      "PremisesFileUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "A signed URL (CloudFront, or presigned S3 without CDN)"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When it expires: the validity of its folder (10 minutes)"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
         ]
       },
       "SearchCaseReportRecipient": {
@@ -30250,6 +32771,15 @@
             "items": {
               "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
             }
+          },
+          "attackCard": {
+            "nullable": true,
+            "description": "Contract 30: the premises (BUILDING) and the lines of the AREA whose radius contains the point, and the notes of the field of this emergency. Files without URL: GET /vehicle-tablet/files/{fileId}/url. null without a location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttackCardResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -30268,7 +32798,207 @@
           "firstActions",
           "nearbyHydrants",
           "isSearch",
-          "missingPersons"
+          "missingPersons",
+          "attackCard"
+        ]
+      },
+      "RouteGeometryResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "LineString",
+            "description": "Always LineString (GeoJSON)"
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "example": [
+              [
+                -72.7745,
+                -39.452
+              ],
+              [
+                -72.7734,
+                -39.4537
+              ]
+            ],
+            "description": "GeoJSON: [lng, lat], simplified (up to 300 points)"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "RouteManeuverAction": {
+        "type": "string",
+        "enum": [
+          "DEPART",
+          "ARRIVE",
+          "CONTINUE",
+          "TURN_LEFT",
+          "TURN_RIGHT",
+          "SLIGHT_LEFT",
+          "SLIGHT_RIGHT",
+          "SHARP_LEFT",
+          "SHARP_RIGHT",
+          "U_TURN",
+          "KEEP_LEFT",
+          "KEEP_RIGHT",
+          "ROUNDABOUT",
+          "EXIT",
+          "OTHER"
+        ]
+      },
+      "RoutePointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4537
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7734
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "RouteManeuverResponseDto": {
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "example": "Gire a la derecha por Los Aromos. Siga por 300 m.",
+            "description": "In Spanish (lang=es)"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteManeuverAction"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/RoutePointResponseDto"
+          },
+          "distanceFromStartMeters": {
+            "type": "number",
+            "example": 300,
+            "description": "From the start of the calculation (from): the front picks the next one with its GPS"
+          }
+        },
+        "required": [
+          "instruction",
+          "action",
+          "location",
+          "distanceFromStartMeters"
+        ]
+      },
+      "RouteOriginSource": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_POSITION",
+          "STATION"
+        ],
+        "description": "STATION: the vehicle had no position of 2 min or less"
+      },
+      "RouteOriginResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4537
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7734
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The time of the position (or of the calculation, from the station)"
+          },
+          "source": {
+            "description": "STATION: the vehicle had no position of 2 min or less",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteOriginSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "at",
+          "source"
+        ]
+      },
+      "DispatchRouteResponseDto": {
+        "type": "object",
+        "properties": {
+          "distanceMeters": {
+            "type": "number",
+            "example": 1900
+          },
+          "durationSeconds": {
+            "type": "number",
+            "example": 240
+          },
+          "arrivalAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Fixed between two calculations (every 60 s en route, or before if the vehicle goes 100 m off)"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "example": 4,
+            "description": "ceil((arrivalAt - now) / 60), when read"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/RouteGeometryResponseDto"
+          },
+          "nextManeuvers": {
+            "description": "Up to 20, from the start of the calculation",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteManeuverResponseDto"
+            }
+          },
+          "from": {
+            "$ref": "#/components/schemas/RouteOriginResponseDto"
+          },
+          "calculatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "example": "HERE"
+          }
+        },
+        "required": [
+          "distanceMeters",
+          "durationSeconds",
+          "arrivalAt",
+          "etaMinutes",
+          "geometry",
+          "nextManeuvers",
+          "from",
+          "calculatedAt",
+          "provider"
         ]
       },
       "TabletOtherVehicleResponseDto": {
@@ -30288,12 +33018,25 @@
           "statusAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 2,
+            "description": "Contract 30: minutes until its arrival while en route; null without route"
+          },
+          "arrivalAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
           "code",
           "status",
-          "statusAt"
+          "statusAt",
+          "etaMinutes",
+          "arrivalAt"
         ]
       },
       "TabletCriticalEventResponseDto": {
@@ -30536,7 +33279,22 @@
           "etaMinutes": {
             "type": "number",
             "nullable": true,
-            "description": "null until there is a route provider"
+            "example": 4,
+            "description": "Contract 30: minutes until the arrival while en route (route of HERE), ceil((arrivalAt - now) / 60); null without route: use distanceMeters"
+          },
+          "arrivalAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "route": {
+            "nullable": true,
+            "description": "Contract 30: the route while en route (line, next maneuvers in Spanish, from where). null: no route provider, no position nor station, or HERE did not answer. Offline: keep the last one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchRouteResponseDto"
+              }
+            ]
           },
           "otherVehicles": {
             "type": "array",
@@ -30589,6 +33347,8 @@
           "incident",
           "distanceMeters",
           "etaMinutes",
+          "arrivalAt",
+          "route",
           "otherVehicles",
           "criticalEvents",
           "crewCandidates",
@@ -30930,6 +33690,15 @@
               "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
             }
           },
+          "attackCard": {
+            "nullable": true,
+            "description": "Contract 30: the premises (BUILDING) and the lines of the AREA whose radius contains the point, and the notes of the field of this emergency. Files without URL: GET /vehicle-tablet/files/{fileId}/url. null without a location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttackCardResponseDto"
+              }
+            ]
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -30959,6 +33728,7 @@
           "nearbyHydrants",
           "isSearch",
           "missingPersons",
+          "attackCard",
           "distanceMeters",
           "dispatchedVehicles"
         ]
@@ -30980,7 +33750,8 @@
           "NOTE",
           "CREW_CONFIRMED",
           "HYDRANT_STATUS_REPORTED",
-          "HYDRANT_DISCONNECTED"
+          "HYDRANT_DISCONNECTED",
+          "FIELD_NOTE"
         ]
       },
       "CrewInputRequestDto": {
@@ -31023,6 +33794,50 @@
           "MARK_COLLISION"
         ],
         "description": "RADIO_CODE: MARK_ON_SCENE (6-3), MARK_LEAVING_SCENE (6-9), MARK_IN_STATION (6-10), MARK_BREAKDOWN (6-11), MARK_COLLISION (6-12)"
+      },
+      "TabletFieldNoteRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Pasaje angosto",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "La escala Q-1 entra solo por Los Robles"
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesItemSeverity"
+              }
+            ]
+          },
+          "location": {
+            "nullable": true,
+            "description": "null: the point of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesPointRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "severity"
+        ]
       },
       "VehicleTabletEventRequestDto": {
         "type": "object",
@@ -31146,6 +33961,14 @@
             "type": "string",
             "format": "uuid",
             "description": "CREW_CONFIRMED: who joins the crew"
+          },
+          "fieldNote": {
+            "description": "FIELD_NOTE (contract 30): seen at once in the attack card of the emergency («Sin revisar») and in its log; it enters the premises when approved. The id of the event is the id of the note",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletFieldNoteRequestDto"
+              }
+            ]
           }
         },
         "required": [
@@ -31180,7 +34003,8 @@
           "INVALID_OCCURRED_AT",
           "ID_CONFLICT",
           "RADIO_CODE_MISMATCH",
-          "HYDRANT_NOT_FOUND"
+          "HYDRANT_NOT_FOUND",
+          "FIELD_NOTE_LOCATION_REQUIRED"
         ],
         "description": "With REJECTED"
       },

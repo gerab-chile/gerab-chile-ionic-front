@@ -1,0 +1,354 @@
+@let selected = $selected();
+@let note = $selectedNote();
+@let mode = $mode();
+
+<app-tpl-admin-master-detail [detailOpen]="!!mode" (back)="close()">
+  <h1 app-heading tplTitle>Inmuebles @if ($premises().length) {<span class="text-muted-foreground">· {{ $premises().length }}</span>}</h1>
+  @if ($canManage()) {
+    <ng-container tplActions>
+      <button app-button type="button" (click)="startNew()">
+        <app-icon name="plus" [size]="18" />
+        Nuevo inmueble
+      </button>
+    </ng-container>
+  }
+
+  <div tplMaster class="flex flex-col gap-3">
+    @if (!$loaded()) {
+      <app-skeleton size="3xl" shape="card" />
+    } @else {
+      <app-map
+        class="rounded-card border-border h-80 border @5xl:h-96"
+        label="Mapa de inmuebles"
+        [tilesUrl]="tilesUrl"
+        [dark]="$dark()"
+        [center]="$center()"
+        [zoom]="15"
+        [markers]="$markers()"
+        [areas]="$areas()"
+        [focus]="$focus()"
+        [pickable]="$editing()"
+        (pick)="pick($event)"
+        (markerClick)="openFromMap($event)" />
+
+      <app-segmented label="Mostrar" [options]="$tabOptions()" [value]="$tab()" (valueChange)="setTab($event)" />
+
+      @if ($tab() === 'notes') {
+        @if ($notes().length) {
+          <div app-table-card>
+            <table app-table>
+              <thead>
+                <tr>
+                  <th app-th>Nota</th>
+                  <th app-th class="hidden @2xl:table-cell">Quién</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of $notes(); track item.id) {
+                  <tr app-tr selectable [selected]="note?.id === item.id" (click)="openNote(item)">
+                    <td app-td>
+                      <span class="flex items-start gap-2">
+                        <app-icon class="pt-0.5" [class]="severityIcon[item.severity].tone" [name]="severityIcon[item.severity].name" [size]="18" [label]="severityText[item.severity]" />
+                        <span class="flex flex-col">
+                          <span class="font-bold">{{ item.title }}</span>
+                          <span class="text-caption text-muted-foreground">{{ kindText[item.kind] }}{{ item.detail ? ' · ' + item.detail : '' }}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td app-td class="text-muted-foreground hidden @2xl:table-cell">{{ noteAuthor(item) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <app-empty-state icon="circle-check" title="Sin notas por revisar" description="Las notas que dejan los carros y los oficiales desde terreno aparecen aquí para sumarlas a la ficha del lugar." />
+        }
+      } @else {
+        <app-field label="Buscar" for="premises-search">
+          <input app-input id="premises-search" type="search" placeholder="Nombre o dirección" [value]="$query()" (input)="$query.set($any($event.target).value)" />
+        </app-field>
+        @if ($list().length) {
+          <div app-table-card>
+            <table app-table>
+              <thead>
+                <tr>
+                  <th app-th>Lugar</th>
+                  <th app-th class="hidden @2xl:table-cell">Alcance</th>
+                  <th app-th>Ficha</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of $list(); track item.id) {
+                  <tr app-tr selectable [selected]="selected?.id === item.id" (click)="open(item)">
+                    <td app-td>
+                      <span class="flex flex-col">
+                        <span class="font-bold">{{ item.name ?? item.address }}</span>
+                        @if (item.name) {
+                          <span class="text-caption text-muted-foreground">{{ item.address }}</span>
+                        }
+                      </span>
+                    </td>
+                    <td app-td class="text-muted-foreground hidden @2xl:table-cell">{{ scopeLabel(item.scope) }} · {{ item.radiusMeters }} m</td>
+                    <td app-td>
+                      <span class="flex flex-wrap items-center gap-2">
+                        <span class="text-muted-foreground">{{ summaryLine(item) }}</span>
+                        @if (item.pendingNotesCount) {
+                          <app-chip variant="warning">{{ item.pendingNotesCount }} por revisar</app-chip>
+                        }
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if ($query() || $tab() === 'archived') {
+          <p class="text-body text-muted-foreground py-2">{{ $tab() === 'archived' ? 'No hay inmuebles archivados.' : 'Ningún inmueble con ese nombre o dirección.' }}</p>
+        } @else {
+          <app-empty-state
+            icon="building-2"
+            title="Sin fichas del lugar"
+            description="Agrega los lugares que conviene conocer antes de llegar: colegios, industrias, edificios, pasajes angostos. Lo que anotes aparece en la tarjeta de ataque de la tablet." />
+        }
+      }
+    }
+  </div>
+
+  <div tplDetail class="flex flex-col gap-5">
+    @if ($editing()) {
+      <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <h2 app-heading level="card-title">{{ mode === 'new' ? 'Nuevo inmueble' : 'Editar ficha' }}</h2>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-body font-bold">Qué es</span>
+          <app-segmented label="Alcance" [options]="scopeOptions" [value]="form.controls.scope.value" (valueChange)="setScope($event)" />
+        </div>
+
+        <app-field label="Nombre (opcional)" for="premises-name" [error]="error('name')" hint="Por ejemplo: Colegio San José, Pasaje Los Aromos.">
+          <input app-input id="premises-name" formControlName="name" maxlength="120" [invalid]="!!error('name')" />
+        </app-field>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-body text-muted-foreground" for="premises-address">Dirección</label>
+          <app-autocomplete
+            inputId="premises-address"
+            placeholder="Calle y número, comuna"
+            listLabel="Direcciones"
+            [value]="form.controls.address.value"
+            [options]="$addressOptions()"
+            [searching]="$addressSearch().searching"
+            [message]="$addressSearch().message"
+            [invalid]="!!error('address')"
+            (valueChange)="typeAddress($event)"
+            (picked)="pickAddress($event)" />
+          @if (error('address'); as message) {
+            <p class="text-caption text-destructive">{{ message }}</p>
+          }
+        </div>
+
+        <section class="flex flex-col gap-2" aria-labelledby="point-title">
+          <app-section-label id="point-title">Punto en el mapa</app-section-label>
+          <p class="text-body text-muted-foreground">Elige la dirección de la lista, toca el mapa o usa tu ubicación si estás en el lugar.</p>
+          <button app-button type="button" variant="tonal" class="self-start" [loading]="$locating()" (click)="locateMe()">
+            <app-icon name="locate-fixed" [size]="20" />
+            Estoy en el lugar
+          </button>
+          @if ($point(); as point) {
+            <p class="text-body flex items-center gap-2">
+              <app-icon name="map-pin" [size]="18" class="text-info" />
+              <span class="font-mono">{{ point.lat.toFixed(5) }}, {{ point.lng.toFixed(5) }}</span>
+            </p>
+          } @else if ($pointMissing()) {
+            <app-notice variant="critical">Falta el punto: elige la dirección de la lista o toca el mapa.</app-notice>
+          }
+        </section>
+
+        <app-field label="Radio (m)" for="premises-radius" [hint]="$radiusHint()" [error]="form.controls.radiusMeters.touched ? $radiusError() : null">
+          <input app-input mono id="premises-radius" inputmode="numeric" maxlength="3" class="w-28" formControlName="radiusMeters" [invalid]="form.controls.radiusMeters.touched && !!$radiusError()" />
+        </app-field>
+
+        @if ($scope() === 'BUILDING') {
+          <section class="flex flex-col gap-3" aria-labelledby="building-title">
+            <app-section-label id="building-title">Construcción</app-section-label>
+            <app-field label="Uso" for="premises-use">
+              <select app-select id="premises-use" formControlName="use">
+                @for (use of uses; track use) {
+                  <option [value]="use">{{ useText[use] }}</option>
+                }
+              </select>
+            </app-field>
+            <div class="grid grid-cols-2 gap-3">
+              <app-field label="Pisos" for="premises-floors" [error]="error('floors')">
+                <input app-input mono id="premises-floors" inputmode="numeric" maxlength="3" formControlName="floors" [invalid]="!!error('floors')" />
+              </app-field>
+              <app-field label="Subterráneos" for="premises-basements" [error]="error('basements')">
+                <input app-input mono id="premises-basements" inputmode="numeric" maxlength="2" formControlName="basements" [invalid]="!!error('basements')" />
+              </app-field>
+            </div>
+            <fieldset class="flex flex-col gap-2">
+              <legend class="text-body mb-2">Materiales</legend>
+              <div class="flex flex-wrap gap-2">
+                @for (material of materials; track material) {
+                  <button app-choice-chip type="button" [selected]="$construction().has(material)" [attr.aria-pressed]="$construction().has(material)" (click)="toggleMaterial(material)">
+                    <span class="first-letter:uppercase">{{ materialText[material] }}</span>
+                  </button>
+                }
+              </div>
+            </fieldset>
+          </section>
+        }
+
+        <section class="flex flex-col gap-3" aria-labelledby="items-title">
+          <app-section-label id="items-title">Datos para la tarjeta · {{ $items().length }}</app-section-label>
+          <p class="text-body text-muted-foreground">Accesos, riesgos, cortes de luz o gas, otras fuentes de agua. Lo más grave aparece primero en la tablet.</p>
+          @for (item of $items(); track $index; let i = $index) {
+            <div class="border-border rounded-card flex flex-col gap-3 border p-3">
+              <div class="grid grid-cols-2 gap-3">
+                <app-field label="Tipo" [for]="'item-kind-' + i">
+                  <select app-select [id]="'item-kind-' + i" (change)="updateItem(i, { kind: $any($event.target).value })">
+                    @for (kind of kinds; track kind) {
+                      <option [value]="kind" [selected]="item.kind === kind">{{ kindText[kind] }}</option>
+                    }
+                  </select>
+                </app-field>
+                <app-field label="Gravedad" [for]="'item-severity-' + i">
+                  <select app-select [id]="'item-severity-' + i" (change)="updateItem(i, { severity: $any($event.target).value })">
+                    @for (severity of severities; track severity) {
+                      <option [value]="severity" [selected]="item.severity === severity">{{ severityText[severity] }}</option>
+                    }
+                  </select>
+                </app-field>
+              </div>
+              <app-field label="Título" [for]="'item-title-' + i">
+                <input app-input [id]="'item-title-' + i" maxlength="60" [value]="item.title" (input)="updateItem(i, { title: $any($event.target).value })" />
+              </app-field>
+              <app-field label="Detalle (opcional)" [for]="'item-detail-' + i">
+                <input app-input [id]="'item-detail-' + i" maxlength="200" [value]="item.detail" (input)="updateItem(i, { detail: $any($event.target).value })" />
+              </app-field>
+              <button app-button type="button" variant="text" class="self-start" (click)="removeItem(i)">
+                <app-icon name="trash-2" [size]="18" />
+                Quitar este dato
+              </button>
+            </div>
+          }
+          @if ($items().length < maxItems) {
+            <button app-button type="button" variant="tonal" class="self-start" (click)="addItem()">
+              <app-icon name="plus" [size]="18" />
+              Agregar dato
+            </button>
+          }
+        </section>
+
+        @if ($formError()) {
+          <app-notice variant="critical">{{ $formError() }}</app-notice>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <button app-button variant="tonal" type="button" (click)="selected ? open(selected) : close()">Cancelar</button>
+          <button app-button type="submit" [loading]="$saving()">Guardar</button>
+        </div>
+      </form>
+    } @else if (mode === 'note' && note) {
+      <div class="flex flex-col gap-1">
+        <app-section-label>Nota por revisar</app-section-label>
+        <h2 app-heading level="card-title">{{ note.title }}</h2>
+        <p class="text-body text-muted-foreground">{{ noteAuthor(note) }}</p>
+      </div>
+      <p class="text-body flex items-start gap-2">
+        <app-icon class="pt-0.5" [class]="severityIcon[note.severity].tone" [name]="severityIcon[note.severity].name" [size]="20" />
+        <span>{{ severityText[note.severity] }} · {{ kindText[note.kind] }}{{ note.detail ? ' · ' + note.detail : '' }}</span>
+      </p>
+
+      <app-field label="Sumarla a" for="note-target" hint="Si no hay ninguno cerca, se crea un inmueble nuevo en el punto de la nota.">
+        <select app-select id="note-target" (change)="$notePremisesId.set($any($event.target).value)">
+          <option value="" [selected]="!$notePremisesId()">Un inmueble nuevo en este punto</option>
+          @for (target of $noteTargets(); track target.item.id) {
+            <option [value]="target.item.id" [selected]="target.item.id === $notePremisesId()">{{ target.item.name ?? target.item.address }} · a {{ target.meters }} m</option>
+          }
+        </select>
+      </app-field>
+      <button app-button type="button" [loading]="$saving()" (click)="approveNote()">
+        <app-icon name="check" [size]="18" />
+        Aprobar y sumar a la ficha
+      </button>
+
+      <div class="border-border flex flex-col gap-2 border-t pt-4">
+        <app-field label="Motivo para descartarla (opcional)" for="note-reason">
+          <input app-input id="note-reason" maxlength="200" [value]="$noteReason()" (input)="$noteReason.set($any($event.target).value)" />
+        </app-field>
+        <button app-button type="button" variant="outline" class="self-start" [disabled]="$saving()" (click)="dismissNote()">Descartar</button>
+      </div>
+    } @else if ($detailLoading() && !selected) {
+      <app-skeleton size="3xl" shape="card" />
+    } @else if (selected) {
+      <div class="flex flex-col gap-1">
+        <h2 app-heading level="card-title">{{ selected.name ?? selected.address }}</h2>
+        <p class="text-body text-muted-foreground">
+          {{ selected.name ? selected.address + ' · ' : '' }}{{ scopeLabel(selected.scope) }}, radio de {{ selected.radiusMeters }} m
+        </p>
+        @if (selected.archivedAt) {
+          <app-chip class="self-start" variant="neutral">Archivado</app-chip>
+        }
+      </div>
+
+      @if (selected.scope === 'BUILDING') {
+        <section class="flex flex-col gap-1" aria-labelledby="construction-title">
+          <app-section-label id="construction-title">Construcción</app-section-label>
+          <p class="text-body">{{ construction(selected) ?? useText[selected.use] + ' · sin datos de la construcción' }}</p>
+        </section>
+      }
+
+      <section class="bg-muted/40 rounded-card flex flex-col gap-2 p-4" aria-labelledby="preview-title">
+        <app-section-label id="preview-title">Así se ve en la tablet</app-section-label>
+        <app-attack-card compact [card]="$preview()" (fileOpened)="openFileById($event)" />
+      </section>
+
+      <section class="flex flex-col gap-2" aria-labelledby="files-title">
+        <app-section-label id="files-title">Planos y fotos · {{ selected.files.length }}</app-section-label>
+        @for (file of selected.files; track file.fileId) {
+          <div class="flex items-center gap-3">
+            <button type="button" class="text-body min-h-touch active:bg-muted -mx-2 flex grow items-center gap-2 rounded-lg px-2 text-left" (click)="openFile(file)">
+              <app-icon [name]="file.contentType.startsWith('image/') ? 'image' : 'file-text'" [size]="20" />
+              <span class="grow">{{ file.name }}</span>
+              <span class="text-caption text-muted-foreground">{{ size(file.sizeBytes) }}</span>
+            </button>
+            @if ($canManage() && !selected.archivedAt) {
+              <button app-button type="button" variant="text" [attr.aria-label]="'Quitar ' + file.name" (click)="removeFile(file)">
+                <app-icon name="trash-2" [size]="18" />
+              </button>
+            }
+          </div>
+        } @empty {
+          <p class="text-body text-muted-foreground">Sin planos ni fotos.</p>
+        }
+        @if ($canManage() && !selected.archivedAt) {
+          <input #fileInput type="file" class="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true" (change)="upload(fileInput)" />
+          <button app-button type="button" variant="tonal" class="self-start" [loading]="$uploading()" (click)="fileInput.click()">
+            <app-icon name="upload" [size]="18" />
+            Subir plano o foto
+          </button>
+          <p class="text-caption text-muted-foreground">PDF, JPEG, PNG o WEBP, hasta 20 MB.</p>
+        }
+      </section>
+
+      <p class="text-caption text-muted-foreground">{{ updatedLine(selected) }}</p>
+
+      @if ($canManage()) {
+        <div class="flex flex-wrap gap-2">
+          @if (selected.archivedAt) {
+            <button app-button type="button" (click)="restore()">
+              <app-icon name="archive-restore" [size]="18" />
+              Restaurar
+            </button>
+          } @else {
+            <button app-button type="button" (click)="startEdit()">Editar</button>
+            <button app-button type="button" variant="text" (click)="archive()">
+              <app-icon name="archive" [size]="18" />
+              Archivar
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+</app-tpl-admin-master-detail>

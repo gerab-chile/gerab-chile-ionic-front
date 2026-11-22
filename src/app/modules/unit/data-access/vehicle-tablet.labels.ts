@@ -133,5 +133,7 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Se suma a la tripulación';
     case 'HYDRANT_STATUS_REPORTED':
       return `Grifo: ${HYDRANT_STATUS_LABELS[event.hydrantStatus]}${event.note ? ` (${event.note})` : ''}`;
+    case 'FIELD_NOTE':
+      return `Nota del lugar: ${event.fieldNote.title}`;
   }
 }

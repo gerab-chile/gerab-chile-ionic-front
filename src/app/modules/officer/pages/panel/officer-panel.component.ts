@@ -3,8 +3,10 @@ import { Router, RouterLink } from '@angular/router';
 import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
 import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
+import { FieldNoteSheetComponent, toAttackCard } from 'src/app/shared/premises';
+import { FilesService } from 'src/app/core/services/files';
 import { HYDRANT_STATUS_LABELS, HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
-import { ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
+import { AttackCardComponent, ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import {
   clockTime,
   COMMAND_REJECTION_LABELS,
@@ -39,6 +41,8 @@ const REJECTION_TEXT: Record<string, string> = {
 @Component({
   selector: 'app-officer-panel',
   imports: [
+    AttackCardComponent,
+    FieldNoteSheetComponent,
     ...SKELETONS,
     IncidentAttendanceComponent,
     ButtonComponent,
@@ -69,6 +73,28 @@ export class OfficerPanelComponent {
   readonly #api = inject(OfficerApi);
   readonly #photos = inject(OfficerPhotos);
   readonly store = inject(OfficerPanelStore);
+  readonly #files = inject(FilesService);
+  /** Contrato 30: la ficha del lugar y la nota desde terreno. */
+  protected readonly $attackCard = computed(() => toAttackCard(this.store.$panel()?.incident.attackCard));
+  protected readonly $placeNoteOpen = signal(false);
+
+  protected placeNoteSaved() {
+    this.$placeNoteOpen.set(false);
+    this.#toast.show('Nota del lugar guardada. La ven la central y los carros como «Sin revisar».', 'success');
+    this.store.refresh();
+  }
+
+  /** Plano o foto de la ficha: la URL firmada se pide al abrirlo (contrato 29). */
+  protected openFile(fileId: string) {
+    const target = window.open('', '_blank');
+    void this.#files.renew(fileId).then((signed) => {
+      if (signed && target) target.location.href = signed.url;
+      else {
+        target?.close();
+        this.#toast.show('El archivo ya no está disponible.', 'warning');
+      }
+    });
+  }
   readonly #whoami = inject(WhoamiService);
   readonly outbox = this.store.outbox;
 

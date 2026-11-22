@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { speechRecognitionClass, SpeechRecognitionLike } from 'src/app/core/utils';
-import { ButtonComponent, FieldComponent, FormSheetComponent, HYDRANT_STATUS_TEXT, HydrantMarkComponent, IconComponent, InputComponent, NearbyHydrant } from 'src/ui';
+import { ButtonComponent, FieldComponent, FieldNoteDraft, FieldNoteFormComponent, FormSheetComponent, HYDRANT_STATUS_TEXT, HydrantMarkComponent, IconComponent, InputComponent, NearbyHydrant } from 'src/ui';
 import { CrewMember, EventInput, TabletRadioAction } from '../data-access';
 
-export type UnitSheetKind = 'note' | 'water' | 'hydrant' | 'crew-zone' | 'supply' | 'support' | 'codes' | 'operator';
+export type UnitSheetKind = 'note' | 'place-note' | 'water' | 'hydrant' | 'crew-zone' | 'supply' | 'support' | 'codes' | 'operator';
 
 const TITLES: Record<UnitSheetKind, string> = {
   note: 'Nota a la bitácora',
+  'place-note': 'Nota del lugar',
   water: 'Agua del estanque',
   hydrant: 'Conectado a grifo',
   'crew-zone': 'Personal a la zona',
@@ -23,7 +24,7 @@ const TITLES: Record<UnitSheetKind, string> = {
  */
 @Component({
   selector: 'app-unit-event-sheet',
-  imports: [ButtonComponent, FieldComponent, FormSheetComponent, HydrantMarkComponent, IconComponent, InputComponent],
+  imports: [ButtonComponent, FieldComponent, FieldNoteFormComponent, FormSheetComponent, HydrantMarkComponent, IconComponent, InputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -43,6 +44,10 @@ const TITLES: Record<UnitSheetKind, string> = {
             <input type="checkbox" class="size-5" [checked]="$critical()" (change)="$critical.set($any($event.target).checked)" />
             Es crítico: la central lo ve resaltado
           </label>
+        }
+        @case ('place-note') {
+          <p class="text-body text-muted-foreground">Se ve al instante en la central, el mando y los otros carros, como «Sin revisar». Pasa a la ficha del lugar cuando la administración la revisa.</p>
+          <app-field-note-form [reset]="$kind()" (changed)="$placeNote.set($event)" />
         }
         @case ('water') {
           <p class="text-body text-muted-foreground">¿Cuánta agua queda en el estanque?</p>
@@ -129,6 +134,7 @@ export class UnitEventSheetComponent {
   protected readonly $hydrantId = signal<string | null>(null);
   protected readonly $level = signal<number | null>(null);
   protected readonly $critical = signal(false);
+  protected readonly $placeNote = signal<FieldNoteDraft | null>(null);
   protected readonly $listening = signal(false);
   #dictated = false;
   #recognition: SpeechRecognitionLike | null = null;
@@ -141,6 +147,8 @@ export class UnitEventSheetComponent {
         return !!text;
       case 'water':
         return this.$level() !== null;
+      case 'place-note':
+        return !!this.$placeNote();
       case 'crew-zone':
         return /^([1-9]|[1-4]\d|50)$/.test(text);
       default:
@@ -156,6 +164,7 @@ export class UnitEventSheetComponent {
       this.$hydrantId.set(null);
       this.$level.set(null);
       this.$critical.set(false);
+      this.$placeNote.set(null);
       this.#dictated = false;
       this.#recognition?.stop();
     });
@@ -168,6 +177,10 @@ export class UnitEventSheetComponent {
     switch (this.$kind()) {
       case 'note':
         return this.$submitted.emit({ type: 'NOTE', text, ...(this.#dictated ? { dictated: true } : {}), ...(this.$critical() ? { critical: true } : {}) });
+      case 'place-note': {
+        const draft = this.$placeNote()!;
+        return this.$submitted.emit({ type: 'FIELD_NOTE', fieldNote: { kind: draft.kind, title: draft.title, severity: draft.severity, ...(draft.detail ? { detail: draft.detail } : {}) } });
+      }
       case 'water':
         return this.$submitted.emit({ type: 'WATER_LEVEL', percent: this.$level()! });
       case 'hydrant':

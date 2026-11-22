@@ -1,5 +1,6 @@
 import { incidentNumberLabel } from 'src/app/shared/drills';
 import { DrillBannerComponent } from 'src/ui';
+import { minutesUntil } from 'src/app/shared/routing';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { coverageLine, INCIDENT_STATUS_LABELS, IncidentPriority, IncidentSummary } from '../../../data-access';
 
@@ -40,7 +41,7 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
       @if (incident.dispatchedVehicles.length) {
         <span class="flex flex-wrap gap-1.5">
           @for (vehicle of incident.dispatchedVehicles; track vehicle.vehicleId) {
-            <span class="text-caption bg-muted border-border rounded-md border px-2 py-0.5 font-mono">{{ vehicle.code }}</span>
+            <span class="text-caption bg-muted border-border rounded-md border px-2 py-0.5 font-mono">{{ vehicle.code }}{{ eta(vehicle) }}</span>
           }
         </span>
       } @else {
@@ -63,6 +64,13 @@ export class IncidentSummaryCardComponent {
   protected readonly numberLabel = incidentNumberLabel;
   readonly $now = input.required<Date>({ alias: 'now' });
   readonly $selected = input<boolean>(false, { alias: 'selected' });
+
+  /** « · 4 min» de un carro en ruta (contrato 30), descontado desde su hora de llegada. */
+  protected eta(vehicle: IncidentSummary['dispatchedVehicles'][number]): string {
+    if (vehicle.vehicleStatus !== 'EN_ROUTE') return '';
+    const minutes = minutesUntil(vehicle.arrivalAt, this.$now().getTime()) ?? vehicle.etaMinutes;
+    return minutes === null ? '' : ` · ${minutes} min`;
+  }
   readonly $choose = output<void>({ alias: 'choose' });
 
   protected readonly $badge = computed(() => PRIORITY_BADGE[this.$incident().priority]);

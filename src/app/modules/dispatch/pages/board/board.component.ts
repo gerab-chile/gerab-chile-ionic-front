@@ -67,6 +67,7 @@ import { IncidentDetailComponent } from './ui/incident-detail.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
 import { ResponseCapacityComponent } from './ui/response-capacity.component';
 import { CommanderSheetComponent } from './ui/commander-sheet.component';
+import { FieldNoteSheetComponent } from 'src/app/shared/premises';
 import { IncidentAttendanceComponent } from 'src/app/modules/attendance/ui/incident-attendance.component';
 import { ShiftPendingComponent } from './ui/shift-pending.component';
 
@@ -123,6 +124,7 @@ const COMMANDER_WARNINGS: Record<string, string> = {
     CommanderSheetComponent,
     IncidentAttendanceComponent,
     HydrantStatusSheetComponent,
+    FieldNoteSheetComponent,
     MissingPersonsSectionComponent,
     ChoiceChipComponent,
   ],
@@ -295,6 +297,11 @@ export class BoardComponent {
           'presence.changed',
           'agency.notified',
           'hydrant.updated',
+          // Contrato 30: la ficha del lugar, las notas desde terreno y el tiempo de llegada.
+          'premises.updated',
+          'field-note.created',
+          'field-note.reviewed',
+          'dispatch.eta-updated',
         ],
         pollMs: REFRESH_MS,
       })
@@ -626,6 +633,15 @@ export class BoardComponent {
   readonly $capacity = signal<AvailabilityBoard['companies'] | null>(null);
 
   /** Se agregó, cambió o quitó una ficha de persona buscada (contrato 23): el detalle y la bitácora de nuevo. */
+  /** Contrato 30: nota del lugar desde la central. */
+  protected readonly $noteIncidentId = signal<string | null>(null);
+
+  protected noteSaved() {
+    this.$noteIncidentId.set(null);
+    this.#toast.show('Nota del lugar guardada. Queda «Sin revisar» hasta que la administración la revise.', 'success');
+    this.#loadSelected(true);
+  }
+
   protected missingPersonsChanged() {
     this.#loadSelected(true);
   }
