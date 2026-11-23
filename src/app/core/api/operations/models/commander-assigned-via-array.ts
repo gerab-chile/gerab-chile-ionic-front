@@ -8,5 +8,6 @@ import { CommanderAssignedVia } from './commander-assigned-via';
  */
 export const COMMANDER_ASSIGNED_VIA: CommanderAssignedVia[] = [
   'SELF',
-  'DISPATCH_CENTER'
+  'DISPATCH_CENTER',
+  'VEHICLE_TABLET'
 ];

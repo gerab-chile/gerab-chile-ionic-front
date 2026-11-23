@@ -100,6 +100,9 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
     case 'TACTICAL_MARK_REMOVED':
     case 'WIND_REPORTED':
       return state;
+    // Contrato 33: si el cuerpo usa la tablet del carro del oficial a cargo, esta pasa a puesto de mando al instante.
+    case 'TAKE_COMMAND':
+      return dispatch.incident.command.commanderDevices.includes('FIRST_VEHICLE_TABLET') ? { ...state, dispatch: { ...dispatch, commandPost: true } } : state;
     case 'FIELD_NOTE': {
       const card = dispatch.incident.attackCard;
       const location = event.fieldNote.location ?? dispatch.incident.location;
@@ -184,5 +187,6 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     pump: { inUseSince: null, totalMinutes: 0 },
     water: { liters: tankLiters, percent: 100, hydrant: null, hydrantId: null, hydrantConnectedAt: null },
     vehicleLogId: null,
+    commandPost: false,
   };
 }

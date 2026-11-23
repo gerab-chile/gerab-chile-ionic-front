@@ -17,6 +17,9 @@
       Es simulacro
       <app-toggle ariaLabel="Es simulacro" [checked]="$isDrill()" [disabled]="!!$preAlert()" (changed)="$isDrill.set($event)" />
     </label>
+    @if ($offerFullSci()) {
+      <app-checkbox [checked]="$fullSciChecked()" (checkedChange)="$practiceFullSci.set($event)">Practicar el SCI completo</app-checkbox>
+    }
     <p class="text-body text-muted-foreground flex items-center gap-2">
       <app-icon name="clock" [size]="18" />
       Llamado recibido {{ time($receivedAt()) }} ·

@@ -3033,6 +3033,122 @@
         "x-required-scope": "TENANT"
       }
     },
+    "/operations/api/tenant-settings/command": {
+      "put": {
+        "description": "The whole section with the version read. It applies to the new emergencies, never to the open ones. Each change stays in the history (GET /tenant-settings/command/changes) and sends tenant-settings.updated { section: COMMAND, version } to the room tenant. The same values: nothing changes.",
+        "operationId": "updateTenantCommandSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCommandSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: no device, a repeated one, COMMAND_VEHICLE_TABLET without a command vehicle, a vehicle of another fire department or archived, suggestedOrgChart or fullSciInDrills with another level than TRAINING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_COMMAND_SETTINGS { version, command }: another person changed it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change «Mando en la emergencia»: SCI level, devices of the incident commander and command vehicles (contract 33)",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/tenant-settings/command/changes": {
+      "get": {
+        "description": "Who, when, the values before and after. The first change has the defaults in before.",
+        "operationId": "findTenantCommandSettingChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommandSettingsChangeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of «Mando en la emergencia» (contract 33): the last 50 changes, the newest first",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}": {
       "get": {
         "description": "Dispatches with their status, coverage of the minimum resources, notices to institutions (pending and done) and the first departure. With If-None-Match: 304 if nothing changed.",
@@ -12696,7 +12812,7 @@
     },
     "/operations/api/vehicle-tablet/events/batch": {
       "post": {
-        "description": "DEPART, SELF_DEPART, CANNOT_DEPART, RADIO_CODE (6-3, 6-9, 6-10, 6-11, 6-12) and the operational events, in order of occurredAt. Always 200: one result per event (CREATED, DUPLICATE or REJECTED with code and warnings). Contract 20: HYDRANT_STATUS_REPORTED (also at rest, without dispatchId). Contract 21: HYDRANT_DISCONNECTED disconnects from the hydrant of the dispatch at that real time (without one: HYDRANT_NOT_CONNECTED, saved anyway); the 6-9, the 6-10 and the close of the log disconnect automatically.",
+        "description": "DEPART, SELF_DEPART, CANNOT_DEPART, RADIO_CODE (6-3, 6-9, 6-10, 6-11, 6-12) and the operational events, in order of occurredAt. Always 200: one result per event (CREATED, DUPLICATE or REJECTED with code and warnings). Contract 20: HYDRANT_STATUS_REPORTED (also at rest, without dispatchId). Contract 21: HYDRANT_DISCONNECTED disconnects from the hydrant of the dispatch at that real time (without one: HYDRANT_NOT_CONNECTED, saved anyway); the 6-9, the 6-10 and the close of the log disconnect automatically. Contract 33: TAKE_COMMAND { firefighterId } takes the 7-0 for someone of the crew (else NOT_IN_CREW), assignedVia VEHICLE_TABLET; warnings SAME_COMMANDER, COMMANDER_WITHOUT_PERMISSION and OUT_OF_ORDER.",
         "operationId": "createVehicleTabletEvents",
         "parameters": [],
         "requestBody": {
@@ -20243,6 +20359,10 @@
             "default": false,
             "description": "Contract 28: a drill. Fixed when created (never changed). It has its own number (S-1, S-2… by year), shows «SIMULACRO» everywhere, suggests no 1-x notice and does not count in the reports. With a pre-alert of the same id it must say the same (409 DRILL_MISMATCH)"
           },
+          "practiceFullSci": {
+            "type": "boolean",
+            "description": "Contract 33: «Practicar el SCI completo». Only with isDrill and a fire department in TRAINING (else ignored, never an error); without it: fullSciInDrills of the settings. The response says what stayed (command.effectiveSci)"
+          },
           "missingPersons": {
             "maxItems": 10,
             "description": "Contract 23: the records of the persons searched, created with the emergency in one trip (the same body as PUT /incidents/{incidentId}/missing-persons/{id}, with its id)",
@@ -20255,6 +20375,73 @@
         "required": [
           "id",
           "address"
+        ]
+      },
+      "SciLevel": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "TRAINING",
+          "FORMAL"
+        ]
+      },
+      "EffectiveSci": {
+        "type": "string",
+        "enum": [
+          "BASIC",
+          "FULL"
+        ],
+        "description": "What the screens show: FULL with FORMAL, or with TRAINING in a drill that practices the full SCI; else BASIC"
+      },
+      "CommanderDevice": {
+        "type": "string",
+        "enum": [
+          "COMMAND_VEHICLE_TABLET",
+          "FIRST_VEHICLE_TABLET",
+          "PHONE"
+        ]
+      },
+      "IncidentCommandResponseDto": {
+        "type": "object",
+        "properties": {
+          "sciLevel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SciLevel"
+              }
+            ]
+          },
+          "effectiveSci": {
+            "description": "What the screens show: FULL with FORMAL, or with TRAINING in a drill that practices the full SCI; else BASIC",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EffectiveSci"
+              }
+            ]
+          },
+          "suggestedOrgChart": {
+            "type": "boolean"
+          },
+          "commanderDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommanderDevice"
+            }
+          },
+          "commandVehicleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "sciLevel",
+          "effectiveSci",
+          "suggestedOrgChart",
+          "commanderDevices",
+          "commandVehicleIds"
         ]
       },
       "IncidentStatus": {
@@ -20393,6 +20580,14 @@
             "example": false,
             "description": "Contract 28: a drill (its number is of the series S-1, S-2…)"
           },
+          "command": {
+            "description": "Contract 33: the command frozen when it was created (never changes)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommandResponseDto"
+              }
+            ]
+          },
           "status": {
             "allOf": [
               {
@@ -20449,6 +20644,7 @@
           "number",
           "year",
           "isDrill",
+          "command",
           "status",
           "priority",
           "preliminaryType",
@@ -20710,6 +20906,14 @@
             "example": false,
             "description": "Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports"
           },
+          "effectiveSci": {
+            "description": "Contract 33: FULL shows the label «SCI completo» and names the officer «Comandante de incidente (CI)»; BASIC: as today",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EffectiveSci"
+              }
+            ]
+          },
           "status": {
             "allOf": [
               {
@@ -20780,6 +20984,7 @@
           "number",
           "year",
           "isDrill",
+          "effectiveSci",
           "status",
           "priority",
           "type",
@@ -21111,6 +21316,91 @@
         ],
         "description": "Read only here: change it with PATCH /auth/api/tenants/me (tenant-settings:manage)"
       },
+      "CommandSettingsAuthorResponseDto": {
+        "type": "object",
+        "properties": {
+          "userCode": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Pérez"
+          }
+        },
+        "required": [
+          "userCode",
+          "name"
+        ]
+      },
+      "CommandSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "sciLevel": {
+            "description": "NONE: no SCI words · TRAINING: in training · FORMAL: formal SCI",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SciLevel"
+              }
+            ]
+          },
+          "suggestedOrgChart": {
+            "type": "boolean",
+            "description": "Only TRAINING: show the suggested org chart"
+          },
+          "fullSciInDrills": {
+            "type": "boolean",
+            "description": "Only TRAINING: a new drill offers «Practicar el SCI completo» (checked by default)"
+          },
+          "commanderDevices": {
+            "type": "array",
+            "example": [
+              "FIRST_VEHICLE_TABLET",
+              "PHONE"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CommanderDevice"
+            }
+          },
+          "commandVehicleIds": {
+            "description": "The command vehicles (any type; the archived ones are left out)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "0: never changed (the defaults). Send it back in PUT /tenant-settings/command"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandSettingsAuthorResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sciLevel",
+          "suggestedOrgChart",
+          "fullSciInDrills",
+          "commanderDevices",
+          "commandVehicleIds",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
       "TenantSettingsResponseDto": {
         "type": "object",
         "properties": {
@@ -21202,6 +21492,14 @@
             "format": "date-time",
             "nullable": true,
             "description": "null: never changed (the defaults)"
+          },
+          "command": {
+            "description": "Contract 33: «Mando en la emergencia». It is changed with PUT /tenant-settings/command (its own version and history)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandSettingsResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21218,7 +21516,8 @@
           "searchReportIntervalMinutes",
           "searchFindingNotifications",
           "dispatchMode",
-          "updatedAt"
+          "updatedAt",
+          "command"
         ]
       },
       "UpdateAutoPreAlertRequestDto": {
@@ -21441,11 +21740,153 @@
           }
         }
       },
+      "UpdateCommandSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "sciLevel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SciLevel"
+              }
+            ]
+          },
+          "suggestedOrgChart": {
+            "type": "boolean",
+            "description": "Only TRAINING (else false)"
+          },
+          "fullSciInDrills": {
+            "type": "boolean",
+            "description": "Only TRAINING (else false)"
+          },
+          "commanderDevices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/CommanderDevice"
+            }
+          },
+          "commandVehicleIds": {
+            "maxItems": 20,
+            "description": "Vehicles of the fire department, not archived. COMMAND_VEHICLE_TABLET needs at least one",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "The version read (0 if never changed). Another one: 409 STALE_COMMAND_SETTINGS"
+          }
+        },
+        "required": [
+          "sciLevel",
+          "suggestedOrgChart",
+          "fullSciInDrills",
+          "commanderDevices",
+          "commandVehicleIds",
+          "version"
+        ]
+      },
+      "CommandSettingsValuesResponseDto": {
+        "type": "object",
+        "properties": {
+          "sciLevel": {
+            "description": "NONE: no SCI words · TRAINING: in training · FORMAL: formal SCI",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SciLevel"
+              }
+            ]
+          },
+          "suggestedOrgChart": {
+            "type": "boolean",
+            "description": "Only TRAINING: show the suggested org chart"
+          },
+          "fullSciInDrills": {
+            "type": "boolean",
+            "description": "Only TRAINING: a new drill offers «Practicar el SCI completo» (checked by default)"
+          },
+          "commanderDevices": {
+            "type": "array",
+            "example": [
+              "FIRST_VEHICLE_TABLET",
+              "PHONE"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CommanderDevice"
+            }
+          },
+          "commandVehicleIds": {
+            "description": "The command vehicles (any type; the archived ones are left out)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "sciLevel",
+          "suggestedOrgChart",
+          "fullSciInDrills",
+          "commanderDevices",
+          "commandVehicleIds"
+        ]
+      },
+      "CommandSettingsChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "The version this change left"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandSettingsAuthorResponseDto"
+              }
+            ]
+          },
+          "before": {
+            "description": "The first change: the defaults",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandSettingsValuesResponseDto"
+              }
+            ]
+          },
+          "after": {
+            "$ref": "#/components/schemas/CommandSettingsValuesResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "changedAt",
+          "changedBy",
+          "before",
+          "after"
+        ]
+      },
       "CommanderAssignedVia": {
         "type": "string",
         "enum": [
           "SELF",
-          "DISPATCH_CENTER"
+          "DISPATCH_CENTER",
+          "VEHICLE_TABLET"
         ]
       },
       "IncidentCommanderResponseDto": {
@@ -22919,6 +23360,14 @@
             "example": false,
             "description": "Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports"
           },
+          "effectiveSci": {
+            "description": "Contract 33: FULL shows the label «SCI completo» and names the officer «Comandante de incidente (CI)»; BASIC: as today",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EffectiveSci"
+              }
+            ]
+          },
           "status": {
             "allOf": [
               {
@@ -23027,6 +23476,14 @@
               }
             ]
           },
+          "command": {
+            "description": "Contract 33: the command frozen when it was created (never changes)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommandResponseDto"
+              }
+            ]
+          },
           "firstDepartureAt": {
             "type": "string",
             "format": "date-time",
@@ -23113,6 +23570,7 @@
           "number",
           "year",
           "isDrill",
+          "effectiveSci",
           "status",
           "priority",
           "type",
@@ -23131,6 +23589,7 @@
           "preliminaryType",
           "confirmedType",
           "commander",
+          "command",
           "firstDepartureAt",
           "operationallyClosedAt",
           "dispatches",
@@ -26460,6 +26919,7 @@
           "hydrant.updated",
           "aed.updated",
           "tactical-map.updated",
+          "tenant-settings.updated",
           "search.updated",
           "search.positions.updated",
           "premises.updated",
@@ -33227,6 +33687,14 @@
               }
             ]
           },
+          "command": {
+            "description": "Contract 33: the command of the emergency (the same as incident.command). FULL: «Comandante de incidente (CI)»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommandResponseDto"
+              }
+            ]
+          },
           "typeOptions": {
             "description": "The preliminary type and its descendants",
             "type": "array",
@@ -33298,6 +33766,7 @@
         "required": [
           "incident",
           "commander",
+          "command",
           "typeOptions",
           "firstActions",
           "milestones",
@@ -35339,6 +35808,14 @@
                 "$ref": "#/components/schemas/AttackCardResponseDto"
               }
             ]
+          },
+          "command": {
+            "description": "Contract 33: the command frozen when it was created",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommandResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -35359,7 +35836,8 @@
           "nearbyAeds",
           "isSearch",
           "missingPersons",
-          "attackCard"
+          "attackCard",
+          "command"
         ]
       },
       "RouteGeometryResponseDto": {
@@ -35894,6 +36372,10 @@
             "format": "uuid",
             "nullable": true,
             "description": "The log of the vehicle, opened with the departure"
+          },
+          "commandPost": {
+            "type": "boolean",
+            "description": "Contract 33: this tablet is the command post («Esta tablet es el puesto de mando»): the emergency is open and its command allows COMMAND_VEHICLE_TABLET with this vehicle among commandVehicleIds, or FIRST_VEHICLE_TABLET with the officer in charge (7-0) in this crew. It changes with incident.updated, attendance.changed and dispatch.*"
           }
         },
         "required": [
@@ -35915,7 +36397,8 @@
           "crew",
           "pump",
           "water",
-          "vehicleLogId"
+          "vehicleLogId",
+          "commandPost"
         ]
       },
       "PendingCloseResponseDto": {
@@ -36274,6 +36757,14 @@
               }
             ]
           },
+          "command": {
+            "description": "Contract 33: the command frozen when it was created",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommandResponseDto"
+              }
+            ]
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -36305,6 +36796,7 @@
           "isSearch",
           "missingPersons",
           "attackCard",
+          "command",
           "distanceMeters",
           "dispatchedVehicles"
         ]
@@ -36331,7 +36823,8 @@
           "AED_STATUS_REPORTED",
           "TACTICAL_MARK_SAVED",
           "TACTICAL_MARK_REMOVED",
-          "WIND_REPORTED"
+          "WIND_REPORTED",
+          "TAKE_COMMAND"
         ]
       },
       "CrewInputRequestDto": {
@@ -36553,7 +37046,7 @@
           "firefighterId": {
             "type": "string",
             "format": "uuid",
-            "description": "CREW_CONFIRMED: who joins the crew"
+            "description": "CREW_CONFIRMED: who joins the crew · TAKE_COMMAND (contract 33): who takes the command (7-0), someone of the crew (else NOT_IN_CREW)"
           },
           "fieldNote": {
             "description": "FIELD_NOTE (contract 30): seen at once in the attack card of the emergency («Sin revisar») and in its log; it enters the premises when approved. The id of the event is the id of the note",
@@ -36629,7 +37122,8 @@
           "TACTICAL_MARK_NOT_FOUND",
           "TOO_MANY_MARKS",
           "INVALID_GEOMETRY",
-          "INVALID_MARK_FIELDS"
+          "INVALID_MARK_FIELDS",
+          "NOT_IN_CREW"
         ],
         "description": "With REJECTED"
       },
@@ -36651,7 +37145,9 @@
           "HYDRANT_NOT_CONNECTED",
           "MARK_OUTDATED",
           "MARK_REMOVED",
-          "WIND_OUTDATED"
+          "WIND_OUTDATED",
+          "SAME_COMMANDER",
+          "COMMANDER_WITHOUT_PERMISSION"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

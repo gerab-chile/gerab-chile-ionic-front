@@ -63,6 +63,10 @@ import { VehicleLogComponent } from './vehicle-log.component';
           <app-icon name="droplet" [size]="20" />
           Informar el agua
         </button>
+        <button app-button type="button" variant="tonal" (click)="$openSheet.emit('command')">
+          <app-icon name="flag" [size]="20" />
+          Tomar el mando (7-0)
+        </button>
         <button app-button type="button" variant="text" (click)="$openSheet.emit('codes')">Otras claves</button>
       </div>
     </div>

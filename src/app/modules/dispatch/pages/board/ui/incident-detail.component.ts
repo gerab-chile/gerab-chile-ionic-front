@@ -1,4 +1,5 @@
 import { RouterLink } from '@angular/router';
+import { assignedViaText, commanderTitle, commandModeLabel } from 'src/app/shared/command';
 import { incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FilesService } from 'src/app/core/services/files';
@@ -66,8 +67,8 @@ const DOT: Record<string, string> = {
         <app-icon name="user" [size]="14" class="text-muted-foreground" />
         @if (incident.commander; as commander) {
           <span>
-            A cargo (7-0): <b>{{ commander.roleName ? commander.roleName + ' ' : '' }}{{ commander.name }}</b>
-            <span class="text-muted-foreground">· {{ commander.assignedVia === 'DISPATCH_CENTER' ? 'asignado por la central' : 'tomó el mando' }} {{ time(commander.since) }}</span>
+            {{ commanderTitle(incident.command?.effectiveSci) }}: <b>{{ commander.roleName ? commander.roleName + ' ' : '' }}{{ commander.name }}</b>
+            <span class="text-muted-foreground">· {{ assignedVia(commander.assignedVia) }} {{ time(commander.since) }}</span>
           </span>
         } @else {
           <span class="text-muted-foreground">Sin oficial a cargo</span>
@@ -87,6 +88,12 @@ const DOT: Record<string, string> = {
             </span>
           }
         </div>
+      }
+      @if (sciLabel(incident.command?.effectiveSci, incident.isDrill); as sci) {
+        <span class="text-caption bg-info-muted text-info inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 font-bold">
+          <app-icon name="flag" [size]="14" [strokeWidth]="2.4" />
+          {{ sci }}
+        </span>
       }
       <a app-button variant="tonal" class="self-start" [routerLink]="['/dispatch/incidents', incident.id, 'map']">
         <app-icon name="map" [size]="20" />
@@ -215,6 +222,9 @@ export class IncidentDetailComponent {
 
   /** Contrato 30: nota del lugar desde la central. */
   readonly $addNote = output<void>({ alias: 'addNote' });
+  protected readonly commanderTitle = commanderTitle;
+  protected readonly assignedVia = assignedViaText;
+  protected readonly sciLabel = commandModeLabel;
 
   readonly #files = inject(FilesService);
   readonly #toast = inject(ToastService);

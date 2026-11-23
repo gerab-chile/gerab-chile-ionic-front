@@ -5,6 +5,7 @@ import { CloseBlockerResponseDto } from '../models/close-blocker-response-dto';
 import { CommandPanelMeResponseDto } from '../models/command-panel-me-response-dto';
 import { FieldReportProgressResponseDto } from '../models/field-report-progress-response-dto';
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
+import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentDetailResponseDto } from '../models/incident-detail-response-dto';
 import { LastEventResponseDto } from '../models/last-event-response-dto';
 import { MilestoneResponseDto } from '../models/milestone-response-dto';
@@ -17,6 +18,11 @@ export interface CommandPanelResponseDto {
    * Empty: «Firmar parte» is enabled
    */
   closeBlockers: Array<CloseBlockerResponseDto>;
+
+  /**
+   * Contract 33: the command of the emergency (the same as incident.command). FULL: «Comandante de incidente (CI)»
+   */
+  command: IncidentCommandResponseDto;
   commander: IncidentCommanderResponseDto | null;
 
   /**

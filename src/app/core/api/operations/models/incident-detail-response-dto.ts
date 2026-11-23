@@ -6,8 +6,10 @@ import { AttackCardResponseDto } from '../models/attack-card-response-dto';
 import { CoverageResponseDto } from '../models/coverage-response-dto';
 import { DispatchDetailResponseDto } from '../models/dispatch-detail-response-dto';
 import { DispatchedVehicleResponseDto } from '../models/dispatched-vehicle-response-dto';
+import { EffectiveSci } from '../models/effective-sci';
 import { GeoPointDto } from '../models/geo-point-dto';
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
+import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentFindingResponseDto } from '../models/incident-finding-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
@@ -28,6 +30,11 @@ export interface IncidentDetailResponseDto {
   attackCard: AttackCardResponseDto | null;
 
   /**
+   * Contract 33: the command frozen when it was created (never changes)
+   */
+  command: IncidentCommandResponseDto;
+
+  /**
    * The officer in charge (7-0, contract 11)
    */
   commander: IncidentCommanderResponseDto | null;
@@ -37,6 +44,11 @@ export interface IncidentDetailResponseDto {
   createdAt: string;
   dispatchedVehicles: Array<DispatchedVehicleResponseDto>;
   dispatches: Array<DispatchDetailResponseDto>;
+
+  /**
+   * Contract 33: FULL shows the label «SCI completo» and names the officer «Comandante de incidente (CI)»; BASIC: as today
+   */
+  effectiveSci: EffectiveSci;
 
   /**
    * IncidentFact

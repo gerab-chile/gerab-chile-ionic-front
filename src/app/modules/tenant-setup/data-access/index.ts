@@ -12,3 +12,4 @@ export * from './incident-codes.service';
 export * from './sheet-reader';
 export * from './import-templates.service';
 export * from './specialties.service';
+export * from './command-settings.service';

@@ -117,6 +117,10 @@ export type { FindTenantSettings$Params as FindTenantSettings$Params } from './f
 export { findTenantSettings as findTenantSettings } from './fn/tenant-settings/find-tenant-settings';
 export type { UpdateTenantSettings$Params as UpdateTenantSettings$Params } from './fn/tenant-settings/update-tenant-settings';
 export { updateTenantSettings as updateTenantSettings } from './fn/tenant-settings/update-tenant-settings';
+export type { UpdateTenantCommandSettings$Params as UpdateTenantCommandSettings$Params } from './fn/tenant-settings/update-tenant-command-settings';
+export { updateTenantCommandSettings as updateTenantCommandSettings } from './fn/tenant-settings/update-tenant-command-settings';
+export type { FindTenantCommandSettingChanges$Params as FindTenantCommandSettingChanges$Params } from './fn/tenant-settings/find-tenant-command-setting-changes';
+export { findTenantCommandSettingChanges as findTenantCommandSettingChanges } from './fn/tenant-settings/find-tenant-command-setting-changes';
 export type { CreateDispatchStatusChange$Params as CreateDispatchStatusChange$Params } from './fn/dispatches/create-dispatch-status-change';
 export { createDispatchStatusChange as createDispatchStatusChange } from './fn/dispatches/create-dispatch-status-change';
 export type { FindIncidentAttendance$Params as FindIncidentAttendance$Params } from './fn/dispatches/find-incident-attendance';

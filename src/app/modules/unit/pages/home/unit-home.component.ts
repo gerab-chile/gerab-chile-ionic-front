@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ButtonComponent, ChipVariant, ConfirmService, HeadingComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapPoint, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS } from 'src/ui';
+import { ButtonComponent, ChipVariant, ConfirmService, ToastService, HeadingComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapPoint, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS } from 'src/ui';
 import {
   CannotDepartReason,
   clockTime,
@@ -21,6 +21,7 @@ import { incidentTitle } from 'src/app/shared/drills';
 import { nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { TacticalMapComponent } from 'src/app/shared/tactical-map';
+import { commandModeLabel } from 'src/app/shared/command';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
 import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
@@ -104,6 +105,12 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
         @for (rejection of $outbox.$rejections(); track rejection.event.id) {
           <app-notice variant="warning" dismissible (dismissed)="$outbox.dismissRejections()">
             «{{ text(rejection.event) }}» no se registró: {{ rejectionLabel(rejection.code) }}.
+          </app-notice>
+        }
+
+        @if (dispatch?.commandPost && ($view() === 'en-route' || $view() === 'on-scene')) {
+          <app-notice variant="info" icon="flag">
+            Esta tablet es el puesto de mando de la emergencia{{ $sciLabel() ? ' · ' + $sciLabel() : '' }}. Desde «Mapa táctico» se marca y se ve todo el lugar.
           </app-notice>
         }
 
@@ -196,6 +203,7 @@ export class UnitHomeComponent {
   readonly #device = inject(UnitDeviceStore);
   readonly #router = inject(Router);
   readonly #confirm = inject(ConfirmService);
+  readonly #toast = inject(ToastService);
 
   protected readonly $outbox = this.#store.outbox;
   protected readonly $state = this.#store.$state;
@@ -223,6 +231,11 @@ export class UnitHomeComponent {
     return [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((aed) => aed.id === id) ?? null;
   });
   protected readonly text = localEventText;
+  /** «SCI completo · simulacro» (contrato 33), solo con SCI completo. */
+  protected readonly $sciLabel = computed(() => {
+    const incident = this.$dispatch()?.incident;
+    return incident ? commandModeLabel(incident.command?.effectiveSci, incident.isDrill) : null;
+  });
 
   /** Contrato 32: el mapa táctico a pantalla completa; en ruta solo se mira (decisión 1). */
   protected readonly tactical = inject(UnitTacticalMap);
@@ -319,6 +332,11 @@ export class UnitHomeComponent {
 
   protected event(input: EventInput) {
     this.#store.event(input);
+    // Contrato 33: la tablet no ve quién está a cargo; el aviso confirma que el 7-0 quedó marcado.
+    if (input.type === 'TAKE_COMMAND') {
+      const name = this.$dispatch()?.crew.find((member) => member.firefighterId === input.firefighterId)?.name ?? 'La persona elegida';
+      this.#toast.show(`${name} queda a cargo (7-0). Si ya lo estaba, no cambia nada.`, 'success');
+    }
   }
 
   /** «Conectado a grifo» desde el mapa o los cercanos: con el id del catastro, el backend pone su código. */

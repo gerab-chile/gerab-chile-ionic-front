@@ -98,6 +98,8 @@ export type CreateIncidentInput = Readonly<{
   dispatchVehicleIds: readonly string[];
   /** Simulacro (contrato 28): se elige al crearla y no cambia después. */
   isDrill?: boolean;
+  /** Contrato 33: practicar el SCI completo en este simulacro (cuerpo en capacitación). */
+  practiceFullSci?: boolean;
   /** Búsqueda de personas (contrato 23): la ficha se crea con la emergencia, en el mismo viaje. */
   missingPersons?: readonly NewMissingPersonRequestDto[];
 }>;

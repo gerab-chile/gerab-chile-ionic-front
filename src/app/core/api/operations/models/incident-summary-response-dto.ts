@@ -3,6 +3,7 @@
 
 import { CoverageResponseDto } from '../models/coverage-response-dto';
 import { DispatchedVehicleResponseDto } from '../models/dispatched-vehicle-response-dto';
+import { EffectiveSci } from '../models/effective-sci';
 import { GeoPointDto } from '../models/geo-point-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
@@ -13,6 +14,11 @@ export interface IncidentSummaryResponseDto {
   coverage: CoverageResponseDto;
   createdAt: string;
   dispatchedVehicles: Array<DispatchedVehicleResponseDto>;
+
+  /**
+   * Contract 33: FULL shows the label «SCI completo» and names the officer «Comandante de incidente (CI)»; BASIC: as today
+   */
+  effectiveSci: EffectiveSci;
   id: string;
 
   /**

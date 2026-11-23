@@ -65,6 +65,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   HYDRANT_NOT_FOUND: 'el grifo ya no está en el catastro',
   AED_NOT_FOUND: 'el desfibrilador ya no está en el catastro',
   ...TACTICAL_REJECTION_LABELS,
+  NOT_IN_CREW: 'esa persona no va a bordo de este carro',
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -147,5 +148,7 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Mapa: quitar una marca';
     case 'WIND_REPORTED':
       return windText(event);
+    case 'TAKE_COMMAND':
+      return 'Toma el mando (7-0)';
   }
 }

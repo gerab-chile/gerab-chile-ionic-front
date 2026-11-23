@@ -68,6 +68,7 @@ export type { CloseEquipmentRequestDto } from './models/close-equipment-request-
 export type { CloseSignerResponseDto } from './models/close-signer-response-dto';
 export type { CommanderAssignedVia } from './models/commander-assigned-via';
 export type { CommanderAssignmentResponseDto } from './models/commander-assignment-response-dto';
+export type { CommanderDevice } from './models/commander-device';
 export type { CommanderWarningCode } from './models/commander-warning-code';
 export type { CommandEventRejection } from './models/command-event-rejection';
 export type { CommandEventRequestDto } from './models/command-event-request-dto';
@@ -79,6 +80,10 @@ export type { CommandEventWarningCode } from './models/command-event-warning-cod
 export type { CommandIncidentResponseDto } from './models/command-incident-response-dto';
 export type { CommandPanelMeResponseDto } from './models/command-panel-me-response-dto';
 export type { CommandPanelResponseDto } from './models/command-panel-response-dto';
+export type { CommandSettingsAuthorResponseDto } from './models/command-settings-author-response-dto';
+export type { CommandSettingsChangeResponseDto } from './models/command-settings-change-response-dto';
+export type { CommandSettingsResponseDto } from './models/command-settings-response-dto';
+export type { CommandSettingsValuesResponseDto } from './models/command-settings-values-response-dto';
 export type { CompanyAvailabilityResponseDto } from './models/company-availability-response-dto';
 export type { CompanyRefResponseDto } from './models/company-ref-response-dto';
 export type { CompanyResponseDto } from './models/company-response-dto';
@@ -187,6 +192,7 @@ export type { DispatchWarningCode } from './models/dispatch-warning-code';
 export type { DocumentFileUploadResponseDto } from './models/document-file-upload-response-dto';
 export type { DriverQualificationResponseDto } from './models/driver-qualification-response-dto';
 export type { DuplicateIncidentResponseDto } from './models/duplicate-incident-response-dto';
+export type { EffectiveSci } from './models/effective-sci';
 export type { EquipmentItemResponseDto } from './models/equipment-item-response-dto';
 export type { EquipmentMovementKind } from './models/equipment-movement-kind';
 export type { EquipmentMovementResponseDto } from './models/equipment-movement-response-dto';
@@ -257,6 +263,7 @@ export type { IncidentAddressResponseDto } from './models/incident-address-respo
 export type { IncidentAttendanceResponseDto } from './models/incident-attendance-response-dto';
 export type { IncidentCallRequestDto } from './models/incident-call-request-dto';
 export type { IncidentCommanderResponseDto } from './models/incident-commander-response-dto';
+export type { IncidentCommandResponseDto } from './models/incident-command-response-dto';
 export type { IncidentDetailResponseDto } from './models/incident-detail-response-dto';
 export type { IncidentEventAuthorResponseDto } from './models/incident-event-author-response-dto';
 export type { IncidentEventCategory } from './models/incident-event-category';
@@ -464,6 +471,7 @@ export type { RouteManeuverResponseDto } from './models/route-maneuver-response-
 export type { RouteOriginResponseDto } from './models/route-origin-response-dto';
 export type { RouteOriginSource } from './models/route-origin-source';
 export type { RoutePointResponseDto } from './models/route-point-response-dto';
+export type { SciLevel } from './models/sci-level';
 export type { SearchBoardMeResponseDto } from './models/search-board-me-response-dto';
 export type { SearchBoardResponseDto } from './models/search-board-response-dto';
 export type { SearchBoardTeamResponseDto } from './models/search-board-team-response-dto';
@@ -580,6 +588,7 @@ export type { UnavailableByReasonResponseDto } from './models/unavailable-by-rea
 export type { UpdateAedRequestDto } from './models/update-aed-request-dto';
 export type { UpdateAlarmTonesRequestDto } from './models/update-alarm-tones-request-dto';
 export type { UpdateAutoPreAlertRequestDto } from './models/update-auto-pre-alert-request-dto';
+export type { UpdateCommandSettingsRequestDto } from './models/update-command-settings-request-dto';
 export type { UpdateCompanyRequestDto } from './models/update-company-request-dto';
 export type { UpdateCrewPreferenceRequestDto } from './models/update-crew-preference-request-dto';
 export type { UpdateDriverQualificationRequestDto } from './models/update-driver-qualification-request-dto';

@@ -40,12 +40,14 @@ import {
   OptionCardComponent,
   RadioComponent,
   ToggleComponent,
+  CheckboxComponent,
   ToastService,
   TplOps3colComponent,
   SKELETONS,
 } from 'src/ui';
 import {
   CENTRAL_NAV,
+  DispatchBoardApi,
   AddressCandidate,
   CALL_OUTCOME_LABELS,
   CallInput,
@@ -114,6 +116,7 @@ const NO_SEARCH: SearchState = { options: [], searching: false, error: null };
     NoticeComponent,
     DrillBannerComponent,
     ToggleComponent,
+    CheckboxComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-incident.component.html',
@@ -395,6 +398,14 @@ export class NewIncidentComponent {
    * porque el preaviso se convierte en la alarma con el mismo valor.
    */
   readonly $isDrill = signal(false);
+  /**
+   * Contrato 33: un cuerpo en capacitación puede practicar el SCI completo en un simulacro. La casilla viene marcada si
+   * el cuerpo lo ofrece; desmarcada, el simulacro va con el modo de siempre.
+   */
+  readonly #commandSettings = toSignal(inject(DispatchBoardApi).settings().pipe(map((settings) => settings.command), catchError(() => of(null))), { initialValue: null });
+  readonly $offerFullSci = computed(() => this.#commandSettings()?.sciLevel === 'TRAINING' && this.$isDrill());
+  readonly $practiceFullSci = signal<boolean | null>(null);
+  readonly $fullSciChecked = computed(() => this.$practiceFullSci() ?? !!this.#commandSettings()?.fullSciInDrills);
   readonly $missingProblem = signal<string | null>(null);
   readonly canSeeSensitive = inject(AccessService).can(PERMISSIONS.SEARCHES.SEE_SENSITIVE);
 
@@ -470,6 +481,7 @@ export class NewIncidentComponent {
             dispatchVehicleIds,
             missingPersons,
             isDrill: this.$isDrill(),
+            ...(this.$offerFullSci() ? { practiceFullSci: this.$fullSciChecked() } : {}),
           }),
         ),
         finalize(() => this.$busy.set(null)),
@@ -573,6 +585,7 @@ export class NewIncidentComponent {
     this.$chosenType.set(null);
     this.$missingDraft.set(emptyMissingPersonDraft());
     this.$isDrill.set(false);
+    this.$practiceFullSci.set(null);
     this.$missingProblem.set(null);
     this.$priorityOverride.set(null);
     this.$vehicleOverrides.set({});

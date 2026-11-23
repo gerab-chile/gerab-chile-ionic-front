@@ -84,6 +84,7 @@ export class NewCallApi {
         dispatchVehicleIds: [...input.dispatchVehicleIds],
         ...(input.missingPersons?.length ? { missingPersons: [...input.missingPersons] } : {}),
         ...(input.isDrill ? { isDrill: true } : {}),
+        ...(input.practiceFullSci !== undefined ? { practiceFullSci: input.practiceFullSci } : {}),
       },
     });
   }

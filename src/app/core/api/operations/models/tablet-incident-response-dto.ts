@@ -3,6 +3,7 @@
 
 import { AlarmTone } from '../models/alarm-tone';
 import { AttackCardResponseDto } from '../models/attack-card-response-dto';
+import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
@@ -22,6 +23,11 @@ export interface TabletIncidentResponseDto {
    * Contract 30: the premises (BUILDING) and the lines of the AREA whose radius contains the point, and the notes of the field of this emergency. Files without URL: GET /vehicle-tablet/files/{fileId}/url. null without a location
    */
   attackCard: AttackCardResponseDto | null;
+
+  /**
+   * Contract 33: the command frozen when it was created
+   */
+  command: IncidentCommandResponseDto;
   createdAt: string;
 
   /**

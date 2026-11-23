@@ -1,3 +1,4 @@
+import { CommandSettingsSectionComponent } from './command-settings-section.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { readApiError } from 'src/app/core/utils';
@@ -59,6 +60,7 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
   templateUrl: './codes-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CommandSettingsSectionComponent,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,

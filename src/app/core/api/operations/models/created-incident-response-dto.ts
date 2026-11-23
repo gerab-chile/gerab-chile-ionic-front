@@ -3,6 +3,7 @@
 
 import { CreatedDispatchResponseDto } from '../models/created-dispatch-response-dto';
 import { IncidentAddressResponseDto } from '../models/incident-address-response-dto';
+import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentFact } from '../models/incident-fact';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
@@ -14,6 +15,11 @@ export interface CreatedIncidentResponseDto {
    * The call that created the emergency
    */
   callId: string;
+
+  /**
+   * Contract 33: the command frozen when it was created (never changes)
+   */
+  command: IncidentCommandResponseDto;
   createdAt: string;
   dispatches: Array<CreatedDispatchResponseDto>;
   facts: Array<IncidentFact>;

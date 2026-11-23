@@ -17,6 +17,11 @@ export interface TabletDispatchResponseDto {
   arrivedAt: string | null;
 
   /**
+   * Contract 33: this tablet is the command post («Esta tablet es el puesto de mando»): the emergency is open and its command allows COMMAND_VEHICLE_TABLET with this vehicle among commandVehicleIds, or FIRST_VEHICLE_TABLET with the officer in charge (7-0) in this crew. It changes with incident.updated, attendance.changed and dispatch.*
+   */
+  commandPost: boolean;
+
+  /**
    * The crew on board after the departure
    */
   crew: Array<CrewMemberResponseDto>;

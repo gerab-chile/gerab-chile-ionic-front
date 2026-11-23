@@ -57,7 +57,7 @@ export interface VehicleTabletEventRequestDto {
   fieldNote?: TabletFieldNoteRequestDto;
 
   /**
-   * CREW_CONFIRMED: who joins the crew
+   * CREW_CONFIRMED: who joins the crew · TAKE_COMMAND (contract 33): who takes the command (7-0), someone of the crew (else NOT_IN_CREW)
    */
   firefighterId?: string;
 

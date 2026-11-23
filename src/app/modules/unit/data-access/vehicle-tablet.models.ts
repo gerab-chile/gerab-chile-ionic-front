@@ -148,6 +148,7 @@ export type VehicleTabletEvent =
     | Readonly<{ type: 'TACTICAL_MARK_SAVED'; mark: TabletTacticalMark }>
     | Readonly<{ type: 'TACTICAL_MARK_REMOVED'; markId: string }>
     | Readonly<{ type: 'WIND_REPORTED'; fromDegrees: number; speedKmh: number }>
+    | Readonly<{ type: 'TAKE_COMMAND'; firefighterId: string }>
   ));
 
 /**

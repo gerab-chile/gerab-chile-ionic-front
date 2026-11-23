@@ -3,7 +3,7 @@ import { speechRecognitionClass, SpeechRecognitionLike } from 'src/app/core/util
 import { ButtonComponent, FieldComponent, FieldNoteDraft, FieldNoteFormComponent, FormSheetComponent, HYDRANT_STATUS_TEXT, HydrantMarkComponent, IconComponent, InputComponent, NearbyHydrant } from 'src/ui';
 import { CrewMember, EventInput, TabletRadioAction } from '../data-access';
 
-export type UnitSheetKind = 'note' | 'place-note' | 'water' | 'hydrant' | 'crew-zone' | 'supply' | 'support' | 'codes' | 'operator';
+export type UnitSheetKind = 'note' | 'place-note' | 'water' | 'hydrant' | 'crew-zone' | 'supply' | 'support' | 'codes' | 'operator' | 'command';
 
 const TITLES: Record<UnitSheetKind, string> = {
   note: 'Nota a la bitácora',
@@ -15,6 +15,7 @@ const TITLES: Record<UnitSheetKind, string> = {
   support: 'Pedir apoyo',
   codes: 'Otras claves',
   operator: '¿Quién opera la tablet?',
+  command: '¿Quién toma el mando (7-0)?',
 };
 
 /**
@@ -102,10 +103,20 @@ const TITLES: Record<UnitSheetKind, string> = {
             </button>
           }
         }
+        @case ('command') {
+          <p class="text-body text-muted-foreground">Queda en la bitácora que tomó el mando desde la tablet de este carro. La central y el panel del oficial lo ven al instante.</p>
+          @for (member of $crew(); track member.firefighterId) {
+            <button app-button type="button" size="lg" variant="tonal" (click)="$submitted.emit({ type: 'TAKE_COMMAND', firefighterId: member.firefighterId })">
+              {{ member.name }}
+            </button>
+          } @empty {
+            <p class="text-body">Primero confirma quiénes van a bordo.</p>
+          }
+        }
       }
       <ng-container sheetActions>
         <button app-button type="button" variant="outline" (click)="$dismiss.emit()">Cancelar</button>
-        @if ($kind() !== 'codes' && $kind() !== 'operator') {
+        @if ($kind() !== 'codes' && $kind() !== 'operator' && $kind() !== 'command') {
           <button app-button type="button" [disabled]="!$valid()" (click)="submit()">{{ $kind() === 'supply' || $kind() === 'support' ? 'Pedir' : 'Guardar' }}</button>
         }
       </ng-container>

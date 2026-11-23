@@ -1,4 +1,5 @@
 import { minutesUntil } from 'src/app/shared/routing';
+import { commandModeLabel } from 'src/app/shared/command';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { DrillBannerComponent, HeadingComponent, IconComponent } from 'src/ui';
@@ -27,6 +28,12 @@ import { CommandPanel, rankPrefix, stopwatch } from '../data-access';
       <span class="text-body-lg shrink-0 font-mono" [attr.aria-label]="'Tiempo desde el llamado ' + $timer()">{{ $timer() }}</span>
     </div>
     <p class="text-body text-muted-foreground">{{ incident.address.label ?? 'Punto marcado en el mapa' }} · {{ $commanderLine() }}</p>
+    @if ($sciLabel(); as sci) {
+      <span class="text-caption bg-info-muted text-info inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 font-bold">
+        <app-icon name="flag" [size]="14" [strokeWidth]="2.4" />
+        {{ sci }}
+      </span>
+    }
     <button type="button" class="text-body text-muted-foreground flex min-h-touch items-center gap-1.5 self-start underline-offset-4 hover:underline" (click)="$confirmType.emit()">
       <app-icon name="pencil" [size]="16" />
       {{ incident.confirmedType ? 'Clave confirmada · cambiar' : 'Confirmar la clave' }}
@@ -65,11 +72,15 @@ export class OfficerIncidentHeaderComponent {
     const incident = this.$panel().incident;
     return incident.confirmedType ?? incident.type ?? incident.preliminaryType;
   });
+  /** Contrato 33: con SCI completo, «CI» en vez de «a cargo». */
+  protected readonly $sciLabel = computed(() => commandModeLabel(this.$panel().incident.command?.effectiveSci, this.$panel().incident.isDrill));
   protected readonly $commanderLine = computed(() => {
     const commander = this.$panel().commander;
-    if (this.$isCommander() && (!commander || commander.firefighterId !== this.$panel().me.firefighterId)) return 'a cargo: tú';
+    const title = this.$panel().incident.command?.effectiveSci === 'FULL' ? 'CI' : 'a cargo';
+    if (this.$isCommander() && (!commander || commander.firefighterId !== this.$panel().me.firefighterId)) return `${title}: tú`;
     if (!commander) return 'sin oficial a cargo';
     const rank = rankPrefix(commander.roleName);
-    return `a cargo: ${rank ? rank + ' ' : ''}${commander.name}${this.$isCommander() ? ' (tú)' : ''}`;
+    const via = commander.assignedVia === 'VEHICLE_TABLET' ? ' · desde la tablet' : '';
+    return `${title}: ${rank ? rank + ' ' : ''}${commander.name}${this.$isCommander() ? ' (tú)' : ''}${via}`;
   });
 }

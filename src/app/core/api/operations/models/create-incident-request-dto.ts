@@ -36,6 +36,11 @@ export interface CreateIncidentRequestDto {
   missingPersons?: Array<NewMissingPersonRequestDto>;
 
   /**
+   * Contract 33: «Practicar el SCI completo». Only with isDrill and a fire department in TRAINING (else ignored, never an error); without it: fullSciInDrills of the settings. The response says what stayed (command.effectiveSci)
+   */
+  practiceFullSci?: boolean;
+
+  /**
    * Preliminary type (may be missing)
    */
   preliminaryTypeId?: string;
