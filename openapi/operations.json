@@ -5063,7 +5063,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond` or `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage` or `searches:command`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `fleet:manage` or `reports:see` or `alerts:respond` or `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage` or `aeds:manage` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5092,6 +5092,7 @@
           "tenant-settings:see",
           "tenant-settings:manage",
           "hydrants:manage",
+          "aeds:manage",
           "searches:command"
         ]
       }
@@ -5957,6 +5958,520 @@
           }
         ],
         "summary": "Every hydrant of the fire department, for the map of the tablet",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/aeds": {
+      "get": {
+        "description": "tenant-settings:see, tenant-settings:manage or aeds:manage (aeds:see-module is only the menu). Not archived, by name. status: «Fuera de servicio»; needsLocation: «Por ubicar»; expiringWithinDays: «Por vencer» (pads or battery, the expired ones too). With If-None-Match: 304 when nothing changed (also after aed.updated).",
+        "operationId": "findAllAeds",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "One or more (repeated or separated by commas). «Fuera de servicio»: OUT_OF_SERVICE",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            }
+          },
+          {
+            "name": "needsLocation",
+            "required": false,
+            "in": "query",
+            "description": "true: «Por ubicar», the GEOCODED ones and the ones without a location",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "expiringWithinDays",
+            "required": false,
+            "in": "query",
+            "description": "«Por vencer»: pads or battery that expire up to today + this many days (date of the fire department), the expired ones too",
+            "schema": {
+              "minimum": 1,
+              "maximum": 365,
+              "example": 60,
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AedResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage` or `aeds:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The AEDs (defibrillators) of the fire department",
+        "tags": [
+          "AEDs"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage",
+          "aeds:manage"
+        ]
+      },
+      "post": {
+        "description": "Located with «Estoy en el DEA» (GPS, with its accuracy) or on the map (MAP). Only the spreadsheet can bring only the address. Any scope of aeds:manage: every AED of the fire department.",
+        "operationId": "createAed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAedRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AedResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `aeds:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE { field: \"code\" }: another AED not archived has the code (without case)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an AED to the catalog",
+        "tags": [
+          "AEDs"
+        ],
+        "x-required-permissions": [
+          "aeds:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/aeds/{id}": {
+      "patch": {
+        "description": "Only the fields sent. A new location needs locationSource (GPS or MAP): so «Estoy en el DEA» confirms one GEOCODED. The status is not changed here: POST /aeds/{id}/status-changes.",
+        "operationId": "updateAed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAedRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AedResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `aeds:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The AED (or archived, or of another fire department) or the company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE { field: \"code\" }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the data of an AED",
+        "tags": [
+          "AEDs"
+        ],
+        "x-required-permissions": [
+          "aeds:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "delete": {
+        "description": "Never deleted: it leaves the lists and the nearest ones, its history stays and its code can be used again.",
+        "operationId": "deleteAed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `aeds:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is archived or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive an AED",
+        "tags": [
+          "AEDs"
+        ],
+        "x-required-permissions": [
+          "aeds:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/aeds/import": {
+      "post": {
+        "description": "Up to 1000 rows (a bigger file goes in parts). dryRun: true only checks (without geocoding). dryRun: false saves everything or nothing. A code that exists (without case) updates the AED; without a code, the AED of the same name at 20 m or less (or of the same address) is updated (MATCHED_BY_NAME). An empty cell changes nothing. Horario: «L-V 09:00-18:00 / S 10:00-14:00». A row with only the address is geocoded (GEOCODED, up to 50 per request); not found: saved without a location (ADDRESS_NOT_FOUND). Template: GET /import-templates/AEDS.",
+        "operationId": "importAeds",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportAedsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportAedsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "AED_IMPORT_TOO_MANY_ADDRESSES { max: 50 } (also with dryRun)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `aeds:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMPORT_HAS_ERRORS (dryRun false): nothing saved, details: { created: 0, updated: 0, errors, warnings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import AEDs from the rows of a spreadsheet (read by the front)",
+        "tags": [
+          "AEDs"
+        ],
+        "x-required-permissions": [
+          "aeds:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/aeds/{id}/status-changes": {
+      "post": {
+        "description": "Idempotent by id: the same id again answers 200 without repeating it. It applies only if occurredAt is after the current statusChangedAt (offline: a late one stays in the history, applied false). With incidentId: a line AED_STATUS_REPORTED in its log. The tablet uses its batch of events (AED_STATUS_REPORTED).",
+        "operationId": "createAedStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAedStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AedStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AedStatusChangeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `dispatch-center:operate` or `aeds:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "AED_NOT_FOUND (archived or of another fire department), or the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is used with other data or by another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the status of an AED (officer, dispatch center or who keeps the catalog)",
+        "tags": [
+          "AEDs"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "dispatch-center:operate",
+          "aeds:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/aeds": {
+      "get": {
+        "description": "The same list as GET /aeds (not archived). The tablet keeps it to draw the map offline, at rest too, and asks again with If-None-Match at the start and after aed.updated (304: nothing changed).",
+        "operationId": "findAllVehicleTabletAeds",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AedResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Every AED of the fire department, for the map of the tablet",
         "tags": [
           "Vehicle tablet (device)"
         ]
@@ -15099,6 +15614,10 @@
       "description": ""
     },
     {
+      "name": "AEDs",
+      "description": ""
+    },
+    {
       "name": "Premises",
       "description": ""
     },
@@ -16647,7 +17166,8 @@
         "enum": [
           "VEHICLES",
           "FIREFIGHTERS",
-          "HYDRANTS"
+          "HYDRANTS",
+          "AEDS"
         ]
       },
       "ImportTemplateResponseDto": {
@@ -20861,6 +21381,115 @@
           "nearestOutside"
         ]
       },
+      "AedAccess": {
+        "type": "string",
+        "enum": [
+          "PUBLIC",
+          "RESTRICTED"
+        ]
+      },
+      "AedStatus": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "OUT_OF_SERVICE",
+          "UNKNOWN"
+        ],
+        "description": "AVAILABLE or UNKNOWN (OUT_OF_SERVICE is not among the nearest)"
+      },
+      "NearbyAedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Farmacia Cruz Verde Lanco"
+          },
+          "locationDetail": {
+            "type": "string",
+            "nullable": true,
+            "example": "Junto a la caja"
+          },
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedAccess"
+              }
+            ]
+          },
+          "status": {
+            "description": "AVAILABLE or UNKNOWN (OUT_OF_SERVICE is not among the nearest)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            ]
+          },
+          "openNow": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether it can be used now, in the time zone of the fire department: true always open or within the hours; false closed now; null without hours"
+          },
+          "contactPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56 63 244 1234",
+            "description": "The phone of the place (the dispatch center tells the caller)"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "example": 120,
+            "description": "Straight line from the emergency"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "locationDetail",
+          "access",
+          "status",
+          "openNow",
+          "contactPhone",
+          "distanceMeters",
+          "location"
+        ]
+      },
+      "NearbyAedsResponseDto": {
+        "type": "object",
+        "properties": {
+          "radiusMeters": {
+            "type": "number",
+            "example": 500
+          },
+          "aeds": {
+            "description": "Up to 2 within radiusMeters, not OUT_OF_SERVICE, by distance",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearbyAedResponseDto"
+            }
+          },
+          "nearestOutside": {
+            "nullable": true,
+            "description": "Without any within the radius: the nearest up to 2000 m («Sin DEA a menos de 500 m»); otherwise null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyAedResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "radiusMeters",
+          "aeds",
+          "nearestOutside"
+        ]
+      },
       "PremisesScope": {
         "type": "string",
         "enum": [
@@ -21847,6 +22476,15 @@
               }
             ]
           },
+          "nearbyAeds": {
+            "nullable": true,
+            "description": "Contract 31: up to 2 defibrillators within 500 m, not OUT_OF_SERVICE, by distance, with openNow and the phone of the place; without any, nearestOutside (up to 2 km). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyAedsResponseDto"
+              }
+            ]
+          },
           "attackCard": {
             "nullable": true,
             "description": "Contract 30: the premises (BUILDING) and the lines of the AREA whose radius contains the point, and the notes of the field of this emergency. Its photo when it closed (frozenAt). null if the emergency has no location",
@@ -21909,6 +22547,7 @@
           "agencyNotifications",
           "responders",
           "nearbyHydrants",
+          "nearbyAeds",
           "attackCard",
           "missingPersons",
           "searchSummary",
@@ -21971,7 +22610,8 @@
           "SEARCH_FINDING_NOTICE",
           "SEARCH_DEMOBILIZED",
           "SEARCH_RESUMED",
-          "FIELD_NOTE_ADDED"
+          "FIELD_NOTE_ADDED",
+          "AED_STATUS_REPORTED"
         ]
       },
       "IncidentEventCategory": {
@@ -25224,6 +25864,7 @@
           "agency.notified",
           "kiosk.revoked",
           "hydrant.updated",
+          "aed.updated",
           "search.updated",
           "search.positions.updated",
           "premises.updated",
@@ -26118,6 +26759,817 @@
         },
         "required": [
           "hydrant",
+          "applied"
+        ]
+      },
+      "AedLocationSource": {
+        "type": "string",
+        "enum": [
+          "GPS",
+          "MAP",
+          "IMPORT",
+          "GEOCODED"
+        ],
+        "description": "How it was located; null without a location"
+      },
+      "AedHoursSegmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "example": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "description": "1 (Monday) to 7 (Sunday)",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "opens": {
+            "type": "string",
+            "example": "09:00",
+            "description": "HH:MM (open from this minute)"
+          },
+          "closes": {
+            "type": "string",
+            "example": "21:00",
+            "description": "HH:MM (closed from this minute; 24:00 is midnight). Earlier than opens: it goes on the next day"
+          }
+        },
+        "required": [
+          "days",
+          "opens",
+          "closes"
+        ]
+      },
+      "AedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "DEA-07",
+            "description": "Optional; unique in the fire department (without case) among the ones not archived"
+          },
+          "name": {
+            "type": "string",
+            "example": "Farmacia Cruz Verde Lanco",
+            "description": "The place"
+          },
+          "locationDetail": {
+            "type": "string",
+            "nullable": true,
+            "example": "Junto a la caja, al entrar a la derecha",
+            "description": "Where it is inside the place"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pedro de Valdivia 410, Lanco"
+          },
+          "location": {
+            "nullable": true,
+            "description": "null: without a location yet («Por ubicar»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "locationSource": {
+            "nullable": true,
+            "description": "How it was located; null without a location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedLocationSource"
+              }
+            ]
+          },
+          "locationAccuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 8,
+            "description": "Accuracy of the GPS (only with GPS)"
+          },
+          "access": {
+            "description": "PUBLIC: anyone walks in · RESTRICTED: it has to be asked for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedAccess"
+              }
+            ]
+          },
+          "alwaysOpen": {
+            "type": "boolean",
+            "description": "true: it can be used at any time (hours empty)"
+          },
+          "hours": {
+            "description": "The weekly hours in the time zone of the fire department (timeZone of the tablet state). Empty and not alwaysOpen: «Horario no informado»",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AedHoursSegmentResponseDto"
+            }
+          },
+          "contactPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56 63 244 1234",
+            "description": "The phone of the place"
+          },
+          "status": {
+            "description": "It never goes back to AVAILABLE by itself",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            ]
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true,
+            "example": "Se lo llevaron a mantención"
+          },
+          "statusChangedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the current status happened (real time); null: never changed"
+          },
+          "statusChangedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1",
+            "description": "Who changed it: the code of the vehicle or the name of the user"
+          },
+          "padsExpireOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-03-01",
+            "description": "When the pads expire (a date)"
+          },
+          "batteryExpiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2028-06-01",
+            "description": "When the battery expires (a date)"
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12",
+            "description": "The last inspection (a date)"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "locationDetail",
+          "address",
+          "location",
+          "locationSource",
+          "locationAccuracyMeters",
+          "access",
+          "alwaysOpen",
+          "hours",
+          "contactPhone",
+          "status",
+          "statusNote",
+          "statusChangedAt",
+          "statusChangedBy",
+          "padsExpireOn",
+          "batteryExpiresOn",
+          "lastInspectedOn",
+          "companyId",
+          "updatedAt"
+        ]
+      },
+      "AedHoursSegmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "example": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "description": "1 (Monday) to 7 (Sunday), not repeated",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "opens": {
+            "type": "string",
+            "example": "09:00",
+            "description": "HH:MM, 00:00 to 23:59"
+          },
+          "closes": {
+            "type": "string",
+            "example": "21:00",
+            "description": "HH:MM, 00:01 to 24:00. Earlier than opens: it goes on the next day"
+          }
+        },
+        "required": [
+          "days",
+          "opens",
+          "closes"
+        ]
+      },
+      "AedPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4521,
+            "minimum": -56,
+            "maximum": -17
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7749,
+            "minimum": -110,
+            "maximum": -66
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateAedRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "example": "DEA-07",
+            "description": "Optional; unique in the fire department (without case)"
+          },
+          "locationDetail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Junto a la caja, al entrar a la derecha"
+          },
+          "locationAccuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 8,
+            "description": "Accuracy of the GPS in meters (only with GPS)"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Pedro de Valdivia 410, Lanco"
+          },
+          "access": {
+            "description": "PUBLIC by default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedAccess"
+              }
+            ]
+          },
+          "alwaysOpen": {
+            "type": "boolean",
+            "description": "true: at any time (then hours must be empty)"
+          },
+          "hours": {
+            "maxItems": 14,
+            "description": "The weekly hours, in the time zone of the fire department. [] without hours («Horario no informado»)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AedHoursSegmentRequestDto"
+            }
+          },
+          "contactPhone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "example": "+56 63 244 1234",
+            "description": "The phone of the place"
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Se lo llevaron a mantención",
+            "description": "The note of the status"
+          },
+          "padsExpireOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-03-01",
+            "description": "When the pads expire (YYYY-MM-DD)"
+          },
+          "batteryExpiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2028-06-01",
+            "description": "When the battery expires (YYYY-MM-DD)"
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12",
+            "description": "The last inspection (YYYY-MM-DD)"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "name": {
+            "type": "string",
+            "example": "Farmacia Cruz Verde Lanco",
+            "maxLength": 150,
+            "description": "The place"
+          },
+          "location": {
+            "description": "«Estoy en el DEA» (GPS) or a point on the map (MAP)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedPointRequestDto"
+              }
+            ]
+          },
+          "locationSource": {
+            "description": "GPS or MAP (IMPORT and GEOCODED are set by the import)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedLocationSource"
+              }
+            ]
+          },
+          "status": {
+            "description": "The initial status (UNKNOWN by default)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "location",
+          "locationSource"
+        ]
+      },
+      "UpdateAedRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "example": "DEA-07",
+            "description": "Optional; unique in the fire department (without case)"
+          },
+          "locationDetail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Junto a la caja, al entrar a la derecha"
+          },
+          "locationAccuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 8,
+            "description": "Accuracy of the GPS in meters (only with GPS)"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Pedro de Valdivia 410, Lanco"
+          },
+          "access": {
+            "description": "PUBLIC by default",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedAccess"
+              }
+            ]
+          },
+          "alwaysOpen": {
+            "type": "boolean",
+            "description": "true: at any time (then hours must be empty)"
+          },
+          "hours": {
+            "maxItems": 14,
+            "description": "The weekly hours, in the time zone of the fire department. [] without hours («Horario no informado»)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AedHoursSegmentRequestDto"
+            }
+          },
+          "contactPhone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "example": "+56 63 244 1234",
+            "description": "The phone of the place"
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Se lo llevaron a mantención",
+            "description": "The note of the status"
+          },
+          "padsExpireOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-03-01",
+            "description": "When the pads expire (YYYY-MM-DD)"
+          },
+          "batteryExpiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2028-06-01",
+            "description": "When the battery expires (YYYY-MM-DD)"
+          },
+          "lastInspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-09-12",
+            "description": "The last inspection (YYYY-MM-DD)"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The company in charge"
+          },
+          "name": {
+            "type": "string",
+            "example": "Farmacia Cruz Verde Lanco",
+            "maxLength": 150
+          },
+          "location": {
+            "description": "A new location; locationSource is then required",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedPointRequestDto"
+              }
+            ]
+          },
+          "locationSource": {
+            "description": "Required with location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedLocationSource"
+              }
+            ]
+          }
+        }
+      },
+      "ImportAedRowRequestDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 2,
+            "description": "Number of the row in the spreadsheet"
+          },
+          "code": {
+            "type": "object",
+            "example": "DEA-07",
+            "description": "Código (optional). A code that exists (without case) updates the AED"
+          },
+          "name": {
+            "type": "object",
+            "example": "Farmacia Cruz Verde Lanco",
+            "description": "Nombre (required). Without a code, the AED of the same name at 20 m or less is updated"
+          },
+          "locationDetail": {
+            "type": "object",
+            "example": "Junto a la caja",
+            "description": "Dónde está"
+          },
+          "address": {
+            "type": "object",
+            "example": "Pedro de Valdivia 410, Lanco",
+            "description": "Dirección. Required without coordinates: geocoded at the import (not in the dryRun), up to 50 per request"
+          },
+          "lat": {
+            "type": "object",
+            "example": "-39.4521",
+            "description": "Latitud (decimal, \".\" or \",\")"
+          },
+          "lng": {
+            "type": "object",
+            "example": "-72.7749",
+            "description": "Longitud (decimal, \".\" or \",\")"
+          },
+          "access": {
+            "type": "object",
+            "example": "Público",
+            "description": "Acceso: Público or Restringido (empty: Público)"
+          },
+          "alwaysOpen": {
+            "type": "object",
+            "example": "No",
+            "description": "A toda hora: Sí or No (empty: No)"
+          },
+          "hours": {
+            "type": "object",
+            "example": "L-V 09:00-21:00 / S 10:00-14:00",
+            "description": "Horario: segments separated by «/», each «days hour-hour» with L M X J V S D (X is Wednesday), ranges with «-» and lists with «,»"
+          },
+          "contactPhone": {
+            "type": "object",
+            "example": "+56 63 244 1234",
+            "description": "Teléfono"
+          },
+          "status": {
+            "type": "object",
+            "example": "Disponible",
+            "description": "Estado: Disponible, Fuera de servicio or Sin revisar (or the code)"
+          },
+          "padsExpireOn": {
+            "type": "object",
+            "example": "01-03-2027",
+            "description": "Vencen parches (dd-mm-aaaa)"
+          },
+          "batteryExpiresOn": {
+            "type": "object",
+            "example": "01-06-2028",
+            "description": "Vence batería (dd-mm-aaaa)"
+          },
+          "lastInspectedOn": {
+            "type": "object",
+            "example": "12-09-2026",
+            "description": "Última revisión (dd-mm-aaaa)"
+          },
+          "company": {
+            "type": "object",
+            "example": "1",
+            "description": "Compañía: its number (\"1\", 1 or \"1ª\")"
+          }
+        },
+        "required": [
+          "row"
+        ]
+      },
+      "ImportAedsRequestDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: only checks and reports (without geocoding), nothing is saved"
+          },
+          "rows": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportAedRowRequestDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "rows"
+        ]
+      },
+      "AedImportField": {
+        "type": "string",
+        "enum": [
+          "code",
+          "name",
+          "locationDetail",
+          "address",
+          "lat",
+          "lng",
+          "location",
+          "access",
+          "alwaysOpen",
+          "hours",
+          "contactPhone",
+          "status",
+          "padsExpireOn",
+          "batteryExpiresOn",
+          "lastInspectedOn",
+          "company"
+        ],
+        "description": "location: without coordinates nor address, or coordinates outside Chile"
+      },
+      "AedImportErrorCode": {
+        "type": "string",
+        "enum": [
+          "REQUIRED",
+          "INVALID_FORMAT",
+          "INVALID_VALUE",
+          "NOT_FOUND",
+          "DUPLICATE_IN_FILE",
+          "AMBIGUOUS_MATCH"
+        ],
+        "description": "AMBIGUOUS_MATCH: without a code, more than one AED of that name is at 20 m (give them a code)"
+      },
+      "AedImportErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 3
+          },
+          "field": {
+            "example": "hours",
+            "description": "location: without coordinates nor address, or coordinates outside Chile",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedImportField"
+              }
+            ]
+          },
+          "code": {
+            "description": "AMBIGUOUS_MATCH: without a code, more than one AED of that name is at 20 m (give them a code)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedImportErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "The hours are «days hour-hour» separated by «/»",
+            "description": "In English: translate by code"
+          }
+        },
+        "required": [
+          "row",
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "AedImportWarningCode": {
+        "type": "string",
+        "enum": [
+          "WILL_GEOCODE",
+          "ADDRESS_NOT_FOUND",
+          "LOCATION_KEPT",
+          "MATCHED_BY_NAME"
+        ],
+        "description": "WILL_GEOCODE (dryRun): only the address, it is geocoded at the import · ADDRESS_NOT_FOUND: saved without a location («Por ubicar») · LOCATION_KEPT: only the address and the AED already had a location, kept · MATCHED_BY_NAME: without a code, it updates the AED of the same name at 20 m (or of the same address)"
+      },
+      "AedImportWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 4
+          },
+          "code": {
+            "description": "WILL_GEOCODE (dryRun): only the address, it is geocoded at the import · ADDRESS_NOT_FOUND: saved without a location («Por ubicar») · LOCATION_KEPT: only the address and the AED already had a location, kept · MATCHED_BY_NAME: without a code, it updates the AED of the same name at 20 m (or of the same address)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedImportWarningCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "row",
+          "code"
+        ]
+      },
+      "ImportAedsResponseDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number",
+            "example": 12,
+            "description": "Created (or that would be, with dryRun)"
+          },
+          "updated": {
+            "type": "number",
+            "example": 3,
+            "description": "Existing AEDs updated (by code or by name)"
+          },
+          "errors": {
+            "description": "Only with dryRun (otherwise 422)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AedImportErrorResponseDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AedImportWarningResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "created",
+          "updated",
+          "errors",
+          "warnings"
+        ]
+      },
+      "CreateAedStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat the change (200)"
+          },
+          "status": {
+            "description": "AVAILABLE or OUT_OF_SERVICE (UNKNOWN is only the initial status)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Sin parches"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the change (offline: when it happened)"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The emergency: a line in its log"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "occurredAt"
+        ]
+      },
+      "AedStatusChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "aed": {
+            "description": "The AED after the change",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedResponseDto"
+              }
+            ]
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "false: a newer change was already applied; this one stays only in the history (and the log)"
+          }
+        },
+        "required": [
+          "aed",
           "applied"
         ]
       },
@@ -32761,6 +34213,15 @@
               }
             ]
           },
+          "nearbyAeds": {
+            "nullable": true,
+            "description": "Contract 31: the nearest defibrillators of the emergency (below the hydrants): up to 2 within 500 m, not OUT_OF_SERVICE, by distance, with openNow; without any, nearestOutside (up to 2 km). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyAedsResponseDto"
+              }
+            ]
+          },
           "isSearch": {
             "type": "boolean",
             "description": "Contract 23: the type is a search of missing persons"
@@ -32797,6 +34258,7 @@
           "alarmTone",
           "firstActions",
           "nearbyHydrants",
+          "nearbyAeds",
           "isSearch",
           "missingPersons",
           "attackCard"
@@ -32830,7 +34292,7 @@
                 -39.4537
               ]
             ],
-            "description": "GeoJSON: [lng, lat], simplified (up to 300 points)"
+            "description": "GeoJSON: [lng, lat], simplified (up to 500 points; the first km and the last 3 km with all their turns)"
           }
         },
         "required": [
@@ -33482,6 +34944,11 @@
             "format": "uuid",
             "description": "Contract 22: the fire department of the tablet, to subscribe to the room hydrants:<tenantId> (also offline: it is in the saved state)"
           },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago",
+            "description": "Contract 31: the time zone of the fire department (IANA), to calculate openNow of the saved AEDs offline"
+          },
           "vehicle": {
             "$ref": "#/components/schemas/TabletVehicleResponseDto"
           },
@@ -33538,6 +35005,7 @@
         },
         "required": [
           "tenantId",
+          "timeZone",
           "vehicle",
           "dispatchMode",
           "driver",
@@ -33679,6 +35147,15 @@
               }
             ]
           },
+          "nearbyAeds": {
+            "nullable": true,
+            "description": "Contract 31: the nearest defibrillators of the emergency (below the hydrants): up to 2 within 500 m, not OUT_OF_SERVICE, by distance, with openNow; without any, nearestOutside (up to 2 km). null if the emergency has no location",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NearbyAedsResponseDto"
+              }
+            ]
+          },
           "isSearch": {
             "type": "boolean",
             "description": "Contract 23: the type is a search of missing persons"
@@ -33726,6 +35203,7 @@
           "alarmTone",
           "firstActions",
           "nearbyHydrants",
+          "nearbyAeds",
           "isSearch",
           "missingPersons",
           "attackCard",
@@ -33751,7 +35229,8 @@
           "CREW_CONFIRMED",
           "HYDRANT_STATUS_REPORTED",
           "HYDRANT_DISCONNECTED",
-          "FIELD_NOTE"
+          "FIELD_NOTE",
+          "AED_STATUS_REPORTED"
         ]
       },
       "CrewInputRequestDto": {
@@ -33863,7 +35342,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet). Required, except in HYDRANT_STATUS_REPORTED (at rest: without a line in a log)"
+            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet). Required, except in HYDRANT_STATUS_REPORTED and AED_STATUS_REPORTED (at rest: without a line in a log)"
           },
           "reportedBy": {
             "type": "string",
@@ -33927,6 +35406,19 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/HydrantStatus"
+              }
+            ]
+          },
+          "aedId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 31. AED_STATUS_REPORTED: the defibrillator (required)"
+          },
+          "aedStatus": {
+            "description": "AED_STATUS_REPORTED: AVAILABLE or OUT_OF_SERVICE (the note in note)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
               }
             ]
           },
@@ -34004,7 +35496,8 @@
           "ID_CONFLICT",
           "RADIO_CODE_MISMATCH",
           "HYDRANT_NOT_FOUND",
-          "FIELD_NOTE_LOCATION_REQUIRED"
+          "FIELD_NOTE_LOCATION_REQUIRED",
+          "AED_NOT_FOUND"
         ],
         "description": "With REJECTED"
       },

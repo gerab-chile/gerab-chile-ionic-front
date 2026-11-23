@@ -4,7 +4,7 @@
 export interface RouteGeometryResponseDto {
 
   /**
-   * GeoJSON: [lng, lat], simplified (up to 300 points)
+   * GeoJSON: [lng, lat], simplified (up to 500 points; the first km and the last 3 km with all their turns)
    */
   coordinates: Array<Array<number>>;
 

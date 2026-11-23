@@ -8,3 +8,4 @@ export * from './unit-outbox';
 export * from './unit.store';
 export * from './unit-native';
 export * from './unit-hydrants';
+export * from './unit-aeds';

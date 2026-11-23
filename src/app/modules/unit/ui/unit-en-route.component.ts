@@ -20,7 +20,7 @@ import { UnitMapComponent } from './unit-map.component';
   template: `
     @let dispatch = $dispatch();
     <div class="grid flex-1 gap-5 lg:grid-cols-[1fr_26rem]">
-      <app-unit-map class="min-h-80" [route]="$routePoints()" [incident]="dispatch.incident.location" [incidentLabel]="(dispatch.incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants">
+      <app-unit-map class="min-h-80" [route]="$routePoints()" [incident]="dispatch.incident.location" [incidentLabel]="(dispatch.incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + dispatch.incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="dispatch.incident.nearbyHydrants" [nearbyAeds]="dispatch.incident.nearbyAeds">
         @if ($maneuver(); as next) {
           <app-route-maneuver class="absolute inset-x-3 top-3" [action]="next.maneuver.action" [instruction]="next.maneuver.instruction" [distanceMeters]="next.distanceMeters" />
         }

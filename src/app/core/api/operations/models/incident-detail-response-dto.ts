@@ -14,6 +14,7 @@ import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
 import { MissingPersonResponseDto } from '../models/missing-person-response-dto';
+import { NearbyAedsResponseDto } from '../models/nearby-aeds-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
 import { SearchSummaryResponseDto } from '../models/search-summary-response-dto';
@@ -68,6 +69,11 @@ export interface IncidentDetailResponseDto {
    * Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)
    */
   missingPersons: Array<MissingPersonResponseDto>;
+
+  /**
+   * Contract 31: up to 2 defibrillators within 500 m, not OUT_OF_SERVICE, by distance, with openNow and the phone of the place; without any, nearestOutside (up to 2 km). null if the emergency has no location
+   */
+  nearbyAeds: NearbyAedsResponseDto | null;
 
   /**
    * Contract 20: up to 3 hydrants within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location

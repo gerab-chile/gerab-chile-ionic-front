@@ -8,6 +8,11 @@ export const PERMISSIONS = {
     SEE_MODULE: 'hydrants:see-module',
     MANAGE: 'hydrants:manage',
   },
+  /** Desfibriladores (contrato 31): `manage` es para quien los carga y revisa, sin el resto de la configuración. */
+  AEDS: {
+    SEE_MODULE: 'aeds:see-module',
+    MANAGE: 'aeds:manage',
+  },
   /** Inmuebles y notas desde terreno (contrato 30): `manage` es para quien hace los pre-planes. */
   PREMISES: {
     SEE_MODULE: 'premises:see-module',
@@ -99,6 +104,11 @@ export const MISSING_PERSONS_WRITE = [PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMI
 
 /** Quién lee el catastro de grifos (`GET /hydrants` y la sala `hydrants:<tenantId>`, contrato 22): basta uno. */
 export const HYDRANTS_ACCESS = [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE];
+
+/** Quién lee el catastro de desfibriladores (`GET /aeds`, contrato 31): basta uno. */
+export const AEDS_ACCESS = [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.AEDS.MANAGE];
+/** Quién crea, edita, archiva e importa desfibriladores. */
+export const AEDS_MANAGE = [PERMISSIONS.AEDS.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE];
 
 /** Quién lee los inmuebles (`GET /premises`, contrato 30): la ficha y los planos no son para todo el cuerpo. */
 export const PREMISES_ACCESS = [PERMISSIONS.PREMISES.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.DISPATCH_CENTER.OPERATE];

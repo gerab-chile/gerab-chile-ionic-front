@@ -1,7 +1,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import type { GeoJSONSource, Map as MaplibreMap, Marker, StyleSpecification } from 'maplibre-gl';
 import { cx } from 'src/app/shared/utils/classnames';
-import { HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg } from '../../atoms';
+import { AED_SHAPES, AED_STATE_TEXT, AedMarkComponent, AedMarkState, aedSvg, HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg } from '../../atoms';
 import { buildVectorContext, MapBounds, MapContextLevel, MapVectorContext } from './map-context';
 
 export type MapPoint = Readonly<{ lat: number; lng: number }>;
@@ -11,6 +11,8 @@ export type MapMarkerTone = 'alarm' | 'warning' | 'success' | 'inactive' | 'neut
 export type MapMarker = Readonly<{ id: string; kind: MapMarkerKind; point: MapPoint; label: string; title: string; tone: MapMarkerTone; selected?: boolean }>;
 /** Grifo del catastro (contrato 20): `highlighted` para los cercanos a la emergencia, más grandes y siempre con su código. */
 export type MapHydrant = Readonly<{ id: string; point: MapPoint; code: string; status: HydrantMarkStatus; highlighted?: boolean }>;
+/** Desfibrilador (contrato 31): `name` se lee al acercar; `highlighted` para los cercanos a la emergencia. */
+export type MapAed = Readonly<{ id: string; point: MapPoint; name: string; state: AedMarkState; highlighted?: boolean }>;
 /** Color de un área: el estado nunca va solo en el color, también en `label` y en la trama. */
 export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm';
 /**
@@ -22,6 +24,8 @@ export type MapArea = Readonly<{ id: string; ring: readonly MapPoint[]; label: s
 export type MapTrack = Readonly<{ id: string; points: readonly MapPoint[]; tone: MapAreaTone }>;
 
 const HYDRANT_SOURCE = 'gerab-hydrants';
+const AED_SOURCE = 'gerab-aeds';
+const AED_STATES = Object.keys(AED_SHAPES) as AedMarkState[];
 const AREA_SOURCE = 'gerab-areas';
 const DRAFT_SOURCE = 'gerab-area-draft';
 const TRACK_SOURCE = 'gerab-tracks';
@@ -60,7 +64,7 @@ let protocolReady: Promise<void> | null = null;
  */
 @Component({
   selector: 'app-map',
-  imports: [HydrantMarkComponent],
+  imports: [AedMarkComponent, HydrantMarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block overflow-hidden bg-muted' },
   template: `
@@ -86,6 +90,19 @@ let protocolReady: Promise<void> | null = null;
         </ul>
       </details>
     }
+    @if ($aeds().length && $hydrantLegend()) {
+      <details class="bg-card text-card-foreground border-border text-caption group rounded-lg border shadow">
+        <summary class="min-h-touch flex cursor-pointer list-none items-center gap-2 px-3 font-bold">
+          <app-aed-mark state="OPEN" [size]="16" />
+          DEA · {{ $aeds().length }}
+        </summary>
+        <ul class="flex flex-col gap-1.5 px-3 pb-3">
+          @for (state of aedStates; track state) {
+            <li class="flex items-center gap-2"><app-aed-mark [state]="state" [size]="16" />{{ aedText[state] }}</li>
+          }
+        </ul>
+      </details>
+    }
     </div>
   `,
 })
@@ -105,6 +122,9 @@ export class MapComponent {
   /** La leyenda de las formas, plegada en la esquina. */
   readonly $hydrantLegend = input<boolean>(true, { alias: 'hydrantLegend' });
   readonly $hydrantClick = output<string>({ alias: 'hydrantClick' });
+  /** Desfibriladores (contrato 31): otra capa, encima de los grifos, con un corazón por estado y el nombre al acercar. */
+  readonly $aeds = input<readonly MapAed[]>([], { alias: 'aeds' });
+  readonly $aedClick = output<string>({ alias: 'aedClick' });
   /** Tocar el mapa marca un punto (`pick`), por ejemplo para ubicar un grifo. */
   readonly $pickable = input<boolean>(false, { alias: 'pickable' });
   readonly $pick = output<MapPoint>({ alias: 'pick' });
@@ -118,6 +138,8 @@ export class MapComponent {
 
   protected readonly statuses = HYDRANT_STATUSES;
   protected readonly statusText = HYDRANT_STATUS_TEXT;
+  protected readonly aedStates = AED_STATES;
+  protected readonly aedText = AED_STATE_TEXT;
 
   protected readonly $problem = signal<string | null>(null);
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
@@ -128,6 +150,7 @@ export class MapComponent {
   #markers = new Map<string, { marker: Marker; key: string }>();
   #fitted = false;
   #hydrantEvents = false;
+  #aedEvents = false;
   #areaEvents = false;
   #fittedAreas = false;
   #styledDark: boolean | null = null;
@@ -154,6 +177,12 @@ export class MapComponent {
       const hydrants = this.$hydrants();
       this.#styleVersion();
       if (map) void this.#syncHydrants(map, hydrants);
+    });
+    effect(() => {
+      const map = this.#map();
+      const aeds = this.$aeds();
+      this.#styleVersion();
+      if (map) void this.#syncAeds(map, aeds);
     });
     effect(() => {
       const map = this.#map();
@@ -328,7 +357,7 @@ export class MapComponent {
         'text-halo-color': styles.getPropertyValue('--card').trim() || '#FFFFFF',
         'text-halo-width': 1.5,
       },
-    });
+    }, map.getLayer(AED_SOURCE) ? AED_SOURCE : undefined);
     if (this.#hydrantEvents) return;
     // Los eventos son del mapa y no de la capa: sobreviven al cambio de estilo y se registran una vez.
     this.#hydrantEvents = true;
@@ -338,6 +367,78 @@ export class MapComponent {
     });
     map.on('mouseenter', HYDRANT_SOURCE, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', HYDRANT_SOURCE, () => (map.getCanvas().style.cursor = ''));
+  }
+
+  /** Los DEA: como los grifos, una capa GeoJSON con una imagen por estado, encima de ellos. */
+  async #syncAeds(map: MaplibreMap, aeds: readonly MapAed[]) {
+    try {
+      await this.#applyAeds(map, aeds);
+    } catch {
+      map.once('idle', () => void this.#syncAeds(map, this.$aeds()));
+    }
+  }
+
+  async #applyAeds(map: MaplibreMap, aeds: readonly MapAed[]) {
+    const data: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features: aeds.map((aed) => ({
+        type: 'Feature',
+        id: aed.id,
+        geometry: { type: 'Point', coordinates: [aed.point.lng, aed.point.lat] },
+        properties: { id: aed.id, name: aed.name, image: `aed-${aed.state}`, highlighted: !!aed.highlighted },
+      })),
+    };
+    const existing = map.getSource(AED_SOURCE) as GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(data);
+      return;
+    }
+    if (!aeds.length) return;
+    const styles = getComputedStyle(this.#host.nativeElement);
+    const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
+    await Promise.all(AED_STATES.map((state) => this.#image(map, `aed-${state}`, aedSvg(state, color, 44))));
+    if (map.getSource(AED_SOURCE)) return (map.getSource(AED_SOURCE) as GeoJSONSource).setData(data);
+    map.addSource(AED_SOURCE, { type: 'geojson', data });
+    map.addLayer({
+      id: AED_SOURCE,
+      type: 'symbol',
+      source: AED_SOURCE,
+      layout: {
+        'icon-image': ['get', 'image'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 12, ['case', ['get', 'highlighted'], 1, 0.6], 15, ['case', ['get', 'highlighted'], 1.35, 1]],
+        'icon-allow-overlap': true,
+        'symbol-sort-key': ['case', ['get', 'highlighted'], 1, 0],
+        'text-field': ['step', ['zoom'], ['case', ['get', 'highlighted'], ['get', 'name'], ''], HYDRANT_CODE_ZOOM + 1, ['get', 'name']],
+        'text-font': ['Noto Sans Medium'],
+        'text-size': 12,
+        'text-offset': [0, 1.3],
+        'text-anchor': 'top',
+        'text-optional': true,
+      },
+      paint: { 'text-color': color('foreground'), 'text-halo-color': color('card'), 'text-halo-width': 1.5 },
+    });
+    if (this.#aedEvents) return;
+    this.#aedEvents = true;
+    map.on('click', AED_SOURCE, (event) => {
+      const id = event.features?.[0]?.properties?.['id'];
+      if (typeof id === 'string') this.$aedClick.emit(id);
+    });
+    map.on('mouseenter', AED_SOURCE, () => (map.getCanvas().style.cursor = 'pointer'));
+    map.on('mouseleave', AED_SOURCE, () => (map.getCanvas().style.cursor = ''));
+  }
+
+  /** La primera capa de puntos (grifos o DEA): las áreas y los recorridos van debajo. */
+  #pointsLayer(map: MaplibreMap): string | undefined {
+    return [HYDRANT_SOURCE, AED_SOURCE].find((id) => map.getLayer(id));
+  }
+
+  /** Una imagen SVG del mapa, vuelta a dibujar con los colores del modo actual. */
+  async #image(map: MaplibreMap, name: string, svg: string) {
+    if (map.hasImage(name)) map.removeImage(name);
+    const image = new Image(44, 44);
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    await image.decode();
+    if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
   }
 
   /**
@@ -393,7 +494,7 @@ export class MapComponent {
     const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
     const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string;
     this.#hatchImage(map, color('foreground'));
-    const below = map.getLayer(HYDRANT_SOURCE) ? HYDRANT_SOURCE : undefined;
+    const below = this.#pointsLayer(map);
     map.addSource(AREA_SOURCE, { type: 'geojson', data });
     map.addLayer({ id: `${AREA_SOURCE}-fill`, type: 'fill', source: AREA_SOURCE, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': toneColor, 'fill-opacity': ['case', ['get', 'selected'], 0.35, 0.18] } }, below);
     map.addLayer({ id: `${AREA_SOURCE}-hatch`, type: 'fill', source: AREA_SOURCE, filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['get', 'hatch']], paint: { 'fill-pattern': 'gerab-hatch', 'fill-opacity': 0.5 } }, below);
@@ -442,7 +543,7 @@ export class MapComponent {
         source: TRACK_SOURCE,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string, 'line-width': 3, 'line-opacity': 0.8 },
-      }, map.getLayer(HYDRANT_SOURCE) ? HYDRANT_SOURCE : undefined);
+      }, this.#pointsLayer(map));
     } catch {
       map.once('idle', () => this.#syncTracks(map, this.$tracks()));
     }
@@ -481,16 +582,7 @@ export class MapComponent {
   async #hydrantImages(map: MaplibreMap) {
     const styles = getComputedStyle(this.#host.nativeElement);
     const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
-    await Promise.all(
-      HYDRANT_STATUSES.map(async (status) => {
-        const name = `hydrant-${status}`;
-        if (map.hasImage(name)) map.removeImage(name);
-        const image = new Image(44, 44);
-        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(hydrantSvg(status, color, 44))}`;
-        await image.decode();
-        if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
-      }),
-    );
+    await Promise.all(HYDRANT_STATUSES.map((status) => this.#image(map, `hydrant-${status}`, hydrantSvg(status, color, 44))));
   }
 
   /** Solo se rehace el marcador que cambió: la lista se actualiza cada pocos segundos y no debe parpadear. */

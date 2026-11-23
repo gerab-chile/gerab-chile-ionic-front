@@ -93,6 +93,7 @@ import {
   LucideArchive,
   LucideArchiveRestore,
   LucideMessageSquarePlus,
+  LucideHeartPulse,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -199,6 +200,7 @@ export function provideAppIcons() {
       LucideArchive,
       LucideArchiveRestore,
       LucideMessageSquarePlus,
+      LucideHeartPulse,
       LucideWrench,
     ),
   ];

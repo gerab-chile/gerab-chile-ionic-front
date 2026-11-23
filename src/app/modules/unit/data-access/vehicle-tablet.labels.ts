@@ -1,3 +1,4 @@
+import { AED_STATUS_LABELS } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS } from 'src/app/shared/hydrants';
 import { CannotDepartReason, DeviceCheckKey, EquipmentUnavailableReason, FuelLevel, PresenceState, VehicleLogWarningCode, VehicleTabletEvent } from './vehicle-tablet.models';
 export { FACT_LABELS, DISPATCH_STATUS_LABELS, DISPATCH_STATUS_TONE, VEHICLE_TYPE_LABELS, clockTime, distanceLabel, duration } from 'src/app/modules/dispatch/data-access/dispatch-labels';
@@ -61,6 +62,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   ID_CONFLICT: 'el evento chocó con otro',
   RADIO_CODE_MISMATCH: 'la clave no corresponde',
   HYDRANT_NOT_FOUND: 'el grifo ya no está en el catastro',
+  AED_NOT_FOUND: 'el desfibrilador ya no está en el catastro',
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -133,6 +135,8 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Se suma a la tripulación';
     case 'HYDRANT_STATUS_REPORTED':
       return `Grifo: ${HYDRANT_STATUS_LABELS[event.hydrantStatus]}${event.note ? ` (${event.note})` : ''}`;
+    case 'AED_STATUS_REPORTED':
+      return `DEA: ${AED_STATUS_LABELS[event.aedStatus]}${event.note ? ` (${event.note})` : ''}`;
     case 'FIELD_NOTE':
       return `Nota del lugar: ${event.fieldNote.title}`;
   }

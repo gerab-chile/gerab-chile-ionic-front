@@ -215,6 +215,8 @@ export type { CreateHydrantStatusChange$Params as CreateHydrantStatusChange$Para
 export { createHydrantStatusChange as createHydrantStatusChange } from './fn/hydrants/create-hydrant-status-change';
 export type { FindAllVehicleTabletHydrants$Params as FindAllVehicleTabletHydrants$Params } from './fn/vehicle-tablet-device/find-all-vehicle-tablet-hydrants';
 export { findAllVehicleTabletHydrants as findAllVehicleTabletHydrants } from './fn/vehicle-tablet-device/find-all-vehicle-tablet-hydrants';
+export type { FindAllVehicleTabletAeds$Params as FindAllVehicleTabletAeds$Params } from './fn/vehicle-tablet-device/find-all-vehicle-tablet-aeds';
+export { findAllVehicleTabletAeds as findAllVehicleTabletAeds } from './fn/vehicle-tablet-device/find-all-vehicle-tablet-aeds';
 export type { FindVehicleTabletFileUrl$Params as FindVehicleTabletFileUrl$Params } from './fn/vehicle-tablet-device/find-vehicle-tablet-file-url';
 export { findVehicleTabletFileUrl as findVehicleTabletFileUrl } from './fn/vehicle-tablet-device/find-vehicle-tablet-file-url';
 export type { CreateVehicleTabletDeviceCheck$Params as CreateVehicleTabletDeviceCheck$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-device-check';
@@ -239,6 +241,18 @@ export type { CreateVehicleLogClose$Params as CreateVehicleLogClose$Params } fro
 export { createVehicleLogClose as createVehicleLogClose } from './fn/vehicle-tablet-device/create-vehicle-log-close';
 export type { CreateVehicleTabletEquipmentMovement$Params as CreateVehicleTabletEquipmentMovement$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
 export { createVehicleTabletEquipmentMovement as createVehicleTabletEquipmentMovement } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
+export type { FindAllAeds$Params as FindAllAeds$Params } from './fn/ae-ds/find-all-aeds';
+export { findAllAeds as findAllAeds } from './fn/ae-ds/find-all-aeds';
+export type { CreateAed$Params as CreateAed$Params } from './fn/ae-ds/create-aed';
+export { createAed as createAed } from './fn/ae-ds/create-aed';
+export type { DeleteAed$Params as DeleteAed$Params } from './fn/ae-ds/delete-aed';
+export { deleteAed as deleteAed } from './fn/ae-ds/delete-aed';
+export type { UpdateAed$Params as UpdateAed$Params } from './fn/ae-ds/update-aed';
+export { updateAed as updateAed } from './fn/ae-ds/update-aed';
+export type { ImportAeds$Params as ImportAeds$Params } from './fn/ae-ds/import-aeds';
+export { importAeds as importAeds } from './fn/ae-ds/import-aeds';
+export type { CreateAedStatusChange$Params as CreateAedStatusChange$Params } from './fn/ae-ds/create-aed-status-change';
+export { createAedStatusChange as createAedStatusChange } from './fn/ae-ds/create-aed-status-change';
 export type { FindAllPremises$Params as FindAllPremises$Params } from './fn/premises/find-all-premises';
 export { findAllPremises as findAllPremises } from './fn/premises/find-all-premises';
 export type { CreatePremises$Params as CreatePremises$Params } from './fn/premises/create-premises';

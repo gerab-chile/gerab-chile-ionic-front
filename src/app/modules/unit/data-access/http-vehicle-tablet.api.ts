@@ -10,6 +10,7 @@ import {
   createVehicleTabletEvents,
   createVehicleTabletPositions,
   deleteVehicleTabletDriver,
+  findAllVehicleTabletAeds,
   findAllVehicleTabletHydrants,
   findAllVehicleTabletIncidents,
   findKioskPairingStatus,
@@ -21,6 +22,7 @@ import {
 } from 'src/app/core/api/operations/functions';
 import { VehicleTabletEventRequestDto } from 'src/app/core/api/operations/models';
 import { withEtag, withKioskToken } from 'src/app/core/interceptor';
+import { Aed } from 'src/app/shared/aeds';
 import { Hydrant } from 'src/app/shared/hydrants';
 import { FACT_LABELS } from './vehicle-tablet.labels';
 import { UnitDeviceStore } from './unit-device.store';
@@ -122,6 +124,13 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
   hydrants(etag: string | null): Observable<Readonly<{ etag: string | null; hydrants: readonly Hydrant[] }> | null> {
     return this.#withToken((context) => this.#api.invoke$Response(findAllVehicleTabletHydrants, etag ? { 'If-None-Match': etag } : {}, context)).pipe(
       map((response) => ({ etag: response.headers.get('ETag'), hydrants: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
+  }
+
+  aeds(etag: string | null): Observable<Readonly<{ etag: string | null; aeds: readonly Aed[] }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findAllVehicleTabletAeds, etag ? { 'If-None-Match': etag } : {}, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), aeds: response.body })),
       catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
     );
   }

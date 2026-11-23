@@ -77,7 +77,7 @@ type CrewRow = CrewCandidate & { selected: boolean; role: CrewSelection['role'];
           <p class="text-body-lg">{{ $where() }}</p>
         </div>
 
-        <app-unit-map class="min-h-56 flex-1" [incident]="incident.location" [incidentLabel]="(incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="incident.nearbyHydrants" />
+        <app-unit-map class="min-h-56 flex-1" [incident]="incident.location" [incidentLabel]="(incident.isDrill ? 'Simulacro S-' : 'Emergencia N° ') + incident.number" [vehicle]="$vehiclePosition()" [vehicleCode]="$vehicleCode()" [nearby]="incident.nearbyHydrants" [nearbyAeds]="incident.nearbyAeds" />
 
         <ul class="flex flex-wrap gap-2.5" aria-label="Hechos y otros carros">
           @for (fact of incident.facts; track fact) {

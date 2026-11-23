@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-import { HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
+import { AEDS_ACCESS, HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
+import { AedsComponent } from './pages/aeds/aeds.component';
 import { HydrantsComponent } from './pages/hydrants/hydrants.component';
 import { PremisesComponent } from './pages/premises/premises.component';
 import { ModulesComponent } from './pages/modules/modules.component';
@@ -32,6 +33,13 @@ const routes: Routes = [
     component: HydrantsComponent,
     canActivate: [permissionGuard],
     data: { permission: HYDRANTS_ACCESS },
+  },
+  {
+    // GET /aeds acepta tenant-settings:see, tenant-settings:manage o aeds:manage (contrato 31).
+    path: 'aeds',
+    component: AedsComponent,
+    canActivate: [permissionGuard],
+    data: { permission: AEDS_ACCESS },
   },
   {
     // GET /premises acepta premises:manage, tenant-settings:manage o dispatch-center:operate (contrato 30).

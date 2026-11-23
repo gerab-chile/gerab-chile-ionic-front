@@ -41,5 +41,10 @@ export interface VehicleTabletStateResponseDto {
    * Contract 22: the fire department of the tablet, to subscribe to the room hydrants:<tenantId> (also offline: it is in the saved state)
    */
   tenantId: string;
+
+  /**
+   * Contract 31: the time zone of the fire department (IANA), to calculate openNow of the saved AEDs offline
+   */
+  timeZone: string;
   vehicle: TabletVehicleResponseDto;
 }

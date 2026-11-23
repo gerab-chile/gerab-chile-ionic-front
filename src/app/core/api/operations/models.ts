@@ -3,6 +3,19 @@
 
 export type { AddressCandidateResponseDto } from './models/address-candidate-response-dto';
 export type { AddressSource } from './models/address-source';
+export type { AedAccess } from './models/aed-access';
+export type { AedHoursSegmentRequestDto } from './models/aed-hours-segment-request-dto';
+export type { AedHoursSegmentResponseDto } from './models/aed-hours-segment-response-dto';
+export type { AedImportErrorCode } from './models/aed-import-error-code';
+export type { AedImportErrorResponseDto } from './models/aed-import-error-response-dto';
+export type { AedImportField } from './models/aed-import-field';
+export type { AedImportWarningCode } from './models/aed-import-warning-code';
+export type { AedImportWarningResponseDto } from './models/aed-import-warning-response-dto';
+export type { AedLocationSource } from './models/aed-location-source';
+export type { AedPointRequestDto } from './models/aed-point-request-dto';
+export type { AedResponseDto } from './models/aed-response-dto';
+export type { AedStatus } from './models/aed-status';
+export type { AedStatusChangeResponseDto } from './models/aed-status-change-response-dto';
 export type { AgencyNotificationLineResponseDto } from './models/agency-notification-line-response-dto';
 export type { AgencyNotificationResponseDto } from './models/agency-notification-response-dto';
 export type { AlarmTone } from './models/alarm-tone';
@@ -78,6 +91,8 @@ export type { ConnectedHydrantResponseDto } from './models/connected-hydrant-res
 export type { ConstructionMaterial } from './models/construction-material';
 export type { CoverageItemResponseDto } from './models/coverage-item-response-dto';
 export type { CoverageResponseDto } from './models/coverage-response-dto';
+export type { CreateAedRequestDto } from './models/create-aed-request-dto';
+export type { CreateAedStatusChangeRequestDto } from './models/create-aed-status-change-request-dto';
 export type { CreateAgencyNotificationRequestDto } from './models/create-agency-notification-request-dto';
 export type { CreateAlertReceiptRequestDto } from './models/create-alert-receipt-request-dto';
 export type { CreateAvailabilityReportRequestDto } from './models/create-availability-report-request-dto';
@@ -218,6 +233,9 @@ export type { HydrantResponseDto } from './models/hydrant-response-dto';
 export type { HydrantStatus } from './models/hydrant-status';
 export type { HydrantStatusChangeResponseDto } from './models/hydrant-status-change-response-dto';
 export type { HydrantType } from './models/hydrant-type';
+export type { ImportAedRowRequestDto } from './models/import-aed-row-request-dto';
+export type { ImportAedsRequestDto } from './models/import-aeds-request-dto';
+export type { ImportAedsResponseDto } from './models/import-aeds-response-dto';
 export type { ImportErrorResponseDto } from './models/import-error-response-dto';
 export type { ImportFirefighterErrorResponseDto } from './models/import-firefighter-error-response-dto';
 export type { ImportFirefighterRowRequestDto } from './models/import-firefighter-row-request-dto';
@@ -352,6 +370,8 @@ export type { MySearchTeamResponseDto } from './models/my-search-team-response-d
 export type { MyStationPersonResponseDto } from './models/my-station-person-response-dto';
 export type { MyStationRefResponseDto } from './models/my-station-ref-response-dto';
 export type { MyStationResponseDto } from './models/my-station-response-dto';
+export type { NearbyAedResponseDto } from './models/nearby-aed-response-dto';
+export type { NearbyAedsResponseDto } from './models/nearby-aeds-response-dto';
 export type { NearbyHydrantResponseDto } from './models/nearby-hydrant-response-dto';
 export type { NearbyHydrantsResponseDto } from './models/nearby-hydrants-response-dto';
 export type { NearestStationResponseDto } from './models/nearest-station-response-dto';
@@ -548,6 +568,7 @@ export type { TenantSettingsResponseDto } from './models/tenant-settings-respons
 export type { TenantSetupStep } from './models/tenant-setup-step';
 export type { TypeOptionResponseDto } from './models/type-option-response-dto';
 export type { UnavailableByReasonResponseDto } from './models/unavailable-by-reason-response-dto';
+export type { UpdateAedRequestDto } from './models/update-aed-request-dto';
 export type { UpdateAlarmTonesRequestDto } from './models/update-alarm-tones-request-dto';
 export type { UpdateAutoPreAlertRequestDto } from './models/update-auto-pre-alert-request-dto';
 export type { UpdateCompanyRequestDto } from './models/update-company-request-dto';

@@ -1,3 +1,4 @@
+import { AedStatus } from 'src/app/shared/aeds';
 import { HydrantStatus } from 'src/app/shared/hydrants';
 import {
   BatchEventResult as BatchEventResultEnum,
@@ -119,8 +120,12 @@ type EventBase = Readonly<{ id: string; occurredAt: string; dispatchId: string; 
  */
 export type HydrantStatusEvent = Omit<EventBase, 'dispatchId'> &
   Readonly<{ dispatchId?: string; type: 'HYDRANT_STATUS_REPORTED'; hydrantId: string; hydrantStatus: HydrantStatus; note?: string }>;
+/** Contrato 31: el estado de un desfibrilador visto desde el carro; como el del grifo, también en reposo. */
+export type AedStatusEvent = Omit<EventBase, 'dispatchId'> &
+  Readonly<{ dispatchId?: string; type: 'AED_STATUS_REPORTED'; aedId: string; aedStatus: AedStatus; note?: string }>;
 export type VehicleTabletEvent =
   | HydrantStatusEvent
+  | AedStatusEvent
   | (EventBase &
   (
     | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>

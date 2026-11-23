@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { readApiError } from 'src/app/core/utils';
+import { nearestAeds } from 'src/app/shared/aeds';
 import { nearestHydrants } from 'src/app/shared/hydrants';
-import { ButtonComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, PinPadComponent, SectionLabelComponent } from 'src/ui';
-import { clockTime, presenceLabel, QualifiedDriver, UnitHydrants, UnitStore, VehicleTabletApi, VehicleTabletState } from '../data-access';
+import { ButtonComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, PinPadComponent, SectionLabelComponent } from 'src/ui';
+import { clockTime, presenceLabel, QualifiedDriver, UnitAeds, UnitHydrants, UnitStore, VehicleTabletApi, VehicleTabletState } from '../data-access';
 import { UnitMapComponent } from './unit-map.component';
 
 /**
@@ -14,7 +15,7 @@ import { UnitMapComponent } from './unit-map.component';
  */
 @Component({
   selector: 'app-unit-rest',
-  imports: [ButtonComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, PinPadComponent, RouterLink, SectionLabelComponent, UnitMapComponent],
+  imports: [ButtonComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, PinPadComponent, RouterLink, SectionLabelComponent, UnitMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-h-full gap-5 lg:grid-cols-[1fr_30rem]' },
   template: `
@@ -92,9 +93,10 @@ import { UnitMapComponent } from './unit-map.component';
         </a>
       }
 
-      <section class="flex min-h-80 flex-1 flex-col gap-3" aria-label="Grifos cerca del carro">
-        <app-unit-map class="min-h-72 flex-1" label="Mapa de grifos" [vehicle]="$position()" [vehicleCode]="state.vehicle.code" />
+      <section class="flex min-h-80 flex-1 flex-col gap-3" aria-label="Grifos y desfibriladores cerca del carro">
+        <app-unit-map class="min-h-72 flex-1" label="Mapa de grifos y desfibriladores" [vehicle]="$position()" [vehicleCode]="state.vehicle.code" />
         <app-nearby-hydrants actionable compact [nearby]="$nearby()" (picked)="catalog.select($event)" />
+        <app-nearby-aeds actionable compact [nearby]="$nearbyAeds()" (picked)="aedCatalog.select($event)" />
       </section>
       <p class="text-body text-muted-foreground flex items-center gap-2">
         <app-icon name="info" [size]="20" />
@@ -134,6 +136,13 @@ export class UnitRestComponent {
   protected readonly $nearby = computed(() => {
     const position = this.$position();
     return position && this.catalog.$hydrants().length ? nearestHydrants(this.catalog.$hydrants(), position) : null;
+  });
+  protected readonly aedCatalog = inject(UnitAeds);
+  readonly #minute = computed(() => Math.floor(this.#store.$now().getTime() / 60_000));
+  protected readonly $nearbyAeds = computed(() => {
+    const position = this.$position();
+    const aeds = this.aedCatalog.$aeds();
+    return position && aeds.length ? nearestAeds(aeds, position, this.aedCatalog.$timeZone(), new Date(this.#minute() * 60_000)) : null;
   });
   protected readonly clock = clockTime;
   protected readonly $picked = signal<QualifiedDriver | null>(null);

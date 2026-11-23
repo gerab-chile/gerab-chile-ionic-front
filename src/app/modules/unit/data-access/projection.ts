@@ -77,6 +77,14 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
       const nearbyHydrants = { ...nearby, hydrants: nearby.hydrants.map(update), nearestOutside: nearby.nearestOutside && update(nearby.nearestOutside) };
       return { ...state, dispatch: { ...dispatch, incident: { ...dispatch.incident, nearbyHydrants } } };
     }
+    // Contrato 31: el DEA marcado se ve al instante (fuera de servicio, con su forma tachada), también sin señal.
+    case 'AED_STATUS_REPORTED': {
+      const nearby = dispatch.incident.nearbyAeds;
+      if (!nearby) return state;
+      const update = <T extends { id: string; status: string }>(aed: T): T => (aed.id === event.aedId ? { ...aed, status: event.aedStatus } : aed);
+      const nearbyAeds = { ...nearby, aeds: nearby.aeds.map(update), nearestOutside: nearby.nearestOutside && update(nearby.nearestOutside) };
+      return { ...state, dispatch: { ...dispatch, incident: { ...dispatch.incident, nearbyAeds } } };
+    }
     case 'HYDRANT_CONNECTED':
       return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, hydrant: event.hydrant, hydrantId: event.hydrantId ?? null, hydrantConnectedAt: event.occurredAt } } };
     // Contrato 21: el carro deja el grifo; el backend también lo hace solo al 6-9, al 6-10 y al cerrar la bitácora.

@@ -1,0 +1,287 @@
+@let selected = $selected();
+@let mode = $mode();
+
+<app-tpl-admin-master-detail [detailOpen]="!!mode" (back)="close()">
+  <h1 app-heading tplTitle>Desfibriladores @if ($aeds().length) {<span class="text-muted-foreground">· {{ $aeds().length }}</span>}</h1>
+  @if ($canManage()) {
+    <ng-container tplActions>
+      <button app-button type="button" variant="outline" (click)="startImport()">
+        <app-icon name="upload" [size]="18" />
+        Cargar planilla
+      </button>
+      <button app-button type="button" (click)="startNew()">
+        <app-icon name="plus" [size]="18" />
+        Nuevo DEA
+      </button>
+    </ng-container>
+  }
+
+  <div tplMaster class="flex flex-col gap-3">
+    @if (!$loaded()) {
+      <app-skeleton size="3xl" shape="card" />
+    } @else {
+      <app-map
+        class="rounded-card border-border h-80 border @5xl:h-96"
+        label="Mapa de desfibriladores"
+        [tilesUrl]="tilesUrl"
+        [dark]="$dark()"
+        [center]="$center()"
+        [zoom]="14"
+        [markers]="$markers()"
+        [aeds]="$mapAeds()"
+        [focus]="$focus()"
+        [pickable]="$editing()"
+        (pick)="pick($event)"
+        (aedClick)="openFromMap($event)" />
+
+      @if ($aeds().length) {
+        <app-segmented label="Mostrar" [options]="$filterOptions()" [(value)]="$filter" />
+        <div app-table-card>
+          <table app-table>
+            <thead>
+              <tr>
+                <th app-th>Lugar</th>
+                <th app-th>Estado</th>
+                <th app-th class="hidden @2xl:table-cell">Ubicación</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (aed of $list(); track aed.id) {
+                <tr app-tr selectable [selected]="selected?.id === aed.id" (click)="open(aed)">
+                  <td app-td>
+                    <span class="flex flex-col">
+                      <span class="font-bold">{{ aed.name }}</span>
+                      @if (aed.code) {
+                        <span class="text-caption text-muted-foreground font-mono">{{ aed.code }}</span>
+                      }
+                    </span>
+                  </td>
+                  <td app-td>
+                    <span class="flex items-start gap-2">
+                      <app-aed-mark class="pt-0.5" [state]="mark(aed)" [size]="18" />
+                      <span class="flex flex-col">
+                        {{ statusLine(aed) }}
+                        @if (expiring(aed)) {
+                          <span class="text-caption flex items-center gap-1"><app-icon name="triangle-alert" class="text-warning" [size]="14" />{{ expiryLine(aed) }}</span>
+                        }
+                      </span>
+                    </span>
+                  </td>
+                  <td app-td class="text-muted-foreground hidden @2xl:table-cell">{{ whereLine(aed) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td app-td colspan="3" class="text-muted-foreground">{{ $emptyFilter() }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state
+          icon="heart-pulse"
+          title="Sin desfibriladores"
+          description="Agrega cada DEA parado junto a él con «Estoy en el DEA», tocándolo en el mapa, o carga una planilla con todos." />
+      }
+    }
+  </div>
+
+  <div tplDetail class="flex flex-col gap-5">
+    @if (mode === 'import') {
+      <section class="flex flex-col gap-4" aria-labelledby="import-title">
+        <h2 app-heading level="card-title" id="import-title">Cargar planilla</h2>
+        <p class="text-body text-muted-foreground">
+          Columnas: Código, Nombre, Dónde está, Dirección, Latitud, Longitud, Acceso, A toda hora, Horario, Teléfono, Estado, Vencen parches, Vence batería, Última revisión y Compañía. Un código que ya
+          existe actualiza el DEA; sin código, se actualiza el del mismo nombre a menos de 20 m. Si viene solo la dirección, lo ubicamos al importar y queda «Por ubicar».
+        </p>
+        <p class="text-body text-muted-foreground">Horario: <span class="font-mono">L-V 09:00-18:00 / S 10:00-14:00</span> (X es miércoles).</p>
+        <div class="flex flex-wrap gap-2">
+          <button app-button type="button" variant="tonal" [loading]="$downloading()" (click)="downloadTemplate()">
+            <app-icon name="download" [size]="18" />
+            Descargar plantilla
+          </button>
+          <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+          <button app-button type="button" (click)="fileInput.click()">
+            <app-icon name="upload" [size]="18" />
+            Elegir archivo CSV
+          </button>
+        </div>
+        @if ($import(); as state) {
+          <p class="text-body font-bold">{{ state.fileName }}</p>
+          @if (state.problem) {
+            <app-notice variant="critical">{{ state.problem }}</app-notice>
+          } @else if (!state.report) {
+            <app-skeleton size="lg" />
+          } @else {
+            <app-import-review one="DEA" many="DEA" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" />
+            <div class="grid grid-cols-2 gap-2">
+              <button app-button variant="tonal" type="button" (click)="close()">Cancelar</button>
+              <button app-button type="button" [disabled]="state.report.errors.length > 0" [loading]="$saving()" (click)="confirmImport()">Importar</button>
+            </div>
+          }
+        }
+      </section>
+    } @else if ($editing()) {
+      <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <h2 app-heading level="card-title">{{ mode === 'new' ? 'Nuevo DEA' : 'Editar ' + selected?.name }}</h2>
+
+        <section class="flex flex-col gap-3" aria-labelledby="where-title">
+          <app-section-label id="where-title">Ubicación</app-section-label>
+          <button app-button type="button" variant="tonal" size="lg" [loading]="$locating()" (click)="locateMe()">
+            <app-icon name="locate-fixed" [size]="20" />
+            Estoy en el DEA
+          </button>
+          <p class="text-body text-muted-foreground">Parado junto al DEA, usa el GPS del equipo. O toca el lugar en el mapa.</p>
+          @if ($point(); as point) {
+            <p class="text-body flex items-center gap-2">
+              <app-icon name="map-pin" [size]="18" class="text-info" />
+              <span class="font-mono">{{ coords(point) }}</span>
+              <span class="text-muted-foreground">· {{ point.source === 'GPS' ? 'GPS, ± ' + point.accuracy + ' m' : 'Marcado en el mapa' }}</span>
+            </p>
+          } @else if (selected?.location; as location) {
+            <p class="text-body text-muted-foreground">Ahora: <span class="font-mono">{{ coords(location) }}</span> · {{ locationLabels[selected!.locationSource!] }}</p>
+          }
+          @if ($gpsProblem()) {
+            <app-notice variant="warning">{{ $gpsProblem() }}</app-notice>
+          }
+          @if ($locationMissing() && !$point()) {
+            <app-notice variant="critical">Falta la ubicación: usa «Estoy en el DEA» o tócalo en el mapa.</app-notice>
+          }
+        </section>
+
+        <app-field label="Nombre del lugar" for="aed-name" [error]="error('name')" hint="Ejemplo: Farmacia Cruz Verde Lanco.">
+          <input app-input id="aed-name" formControlName="name" maxlength="120" autocomplete="off" [invalid]="!!error('name')" />
+        </app-field>
+        <app-field label="Dónde está (opcional)" for="aed-detail" [error]="error('locationDetail')" hint="Para encontrarlo rápido. Ejemplo: junto a la caja, al entrar a la derecha.">
+          <input app-input id="aed-detail" formControlName="locationDetail" maxlength="300" [invalid]="!!error('locationDetail')" />
+        </app-field>
+        <app-field label="Dirección (opcional)" for="aed-address" [error]="error('address')">
+          <input app-input id="aed-address" formControlName="address" maxlength="300" [invalid]="!!error('address')" />
+        </app-field>
+        <div class="grid gap-4 @md:grid-cols-2">
+          <app-field label="Acceso" for="aed-access">
+            <select app-select id="aed-access" formControlName="access">
+              @for (access of accesses; track access) {
+                <option [value]="access">{{ accessLabels[access] }}</option>
+              }
+            </select>
+          </app-field>
+          <app-field label="Teléfono del lugar (opcional)" for="aed-phone" [error]="error('contactPhone')" hint="La central se lo dice a quien llama.">
+            <input app-input mono id="aed-phone" type="tel" formControlName="contactPhone" maxlength="40" [invalid]="!!error('contactPhone')" />
+          </app-field>
+        </div>
+
+        <section class="flex flex-col gap-2" aria-labelledby="hours-title">
+          <app-section-label id="hours-title">Horario</app-section-label>
+          <app-checkbox [checked]="$alwaysOpen()" (checkedChange)="$alwaysOpen.set($event)">Se puede usar a toda hora</app-checkbox>
+          @if (!$alwaysOpen()) {
+            <app-field label="Días y horas (opcional)" for="aed-hours" [error]="$hoursError()" [hint]="$hoursError() ? null : hoursHint + ' Vacío: «Horario no informado».'">
+              <input app-input mono id="aed-hours" formControlName="hours" maxlength="200" autocapitalize="characters" autocomplete="off" [invalid]="!!$hoursError()" />
+            </app-field>
+          }
+        </section>
+
+        <div class="grid gap-4 @md:grid-cols-2">
+          <app-field label="Vencen los parches (opcional)" for="aed-pads">
+            <input app-input type="date" id="aed-pads" formControlName="padsExpireOn" />
+          </app-field>
+          <app-field label="Vence la batería (opcional)" for="aed-battery">
+            <input app-input type="date" id="aed-battery" formControlName="batteryExpiresOn" />
+          </app-field>
+          <app-field label="Última revisión (opcional)" for="aed-inspected">
+            <input app-input type="date" id="aed-inspected" formControlName="lastInspectedOn" />
+          </app-field>
+          <app-field label="Compañía a cargo (opcional)" for="aed-company">
+            <select app-select id="aed-company" formControlName="companyId">
+              <option value="">Sin indicar</option>
+              @for (company of $companies(); track company.id) {
+                <option [value]="company.id">{{ company.number }}ª Compañía</option>
+              }
+            </select>
+          </app-field>
+        </div>
+        <app-field label="Código (opcional)" for="aed-code" [error]="error('code')" hint="Si el cuerpo los numera. Con código, la planilla actualiza sin duplicar.">
+          <input app-input mono id="aed-code" class="uppercase" formControlName="code" maxlength="30" autocapitalize="characters" autocomplete="off" [invalid]="!!error('code')" />
+        </app-field>
+        @if (mode === 'new') {
+          <app-field label="Estado" for="aed-status" hint="Después se cambia con «Cambiar estado», para que quede el historial.">
+            <select app-select id="aed-status" formControlName="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabels[status] }}</option>
+              }
+            </select>
+          </app-field>
+        }
+        <app-field label="Nota del estado (opcional)" for="aed-note" [error]="error('statusNote')">
+          <input app-input id="aed-note" formControlName="statusNote" maxlength="300" [invalid]="!!error('statusNote')" />
+        </app-field>
+
+        @if ($formError()) {
+          <app-notice variant="critical">{{ $formError() }}</app-notice>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <button app-button variant="tonal" type="button" (click)="selected ? open(selected) : close()">Cancelar</button>
+          <button app-button type="submit" [loading]="$saving()">Guardar</button>
+        </div>
+      </form>
+    } @else if (selected) {
+      <div class="flex flex-col gap-1">
+        <h2 app-heading level="card-title">{{ selected.name }}</h2>
+        @if (selected.code) {
+          <p class="text-body text-muted-foreground font-mono">{{ selected.code }}</p>
+        }
+        <p class="text-body text-muted-foreground">{{ whereLine(selected) }}</p>
+      </div>
+
+      <section class="flex flex-col gap-2" aria-labelledby="status-title">
+        <app-section-label id="status-title">Disponibilidad</app-section-label>
+        <p class="text-body-lg flex items-center gap-2 font-bold">
+          <app-aed-mark [state]="mark(selected)" [size]="24" />
+          {{ statusLine(selected) }}
+        </p>
+        @if (changedLine(selected); as changed) {
+          <p class="text-body text-muted-foreground">{{ changed }}</p>
+        }
+        <button app-button type="button" variant="tonal" class="self-start" (click)="$statusOpen.set(true)">Cambiar estado</button>
+      </section>
+
+      <section class="flex flex-col gap-1" aria-labelledby="data-title">
+        <app-section-label id="data-title">Datos</app-section-label>
+        @if (selected.locationDetail) {
+          <p class="text-body">{{ selected.locationDetail }}</p>
+        }
+        <p class="text-body">Acceso {{ accessLabels[selected.access].toLowerCase() }}{{ companyOf(selected) ? ' · ' + companyOf(selected) : '' }}</p>
+        <p class="text-body">Horario: <span [class.font-mono]="!!hoursLine(selected)">{{ hoursLine(selected) ?? 'no informado' }}</span></p>
+        @if (selected.contactPhone) {
+          <p class="text-body">Teléfono: <span class="font-mono">{{ selected.contactPhone }}</span></p>
+        }
+        @if (selected.location; as location) {
+          <p class="text-body text-muted-foreground">
+            <span class="font-mono">{{ coords(location) }}</span> · {{ locationLabels[selected.locationSource!] }}{{ selected.locationAccuracyMeters ? ', ± ' + selected.locationAccuracyMeters + ' m' : '' }}
+          </p>
+        }
+      </section>
+
+      <section class="flex flex-col gap-1" aria-labelledby="expiry-title">
+        <app-section-label id="expiry-title">Mantención</app-section-label>
+        <p class="text-body">Parches: {{ date(selected.padsExpireOn) ? 'vencen el ' + date(selected.padsExpireOn) : 'sin fecha' }}</p>
+        <p class="text-body">Batería: {{ date(selected.batteryExpiresOn) ? 'vence el ' + date(selected.batteryExpiresOn) : 'sin fecha' }}</p>
+        @if (date(selected.lastInspectedOn); as day) {
+          <p class="text-body text-muted-foreground">Revisado el {{ day }}</p>
+        }
+        @if (expiring(selected)) {
+          <app-notice variant="warning">{{ expiryLine(selected) }}. Agenda su recambio.</app-notice>
+        }
+      </section>
+
+      @if ($canManage()) {
+        <div class="flex flex-wrap gap-2">
+          <button app-button type="button" (click)="startEdit()">{{ selected.location && selected.locationSource !== 'GEOCODED' ? 'Editar' : 'Ubicar y editar' }}</button>
+          <button app-button type="button" variant="text" (click)="archive()">Archivar</button>
+        </div>
+      }
+    }
+  </div>
+</app-tpl-admin-master-detail>
+
+<app-aed-status-sheet [aed]="$statusView()" [saving]="$statusSaving()" (submitted)="saveStatus($event)" (dismiss)="closeStatus()" />

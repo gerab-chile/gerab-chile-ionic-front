@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { FilesService } from 'src/app/core/services/files';
 import { toAttackCard } from 'src/app/shared/premises';
 import { minutesUntil } from 'src/app/shared/routing';
-import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
+import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
 import {
   AGENCY_LABELS,
   clockTime,
@@ -35,7 +35,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyHydrantsComponent, SectionLabelComponent],
+  imports: [AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
@@ -100,6 +100,12 @@ const DOT: Record<string, string> = {
     @if (incident.nearbyHydrants) {
       <div class="border-border border-b px-4 py-3">
         <app-nearby-hydrants compact [actionable]="$open()" [nearby]="incident.nearbyHydrants" (picked)="$hydrantPicked.emit($event)" />
+      </div>
+    }
+
+    @if (incident.nearbyAeds) {
+      <div class="border-border border-b px-4 py-3">
+        <app-nearby-aeds compact phone [actionable]="$open()" [nearby]="incident.nearbyAeds" (picked)="$aedPicked.emit($event)" />
       </div>
     }
 
@@ -199,6 +205,8 @@ export class IncidentDetailComponent {
   readonly $assignCommander = output<void>({ alias: 'assignCommander' });
   /** Contrato 20: un grifo cercano tocado, para cambiar su estado. */
   readonly $hydrantPicked = output<string>({ alias: 'hydrantPicked' });
+  /** Un DEA cercano (contrato 31): abre su ficha y el cambio de estado. */
+  readonly $aedPicked = output<string>({ alias: 'aedPicked' });
 
   /** Contrato 30: nota del lugar desde la central. */
   readonly $addNote = output<void>({ alias: 'addNote' });

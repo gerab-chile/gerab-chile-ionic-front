@@ -13,6 +13,7 @@ import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityBoard } from 'src/app/modules/kiosk/data-access';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { findingOutcomeLabel } from 'src/app/shared/searches';
+import { AED_STATUS_LABELS, aedOpenNow, AedsApi, AedStatusReport, AedStatusSheetComponent, AedStatusView, AedsStore, hoursText, nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView, HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { environment } from 'src/environments/environment';
 import {
@@ -124,12 +125,13 @@ const COMMANDER_WARNINGS: Record<string, string> = {
     CommanderSheetComponent,
     IncidentAttendanceComponent,
     HydrantStatusSheetComponent,
+    AedStatusSheetComponent,
     FieldNoteSheetComponent,
     MissingPersonsSectionComponent,
     ChoiceChipComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HydrantsStore],
+  providers: [HydrantsStore, AedsStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -242,6 +244,49 @@ export class BoardComponent {
       });
   }
 
+  // ---------- Desfibriladores (contrato 31) ----------
+  readonly #aeds = inject(AedsStore);
+  readonly #aedsApi = inject(AedsApi);
+  /** La capa «DEA», que se enciende y apaga como «Grifos». «Abierto ahora» con la hora de este equipo (la del cuerpo). */
+  readonly $showAeds = signal(true);
+  readonly $hasAeds = computed(() => this.#aeds.$aeds().length > 0);
+  readonly #minute = computed(() => Math.floor(this.$now().getTime() / 60_000));
+  readonly $mapAeds = computed(() => (this.$showAeds() ? toMapAeds(this.#aeds.$aeds(), null, nearbyAedIds(this.$detail()?.nearbyAeds), new Date(this.#minute() * 60_000)) : []));
+  readonly $aedId = signal<string | null>(null);
+  readonly $aedSaving = signal(false);
+  #aedChangeId: string | null = null;
+
+  closeAed() {
+    this.$aedId.set(null);
+    this.#aedChangeId = null;
+  }
+  readonly $selectedAed = computed<AedStatusView | null>(() => {
+    const id = this.$aedId();
+    if (!id) return null;
+    const aed = this.#aeds.find(id);
+    if (aed) return { ...aed, openNow: aedOpenNow(aed, null), hoursText: aed.alwaysOpen ? 'A toda hora' : hoursText(aed.hours) || null };
+    const nearby = this.$detail()?.nearbyAeds;
+    return [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((item) => item.id === id) ?? null;
+  });
+
+  saveAed(report: AedStatusReport) {
+    const incident = this.$detail();
+    const inIncident = !!incident && nearbyAedIds(incident.nearbyAeds).has(report.aedId);
+    this.$aedSaving.set(true);
+    this.#aedsApi
+      .changeStatus(report.aedId, { status: report.aedStatus, ...(report.note ? { note: report.note } : {}), ...(inIncident ? { incidentId: incident.id } : {}) }, (this.#aedChangeId ??= crypto.randomUUID()))
+      .pipe(finalize(() => this.$aedSaving.set(false)))
+      .subscribe({
+        next: ({ aed, applied }) => {
+          this.#aeds.replace(aed);
+          this.closeAed();
+          this.#toast.show(applied ? `DEA ${aed.name}: ${AED_STATUS_LABELS[report.aedStatus].toLowerCase()}.` : `DEA ${aed.name}: ya había un cambio más nuevo.`, applied ? 'success' : 'warning');
+          if (inIncident) this.#loadSelected();
+        },
+        error: (error) => this.#failed(error, 'No se pudo cambiar el estado del desfibrilador. Vuelve a intentarlo: no se duplicará.'),
+      });
+  }
+
   // ---------- Mapa ----------
   readonly $center = computed<MapPoint>(() => {
     const points = this.$stations().flatMap((s) => (s.location ? [s.location] : []));
@@ -297,6 +342,7 @@ export class BoardComponent {
           'presence.changed',
           'agency.notified',
           'hydrant.updated',
+          'aed.updated',
           // Contrato 30: la ficha del lugar, las notas desde terreno y el tiempo de llegada.
           'premises.updated',
           'field-note.created',

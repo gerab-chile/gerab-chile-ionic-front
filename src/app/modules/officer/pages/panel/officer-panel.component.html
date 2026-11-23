@@ -63,6 +63,12 @@
         </section>
       }
 
+      @if (panel.incident.nearbyAeds; as nearbyAeds) {
+        <section class="bg-card border-border rounded-card border px-4 py-3">
+          <app-nearby-aeds compact phone [actionable]="!$closed()" [nearby]="nearbyAeds" (picked)="$aedId.set($event)" />
+        </section>
+      }
+
       @if ($attackCard(); as card) {
         <section class="bg-card border-border rounded-card border px-4 py-3">
           <app-attack-card compact [noteAction]="!$closed()" [card]="card" (addNote)="$placeNoteOpen.set(true)" (fileOpened)="openFile($event)" />
@@ -150,3 +156,4 @@
 <app-officer-note-sheet [open]="$noteOpen()" (saved)="saveNote($event)" (dismiss)="$noteOpen.set(false)" />
 <app-field-note-sheet [incidentId]="$placeNoteOpen() ? incidentId() : null" (saved)="placeNoteSaved()" (dismiss)="$placeNoteOpen.set(false)" />
 <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />
+<app-aed-status-sheet [aed]="$selectedAed()" [saving]="$aedSaving()" (submitted)="saveAed($event)" (dismiss)="closeAed()" />

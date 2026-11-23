@@ -6,6 +6,7 @@ import { AttackCardResponseDto } from '../models/attack-card-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
+import { NearbyAedsResponseDto } from '../models/nearby-aeds-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { TabletIncidentTypeResponseDto } from '../models/tablet-incident-type-response-dto';
 import { TabletLocationResponseDto } from '../models/tablet-location-response-dto';
@@ -49,6 +50,11 @@ export interface TabletIncidentResponseDto {
    * Contract 23: the records of the persons searched, never with the sensitive data
    */
   missingPersons: Array<MissingPersonPublicResponseDto>;
+
+  /**
+   * Contract 31: the nearest defibrillators of the emergency (below the hydrants): up to 2 within 500 m, not OUT_OF_SERVICE, by distance, with openNow; without any, nearestOutside (up to 2 km). null if the emergency has no location
+   */
+  nearbyAeds: NearbyAedsResponseDto | null;
 
   /**
    * Contract 20: the nearest hydrants of the emergency for the attack card (above the first actions): up to 3 within 300 m, of any status, by distance; without any, nearestOutside (up to 2 km). null if the emergency has no location

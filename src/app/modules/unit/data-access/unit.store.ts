@@ -151,7 +151,7 @@ export class UnitStore {
     const dispatch = this.$dispatch();
     if (dispatch) this.#emit(dispatch.dispatchId, input);
     // El estado de un grifo también se informa en reposo: sin despacho no deja línea en ninguna bitácora (contrato 20).
-    else if (input.type === 'HYDRANT_STATUS_REPORTED') void this.#outbox.enqueue({ id: crypto.randomUUID(), occurredAt: new Date().toISOString(), ...input });
+    else if (input.type === 'HYDRANT_STATUS_REPORTED' || input.type === 'AED_STATUS_REPORTED') void this.#outbox.enqueue({ id: crypto.randomUUID(), occurredAt: new Date().toISOString(), ...input });
   }
 
   setOperator(firefighterId: string) {

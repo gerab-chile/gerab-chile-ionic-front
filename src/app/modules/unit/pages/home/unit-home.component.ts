@@ -11,6 +11,7 @@ import {
   localEventText,
   TabletRadioAction,
   UnitDeviceStore,
+  UnitAeds,
   UnitHydrants,
   UnitStore,
   VEHICLE_TYPE_LABELS,
@@ -19,6 +20,7 @@ import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
 import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
 import { HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
+import { AedStatusReport, AedStatusSheetComponent, AedStatusView, aedOpenNow, hoursText } from 'src/app/shared/aeds';
 import { UnitOnSceneComponent } from '../../ui/unit-on-scene.component';
 import { UnitRestComponent } from '../../ui/unit-rest.component';
 
@@ -39,6 +41,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     UnitEnRouteComponent,
     UnitEventSheetComponent,
     UnitHeaderComponent,
+    AedStatusSheetComponent,
     HydrantStatusSheetComponent,
     UnitOnSceneComponent,
     UnitRestComponent,
@@ -149,6 +152,8 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
       (submitted)="reportHydrant($event)"
       (connect)="connectHydrant($event)"
       (disconnect)="disconnectHydrant()" (dismiss)="catalog.select(null)" />
+
+    <app-aed-status-sheet [aed]="$selectedAed()" (submitted)="reportAed($event)" (dismiss)="aedCatalog.select(null)" />
   `,
 })
 export class UnitHomeComponent {
@@ -171,6 +176,16 @@ export class UnitHomeComponent {
     const nearby = this.$dispatch()?.incident.nearbyHydrants;
     const fromNearby = [...(nearby?.hydrants ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((hydrant) => hydrant.id === id);
     return this.catalog.find(id) ?? fromNearby ?? null;
+  });
+  protected readonly aedCatalog = inject(UnitAeds);
+  /** El DEA tocado: del catastro guardado o, si todavía no llega, de los cercanos de la emergencia. */
+  protected readonly $selectedAed = computed<AedStatusView | null>(() => {
+    const id = this.aedCatalog.$selectedId();
+    if (!id) return null;
+    const saved = this.aedCatalog.$selected();
+    if (saved) return { ...saved, openNow: aedOpenNow(saved, this.aedCatalog.$timeZone()), hoursText: saved.alwaysOpen ? 'A toda hora' : hoursText(saved.hours) || null };
+    const nearby = this.$dispatch()?.incident.nearbyAeds;
+    return [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((aed) => aed.id === id) ?? null;
   });
   protected readonly text = localEventText;
 
@@ -271,6 +286,11 @@ export class UnitHomeComponent {
   protected reportHydrant(report: HydrantStatusReport) {
     this.#store.event({ type: 'HYDRANT_STATUS_REPORTED', ...report });
     this.catalog.select(null);
+  }
+
+  protected reportAed(report: AedStatusReport) {
+    this.#store.event({ type: 'AED_STATUS_REPORTED', ...report });
+    this.aedCatalog.select(null);
   }
 
   protected setOperator(firefighterId: string) {

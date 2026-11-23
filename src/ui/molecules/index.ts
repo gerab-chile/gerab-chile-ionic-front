@@ -22,6 +22,7 @@ export * from './line-chart';
 export * from './skeletons';
 export * from './first-actions';
 export * from './nearby-hydrants';
+export * from './nearby-aeds';
 export * from './missing-person-card';
 export * from './drill-banner';
 export * from './attack-card';

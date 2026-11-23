@@ -22,6 +22,7 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'agency.notified',
   'kiosk.revoked',
   'hydrant.updated',
+  'aed.updated',
   'search.updated',
   'search.positions.updated',
   'premises.updated',

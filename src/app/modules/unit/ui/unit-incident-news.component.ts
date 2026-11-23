@@ -3,8 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { toAttackCard } from 'src/app/shared/premises';
 import { minutesUntil } from 'src/app/shared/routing';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
-import { AttackCardComponent, ToastService, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
-import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitHydrants, VehicleTabletApi } from '../data-access';
+import { AttackCardComponent, ToastService, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
+import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitAeds, UnitHydrants, VehicleTabletApi } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
 
@@ -22,7 +22,7 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [AttackCardComponent, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [AttackCardComponent, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -49,6 +49,8 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
     }
 
     <app-nearby-hydrants actionable [nearby]="dispatch.incident.nearbyHydrants" [compact]="$compact()" (picked)="catalog.select($event)" />
+
+    <app-nearby-aeds actionable [nearby]="dispatch.incident.nearbyAeds" [compact]="$compact()" (picked)="aedCatalog.select($event)" />
 
     <app-attack-card noteAction [card]="$attackCard()" [compact]="$compact()" (addNote)="$addNote.emit()" (fileOpened)="openFile($event)" />
 
@@ -78,6 +80,7 @@ export class UnitIncidentNewsComponent {
   readonly $addNote = output<void>({ alias: 'addNote' });
 
   protected readonly catalog = inject(UnitHydrants);
+  protected readonly aedCatalog = inject(UnitAeds);
   readonly #api = inject(VehicleTabletApi);
   readonly #toast = inject(ToastService);
   protected readonly $attackCard = computed(() => toAttackCard(this.$dispatch().incident.attackCard));

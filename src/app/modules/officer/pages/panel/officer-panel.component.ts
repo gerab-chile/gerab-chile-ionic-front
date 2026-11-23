@@ -5,8 +5,9 @@ import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { FieldNoteSheetComponent, toAttackCard } from 'src/app/shared/premises';
 import { FilesService } from 'src/app/core/services/files';
+import { AED_STATUS_LABELS, AedsApi, AedStatusReport, AedStatusSheetComponent, AedStatusView } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS, HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
-import { AttackCardComponent, ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
+import { AttackCardComponent, ButtonComponent, ConfirmService, FirstActionsComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, ToastService, TopBarComponent, SKELETONS} from 'src/ui';
 import {
   clockTime,
   COMMAND_REJECTION_LABELS,
@@ -48,7 +49,9 @@ const REJECTION_TEXT: Record<string, string> = {
     ButtonComponent,
     FirstActionsComponent,
     HydrantStatusSheetComponent,
+    AedStatusSheetComponent,
     IconComponent,
+    NearbyAedsComponent,
     NearbyHydrantsComponent,
     MilestoneGridComponent,
     MissingPersonsSectionComponent,
@@ -135,6 +138,38 @@ export class OfficerPanelComponent {
       error: (error) => {
         this.$hydrantSaving.set(false);
         this.#toast.show(readApiError(error).status === 0 ? 'No hay conexión. Vuelve a intentarlo: no se duplicará.' : 'No se pudo cambiar el estado del grifo.', 'error');
+      },
+    });
+  }
+
+  // ---------- Desfibriladores cercanos (contrato 31): el oficial marca uno fuera de servicio y queda en la bitácora ----------
+  readonly #aeds = inject(AedsApi);
+  protected readonly $aedId = signal<string | null>(null);
+  protected readonly $aedSaving = signal(false);
+  #aedChangeId: string | null = null;
+
+  protected closeAed() {
+    this.$aedId.set(null);
+    this.#aedChangeId = null;
+  }
+  protected readonly $selectedAed = computed<AedStatusView | null>(() => {
+    const id = this.$aedId();
+    const nearby = this.store.$panel()?.incident.nearbyAeds;
+    return (id && [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((aed) => aed.id === id)) || null;
+  });
+
+  protected saveAed(report: AedStatusReport) {
+    this.$aedSaving.set(true);
+    this.#aeds.changeStatus(report.aedId, { status: report.aedStatus, incidentId: this.incidentId(), ...(report.note ? { note: report.note } : {}) }, (this.#aedChangeId ??= crypto.randomUUID())).subscribe({
+      next: ({ aed, applied }) => {
+        this.$aedSaving.set(false);
+        this.closeAed();
+        this.#toast.show(applied ? `DEA ${aed.name}: ${AED_STATUS_LABELS[report.aedStatus].toLowerCase()}.` : `DEA ${aed.name}: ya había un cambio más nuevo.`, applied ? 'success' : 'warning');
+        this.store.refresh();
+      },
+      error: (error) => {
+        this.$aedSaving.set(false);
+        this.#toast.show(readApiError(error).status === 0 ? 'No hay conexión. Vuelve a intentarlo: no se duplicará.' : 'No se pudo cambiar el estado del desfibrilador.', 'error');
       },
     });
   }

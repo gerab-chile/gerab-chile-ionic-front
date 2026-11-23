@@ -1,5 +1,5 @@
 import { SideNavGroup, TabBarItem } from 'src/ui';
-import { HYDRANTS_ACCESS, MATERIAL_ACCESS, PERMISSIONS, PREMISES_ACCESS } from '../permissions';
+import { AEDS_ACCESS, HYDRANTS_ACCESS, MATERIAL_ACCESS, PERMISSIONS, PREMISES_ACCESS } from '../permissions';
 
 /*
  * Módulos de la app. Las entradas con `permission` solo se muestran a quien lo tiene (AccessService);
@@ -43,6 +43,8 @@ const ADMINISTRATION: SideNavGroup = {
     },
     // Catastro de grifos (contratos 20 y 22): también para quien hace las rondas, con solo hydrants:manage.
     { label: 'Grifos', icon: 'droplet', route: '/admin/hydrants', permission: HYDRANTS_ACCESS },
+    // Desfibriladores (contrato 31): también para quien solo los carga, con aeds:manage.
+    { label: 'Desfibriladores', icon: 'heart-pulse', route: '/admin/aeds', permission: AEDS_ACCESS },
     // Fichas del lugar para la tarjeta de ataque y notas desde terreno por revisar (contrato 30).
     { label: 'Inmuebles', icon: 'building-2', route: '/admin/premises', permission: PREMISES_ACCESS },
     { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },

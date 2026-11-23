@@ -48,10 +48,15 @@
     [markers]="$markers()"
     [focus]="$detail()?.location ?? null"
     [hydrants]="$mapHydrants()"
+    [aeds]="$mapAeds()"
     (markerClick)="selectMarker($event)"
-    (hydrantClick)="$hydrantId.set($event)">
+    (hydrantClick)="$hydrantId.set($event)"
+    (aedClick)="$aedId.set($event)">
     @if ($hasHydrants()) {
       <button app-choice-chip mapLayers [selected]="$showHydrants()" (click)="$showHydrants.set(!$showHydrants())">Grifos</button>
+    }
+    @if ($hasAeds()) {
+      <button app-choice-chip mapLayers [selected]="$showAeds()" (click)="$showAeds.set(!$showAeds())">DEA</button>
     }
   </app-map>
   @if ($fleet(); as fleet) {
@@ -65,6 +70,7 @@
         [now]="$now()"
         [firstActions]="firstActionsOf(incident)"
         (hydrantPicked)="$hydrantId.set($event)"
+        (aedPicked)="$aedId.set($event)"
         (changeDispatch)="openStatus($event)"
         (notify)="notify($event)"
         (addAgency)="openAgency()"
@@ -238,3 +244,4 @@
 }
 
 <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />
+<app-aed-status-sheet [aed]="$selectedAed()" [saving]="$aedSaving()" (submitted)="saveAed($event)" (dismiss)="closeAed()" />
