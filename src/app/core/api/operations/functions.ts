@@ -219,6 +219,8 @@ export type { FindAllVehicleTabletAeds$Params as FindAllVehicleTabletAeds$Params
 export { findAllVehicleTabletAeds as findAllVehicleTabletAeds } from './fn/vehicle-tablet-device/find-all-vehicle-tablet-aeds';
 export type { FindVehicleTabletFileUrl$Params as FindVehicleTabletFileUrl$Params } from './fn/vehicle-tablet-device/find-vehicle-tablet-file-url';
 export { findVehicleTabletFileUrl as findVehicleTabletFileUrl } from './fn/vehicle-tablet-device/find-vehicle-tablet-file-url';
+export type { FindVehicleTabletTacticalMap$Params as FindVehicleTabletTacticalMap$Params } from './fn/vehicle-tablet-device/find-vehicle-tablet-tactical-map';
+export { findVehicleTabletTacticalMap as findVehicleTabletTacticalMap } from './fn/vehicle-tablet-device/find-vehicle-tablet-tactical-map';
 export type { CreateVehicleTabletDeviceCheck$Params as CreateVehicleTabletDeviceCheck$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-device-check';
 export { createVehicleTabletDeviceCheck as createVehicleTabletDeviceCheck } from './fn/vehicle-tablet-device/create-vehicle-tablet-device-check';
 export type { FindVehicleTabletState$Params as FindVehicleTabletState$Params } from './fn/vehicle-tablet-device/find-vehicle-tablet-state';
@@ -281,6 +283,18 @@ export type { CreateFieldNoteApproval$Params as CreateFieldNoteApproval$Params }
 export { createFieldNoteApproval as createFieldNoteApproval } from './fn/field-notes/create-field-note-approval';
 export type { CreateFieldNoteDismissal$Params as CreateFieldNoteDismissal$Params } from './fn/field-notes/create-field-note-dismissal';
 export { createFieldNoteDismissal as createFieldNoteDismissal } from './fn/field-notes/create-field-note-dismissal';
+export type { FindIncidentTacticalMap$Params as FindIncidentTacticalMap$Params } from './fn/tactical-map/find-incident-tactical-map';
+export { findIncidentTacticalMap as findIncidentTacticalMap } from './fn/tactical-map/find-incident-tactical-map';
+export type { CreateTacticalMark$Params as CreateTacticalMark$Params } from './fn/tactical-map/create-tactical-mark';
+export { createTacticalMark as createTacticalMark } from './fn/tactical-map/create-tactical-mark';
+export type { UpdateTacticalMark$Params as UpdateTacticalMark$Params } from './fn/tactical-map/update-tactical-mark';
+export { updateTacticalMark as updateTacticalMark } from './fn/tactical-map/update-tactical-mark';
+export type { DeleteTacticalMark$Params as DeleteTacticalMark$Params } from './fn/tactical-map/delete-tactical-mark';
+export { deleteTacticalMark as deleteTacticalMark } from './fn/tactical-map/delete-tactical-mark';
+export type { UpdateIncidentWind$Params as UpdateIncidentWind$Params } from './fn/tactical-map/update-incident-wind';
+export { updateIncidentWind as updateIncidentWind } from './fn/tactical-map/update-incident-wind';
+export type { DeleteIncidentWind$Params as DeleteIncidentWind$Params } from './fn/tactical-map/delete-incident-wind';
+export { deleteIncidentWind as deleteIncidentWind } from './fn/tactical-map/delete-incident-wind';
 export type { FindAllIncidentSearchCaseReports$Params as FindAllIncidentSearchCaseReports$Params } from './fn/searches/find-all-incident-search-case-reports';
 export { findAllIncidentSearchCaseReports as findAllIncidentSearchCaseReports } from './fn/searches/find-all-incident-search-case-reports';
 export type { CreateIncidentSearchCaseReport$Params as CreateIncidentSearchCaseReport$Params } from './fn/searches/create-incident-search-case-report';

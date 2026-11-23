@@ -1,3 +1,4 @@
+import { markLabel, TACTICAL_REJECTION_LABELS, windText } from 'src/app/shared/tactical-map/tactical-map';
 import { AED_STATUS_LABELS } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS } from 'src/app/shared/hydrants';
 import { CannotDepartReason, DeviceCheckKey, EquipmentUnavailableReason, FuelLevel, PresenceState, VehicleLogWarningCode, VehicleTabletEvent } from './vehicle-tablet.models';
@@ -63,6 +64,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   RADIO_CODE_MISMATCH: 'la clave no corresponde',
   HYDRANT_NOT_FOUND: 'el grifo ya no está en el catastro',
   AED_NOT_FOUND: 'el desfibrilador ya no está en el catastro',
+  ...TACTICAL_REJECTION_LABELS,
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -139,5 +141,11 @@ export function localEventText(event: VehicleTabletEvent): string {
       return `DEA: ${AED_STATUS_LABELS[event.aedStatus]}${event.note ? ` (${event.note})` : ''}`;
     case 'FIELD_NOTE':
       return `Nota del lugar: ${event.fieldNote.title}`;
+    case 'TACTICAL_MARK_SAVED':
+      return `Mapa: ${markLabel({ kind: event.mark.kind, victimStatus: event.mark.victimStatus ?? null, label: event.mark.label ?? null, floor: event.mark.floor ?? null })}`;
+    case 'TACTICAL_MARK_REMOVED':
+      return 'Mapa: quitar una marca';
+    case 'WIND_REPORTED':
+      return windText(event);
   }
 }

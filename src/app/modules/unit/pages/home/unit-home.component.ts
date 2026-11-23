@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ChipVariant, ConfirmService, IconComponent, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS} from 'src/ui';
+import { ButtonComponent, ChipVariant, ConfirmService, HeadingComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapPoint, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS } from 'src/ui';
 import {
   CannotDepartReason,
   clockTime,
@@ -14,8 +14,13 @@ import {
   UnitAeds,
   UnitHydrants,
   UnitStore,
+  UnitTacticalMap,
   VEHICLE_TYPE_LABELS,
 } from '../../data-access';
+import { incidentTitle } from 'src/app/shared/drills';
+import { nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
+import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
+import { TacticalMapComponent } from 'src/app/shared/tactical-map';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
 import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
@@ -33,8 +38,11 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
  */
 @Component({
   selector: 'app-unit-home',
-  imports: [...SKELETONS, 
+  imports: [...SKELETONS,
+    ButtonComponent,
+    HeadingComponent,
     IconComponent,
+    TacticalMapComponent,
     NoticeComponent,
     TplTabletUnitComponent,
     UnitAlarmComponent,
@@ -153,6 +161,33 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
       (connect)="connectHydrant($event)"
       (disconnect)="disconnectHydrant()" (dismiss)="catalog.select(null)" />
 
+    @if (tactical.$open() && dispatch?.incident?.location; as location) {
+      <div class="bg-background fixed inset-0 z-40 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="unit-tactical-title">
+        <header class="border-border flex items-center gap-3 border-b px-4 py-2">
+          <h2 id="unit-tactical-title" app-heading level="card-title" class="grow">Mapa táctico · {{ $incidentTitle() }}</h2>
+          @if ($view() !== 'on-scene') {
+            <span class="text-body text-muted-foreground">Se marca al llegar al lugar.</span>
+          }
+          <button app-button type="button" variant="outline" (click)="tactical.$open.set(false)">
+            <app-icon name="x" [size]="20" />
+            Cerrar
+          </button>
+        </header>
+        <app-tactical-map
+          class="min-h-0 flex-1"
+          [label]="'Mapa táctico de la ' + $incidentTitle()"
+          [center]="location"
+          [map]="tactical.$map()"
+          [markers]="$tacticalMarkers()"
+          [hydrants]="$tacticalHydrants()"
+          [aeds]="$tacticalAeds()"
+          [vehiclePoints]="$vehiclePoints()"
+          [writer]="$view() === 'on-scene' ? tactical.writer : null"
+          (hydrantClick)="catalog.select($event)"
+          (aedClick)="aedCatalog.select($event)" />
+      </div>
+    }
+
     <app-aed-status-sheet [aed]="$selectedAed()" (submitted)="reportAed($event)" (dismiss)="aedCatalog.select(null)" />
   `,
 })
@@ -188,6 +223,29 @@ export class UnitHomeComponent {
     return [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((aed) => aed.id === id) ?? null;
   });
   protected readonly text = localEventText;
+
+  /** Contrato 32: el mapa táctico a pantalla completa; en ruta solo se mira (decisión 1). */
+  protected readonly tactical = inject(UnitTacticalMap);
+  protected readonly $incidentTitle = computed(() => {
+    const incident = this.$dispatch()?.incident;
+    return incident ? incidentTitle(incident.number, incident.isDrill) : '';
+  });
+  protected readonly $tacticalMarkers = computed<MapMarker[]>(() => {
+    const dispatch = this.$dispatch();
+    const markers: MapMarker[] = [];
+    if (dispatch?.incident.location) markers.push({ id: 'incident', kind: 'incident', point: dispatch.incident.location, label: '!', title: this.$incidentTitle(), tone: 'alarm' });
+    const position = this.$position();
+    const code = this.$state()?.vehicle.code ?? '';
+    if (position) markers.push({ id: 'vehicle', kind: 'vehicle', point: position, label: code, title: `${code}, este carro`, tone: 'warning' });
+    return markers;
+  });
+  protected readonly $tacticalHydrants = computed<MapHydrant[]>(() => toMapHydrants(this.catalog.$hydrants(), nearbyIds(this.$dispatch()?.incident.nearbyHydrants)));
+  protected readonly $tacticalAeds = computed<MapAed[]>(() => toMapAeds(this.aedCatalog.$aeds(), this.aedCatalog.$timeZone(), nearbyAedIds(this.$dispatch()?.incident.nearbyAeds), this.$now()));
+  protected readonly $vehiclePoints = computed(() => {
+    const vehicleId = this.$state()?.vehicle.id;
+    const position = this.$position();
+    return new Map<string, MapPoint>(vehicleId && position ? [[vehicleId, position]] : []);
+  });
 
   protected readonly $declined = computed<CannotDepartReason | null>(() => {
     const dispatch = this.$dispatch();

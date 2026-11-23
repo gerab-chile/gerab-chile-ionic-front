@@ -11,6 +11,7 @@ import {
   createVehicleTabletPositions,
   deleteVehicleTabletDriver,
   findAllVehicleTabletAeds,
+  findVehicleTabletTacticalMap,
   findAllVehicleTabletHydrants,
   findAllVehicleTabletIncidents,
   findKioskPairingStatus,
@@ -23,6 +24,7 @@ import {
 import { VehicleTabletEventRequestDto } from 'src/app/core/api/operations/models';
 import { withEtag, withKioskToken } from 'src/app/core/interceptor';
 import { Aed } from 'src/app/shared/aeds';
+import { TacticalMap } from 'src/app/shared/tactical-map/tactical-map';
 import { Hydrant } from 'src/app/shared/hydrants';
 import { FACT_LABELS } from './vehicle-tablet.labels';
 import { UnitDeviceStore } from './unit-device.store';
@@ -131,6 +133,13 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
   aeds(etag: string | null): Observable<Readonly<{ etag: string | null; aeds: readonly Aed[] }> | null> {
     return this.#withToken((context) => this.#api.invoke$Response(findAllVehicleTabletAeds, etag ? { 'If-None-Match': etag } : {}, context)).pipe(
       map((response) => ({ etag: response.headers.get('ETag'), aeds: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
+  }
+
+  tacticalMap(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; map: TacticalMap }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletTacticalMap, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), map: response.body })),
       catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
     );
   }

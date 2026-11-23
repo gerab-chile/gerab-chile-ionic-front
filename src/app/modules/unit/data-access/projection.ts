@@ -95,6 +95,11 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
       return { ...state, dispatch: { ...dispatch, water: { ...dispatch.water, percent: event.percent, liters: tank === null ? null : Math.round((tank * event.percent) / 100) } } };
     }
     // Contrato 30: la nota del lugar se ve al instante, «Sin revisar», también sin señal.
+    // Contrato 32: el mapa táctico no es parte del estado; sus marcas pendientes las muestra `UnitTacticalMap`.
+    case 'TACTICAL_MARK_SAVED':
+    case 'TACTICAL_MARK_REMOVED':
+    case 'WIND_REPORTED':
+      return state;
     case 'FIELD_NOTE': {
       const card = dispatch.incident.attackCard;
       const location = event.fieldNote.location ?? dispatch.incident.location;

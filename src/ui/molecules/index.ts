@@ -27,3 +27,4 @@ export * from './missing-person-card';
 export * from './drill-banner';
 export * from './attack-card';
 export * from './route-maneuver';
+export * from './wind-badge';

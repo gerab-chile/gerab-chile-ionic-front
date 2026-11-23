@@ -9,3 +9,4 @@ export * from './unit.store';
 export * from './unit-native';
 export * from './unit-hydrants';
 export * from './unit-aeds';
+export * from './unit-tactical-map';

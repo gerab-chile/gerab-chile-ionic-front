@@ -1,0 +1,63 @@
+import { LucideBan, LucideDroplets, LucideFlag, LucideFlame, LucideLogIn, LucideMessageSquareText, LucideSquareDashed, LucideTriangleAlert, LucideTruck, LucideUser, LucideUserCheck } from '@lucide/angular';
+import type { LucideIconData, LucideIconNode } from '@lucide/angular';
+
+/**
+ * Cómo se ve cada marca del mapa táctico (contrato 32), en las listas y en el mapa: un ícono de trazo (Lucide) dentro de
+ * una placa del color de su tipo. El tipo se lee por el ícono y su texto, nunca solo por el color; la persona «posible»
+ * lleva el borde punteado.
+ */
+export type TacticalSymbol =
+  | 'FIRE'
+  | 'HAZARD'
+  | 'VICTIM_POSSIBLE'
+  | 'VICTIM_CONFIRMED'
+  | 'VICTIM_RESCUED'
+  | 'ACCESS'
+  | 'BLOCKED'
+  | 'WATER_SOURCE'
+  | 'COMMAND_POST'
+  | 'STAGING'
+  | 'AREA'
+  | 'NOTE';
+
+/** `fill` e `ink` son tokens de color (variables CSS sin `--`); `icon` es el nombre registrado en icons.ts. */
+export type TacticalShape = Readonly<{ icon: string; data: LucideIconData; fill: string; ink: string; dashed?: boolean }>;
+
+export const TACTICAL_SHAPES: Record<TacticalSymbol, TacticalShape> = {
+  FIRE: { icon: 'flame', data: LucideFlame.icon, fill: 'accent', ink: 'background' },
+  HAZARD: { icon: 'triangle-alert', data: LucideTriangleAlert.icon, fill: 'warning', ink: 'background' },
+  VICTIM_POSSIBLE: { icon: 'user', data: LucideUser.icon, fill: 'card', ink: 'accent', dashed: true },
+  VICTIM_CONFIRMED: { icon: 'user', data: LucideUser.icon, fill: 'accent', ink: 'background' },
+  VICTIM_RESCUED: { icon: 'user-check', data: LucideUserCheck.icon, fill: 'success', ink: 'background' },
+  ACCESS: { icon: 'log-in', data: LucideLogIn.icon, fill: 'info', ink: 'background' },
+  BLOCKED: { icon: 'ban', data: LucideBan.icon, fill: 'accent', ink: 'background' },
+  WATER_SOURCE: { icon: 'droplets', data: LucideDroplets.icon, fill: 'info', ink: 'background' },
+  COMMAND_POST: { icon: 'flag', data: LucideFlag.icon, fill: 'foreground', ink: 'background' },
+  STAGING: { icon: 'truck', data: LucideTruck.icon, fill: 'inactive', ink: 'background' },
+  AREA: { icon: 'square-dashed', data: LucideSquareDashed.icon, fill: 'card', ink: 'foreground', dashed: true },
+  NOTE: { icon: 'message-square-text', data: LucideMessageSquareText.icon, fill: 'card', ink: 'foreground' },
+};
+
+/** SVG de la placa con los colores ya resueltos (el mapa la dibuja como imagen, sin clases). */
+export function tacticalSvg(symbol: TacticalSymbol, color: (token: string) => string, size: number): string {
+  const shape = TACTICAL_SHAPES[symbol];
+  const border = shape.dashed ? color(shape.ink) : color('card');
+  const plate =
+    `<rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="${color(shape.fill)}" stroke="${border}" stroke-width="2.5"` +
+    (shape.dashed ? ` stroke-dasharray="4 3"` : '') +
+    `/>`;
+  const icon = `<g transform="translate(6 6) scale(0.833)" fill="none" stroke="${color(shape.ink)}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${nodes(shape.data.node)}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32">${plate}${icon}</svg>`;
+}
+
+function nodes(list: readonly LucideIconNode[]): string {
+  return list
+    .map(([tag, attributes, children]) => {
+      const attrs = Object.entries(attributes)
+        .filter(([name]) => name !== 'key')
+        .map(([name, value]) => `${name}="${String(value)}"`)
+        .join(' ');
+      return `<${tag} ${attrs}>${children ? nodes(children) : ''}</${tag}>`;
+    })
+    .join('');
+}

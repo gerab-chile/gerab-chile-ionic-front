@@ -3,6 +3,7 @@
 
 import { AedStatus } from '../models/aed-status';
 import { CannotDepartReason } from '../models/cannot-depart-reason';
+import { CreateTacticalMarkRequestDto } from '../models/create-tactical-mark-request-dto';
 import { CrewInputRequestDto } from '../models/crew-input-request-dto';
 import { HydrantStatus } from '../models/hydrant-status';
 import { TabletFieldNoteRequestDto } from '../models/tablet-field-note-request-dto';
@@ -61,6 +62,11 @@ export interface VehicleTabletEventRequestDto {
   firefighterId?: string;
 
   /**
+   * WIND_REPORTED (contract 32): from where it comes (225 = southwest)
+   */
+  fromDegrees?: number;
+
+  /**
    * HYDRANT_CONNECTED: the code written by hand (a hydrant not in the catalog). Optional with hydrantId
    */
   hydrant?: string;
@@ -84,6 +90,16 @@ export interface VehicleTabletEventRequestDto {
    * SELF_DEPART: the emergency
    */
   incidentId?: string;
+
+  /**
+   * TACTICAL_MARK_SAVED (contract 32): the whole mark. A new mark.id creates it; one that exists is replaced if occurredAt is after its last change (else the warning MARK_OUTDATED); a removed one does not come back (MARK_REMOVED). The kind of an existing mark does not change
+   */
+  mark?: CreateTacticalMarkRequestDto;
+
+  /**
+   * TACTICAL_MARK_REMOVED (contract 32): the mark
+   */
+  markId?: string;
   note?: string | null;
 
   /**
@@ -110,6 +126,11 @@ export interface VehicleTabletEventRequestDto {
    * Who operates the tablet (the officer or the copilot): of the crew
    */
   reportedBy?: string | null;
+
+  /**
+   * WIND_REPORTED: km/h
+   */
+  speedKmh?: number;
 
   /**
    * NOTE

@@ -1,7 +1,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import type { GeoJSONSource, Map as MaplibreMap, Marker, StyleSpecification } from 'maplibre-gl';
 import { cx } from 'src/app/shared/utils/classnames';
-import { AED_SHAPES, AED_STATE_TEXT, AedMarkComponent, AedMarkState, aedSvg, HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg } from '../../atoms';
+import { AED_SHAPES, AED_STATE_TEXT, AedMarkComponent, AedMarkState, aedSvg, HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg, TACTICAL_SHAPES, TacticalSymbol, tacticalSvg } from '../../atoms';
 import { buildVectorContext, MapBounds, MapContextLevel, MapVectorContext } from './map-context';
 
 export type MapPoint = Readonly<{ lat: number; lng: number }>;
@@ -14,7 +14,7 @@ export type MapHydrant = Readonly<{ id: string; point: MapPoint; code: string; s
 /** Desfibrilador (contrato 31): `name` se lee al acercar; `highlighted` para los cercanos a la emergencia. */
 export type MapAed = Readonly<{ id: string; point: MapPoint; name: string; state: AedMarkState; highlighted?: boolean }>;
 /** Color de un área: el estado nunca va solo en el color, también en `label` y en la trama. */
-export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm';
+export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm' | 'accent';
 /**
  * Un área del mapa (los sectores de una búsqueda, contrato 24): el anillo exterior, su etiqueta («A1 · Cubierto»), el
  * color y si va rayada (`hatch`), para que el estado se lea sin depender del color.
@@ -22,6 +22,26 @@ export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm';
 export type MapArea = Readonly<{ id: string; ring: readonly MapPoint[]; label: string; tone: MapAreaTone; hatch?: boolean; selected?: boolean }>;
 /** Un recorrido (por dónde pasó un equipo de búsqueda, contrato 25): línea con su nombre en el extremo. */
 export type MapTrack = Readonly<{ id: string; points: readonly MapPoint[]; tone: MapAreaTone }>;
+export type MapShapeGeometry =
+  | Readonly<{ type: 'Point'; point: MapPoint }>
+  | Readonly<{ type: 'LineString'; points: readonly MapPoint[] }>
+  | Readonly<{ type: 'Polygon'; ring: readonly MapPoint[] }>;
+/**
+ * Una marca del mapa táctico (contrato 32): un punto, una línea o un área, con la placa de su tipo (`symbol`) o una
+ * letra en un círculo (`letter`, los lados A-D) y su texto. Las líneas `dashed` van punteadas y las áreas `hatch`,
+ * rayadas: el tipo nunca se lee solo por el color.
+ */
+export type MapShape = Readonly<{
+  id: string;
+  geometry: MapShapeGeometry;
+  symbol?: TacticalSymbol;
+  letter?: string;
+  label?: string;
+  tone: MapAreaTone;
+  dashed?: boolean;
+  hatch?: boolean;
+  selected?: boolean;
+}>;
 
 const HYDRANT_SOURCE = 'gerab-hydrants';
 const AED_SOURCE = 'gerab-aeds';
@@ -29,7 +49,12 @@ const AED_STATES = Object.keys(AED_SHAPES) as AedMarkState[];
 const AREA_SOURCE = 'gerab-areas';
 const DRAFT_SOURCE = 'gerab-area-draft';
 const TRACK_SOURCE = 'gerab-tracks';
-const AREA_TONES: readonly MapAreaTone[] = ['success', 'warning', 'info', 'inactive', 'alarm'];
+const SHAPE_SOURCE = 'gerab-shapes';
+const SHAPE_LAYERS = ['fill', 'hatch', 'line', 'dashed', 'letter', 'icon', 'letter-text'].map((part) => `${SHAPE_SOURCE}-${part}`);
+const TACTICAL_SYMBOLS = Object.keys(TACTICAL_SHAPES) as TacticalSymbol[];
+/** Desde este zoom se leen los textos de las marcas. */
+const SHAPE_LABEL_ZOOM = 16;
+const AREA_TONES: readonly MapAreaTone[] = ['success', 'warning', 'info', 'inactive', 'alarm', 'accent'];
 const HYDRANT_STATUSES = Object.keys(HYDRANT_SHAPES) as HydrantMarkStatus[];
 /** Desde este zoom se lee el código de cada grifo; los destacados lo muestran siempre. */
 const HYDRANT_CODE_ZOOM = 15;
@@ -117,6 +142,8 @@ export class MapComponent {
   /** Punto al que se lleva el mapa (por ejemplo, la emergencia elegida). */
   readonly $focus = input<MapPoint | null>(null, { alias: 'focus' });
   readonly $markerClick = output<string>({ alias: 'markerClick' });
+  /** Al abrir, encuadrar todos los marcadores. En false se queda en `center` y `zoom` (el mapa táctico). */
+  readonly $fit = input<boolean>(true, { alias: 'fit' });
   /** Grifos del cuerpo: una capa del mapa (pueden ser miles), con la forma de su estado y el código al acercar. */
   readonly $hydrants = input<readonly MapHydrant[]>([], { alias: 'hydrants' });
   /** La leyenda de las formas, plegada en la esquina. */
@@ -135,6 +162,11 @@ export class MapComponent {
   readonly $draft = input<readonly MapPoint[]>([], { alias: 'draft' });
   /** Recorridos (los equipos de una búsqueda): debajo de los marcadores. */
   readonly $tracks = input<readonly MapTrack[]>([], { alias: 'tracks' });
+  /** El borrador de `draft` se cierra (un área) o queda abierto (una línea). */
+  readonly $draftClosed = input<boolean>(true, { alias: 'draftClosed' });
+  /** Marcas del mapa táctico (contrato 32): encima de las áreas y los recorridos. */
+  readonly $shapes = input<readonly MapShape[]>([], { alias: 'shapes' });
+  readonly $shapeClick = output<string>({ alias: 'shapeClick' });
 
   protected readonly statuses = HYDRANT_STATUSES;
   protected readonly statusText = HYDRANT_STATUS_TEXT;
@@ -152,6 +184,7 @@ export class MapComponent {
   #hydrantEvents = false;
   #aedEvents = false;
   #areaEvents = false;
+  #shapeEvents = false;
   #fittedAreas = false;
   #styledDark: boolean | null = null;
   #maplibre: typeof import('maplibre-gl') | null = null;
@@ -188,8 +221,15 @@ export class MapComponent {
       const map = this.#map();
       const areas = this.$areas();
       const draft = this.$draft();
+      this.$draftClosed();
       this.#styleVersion();
       if (map) this.#syncAreas(map, areas, draft);
+    });
+    effect(() => {
+      const map = this.#map();
+      const shapes = this.$shapes();
+      this.#styleVersion();
+      if (map) void this.#syncShapes(map, shapes);
     });
     effect(() => {
       const map = this.#map();
@@ -256,6 +296,12 @@ export class MapComponent {
       map.on('load', () => this.#map.set(map));
       map.on('click', (event) => {
         // Mientras se marca un punto o se dibuja, tocar un área no la abre.
+        if (!this.$pickable() && this.#shapeEvents) {
+          const layers = SHAPE_LAYERS.filter((id) => map.getLayer(id));
+          const hit = layers.length ? map.queryRenderedFeatures(event.point, { layers })[0] : undefined;
+          const id = hit?.properties?.['id'];
+          if (typeof id === 'string') return this.$shapeClick.emit(id);
+        }
         if (!this.$pickable() && this.#areaEvents) {
           const hit = map.getLayer(`${AREA_SOURCE}-fill`) ? map.queryRenderedFeatures(event.point, { layers: [`${AREA_SOURCE}-fill`] })[0] : undefined;
           const id = hit?.properties?.['id'];
@@ -357,7 +403,7 @@ export class MapComponent {
         'text-halo-color': styles.getPropertyValue('--card').trim() || '#FFFFFF',
         'text-halo-width': 1.5,
       },
-    }, map.getLayer(AED_SOURCE) ? AED_SOURCE : undefined);
+    }, this.#firstLayer(map, [AED_SOURCE, ...SHAPE_LAYERS]));
     if (this.#hydrantEvents) return;
     // Los eventos son del mapa y no de la capa: sobreviven al cambio de estilo y se registran una vez.
     this.#hydrantEvents = true;
@@ -416,7 +462,7 @@ export class MapComponent {
         'text-optional': true,
       },
       paint: { 'text-color': color('foreground'), 'text-halo-color': color('card'), 'text-halo-width': 1.5 },
-    });
+    }, this.#firstLayer(map, SHAPE_LAYERS));
     if (this.#aedEvents) return;
     this.#aedEvents = true;
     map.on('click', AED_SOURCE, (event) => {
@@ -427,9 +473,116 @@ export class MapComponent {
     map.on('mouseleave', AED_SOURCE, () => (map.getCanvas().style.cursor = ''));
   }
 
-  /** La primera capa de puntos (grifos o DEA): las áreas y los recorridos van debajo. */
+  /** La primera capa de puntos (grifos, DEA o marcas): las áreas y los recorridos van debajo. */
   #pointsLayer(map: MaplibreMap): string | undefined {
-    return [HYDRANT_SOURCE, AED_SOURCE].find((id) => map.getLayer(id));
+    return this.#firstLayer(map, [HYDRANT_SOURCE, AED_SOURCE, ...SHAPE_LAYERS]);
+  }
+
+  #firstLayer(map: MaplibreMap, ids: readonly string[]): string | undefined {
+    return ids.find((id) => map.getLayer(id));
+  }
+
+  /**
+   * Las marcas del mapa táctico: áreas con relleno suave (y trama si van rayadas), líneas llenas o punteadas, la placa
+   * de cada tipo (en el punto, a la mitad de la línea o al centro del área) con su texto, y las letras de los lados en
+   * un círculo. Encima de todo lo demás.
+   */
+  async #syncShapes(map: MaplibreMap, shapes: readonly MapShape[]) {
+    try {
+      await this.#applyShapes(map, shapes);
+    } catch {
+      map.once('idle', () => void this.#syncShapes(map, this.$shapes()));
+    }
+  }
+
+  async #applyShapes(map: MaplibreMap, shapes: readonly MapShape[]) {
+    const features: GeoJSON.Feature[] = [];
+    for (const shape of shapes) {
+      const properties = { id: shape.id, tone: shape.tone, hatch: !!shape.hatch, dashed: !!shape.dashed, selected: !!shape.selected };
+      const geometry = shape.geometry;
+      let anchor: [number, number];
+      if (geometry.type === 'Point') {
+        anchor = [geometry.point.lng, geometry.point.lat];
+      } else if (geometry.type === 'LineString') {
+        const coordinates = geometry.points.map((p) => [p.lng, p.lat]);
+        features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties });
+        const middle = geometry.points[Math.floor((geometry.points.length - 1) / 2)];
+        anchor = [middle.lng, middle.lat];
+      } else {
+        const coordinates = geometry.ring.map((p) => [p.lng, p.lat]);
+        if (coordinates.length) coordinates.push(coordinates[0]);
+        features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [coordinates] }, properties });
+        anchor = centroid(geometry.ring);
+      }
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: anchor },
+        properties: { ...properties, image: shape.symbol ? `tactical-${shape.symbol}` : '', letter: shape.letter ?? '', label: shape.label ?? '' },
+      });
+    }
+    const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features };
+    const existing = map.getSource(SHAPE_SOURCE) as GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(data);
+      return;
+    }
+    if (!shapes.length) return;
+    const styles = getComputedStyle(this.#host.nativeElement);
+    const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
+    await Promise.all(TACTICAL_SYMBOLS.map((symbol) => this.#image(map, `tactical-${symbol}`, tacticalSvg(symbol, color, 44))));
+    if (map.getSource(SHAPE_SOURCE)) return (map.getSource(SHAPE_SOURCE) as GeoJSONSource).setData(data);
+    this.#hatchImage(map, color('foreground'));
+    const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string;
+    const isPolygon = ['==', ['geometry-type'], 'Polygon'];
+    const isLine = ['!=', ['geometry-type'], 'Point'];
+    map.addSource(SHAPE_SOURCE, { type: 'geojson', data });
+    map.addLayer({ id: `${SHAPE_SOURCE}-fill`, type: 'fill', source: SHAPE_SOURCE, filter: isPolygon as never, paint: { 'fill-color': toneColor, 'fill-opacity': ['case', ['get', 'selected'], 0.4, 0.22] } });
+    map.addLayer({ id: `${SHAPE_SOURCE}-hatch`, type: 'fill', source: SHAPE_SOURCE, filter: ['all', isPolygon, ['get', 'hatch']] as never, paint: { 'fill-pattern': 'gerab-hatch', 'fill-opacity': 0.45 } });
+    const width = ['case', ['get', 'selected'], 6, 4] as unknown as number;
+    map.addLayer({ id: `${SHAPE_SOURCE}-line`, type: 'line', source: SHAPE_SOURCE, filter: ['all', isLine, ['!', ['get', 'dashed']]] as never, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': toneColor, 'line-width': width } });
+    map.addLayer({ id: `${SHAPE_SOURCE}-dashed`, type: 'line', source: SHAPE_SOURCE, filter: ['all', isLine, ['get', 'dashed']] as never, paint: { 'line-color': toneColor, 'line-width': width, 'line-dasharray': [1.5, 1.2] } });
+    map.addLayer({
+      id: `${SHAPE_SOURCE}-letter`,
+      type: 'circle',
+      source: SHAPE_SOURCE,
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ['!=', ['get', 'letter'], '']] as never,
+      paint: { 'circle-radius': 15, 'circle-color': color('card'), 'circle-stroke-color': color('warning'), 'circle-stroke-width': 3 },
+    });
+    map.addLayer({
+      id: `${SHAPE_SOURCE}-icon`,
+      type: 'symbol',
+      source: SHAPE_SOURCE,
+      filter: ['==', ['geometry-type'], 'Point'] as never,
+      layout: {
+        'icon-image': ['get', 'image'],
+        'icon-size': ['case', ['get', 'selected'], 1.7, 1.35],
+        'icon-allow-overlap': true,
+        // El texto se lee al acercar; si choca con otro, se oculta (la placa queda).
+        'text-field': ['step', ['zoom'], '', SHAPE_LABEL_ZOOM, ['get', 'label']],
+        'text-font': ['Noto Sans Medium'],
+        'text-size': 13,
+        'text-offset': [0, 1.6],
+        'text-anchor': 'top',
+        'text-optional': true,
+      },
+      paint: { 'text-color': color('foreground'), 'text-halo-color': color('card'), 'text-halo-width': 2 },
+    });
+    map.addLayer({
+      id: `${SHAPE_SOURCE}-letter-text`,
+      type: 'symbol',
+      source: SHAPE_SOURCE,
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ['!=', ['get', 'letter'], '']] as never,
+      layout: { 'text-field': ['get', 'letter'], 'text-font': ['Noto Sans Medium'], 'text-size': 16, 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': color('foreground') },
+    });
+    if (this.#shapeEvents) return;
+    this.#shapeEvents = true;
+    for (const id of SHAPE_LAYERS) {
+      map.on('mouseenter', id, () => {
+        if (!this.$pickable()) map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
+    }
   }
 
   /** Una imagen SVG del mapa, vuelta a dibujar con los colores del modo actual. */
@@ -478,7 +631,7 @@ export class MapComponent {
     const draftData: GeoJSON.FeatureCollection = {
       type: 'FeatureCollection',
       features: [
-        ...(draft.length > 1 ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: draft.length > 2 ? ring(draft) : draft.map((p) => [p.lng, p.lat]) }, properties: {} }] : []),
+        ...(draft.length > 1 ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: draft.length > 2 && this.$draftClosed() ? ring(draft) : draft.map((p) => [p.lng, p.lat]) }, properties: {} }] : []),
         ...draft.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }, properties: {} })),
       ],
     };
@@ -604,7 +757,7 @@ export class MapComponent {
       this.#markers.set(data.id, { marker, key });
     }
     // La primera vez que hay marcadores, el mapa se acomoda para mostrarlos todos.
-    if (!this.#fitted && markers.length) {
+    if (!this.#fitted && markers.length && this.$fit()) {
       this.#fitted = true;
       const bounds = new this.#maplibre!.LngLatBounds();
       for (const m of markers) bounds.extend([m.point.lng, m.point.lat]);

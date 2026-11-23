@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FilesService } from 'src/app/core/services/files';
@@ -35,7 +36,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, SectionLabelComponent],
+  imports: [RouterLink, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
@@ -87,6 +88,10 @@ const DOT: Record<string, string> = {
           }
         </div>
       }
+      <a app-button variant="tonal" class="self-start" [routerLink]="['/dispatch/incidents', incident.id, 'map']">
+        <app-icon name="map" [size]="20" />
+        Mapa táctico
+      </a>
     </header>
 
     <ng-content select="[missingPersons]" />

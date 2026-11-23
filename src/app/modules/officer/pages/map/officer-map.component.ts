@@ -1,30 +1,39 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ThemeService } from 'src/app/core/services/theme.service';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
-import { environment } from 'src/environments/environment';
 import { AedsStore, nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
-import { aedMarkState, MapAed, MapComponent, MapHydrant, MapMarker, MapMarkerTone, NoticeComponent, TopBarComponent, SKELETONS} from 'src/ui';
+import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
+import { aedMarkState, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, TopBarComponent, SKELETONS } from 'src/ui';
 import { OfficerPanelStore } from '../../data-access';
 
 const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'warning', ON_SCENE: 'alarm', LEAVING_SCENE: 'neutral', IN_STATION: 'success', OUT_OF_SERVICE: 'inactive' };
 
 /**
- * «Mapa» del panel del oficial: la emergencia, los carros con su última posición (se actualiza cada 5 s) y los grifos
- * (contrato 20) y los desfibriladores (contrato 31): todos los del cuerpo si el cargo puede verlos y, si no, los
- * cercanos que trae la emergencia.
+ * «Mapa táctico» del panel del oficial (T-059, contrato 32): la emergencia, los carros con su última posición (se
+ * actualiza cada 5 s), los grifos (contrato 20) y los desfibriladores (contrato 31), todos los del cuerpo si el cargo
+ * puede verlos y, si no, los cercanos que trae la emergencia. Encima, las marcas compartidas y el viento: el oficial
+ * marca, mueve y quita, y lo ven al instante la central y las tablets.
  */
 @Component({
   selector: 'app-officer-map',
-  imports: [...SKELETONS, MapComponent, NoticeComponent, TopBarComponent],
-  providers: [OfficerPanelStore, HydrantsStore, AedsStore],
+  imports: [...SKELETONS, NoticeComponent, TacticalMapComponent, TopBarComponent],
+  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
-    <app-top-bar title="Mapa de la emergencia" backLabel="Panel" (back)="back()" />
+    <app-top-bar title="Mapa táctico" backLabel="Panel" (back)="back()" />
     @if ($center(); as center) {
-      <app-map class="min-h-0 flex-1" label="Mapa de la emergencia" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [aeds]="$aeds()" />
+      <app-tactical-map
+        class="min-h-0 flex-1"
+        label="Mapa táctico de la emergencia"
+        [center]="center"
+        [map]="tactical.$map()"
+        [markers]="$markers()"
+        [hydrants]="$hydrants()"
+        [aeds]="$aeds()"
+        [vehiclePoints]="$vehiclePoints()"
+        [writer]="writer" />
     } @else if (store.$panel()) {
       <app-notice class="m-4" variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
     } @else {
@@ -35,13 +44,17 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
 export class OfficerMapComponent {
   readonly #router = inject(Router);
   readonly #route = inject(ActivatedRoute);
-  readonly #theme = inject(ThemeService);
   readonly store = inject(OfficerPanelStore);
+  protected readonly tactical = inject(TacticalMapStore);
+  /** El oficial marca con la API (`incidents:command`); la hoja muestra el error si no se pudo. */
+  protected readonly writer: TacticalMapWriter = {
+    save: (draft) => this.tactical.save(draft),
+    remove: (mark) => this.tactical.remove(mark.id),
+    wind: (wind) => this.tactical.wind(wind),
+  };
 
   readonly incidentId = input.required<string>();
 
-  protected readonly tilesUrl = environment.mapTilesUrl;
-  protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
   protected readonly $center = computed(() => this.store.$panel()?.incident.location ?? null);
   readonly #catalog = inject(HydrantsStore);
   protected readonly $hydrants = computed<MapHydrant[]>(() => {
@@ -76,8 +89,15 @@ export class OfficerMapComponent {
     return markers;
   });
 
+  protected readonly $vehiclePoints = computed(() => {
+    const points = new Map<string, MapPoint>();
+    for (const dispatch of this.store.$panel()?.incident.dispatches ?? []) if (dispatch.position) points.set(dispatch.vehicleId, { lat: dispatch.position.lat, lng: dispatch.position.lng });
+    return points;
+  });
+
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
+    effect(() => this.tactical.connect(this.incidentId()));
   }
 
   back() {

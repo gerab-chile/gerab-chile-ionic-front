@@ -5,6 +5,7 @@ import {
   CannotDepartReason as CannotDepartReasonEnum,
   CloseEquipmentRequestDto,
   CloseSignerResponseDto,
+  CreateTacticalMarkRequestDto,
   CreateVehicleLogCloseRequestDto,
   CrewCandidateResponseDto,
   CrewMemberResponseDto,
@@ -112,6 +113,9 @@ export type CrewSelection = Readonly<{ firefighterId: string; role: CrewRole }>;
 /** Contrato 30: nota del lugar desde la tablet; el `id` del evento es el de la nota. Sin `location`, el punto de la emergencia. */
 export type TabletFieldNote = Readonly<TabletFieldNoteRequestDto>;
 
+/** Contrato 32: una marca del mapa táctico desde la tablet; gana el último cambio por `occurredAt`. */
+export type TabletTacticalMark = Readonly<CreateTacticalMarkRequestDto>;
+
 /** Lo común de cada evento: lo crea la tablet con su id y su hora real, y sale en lote. */
 type EventBase = Readonly<{ id: string; occurredAt: string; dispatchId: string; reportedBy?: string }>;
 /**
@@ -141,6 +145,9 @@ export type VehicleTabletEvent =
     | Readonly<{ type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean }>
     | Readonly<{ type: 'CREW_CONFIRMED'; firefighterId: string }>
     | Readonly<{ type: 'FIELD_NOTE'; fieldNote: TabletFieldNote }>
+    | Readonly<{ type: 'TACTICAL_MARK_SAVED'; mark: TabletTacticalMark }>
+    | Readonly<{ type: 'TACTICAL_MARK_REMOVED'; markId: string }>
+    | Readonly<{ type: 'WIND_REPORTED'; fromDegrees: number; speedKmh: number }>
   ));
 
 /**

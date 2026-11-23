@@ -24,3 +24,4 @@ export * from './qr-code';
 export * from './hydrant-mark';
 export * from './aed-mark';
 export * from './signed-image';
+export * from './tactical-mark';

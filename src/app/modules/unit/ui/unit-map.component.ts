@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { environment } from 'src/environments/environment';
-import { IconComponent, MapAed, MapComponent, MapHydrant, MapMarker, MapTrack, NearbyAeds } from 'src/ui';
+import { IconComponent, MapAed, MapComponent, MapHydrant, MapMarker, MapShape, MapTrack, NearbyAeds } from 'src/ui';
 import { HydrantNearby, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
-import { GeoPoint, UnitAeds, UnitHydrants, UnitStore } from '../data-access';
+import { GeoPoint, UnitAeds, UnitHydrants, UnitStore, UnitTacticalMap } from '../data-access';
+import { TACTICAL_LAYERS, toMapShapes } from 'src/app/shared/tactical-map';
+
+const ALL_LAYERS = new Set(TACTICAL_LAYERS.map((layer) => layer.key));
 
 /**
  * Mapa de la salida (decisión del usuario 1: «el mapa nunca desaparece de la tablet»): la emergencia, el carro y la
@@ -17,17 +20,26 @@ import { GeoPoint, UnitAeds, UnitHydrants, UnitStore } from '../data-access';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'rounded-card border-border relative block min-h-64 overflow-hidden border' },
   template: `
-    <app-map class="absolute! inset-0" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [aeds]="$aeds()" [tracks]="$tracks()" [label]="$label()" (hydrantClick)="catalog.select($event)" (aedClick)="aedCatalog.select($event)" />
+    <app-map class="absolute! inset-0" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [aeds]="$aeds()" [tracks]="$tracks()" [shapes]="$shapes()" [label]="$label()" (hydrantClick)="catalog.select($event)" (aedClick)="aedCatalog.select($event)" />
     <ng-content />
     @if ($incident(); as incident) {
-      <a
-        class="bg-card text-card-foreground border-border text-body min-h-touch absolute bottom-3 left-3 flex items-center gap-2 rounded-full border px-4 font-bold shadow"
-        [href]="'https://waze.com/ul?ll=' + incident.lat + ',' + incident.lng + '&navigate=yes'"
-        target="_blank"
-        rel="noopener">
-        <app-icon name="external-link" [size]="18" />
-        Abrir en Waze
-      </a>
+      <div class="absolute bottom-3 left-3 flex flex-wrap gap-2">
+        <a
+          class="bg-card text-card-foreground border-border text-body min-h-touch flex items-center gap-2 rounded-full border px-4 font-bold shadow"
+          [href]="'https://waze.com/ul?ll=' + incident.lat + ',' + incident.lng + '&navigate=yes'"
+          target="_blank"
+          rel="noopener">
+          <app-icon name="external-link" [size]="18" />
+          Abrir en Waze
+        </a>
+        <button type="button" class="bg-card text-card-foreground border-border text-body min-h-touch flex items-center gap-2 rounded-full border px-4 font-bold shadow" (click)="tactical.$open.set(true)">
+          <app-icon name="map" [size]="18" />
+          Mapa táctico
+          @if ($markCount()) {
+            <span class="text-muted-foreground font-mono">· {{ $markCount() }}</span>
+          }
+        </button>
+      </div>
     }
   `,
 })
@@ -35,6 +47,10 @@ export class UnitMapComponent {
   readonly #theme = inject(ThemeService);
   protected readonly catalog = inject(UnitHydrants);
   protected readonly aedCatalog = inject(UnitAeds);
+  protected readonly tactical = inject(UnitTacticalMap);
+  /** Las marcas del mapa táctico (contrato 32), todas: el detalle y las capas están en «Mapa táctico». */
+  protected readonly $shapes = computed<MapShape[]>(() => toMapShapes(this.tactical.$map()?.marks ?? [], ALL_LAYERS));
+  protected readonly $markCount = computed(() => this.tactical.$map()?.marks.length ?? 0);
   /** Cambia una vez por minuto: «abierto ahora» sin redibujar la capa cada segundo. */
   readonly #now = inject(UnitStore).$now;
   readonly #minute = computed(() => Math.floor(this.#now().getTime() / 60_000));

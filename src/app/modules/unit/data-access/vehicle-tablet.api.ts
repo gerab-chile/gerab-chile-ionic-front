@@ -1,5 +1,6 @@
 import { Observable } from 'rxjs';
 import { Aed } from 'src/app/shared/aeds';
+import { TacticalMap } from 'src/app/shared/tactical-map/tactical-map';
 import { Hydrant } from 'src/app/shared/hydrants';
 import {
   DeviceCheckItem,
@@ -60,4 +61,6 @@ export abstract class VehicleTabletApi {
 
   /** `GET /vehicle-tablet/aeds` con `If-None-Match` (contrato 31): `null` si no cambió nada (304). */
   abstract aeds(etag: string | null): Observable<Readonly<{ etag: string | null; aeds: readonly Aed[] }> | null>;
+  /** `GET /vehicle-tablet/incidents/{id}/tactical-map` con `If-None-Match` (contrato 32): `null` si no cambió (304). */
+  abstract tacticalMap(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; map: TacticalMap }> | null>;
 }

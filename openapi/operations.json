@@ -7608,6 +7608,592 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/tactical-map": {
+      "get": {
+        "description": "The marks alive, the wind and the hydrant each vehicle is connected to (connections). With If-None-Match: 304 when nothing changed (ask again after tactical-map.updated in the room incident). frozen: the emergency is CLOSED. The tablet: GET /vehicle-tablet/incidents/{incidentId}/tactical-map.",
+        "operationId": "findIncidentTacticalMap",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticalMapResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tactical map of an emergency",
+        "tags": [
+          "Tactical map"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/tactical-marks": {
+      "post": {
+        "description": "The geometry of its kind (FIRE, HAZARD, STAGING: Point or Polygon; ACCESS, BLOCKED: Point or LineString; AREA: Polygon; the rest: Point), every point at 10 km or less of the emergency. victimStatus only and always in VICTIM, bearingDegrees only and always in SIDES, label always in NOTE. Up to 200 marks alive. A line TACTICAL_MARK_PLACED in the log and tactical-map.updated. The tablet uses its batch (TACTICAL_MARK_SAVED).",
+        "operationId": "createTacticalMark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTacticalMarkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id with the same content again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticalMarkResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticalMarkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: a field of another kind, a NOTE without label, texts too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT (the id with another content or of another emergency)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_GEOMETRY { reason: InvalidGeometryReason } · TOO_MANY_MARKS { max: 200 }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put a mark on the tactical map (dispatch center or officer)",
+        "tags": [
+          "Tactical map"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/tactical-marks/{markId}": {
+      "put": {
+        "description": "Everything of the mark with the version the client has (the kind does not change). Moving is another geometry. Another version: 409 STALE_TACTICAL_MARK { version, mark } («Otra persona cambió esta marca»). Only a change of victimStatus leaves a line (VICTIM_STATUS_CHANGED); moving or correcting does not.",
+        "operationId": "updateTacticalMark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "markId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTacticalMarkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticalMarkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TACTICAL_MARK_NOT_FOUND (also removed or of another emergency), or the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_TACTICAL_MARK { version, mark } · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_GEOMETRY { reason }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit or move a mark of the tactical map (dispatch center or officer)",
+        "tags": [
+          "Tactical map"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "delete": {
+        "description": "Never deleted (removedAt): it leaves the map, with a line TACTICAL_MARK_REMOVED. Already removed: 204 again, without another line.",
+        "operationId": "deleteTacticalMark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "markId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TACTICAL_MARK_NOT_FOUND (or of another emergency), or the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a mark of the tactical map (dispatch center or officer)",
+        "tags": [
+          "Tactical map"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wind": {
+      "put": {
+        "description": "fromDegrees is from where it comes (225 = from the southwest, «SO»). A line WIND_REPORTED («Viento SO 15 km/h») only when it changes, and tactical-map.updated. Answers the whole map.",
+        "operationId": "updateIncidentWind",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentWindRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticalMapResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report the wind of the emergency (dispatch center or officer)",
+        "tags": [
+          "Tactical map"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "delete": {
+        "description": "wind null in the map, with a line «Viento sin informar». Without wind: 204 without a line.",
+        "operationId": "deleteIncidentWind",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Clear the wind of the emergency",
+        "tags": [
+          "Tactical map"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/incidents/{incidentId}/tactical-map": {
+      "get": {
+        "description": "Only an emergency where its vehicle was dispatched. The same map as GET /incidents/{id}/tactical-map. The tablet keeps the last answer to see it offline, and asks again with If-None-Match after tactical-map.updated (room incident). It changes the map with its batch (TACTICAL_MARK_SAVED, TACTICAL_MARK_REMOVED, WIND_REPORTED).",
+        "operationId": "findVehicleTabletTacticalMap",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticalMapResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An emergency where the vehicle was not dispatched, or of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The tactical map of the emergency of the vehicle (the tablet)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search/case-reports": {
       "post": {
         "description": "For Carabineros or PDI, the Fiscalía, SENAPRED or another institution. Takes the snapshot of the data now (cutoffAt), with the next version of the emergency, and the PDF is made in the background (GENERATING, then READY with search.updated). includeMedical needs searches:see-sensitive (403) and is audited; without includePersonnelNames the personnel goes as totals by institution. Also with the emergency closed. Idempotent by id.",
@@ -15618,6 +16204,10 @@
       "description": ""
     },
     {
+      "name": "Tactical map",
+      "description": ""
+    },
+    {
       "name": "Premises",
       "description": ""
     },
@@ -22611,7 +23201,11 @@
           "SEARCH_DEMOBILIZED",
           "SEARCH_RESUMED",
           "FIELD_NOTE_ADDED",
-          "AED_STATUS_REPORTED"
+          "AED_STATUS_REPORTED",
+          "TACTICAL_MARK_PLACED",
+          "TACTICAL_MARK_REMOVED",
+          "VICTIM_STATUS_CHANGED",
+          "WIND_REPORTED"
         ]
       },
       "IncidentEventCategory": {
@@ -25865,6 +26459,7 @@
           "kiosk.revoked",
           "hydrant.updated",
           "aed.updated",
+          "tactical-map.updated",
           "search.updated",
           "search.positions.updated",
           "premises.updated",
@@ -28458,6 +29053,509 @@
         "required": [
           "url",
           "expiresAt"
+        ]
+      },
+      "TacticalMarkKind": {
+        "type": "string",
+        "enum": [
+          "FIRE",
+          "HAZARD",
+          "VICTIM",
+          "ACCESS",
+          "BLOCKED",
+          "WATER_SOURCE",
+          "COMMAND_POST",
+          "STAGING",
+          "SIDES",
+          "AREA",
+          "NOTE"
+        ]
+      },
+      "TacticalGeometryType": {
+        "type": "string",
+        "enum": [
+          "Point",
+          "LineString",
+          "Polygon"
+        ]
+      },
+      "TacticalGeometryResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryType"
+              }
+            ]
+          },
+          "coordinates": {
+            "description": "Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one closed ring, 3 to 100 vertices)",
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "VictimStatus": {
+        "type": "string",
+        "enum": [
+          "POSSIBLE",
+          "CONFIRMED",
+          "RESCUED"
+        ],
+        "description": "Only in VICTIM"
+      },
+      "TacticalMarkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalMarkKind"
+              }
+            ]
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/TacticalGeometryResponseDto"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Persona postrada",
+            "maxLength": 60
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "example": "Dormitorio del fondo",
+            "maxLength": 280
+          },
+          "floor": {
+            "type": "number",
+            "nullable": true,
+            "example": 1,
+            "description": "0 = primer piso, 1 = 2º piso, -1 = subterráneo"
+          },
+          "victimStatus": {
+            "nullable": true,
+            "description": "Only in VICTIM",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimStatus"
+              }
+            ]
+          },
+          "bearingDegrees": {
+            "type": "number",
+            "nullable": true,
+            "example": 200,
+            "description": "Only in SIDES: where side A faces (0 north, clockwise)"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1",
+            "description": "The code of the vehicle or the name of the person"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Pérez"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Send it in the PUT: another one is 409 STALE_TACTICAL_MARK"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "kind",
+          "geometry",
+          "label",
+          "detail",
+          "floor",
+          "victimStatus",
+          "bearingDegrees",
+          "createdBy",
+          "updatedBy",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ]
+      },
+      "TacticalWindResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDegrees": {
+            "type": "number",
+            "example": 225,
+            "description": "From where it comes (225 = from the southwest, «SO»)"
+          },
+          "speedKmh": {
+            "type": "number",
+            "example": 15
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reportedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Pérez"
+          }
+        },
+        "required": [
+          "fromDegrees",
+          "speedKmh",
+          "observedAt",
+          "reportedBy"
+        ]
+      },
+      "TacticalConnectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "hydrantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The hydrant of the catalog; null if the code was written by hand"
+          },
+          "hydrant": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-114"
+          },
+          "connectedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleId",
+          "vehicleCode",
+          "hydrantId",
+          "hydrant",
+          "connectedAt"
+        ]
+      },
+      "TacticalMapResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marks": {
+            "description": "The marks alive, by createdAt (the removed ones are not here)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TacticalMarkResponseDto"
+            }
+          },
+          "wind": {
+            "nullable": true,
+            "description": "The last wind reported; null without one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalWindResponseDto"
+              }
+            ]
+          },
+          "connections": {
+            "description": "The hydrant each vehicle of the emergency is connected to now («G-114 · conectado B-2»)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TacticalConnectionResponseDto"
+            }
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "true: the emergency is CLOSED, the marks are frozen"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The last change of a mark or the wind"
+          }
+        },
+        "required": [
+          "incidentId",
+          "marks",
+          "wind",
+          "connections",
+          "frozen",
+          "updatedAt"
+        ]
+      },
+      "TacticalGeometryRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryType"
+              }
+            ]
+          },
+          "coordinates": {
+            "description": "Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one ring, 3 to 100 vertices)",
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "CreateTacticalMarkRequestDto": {
+        "type": "object",
+        "properties": {
+          "geometry": {
+            "description": "GeoJSON WGS84 of the kind; every point at 10 km or less of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryRequestDto"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "example": "Persona postrada",
+            "description": "Required in NOTE. Without names nor RUT"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "example": "Dormitorio del fondo",
+            "description": "Without names nor RUT"
+          },
+          "floor": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -10,
+            "maximum": 200,
+            "example": 1,
+            "description": "0 = primer piso, 1 = 2º piso, -1 = subterráneo"
+          },
+          "victimStatus": {
+            "nullable": true,
+            "description": "Required in VICTIM, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimStatus"
+              }
+            ]
+          },
+          "bearingDegrees": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 359,
+            "example": 200,
+            "description": "Required in SIDES, only there: where side A faces (0 north, clockwise)"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id with the same content again answers 200 with the same mark"
+          },
+          "kind": {
+            "description": "It does not change later",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalMarkKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "geometry",
+          "id",
+          "kind"
+        ]
+      },
+      "UpdateTacticalMarkRequestDto": {
+        "type": "object",
+        "properties": {
+          "geometry": {
+            "description": "GeoJSON WGS84 of the kind; every point at 10 km or less of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryRequestDto"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "example": "Persona postrada",
+            "description": "Required in NOTE. Without names nor RUT"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "example": "Dormitorio del fondo",
+            "description": "Without names nor RUT"
+          },
+          "floor": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -10,
+            "maximum": 200,
+            "example": 1,
+            "description": "0 = primer piso, 1 = 2º piso, -1 = subterráneo"
+          },
+          "victimStatus": {
+            "nullable": true,
+            "description": "Required in VICTIM, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimStatus"
+              }
+            ]
+          },
+          "bearingDegrees": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 359,
+            "example": 200,
+            "description": "Required in SIDES, only there: where side A faces (0 north, clockwise)"
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "The version the client has: another one is 409 STALE_TACTICAL_MARK { version, mark }"
+          }
+        },
+        "required": [
+          "geometry",
+          "version"
+        ]
+      },
+      "UpdateIncidentWindRequestDto": {
+        "type": "object",
+        "properties": {
+          "fromDegrees": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 359,
+            "example": 225,
+            "description": "From where it comes (225 = from the southwest)"
+          },
+          "speedKmh": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "example": 15
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was observed (now by default)"
+          }
+        },
+        "required": [
+          "fromDegrees",
+          "speedKmh"
         ]
       },
       "SearchCaseReportRecipient": {
@@ -35230,7 +36328,10 @@
           "HYDRANT_STATUS_REPORTED",
           "HYDRANT_DISCONNECTED",
           "FIELD_NOTE",
-          "AED_STATUS_REPORTED"
+          "AED_STATUS_REPORTED",
+          "TACTICAL_MARK_SAVED",
+          "TACTICAL_MARK_REMOVED",
+          "WIND_REPORTED"
         ]
       },
       "CrewInputRequestDto": {
@@ -35461,6 +36562,33 @@
                 "$ref": "#/components/schemas/TabletFieldNoteRequestDto"
               }
             ]
+          },
+          "mark": {
+            "description": "TACTICAL_MARK_SAVED (contract 32): the whole mark. A new mark.id creates it; one that exists is replaced if occurredAt is after its last change (else the warning MARK_OUTDATED); a removed one does not come back (MARK_REMOVED). The kind of an existing mark does not change",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateTacticalMarkRequestDto"
+              }
+            ]
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "TACTICAL_MARK_REMOVED (contract 32): the mark"
+          },
+          "fromDegrees": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 359,
+            "example": 225,
+            "description": "WIND_REPORTED (contract 32): from where it comes (225 = southwest)"
+          },
+          "speedKmh": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "example": 15,
+            "description": "WIND_REPORTED: km/h"
           }
         },
         "required": [
@@ -35497,7 +36625,11 @@
           "RADIO_CODE_MISMATCH",
           "HYDRANT_NOT_FOUND",
           "FIELD_NOTE_LOCATION_REQUIRED",
-          "AED_NOT_FOUND"
+          "AED_NOT_FOUND",
+          "TACTICAL_MARK_NOT_FOUND",
+          "TOO_MANY_MARKS",
+          "INVALID_GEOMETRY",
+          "INVALID_MARK_FIELDS"
         ],
         "description": "With REJECTED"
       },
@@ -35516,7 +36648,10 @@
           "PUMP_ALREADY_RUNNING",
           "PUMP_NOT_RUNNING",
           "REPORTER_NOT_IN_CREW",
-          "HYDRANT_NOT_CONNECTED"
+          "HYDRANT_NOT_CONNECTED",
+          "MARK_OUTDATED",
+          "MARK_REMOVED",
+          "WIND_OUTDATED"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

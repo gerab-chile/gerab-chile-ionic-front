@@ -8,6 +8,7 @@ import { EquipmentComponent } from './pages/equipment/equipment.component';
 import { FleetComponent } from './pages/fleet/fleet.component';
 import { ReportsComponent } from './pages/reports/reports.component';
 import { VehicleLogsComponent } from './pages/vehicle-logs/vehicle-logs.component';
+import { CentralTacticalMapComponent } from './pages/tactical-map/central-tactical-map.component';
 
 /**
  * Central de alarmas (M2). Permiso `dispatch-center:operate` (dueño y operador de central). Contrato 06-new-call.
@@ -38,6 +39,8 @@ const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', component: BoardComponent },
           { path: 'new', component: NewIncidentComponent },
+          // Mapa táctico de una emergencia (T-059, contrato 32).
+          { path: 'incidents/:incidentId/map', component: CentralTacticalMapComponent },
           {
             path: 'availability',
             component: AvailabilityComponent,

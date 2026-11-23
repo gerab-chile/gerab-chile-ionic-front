@@ -1,7 +1,7 @@
 @let panel = store.$panel();
 <app-top-bar title="Oficial a cargo" backLabel="Inicio" (back)="back()">
   @if (panel?.incident?.location) {
-    <a action class="flex min-h-touch items-center px-2" routerLink="map">Mapa</a>
+    <a action class="flex min-h-touch items-center px-2" routerLink="map">Mapa táctico</a>
   }
 </app-top-bar>
 
