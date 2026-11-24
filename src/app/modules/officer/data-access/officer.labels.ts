@@ -32,6 +32,8 @@ export const COMMAND_WARNING_LABELS: Record<CommandEventWarningCode, string> = {
   STATUS_NOT_REVERTED: 'El hito quedó anulado, pero el estado de la emergencia no vuelve atrás: pídeselo a la central.',
   ALREADY_VOIDED: 'Ese hito ya estaba anulado.',
   COMMANDER_WITHOUT_PERMISSION: 'Tomaste el mando de una búsqueda sin el permiso para dirigir búsquedas. Quedó registrado para que la comandancia lo revise.',
+  SAME_TASK: 'El carro ya tenía esa tarea.',
+  BRIEFING_INCOMPLETE: 'El mando se transfirió con el traspaso incompleto. Quedó así en la bitácora.',
 };
 
 export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT', string> = {
@@ -41,6 +43,11 @@ export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_E
   INVALID_OCCURRED_AT: 'La hora del celular no calza. Revisa la fecha y hora del equipo.',
   ID_CONFLICT: 'Se repitió un identificador. Vuelve a marcarlo.',
   INVALID_EVENT: 'El dato no es válido.',
+  NOT_COMMANDER: 'No estabas a cargo a esa hora: solo quien está a cargo cambia el tablero.',
+  DISPATCH_NOT_IN_INCIDENT: 'Ese carro no es de esta emergencia.',
+  PERSON_NOT_IN_INCIDENT: 'Esa persona no está en la emergencia: no va en un carro ni tiene asistencia.',
+  GROUP_NOT_FOUND: 'Ese grupo ya no existe.',
+  INVALID_BOARD_FIELDS: 'Faltaban datos o un texto era muy largo.',
 };
 
 const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {

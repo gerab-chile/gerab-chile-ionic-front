@@ -1,3 +1,4 @@
+import { BOARD_REJECTION_LABELS, TASK_LABELS } from 'src/app/shared/command-board/command-board';
 import { markLabel, TACTICAL_REJECTION_LABELS, windText } from 'src/app/shared/tactical-map/tactical-map';
 import { AED_STATUS_LABELS } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS } from 'src/app/shared/hydrants';
@@ -66,6 +67,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   AED_NOT_FOUND: 'el desfibrilador ya no está en el catastro',
   ...TACTICAL_REJECTION_LABELS,
   NOT_IN_CREW: 'esa persona no va a bordo de este carro',
+  ...BOARD_REJECTION_LABELS,
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -150,5 +152,25 @@ export function localEventText(event: VehicleTabletEvent): string {
       return windText(event);
     case 'TAKE_COMMAND':
       return 'Toma el mando (7-0)';
+    case 'TASK_ASSIGNED':
+      return `Tarea: ${event.task.label || TASK_LABELS[event.task.kind]}`;
+    case 'TASK_CLEARED':
+      return 'Tarea: sin tarea';
+    case 'REASSESSED':
+      return 'Reevaluación';
+    case 'COMMAND_TRANSFERRED':
+      return 'Transferir el mando';
+    case 'COMMAND_REQUESTED':
+      return 'Pedido a la central';
+    case 'ORG_POSITION_SET':
+    case 'ORG_GROUP_SAVED':
+    case 'ORG_GROUP_REMOVED':
+      return 'Organigrama';
+    case 'INITIAL_REPORT_SAVED':
+      return 'Reporte inicial';
+    case 'MILESTONE':
+      return 'Hito';
+    case 'VOID_MILESTONE':
+      return 'Anular un hito';
   }
 }

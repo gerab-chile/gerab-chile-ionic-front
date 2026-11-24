@@ -6,6 +6,7 @@ import { DispatchMode } from '../models/dispatch-mode';
 import { DispatchPositionResponseDto } from '../models/dispatch-position-response-dto';
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 import { DispatchWarningCode } from '../models/dispatch-warning-code';
+import { UnitTaskResponseDto } from '../models/unit-task-response-dto';
 import { VehicleType } from '../models/vehicle-type';
 export interface DispatchDetailResponseDto {
 
@@ -59,9 +60,9 @@ export interface DispatchDetailResponseDto {
   statusAt: string;
 
   /**
-   * null until the officer (M7)
+   * Contract 34: the task the command gave to the unit; null: «Sin tarea»
    */
-  task: string | null;
+  task: UnitTaskResponseDto | null;
   vehicleCode: string;
   vehicleId: string;
   vehicleStatus: DispatchVehicleStatus;

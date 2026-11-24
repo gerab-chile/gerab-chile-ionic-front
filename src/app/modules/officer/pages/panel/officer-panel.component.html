@@ -9,6 +9,11 @@
   <div class="mx-auto flex w-full max-w-2xl flex-col gap-3.5 px-4 pt-3.5 pb-5">
     @if (panel) {
       <app-officer-incident-header [panel]="panel" [elapsed]="store.$elapsed()" [isCommander]="store.$isCommander()" (confirmType)="openType()" />
+      <!-- T-056 · contrato 34: tareas por unidad, reevaluación, transferencia y pedidos a la central. -->
+      <a app-button variant="tonal" size="lg" routerLink="board">
+        <app-icon name="layout-grid" [size]="20" />
+        Tablero de mando
+      </a>
 
       @if ($closed()) {
         <app-notice variant="success" title="Emergencia cerrada">El parte está firmado. Lo marcado ya no se puede cambiar.</app-notice>

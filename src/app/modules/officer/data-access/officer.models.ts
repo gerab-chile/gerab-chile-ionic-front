@@ -1,3 +1,4 @@
+import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
 import {
   CloseBlockerCode,
   CloseBlockerResponseDto,
@@ -57,7 +58,9 @@ export type CommandEventInput =
   | { type: 'TAKE_COMMAND' }
   | { type: 'MILESTONE'; milestone: IncidentMilestoneType; note?: string }
   | { type: 'VOID_MILESTONE'; voidsEventId: string; note?: string }
-  | { type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean };
+  | { type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean }
+  /** Contrato 34: el tablero de mando (los hitos ya están arriba). */
+  | Exclude<BoardEventInput, { type: 'MILESTONE' | 'VOID_MILESTONE' }>;
 
 /** Una foto tomada en el lugar, guardada en el equipo hasta que se sube (3 pasos con el mismo id). */
 export type PendingPhoto = Readonly<{ id: string; incidentId: string; file: Blob; contentType: string; takenAt: string; lat?: number; lng?: number; caption?: string }>;

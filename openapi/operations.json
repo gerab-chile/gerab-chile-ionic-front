@@ -3149,6 +3149,258 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/command-board": {
+      "get": {
+        "description": "The units with their task, crew and the command post, the reassessment (dueAt, overdueMinutes), the milestones, the requests to the dispatch center, the org chart and the initial report. Only who is in charge changes it (the batch command-events) or the command post (the batch of its tablet); the dispatch center attends the requests. command-board.updated (room incident) says what changed. frozen with the emergency CLOSED.",
+        "operationId": "findIncidentCommandBoard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandBoardResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency (also of another fire department, or not a search with only searches:command)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The command board of the emergency (contract 34)",
+        "tags": [
+          "Command board"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/incidents/{incidentId}/command-board": {
+      "get": {
+        "description": "The same board as GET /incidents/{id}/command-board, only with dispatch.commandPost. It is changed with the batch of the tablet (TASK_ASSIGNED, REASSESSED, COMMAND_TRANSFERRED, COMMAND_REQUESTED, MILESTONE…). Asked again with If-None-Match after command-board.updated (room incident).",
+        "operationId": "findVehicleTabletCommandBoard",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandBoardResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_COMMAND_POST: this tablet is not the command post of the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An emergency where the vehicle was not dispatched, or of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The command board of the emergency, for the tablet that is its command post (contract 34)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/command-requests/{requestId}/status-changes": {
+      "post": {
+        "description": "Idempotent by id (the same id answers the request). DONE and DECLINED are final; DECLINED needs a note. DONE of an AGENCY registers the notice 1-x at notifiedAt (or now), or links the one registered by hand after the request: never twice. A line in the log, command-request.updated and command-board.updated (room incident).",
+        "operationId": "createIncidentCommandRequestStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommandRequestStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: DECLINED without a note, a note too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "COMMAND_REQUEST_NOT_FOUND, or the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COMMAND_REQUEST_CLOSED { status }: DONE or DECLINED already · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The dispatch center attends a request of the command: ACKNOWLEDGED, DONE or DECLINED (contract 34)",
+        "tags": [
+          "Command board"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}": {
       "get": {
         "description": "Dispatches with their status, coverage of the minimum resources, notices to institutions (pending and done) and the first departure. With If-None-Match: 304 if nothing changed.",
@@ -16324,6 +16576,10 @@
       "description": ""
     },
     {
+      "name": "Command board",
+      "description": ""
+    },
+    {
       "name": "Premises",
       "description": ""
     },
@@ -20434,6 +20690,11 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "reassessmentIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "description": "Contract 34: the command reassesses every N minutes (10 in the emergencies before it)"
           }
         },
         "required": [
@@ -20441,7 +20702,8 @@
           "effectiveSci",
           "suggestedOrgChart",
           "commanderDevices",
-          "commandVehicleIds"
+          "commandVehicleIds",
+          "reassessmentIntervalMinutes"
         ]
       },
       "IncidentStatus": {
@@ -20914,6 +21176,11 @@
               }
             ]
           },
+          "pendingCommandRequests": {
+            "type": "number",
+            "example": 0,
+            "description": "Contract 34: the requests of the command to the dispatch center still PENDING"
+          },
           "status": {
             "allOf": [
               {
@@ -20985,6 +21252,7 @@
           "year",
           "isDrill",
           "effectiveSci",
+          "pendingCommandRequests",
           "status",
           "priority",
           "type",
@@ -21371,6 +21639,13 @@
               "format": "uuid"
             }
           },
+          "reassessmentIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30,
+            "description": "Contract 34: the command reassesses every N minutes"
+          },
           "version": {
             "type": "number",
             "example": 3,
@@ -21396,6 +21671,7 @@
           "fullSciInDrills",
           "commanderDevices",
           "commandVehicleIds",
+          "reassessmentIntervalMinutes",
           "version",
           "updatedAt",
           "updatedBy"
@@ -21775,6 +22051,13 @@
               "format": "uuid"
             }
           },
+          "reassessmentIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30,
+            "description": "Contract 34: without it, the current one stays"
+          },
           "version": {
             "type": "number",
             "example": 3,
@@ -21826,6 +22109,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "reassessmentIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30,
+            "description": "Contract 34: the command reassesses every N minutes"
           }
         },
         "required": [
@@ -21833,7 +22123,8 @@
           "suggestedOrgChart",
           "fullSciInDrills",
           "commanderDevices",
-          "commandVehicleIds"
+          "commandVehicleIds",
+          "reassessmentIntervalMinutes"
         ]
       },
       "CommandSettingsChangeResponseDto": {
@@ -21886,7 +22177,8 @@
         "enum": [
           "SELF",
           "DISPATCH_CENTER",
-          "VEHICLE_TABLET"
+          "VEHICLE_TABLET",
+          "TRANSFER"
         ]
       },
       "IncidentCommanderResponseDto": {
@@ -21916,6 +22208,12 @@
                 "$ref": "#/components/schemas/CommanderAssignedVia"
               }
             ]
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2,
+            "description": "Contract 34: the number of its company («2ª Cía»)"
           }
         },
         "required": [
@@ -21923,7 +22221,703 @@
           "name",
           "roleName",
           "since",
-          "assignedVia"
+          "assignedVia",
+          "companyNumber"
+        ]
+      },
+      "CrewRole": {
+        "type": "string",
+        "enum": [
+          "DRIVER",
+          "OFFICER",
+          "CREW"
+        ]
+      },
+      "CommandBoardCrewMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "role"
+        ]
+      },
+      "UnitTaskKind": {
+        "type": "string",
+        "enum": [
+          "COMMAND_POST",
+          "INTERIOR_ATTACK",
+          "EXTERIOR_ATTACK",
+          "WATER_SUPPLY",
+          "SEARCH_RESCUE",
+          "VENTILATION",
+          "EXPOSURE_PROTECTION",
+          "UTILITIES",
+          "LIGHTING",
+          "MEDICAL",
+          "STAGING",
+          "OTHER"
+        ]
+      },
+      "UnitTaskResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskKind"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "Ataque interior",
+            "description": "The label of the catalog, or its own (OTHER)"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "example": "1er piso · línea de 45 mm por acceso A"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "example": "A",
+            "description": "A to D (the sides of the tactical map) or the short name of a zone"
+          },
+          "groupId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "A group of the org chart (full SCI)"
+          },
+          "assignedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The real time it was given"
+          },
+          "assignedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. Pérez",
+            "description": "Who was in charge, or the code of the vehicle of the command post"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "detail",
+          "sector",
+          "groupId",
+          "assignedAt",
+          "assignedBy"
+        ]
+      },
+      "UnitTaskHistoryEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "nullable": true,
+            "description": "null: «Sin tarea» (TASK_CLEARED)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskKind"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "assignedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "detail",
+          "sector",
+          "groupId",
+          "assignedAt",
+          "assignedBy"
+        ]
+      },
+      "CommandBoardUnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "vehicleStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchVehicleStatus"
+              }
+            ]
+          },
+          "statusAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "arrivalAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 4
+          },
+          "crew": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandBoardCrewMemberResponseDto"
+            }
+          },
+          "commandPost": {
+            "type": "boolean",
+            "description": "Its tablet is the command post now («Puesto de mando»)"
+          },
+          "task": {
+            "nullable": true,
+            "description": "null: «Sin tarea»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskResponseDto"
+              }
+            ]
+          },
+          "tasks": {
+            "description": "The history of tasks, the newest first (up to 20)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitTaskHistoryEntryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleId",
+          "vehicleCode",
+          "companyNumber",
+          "vehicleStatus",
+          "statusAt",
+          "etaMinutes",
+          "arrivalAt",
+          "crewCount",
+          "crew",
+          "commandPost",
+          "task",
+          "tasks"
+        ]
+      },
+      "ReassessmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "intervalMinutes": {
+            "type": "number",
+            "example": 10
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "lastBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. Pérez"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The last reassessment (or the 7-0, if newer) plus the interval; null without an officer in charge"
+          },
+          "overdueMinutes": {
+            "type": "number",
+            "example": 0,
+            "description": "«Reevaluación atrasada N min»; 0 until it is due"
+          }
+        },
+        "required": [
+          "intervalMinutes",
+          "lastAt",
+          "lastBy",
+          "dueAt",
+          "overdueMinutes"
+        ]
+      },
+      "BoardMilestoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "PERSON_RESCUED",
+            "description": "IncidentMilestoneType (contract 11)"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "type",
+          "eventId",
+          "occurredAt",
+          "by"
+        ]
+      },
+      "CommandRequestKind": {
+        "type": "string",
+        "enum": [
+          "SECOND_ALARM",
+          "MORE_UNITS",
+          "MUTUAL_AID",
+          "AGENCY",
+          "OTHER"
+        ]
+      },
+      "CommandRequestStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "ACKNOWLEDGED",
+          "DONE",
+          "DECLINED"
+        ]
+      },
+      "CommandRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandRequestKind"
+              }
+            ]
+          },
+          "agencyCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "1-4",
+            "description": "AGENCY: the code of the fire department"
+          },
+          "label": {
+            "type": "string",
+            "example": "Emp. de gas (1-4)"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandRequestStatus"
+              }
+            ]
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. Pérez"
+          },
+          "acknowledgedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "acknowledgedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "handledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "DONE or DECLINED"
+          },
+          "handledBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Of the dispatch center (required in DECLINED)"
+          },
+          "agencyNotificationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "AGENCY with DONE: the notice 1-x it registered or linked"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "agencyCode",
+          "label",
+          "detail",
+          "status",
+          "requestedAt",
+          "requestedBy",
+          "acknowledgedAt",
+          "acknowledgedBy",
+          "handledAt",
+          "handledBy",
+          "note",
+          "agencyNotificationId"
+        ]
+      },
+      "SciPosition": {
+        "type": "string",
+        "enum": [
+          "SAFETY_OFFICER",
+          "LIAISON_OFFICER",
+          "PUBLIC_INFORMATION_OFFICER",
+          "OPERATIONS_CHIEF",
+          "PLANNING_CHIEF",
+          "LOGISTICS_CHIEF"
+        ]
+      },
+      "OrgPositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SciPosition"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: vacant"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "setAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "firefighterId",
+          "name",
+          "setAt"
+        ]
+      },
+      "OrgGroupKind": {
+        "type": "string",
+        "enum": [
+          "DIVISION",
+          "GROUP"
+        ]
+      },
+      "OrgGroupResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrgGroupKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Ventilación"
+          },
+          "leaderFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true
+          },
+          "dispatchIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "leaderFirefighterId",
+          "leaderName",
+          "dispatchIds"
+        ]
+      },
+      "OrgChartResponseDto": {
+        "type": "object",
+        "properties": {
+          "positions": {
+            "description": "The positions set (the incident commander is the officer in charge)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrgPositionResponseDto"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrgGroupResponseDto"
+            }
+          }
+        },
+        "required": [
+          "positions",
+          "groups"
+        ]
+      },
+      "InitialReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "nullable": true
+          },
+          "actions": {
+            "type": "string",
+            "nullable": true
+          },
+          "needs": {
+            "type": "string",
+            "nullable": true
+          },
+          "hazards": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "situation",
+          "actions",
+          "needs",
+          "hazards",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "CommandBoardResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commander": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
+          },
+          "command": {
+            "$ref": "#/components/schemas/IncidentCommandResponseDto"
+          },
+          "units": {
+            "description": "Every dispatch, also the ones that left (the front hides IN_STATION)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandBoardUnitResponseDto"
+            }
+          },
+          "reassessment": {
+            "$ref": "#/components/schemas/ReassessmentResponseDto"
+          },
+          "milestones": {
+            "description": "The last one not voided of each type (contract 11)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardMilestoneResponseDto"
+            }
+          },
+          "requests": {
+            "description": "The oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandRequestResponseDto"
+            }
+          },
+          "orgChart": {
+            "description": "Always (empty lists without data); the front shows it with effectiveSci FULL",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrgChartResponseDto"
+              }
+            ]
+          },
+          "initialReport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InitialReportResponseDto"
+              }
+            ]
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "The emergency is CLOSED: nothing changes"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentId",
+          "commander",
+          "command",
+          "units",
+          "reassessment",
+          "milestones",
+          "requests",
+          "orgChart",
+          "initialReport",
+          "frozen",
+          "updatedAt"
+        ]
+      },
+      "CreateCommandRequestStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again answers what was saved"
+          },
+          "status": {
+            "description": "ACKNOWLEDGED, DONE or DECLINED (PENDING: 400)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandRequestStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "description": "Required in DECLINED"
+          },
+          "notifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "AGENCY with DONE: when the institution was notified (else now)"
+          }
+        },
+        "required": [
+          "id",
+          "status"
         ]
       },
       "DispatchPositionResponseDto": {
@@ -22063,9 +23057,13 @@
             "description": "Contract 30: the meters of the route when it was calculated"
           },
           "task": {
-            "type": "string",
             "nullable": true,
-            "description": "null until the officer (M7)"
+            "description": "Contract 34: the task the command gave to the unit; null: «Sin tarea»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskResponseDto"
+              }
+            ]
           },
           "warnings": {
             "type": "array",
@@ -23368,6 +24366,11 @@
               }
             ]
           },
+          "pendingCommandRequests": {
+            "type": "number",
+            "example": 0,
+            "description": "Contract 34: the requests of the command to the dispatch center still PENDING"
+          },
           "status": {
             "allOf": [
               {
@@ -23571,6 +24574,7 @@
           "year",
           "isDrill",
           "effectiveSci",
+          "pendingCommandRequests",
           "status",
           "priority",
           "type",
@@ -23664,7 +24668,14 @@
           "TACTICAL_MARK_PLACED",
           "TACTICAL_MARK_REMOVED",
           "VICTIM_STATUS_CHANGED",
-          "WIND_REPORTED"
+          "WIND_REPORTED",
+          "TASK_ASSIGNED",
+          "TASK_CLEARED",
+          "REASSESSED",
+          "COMMAND_REQUESTED",
+          "COMMAND_REQUEST_UPDATED",
+          "ORG_CHART_UPDATED",
+          "INITIAL_REPORT_SAVED"
         ]
       },
       "IncidentEventCategory": {
@@ -26920,6 +27931,9 @@
           "aed.updated",
           "tactical-map.updated",
           "tenant-settings.updated",
+          "command-board.updated",
+          "command-request.created",
+          "command-request.updated",
           "search.updated",
           "search.positions.updated",
           "premises.updated",
@@ -33784,8 +34798,206 @@
           "TAKE_COMMAND",
           "MILESTONE",
           "VOID_MILESTONE",
-          "NOTE"
+          "NOTE",
+          "TASK_ASSIGNED",
+          "TASK_CLEARED",
+          "REASSESSED",
+          "COMMAND_TRANSFERRED",
+          "COMMAND_REQUESTED",
+          "ORG_POSITION_SET",
+          "ORG_GROUP_SAVED",
+          "ORG_GROUP_REMOVED",
+          "INITIAL_REPORT_SAVED"
         ]
+      },
+      "BoardTaskRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskKind"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Without it, the one of the catalog; required in OTHER"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "1er piso · línea de 45 mm por acceso A"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "A",
+            "description": "A to D or the short name of a zone"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A group of the org chart"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "BoardBriefingRequestDto": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "boolean"
+          },
+          "objectives": {
+            "type": "boolean"
+          },
+          "resources": {
+            "type": "boolean"
+          },
+          "hazards": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "situation",
+          "objectives",
+          "resources",
+          "hazards",
+          "pending"
+        ]
+      },
+      "BoardCommandRequestRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the id of the request"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandRequestKind"
+              }
+            ]
+          },
+          "agencyCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "1-4",
+            "description": "AGENCY: a code of the fire department (required)"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "MORE_UNITS: the type or specialty; OTHER: required"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "BoardOrgPositionRequestDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SciPosition"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: vacant"
+          }
+        },
+        "required": [
+          "position",
+          "firefighterId"
+        ]
+      },
+      "BoardOrgGroupRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrgGroupKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Ventilación"
+          },
+          "leaderFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "dispatchIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name"
+        ]
+      },
+      "BoardInitialReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Qué hay"
+          },
+          "actions": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Qué se está haciendo"
+          },
+          "needs": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Qué falta"
+          },
+          "hazards": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        }
       },
       "CommandEventRequestDto": {
         "type": "object",
@@ -33838,6 +35050,69 @@
           "critical": {
             "type": "boolean",
             "description": "NOTE: critical (red in the dispatch center)"
+          },
+          "unitDispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 34 · TASK_ASSIGNED and TASK_CLEARED: the dispatch of the unit"
+          },
+          "task": {
+            "description": "TASK_ASSIGNED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardTaskRequestDto"
+              }
+            ]
+          },
+          "toFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "COMMAND_TRANSFERRED: who receives the command (in a crew or with attendance)"
+          },
+          "briefing": {
+            "description": "COMMAND_TRANSFERRED: what was told (TRAINING: all of it, else BRIEFING_INCOMPLETE)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardBriefingRequestDto"
+              }
+            ]
+          },
+          "request": {
+            "description": "COMMAND_REQUESTED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardCommandRequestRequestDto"
+              }
+            ]
+          },
+          "orgPosition": {
+            "description": "ORG_POSITION_SET",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardOrgPositionRequestDto"
+              }
+            ]
+          },
+          "group": {
+            "description": "ORG_GROUP_SAVED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardOrgGroupRequestDto"
+              }
+            ]
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ORG_GROUP_REMOVED"
+          },
+          "report": {
+            "description": "INITIAL_REPORT_SAVED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardInitialReportRequestDto"
+              }
+            ]
           }
         },
         "required": [
@@ -33870,7 +35145,12 @@
           "MILESTONE_NOT_FOUND",
           "FIREFIGHTER_NOT_LINKED",
           "INVALID_OCCURRED_AT",
-          "ID_CONFLICT"
+          "ID_CONFLICT",
+          "NOT_COMMANDER",
+          "DISPATCH_NOT_IN_INCIDENT",
+          "PERSON_NOT_IN_INCIDENT",
+          "GROUP_NOT_FOUND",
+          "INVALID_BOARD_FIELDS"
         ]
       },
       "CommandEventWarningCode": {
@@ -33883,7 +35163,9 @@
           "SKIPPED_STATUS",
           "STATUS_NOT_REVERTED",
           "ALREADY_VOIDED",
-          "COMMANDER_WITHOUT_PERMISSION"
+          "COMMANDER_WITHOUT_PERMISSION",
+          "SAME_TASK",
+          "BRIEFING_INCOMPLETE"
         ]
       },
       "CommandEventResultResponseDto": {
@@ -35816,6 +37098,15 @@
                 "$ref": "#/components/schemas/IncidentCommandResponseDto"
               }
             ]
+          },
+          "commander": {
+            "nullable": true,
+            "description": "Contract 34: who is in charge («A cargo: Tte. Pérez»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -35837,7 +37128,8 @@
           "isSearch",
           "missingPersons",
           "attackCard",
-          "command"
+          "command",
+          "commander"
         ]
       },
       "RouteGeometryResponseDto": {
@@ -36145,14 +37437,6 @@
           "onOtherVehicle"
         ]
       },
-      "CrewRole": {
-        "type": "string",
-        "enum": [
-          "DRIVER",
-          "OFFICER",
-          "CREW"
-        ]
-      },
       "CrewSource": {
         "type": "string",
         "enum": [
@@ -36376,6 +37660,15 @@
           "commandPost": {
             "type": "boolean",
             "description": "Contract 33: this tablet is the command post («Esta tablet es el puesto de mando»): the emergency is open and its command allows COMMAND_VEHICLE_TABLET with this vehicle among commandVehicleIds, or FIRST_VEHICLE_TABLET with the officer in charge (7-0) in this crew. It changes with incident.updated, attendance.changed and dispatch.*"
+          },
+          "task": {
+            "nullable": true,
+            "description": "Contract 34: the task the command gave to this vehicle («Tarea: Ataque interior · 1er piso»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -36398,7 +37691,8 @@
           "pump",
           "water",
           "vehicleLogId",
-          "commandPost"
+          "commandPost",
+          "task"
         ]
       },
       "PendingCloseResponseDto": {
@@ -36765,6 +38059,15 @@
               }
             ]
           },
+          "commander": {
+            "nullable": true,
+            "description": "Contract 34: who is in charge («A cargo: Tte. Pérez»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentCommanderResponseDto"
+              }
+            ]
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -36797,6 +38100,7 @@
           "missingPersons",
           "attackCard",
           "command",
+          "commander",
           "distanceMeters",
           "dispatchedVehicles"
         ]
@@ -36824,7 +38128,18 @@
           "TACTICAL_MARK_SAVED",
           "TACTICAL_MARK_REMOVED",
           "WIND_REPORTED",
-          "TAKE_COMMAND"
+          "TAKE_COMMAND",
+          "TASK_ASSIGNED",
+          "TASK_CLEARED",
+          "REASSESSED",
+          "COMMAND_TRANSFERRED",
+          "COMMAND_REQUESTED",
+          "ORG_POSITION_SET",
+          "ORG_GROUP_SAVED",
+          "ORG_GROUP_REMOVED",
+          "INITIAL_REPORT_SAVED",
+          "MILESTONE",
+          "VOID_MILESTONE"
         ]
       },
       "CrewInputRequestDto": {
@@ -37043,6 +38358,79 @@
             "type": "boolean",
             "description": "NOTE: critical"
           },
+          "unitDispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 34 · TASK_ASSIGNED and TASK_CLEARED: the dispatch of the unit (dispatchId is the one of this tablet)"
+          },
+          "task": {
+            "description": "TASK_ASSIGNED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardTaskRequestDto"
+              }
+            ]
+          },
+          "toFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "COMMAND_TRANSFERRED: who receives the command"
+          },
+          "briefing": {
+            "description": "COMMAND_TRANSFERRED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardBriefingRequestDto"
+              }
+            ]
+          },
+          "request": {
+            "description": "COMMAND_REQUESTED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardCommandRequestRequestDto"
+              }
+            ]
+          },
+          "orgPosition": {
+            "description": "ORG_POSITION_SET",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardOrgPositionRequestDto"
+              }
+            ]
+          },
+          "group": {
+            "description": "ORG_GROUP_SAVED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardOrgGroupRequestDto"
+              }
+            ]
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ORG_GROUP_REMOVED"
+          },
+          "report": {
+            "description": "INITIAL_REPORT_SAVED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardInitialReportRequestDto"
+              }
+            ]
+          },
+          "milestone": {
+            "type": "string",
+            "description": "MILESTONE (IncidentMilestoneType of contract 11)",
+            "example": "CONTROLLED"
+          },
+          "voidsEventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "VOID_MILESTONE: the eventId of the milestone"
+          },
           "firefighterId": {
             "type": "string",
             "format": "uuid",
@@ -37123,7 +38511,13 @@
           "TOO_MANY_MARKS",
           "INVALID_GEOMETRY",
           "INVALID_MARK_FIELDS",
-          "NOT_IN_CREW"
+          "NOT_IN_CREW",
+          "NOT_COMMAND_POST",
+          "DISPATCH_NOT_IN_INCIDENT",
+          "PERSON_NOT_IN_INCIDENT",
+          "GROUP_NOT_FOUND",
+          "INVALID_BOARD_FIELDS",
+          "MILESTONE_NOT_FOUND"
         ],
         "description": "With REJECTED"
       },
@@ -37147,7 +38541,12 @@
           "MARK_REMOVED",
           "WIND_OUTDATED",
           "SAME_COMMANDER",
-          "COMMANDER_WITHOUT_PERMISSION"
+          "COMMANDER_WITHOUT_PERMISSION",
+          "SAME_TASK",
+          "BRIEFING_INCOMPLETE",
+          "NOT_IN_INCIDENT",
+          "ALREADY_VOIDED",
+          "STATUS_NOT_REVERTED"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

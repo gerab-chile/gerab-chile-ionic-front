@@ -97,6 +97,11 @@ export interface IncidentDetailResponseDto {
    */
   number: number;
   operationallyClosedAt: string | null;
+
+  /**
+   * Contract 34: the requests of the command to the dispatch center still PENDING
+   */
+  pendingCommandRequests: number;
   preliminaryType: IncidentSummaryTypeResponseDto | null;
   priority: IncidentPriority;
   receivedAt: string;

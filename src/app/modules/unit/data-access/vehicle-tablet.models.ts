@@ -1,3 +1,4 @@
+import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
 import { AedStatus } from 'src/app/shared/aeds';
 import { HydrantStatus } from 'src/app/shared/hydrants';
 import {
@@ -130,6 +131,8 @@ export type AedStatusEvent = Omit<EventBase, 'dispatchId'> &
 export type VehicleTabletEvent =
   | HydrantStatusEvent
   | AedStatusEvent
+  /** Contrato 34: el tablero de mando, solo desde la tablet puesto de mando. */
+  | (EventBase & BoardEventInput)
   | (EventBase &
   (
     | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>

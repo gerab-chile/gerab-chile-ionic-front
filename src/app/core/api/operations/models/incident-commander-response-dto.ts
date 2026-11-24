@@ -4,6 +4,11 @@
 import { CommanderAssignedVia } from '../models/commander-assigned-via';
 export interface IncidentCommanderResponseDto {
   assignedVia: CommanderAssignedVia;
+
+  /**
+   * Contract 34: the number of its company («2ª Cía»)
+   */
+  companyNumber: number | null;
   firefighterId: string;
   name: string;
 

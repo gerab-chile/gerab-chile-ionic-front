@@ -10,3 +10,4 @@ export * from './unit-native';
 export * from './unit-hydrants';
 export * from './unit-aeds';
 export * from './unit-tactical-map';
+export * from './unit-command-board';

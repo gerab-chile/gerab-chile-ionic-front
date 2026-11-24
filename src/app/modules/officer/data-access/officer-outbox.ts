@@ -257,8 +257,10 @@ function eventLabel(event: CommandEvent): string {
       return 'Hito';
     case 'VOID_MILESTONE':
       return 'Anular un hito';
-    default:
+    case 'NOTE':
       return 'Nota';
+    default:
+      return 'Tablero de mando';
   }
 }
 

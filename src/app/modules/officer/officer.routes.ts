@@ -1,3 +1,4 @@
+import { OfficerBoardComponent } from './pages/board/officer-board.component';
 import { Routes } from '@angular/router';
 import { tenantGuard } from 'src/app/core';
 import { OfficerFieldReportComponent } from './pages/field-report/officer-field-report.component';
@@ -17,6 +18,8 @@ const routes: Routes = [
       { path: ':incidentId/logs/:dispatchId', component: OfficerVehicleLogComponent },
       { path: ':incidentId/report', component: OfficerReportComponent },
       { path: ':incidentId/map', component: OfficerMapComponent },
+      // Tablero de mando (T-056, contrato 34).
+      { path: ':incidentId/board', component: OfficerBoardComponent },
       { path: '**', redirectTo: '/home' },
     ],
   },

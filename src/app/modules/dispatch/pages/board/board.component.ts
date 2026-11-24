@@ -1,5 +1,5 @@
 import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { filter, finalize, forkJoin, map, Observable, of } from 'rxjs';
@@ -97,6 +97,10 @@ const COMMANDER_WARNINGS: Record<string, string> = {
  * Todo lo que escribe lleva un id generado aquí y se reintenta con el mismo: el backend no duplica.
  * En emergencia el sistema advierte, no bloquea: los avisos del backend se muestran, no detienen.
  */
+import { CommandBoardStore, CommandRequest, RequestStatusChange } from 'src/app/shared/command-board';
+import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
+import { CentralCommandComponent } from './ui/central-command.component';
+
 @Component({
   selector: 'app-dispatch-board',
   imports: [...SKELETONS, 
@@ -129,9 +133,10 @@ const COMMANDER_WARNINGS: Record<string, string> = {
     FieldNoteSheetComponent,
     MissingPersonsSectionComponent,
     ChoiceChipComponent,
+    CentralCommandComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HydrantsStore, AedsStore],
+  providers: [HydrantsStore, AedsStore, CommandBoardStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -142,6 +147,14 @@ export class BoardComponent {
   readonly #auth = inject(AuthService);
   readonly #theme = inject(ThemeService);
   readonly #toast = inject(ToastService);
+  /** Contrato 34: el tablero de mando de la emergencia elegida (pedidos, reevaluación, reporte inicial). */
+  protected readonly commandBoard = inject(CommandBoardStore);
+  readonly #tone = inject(AlarmToneService);
+  protected readonly $requestBusy = signal<string | null>(null);
+  protected readonly $commandBoard = computed(() => {
+    const board = this.commandBoard.$board();
+    return board && board.incidentId === this.$selectedId() ? board : null;
+  });
   readonly #access = inject(AccessService);
 
   readonly nav: CentralNavItem[] = CENTRAL_NAV;
@@ -363,8 +376,42 @@ export class BoardComponent {
         const { vehicleId, lat, lng, at } = data as { vehicleId: string; lat: number; lng: number; at: string };
         this.$fleet.update((fleet) => fleet?.map((v) => (v.id === vehicleId ? { ...v, position: { lat, lng, at, accuracyMeters: v.position?.accuracyMeters ?? null } } : v)) ?? null);
       });
+    // Contrato 34: un pedido del mando suena y avisa aunque esa emergencia no esté abierta.
+    realtime.events$
+      .pipe(
+        filter((event) => event.type === 'command-request.created'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ data }) => {
+        const { incidentId } = data as { incidentId: string };
+        const incident = this.$incidents()?.find((item) => item.id === incidentId);
+        void this.#tone.play('CHIME', { repeat: false });
+        this.#toast.show(`El mando ${incident ? 'de la ' + incidentTitle(incident.number, incident.isDrill).toLowerCase() + ' ' : ''}hizo un pedido a la central.`, 'warning');
+        if (incidentId === this.$selectedId()) this.commandBoard.refresh();
+      });
+    effect(() => {
+      const id = this.$selectedId();
+      if (id) this.commandBoard.connect(id);
+    });
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(clock));
+  }
+
+  /** «Recibido», «Hecho» o «Rechazar» un pedido del mando. «Hecho» en una institución registra el aviso 1-x. */
+  changeRequest({ request, change }: Readonly<{ request: CommandRequest; change: RequestStatusChange }>) {
+    this.$requestBusy.set(request.id);
+    this.commandBoard.changeRequest(request.id, change).subscribe({
+      next: () => {
+        this.$requestBusy.set(null);
+        if (change.status === 'DONE' && request.kind === 'AGENCY') this.#refresh();
+      },
+      error: (error) => {
+        this.$requestBusy.set(null);
+        const { code } = readApiError(error);
+        this.#toast.show(code === 'COMMAND_REQUEST_CLOSED' ? 'Ese pedido ya estaba cerrado.' : 'No se pudo guardar. Inténtalo de nuevo.', 'error');
+        this.commandBoard.refresh();
+      },
+    });
   }
 
   select(incidentId: string) {

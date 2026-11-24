@@ -118,6 +118,9 @@
         </div>
         <app-incident-attendance attendance [incidentId]="incident.id" [responders]="incident.responders" [canEdit]="incident.status !== 'CLOSED'" />
       </app-incident-detail>
+      @if ($commandBoard(); as commandBoard) {
+        <app-central-command [board]="commandBoard" [now]="$now()" [editable]="incident.status !== 'CLOSED'" [busy]="$requestBusy()" (changed)="changeRequest($event)" />
+      }
       <app-event-log class="grow" [events]="$events()" [dispatches]="incident.dispatches" [incidentNumber]="incident.number" [sending]="$recording()" (record)="record($event)" />
     } @else if ($selectedId()) {
       <app-card-skeleton [lines]="8" label="Cargando la emergencia…" />

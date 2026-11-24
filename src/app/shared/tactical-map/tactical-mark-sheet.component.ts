@@ -83,10 +83,10 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
           </app-field>
           @if (withFloor()) {
             <app-field label="Piso (opcional)" for="tactical-floor">
-              <select app-select id="tactical-floor" [value]="$floor()" (change)="$floor.set($any($event.target).value)">
+              <select app-select id="tactical-floor" (change)="$floor.set($any($event.target).value)">
                 <option value="">Sin piso</option>
                 @for (floor of floors; track floor) {
-                  <option [value]="floor">{{ floorName(floor) }}</option>
+                  <option [value]="floor" [selected]="$floor() === '' + floor">{{ floorName(floor) }}</option>
                 }
               </select>
             </app-field>

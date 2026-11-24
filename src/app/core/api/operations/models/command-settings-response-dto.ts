@@ -18,6 +18,11 @@ export interface CommandSettingsResponseDto {
   fullSciInDrills: boolean;
 
   /**
+   * Contract 34: the command reassesses every N minutes
+   */
+  reassessmentIntervalMinutes: number;
+
+  /**
    * NONE: no SCI words · TRAINING: in training · FORMAL: formal SCI
    */
   sciLevel: SciLevel;

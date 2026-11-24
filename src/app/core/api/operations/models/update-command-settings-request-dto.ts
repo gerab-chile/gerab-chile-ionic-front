@@ -15,6 +15,11 @@ export interface UpdateCommandSettingsRequestDto {
    * Only TRAINING (else false)
    */
   fullSciInDrills: boolean;
+
+  /**
+   * Contract 34: without it, the current one stays
+   */
+  reassessmentIntervalMinutes?: number;
   sciLevel: SciLevel;
 
   /**

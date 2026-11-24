@@ -36,6 +36,11 @@ export interface IncidentSummaryResponseDto {
    * Correlative of its series in the year (contract 28: a drill is S-{number})
    */
   number: number;
+
+  /**
+   * Contract 34: the requests of the command to the dispatch center still PENDING
+   */
+  pendingCommandRequests: number;
   priority: IncidentPriority;
   receivedAt: string;
 

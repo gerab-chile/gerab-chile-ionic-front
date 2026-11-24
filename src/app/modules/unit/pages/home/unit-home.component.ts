@@ -15,6 +15,8 @@ import {
   UnitHydrants,
   UnitStore,
   UnitTacticalMap,
+  UnitCommandBoard,
+  TabletDispatch,
   VEHICLE_TYPE_LABELS,
 } from '../../data-access';
 import { incidentTitle } from 'src/app/shared/drills';
@@ -22,6 +24,8 @@ import { nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { TacticalMapComponent } from 'src/app/shared/tactical-map';
 import { commandModeLabel } from 'src/app/shared/command';
+import { CommandBoardComponent, taskText } from 'src/app/shared/command-board';
+import { VehicleLogComponent } from '../../ui/vehicle-log.component';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
 import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
@@ -44,6 +48,8 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     HeadingComponent,
     IconComponent,
     TacticalMapComponent,
+    CommandBoardComponent,
+    VehicleLogComponent,
     NoticeComponent,
     TplTabletUnitComponent,
     UnitAlarmComponent,
@@ -108,12 +114,72 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           </app-notice>
         }
 
-        @if (dispatch?.commandPost && ($view() === 'en-route' || $view() === 'on-scene')) {
-          <app-notice variant="info" icon="flag">
-            Esta tablet es el puesto de mando de la emergencia{{ $sciLabel() ? ' · ' + $sciLabel() : '' }}. Desde «Mapa táctico» se marca y se ve todo el lugar.
-          </app-notice>
+        @if (dispatch && ($view() === 'en-route' || $view() === 'on-scene')) {
+          @if ($showBoard()) {
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="text-body text-muted-foreground grow">Esta tablet es el puesto de mando{{ $sciLabel() ? ' · ' + $sciLabel() : '' }}.</p>
+              <button app-button type="button" variant="outline" (click)="board.$open.set(false)">
+                <app-icon name="truck" [size]="20" />
+                Pantalla del carro
+              </button>
+            </div>
+          } @else {
+            @if (dispatch.commandPost) {
+              <app-notice variant="info" icon="flag">
+                <span class="flex flex-wrap items-center justify-between gap-3">
+                  Esta tablet es el puesto de mando de la emergencia{{ $sciLabel() ? ' · ' + $sciLabel() : '' }}.
+                  <button app-button type="button" (click)="board.$open.set(true)">
+                    <app-icon name="layout-grid" [size]="20" />
+                    Tablero de mando
+                  </button>
+                </span>
+              </app-notice>
+            }
+            <!-- Contrato 34: la tarea de este carro y quién está a cargo, en toda tablet despachada. -->
+            <p class="text-body flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span class="inline-flex items-center gap-1.5">
+                <app-icon name="flag" [size]="18" class="text-muted-foreground" />
+                <b>Tarea:</b> {{ taskLine(dispatch.task) }}
+              </span>
+              <span class="text-muted-foreground">{{ commanderLine(dispatch.incident.commander) }}</span>
+            </p>
+          }
         }
 
+        @if ($showBoard()) {
+          @if (board.$board(); as commandBoard) {
+            <app-command-board
+              class="flex-1"
+              [board]="commandBoard"
+              [heading]="$boardHeading()"
+              [subheading]="dispatch?.incident?.address ?? null"
+              [elapsed]="$elapsed()"
+              [now]="$now()"
+              [editable]="!commandBoard.frozen"
+              [milestones]="true"
+              (send)="board.send($event)">
+              <app-tactical-map
+                boardMap
+                class="rounded-card border-border h-full min-h-96 border"
+                [label]="'Mapa táctico de la ' + $incidentTitle()"
+                [center]="dispatch!.incident.location!"
+                [map]="tactical.$map()"
+                [markers]="$tacticalMarkers()"
+                [hydrants]="$tacticalHydrants()"
+                [aeds]="$tacticalAeds()"
+                [vehiclePoints]="$vehiclePoints()"
+                [writer]="$view() === 'on-scene' ? tactical.writer : null"
+                (hydrantClick)="catalog.select($event)"
+                (aedClick)="aedCatalog.select($event)" />
+              <app-vehicle-log boardLog [dispatchId]="dispatch!.dispatchId" [vehicleCode]="state!.vehicle.code" />
+            </app-command-board>
+          } @else {
+            <div class="flex flex-col gap-4" role="status">
+              <span class="sr-only">Cargando el tablero de mando…</span>
+              <app-skeleton size="3xl" shape="card" />
+            </div>
+          }
+        } @else {
         @switch ($view()) {
           @case ('rest') {
             <app-unit-rest [state]="state!" />
@@ -148,6 +214,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
               </div>
             </div>
           }
+        }
         }
       </app-tpl-tablet-unit>
     }
@@ -231,6 +298,22 @@ export class UnitHomeComponent {
     return [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].find((aed) => aed.id === id) ?? null;
   });
   protected readonly text = localEventText;
+  /** Contrato 34: la tablet puesto de mando muestra el tablero (con el mapa táctico al centro) o la pantalla del carro. */
+  protected readonly board = inject(UnitCommandBoard);
+  protected readonly $showBoard = computed(() => !!this.$dispatch()?.commandPost && !!this.$dispatch()?.incident.location && this.board.$open() && (this.$view() === 'en-route' || this.$view() === 'on-scene'));
+  protected readonly $boardHeading = computed(() => {
+    const incident = this.$dispatch()?.incident;
+    if (!incident) return '';
+    return `${incident.type ? incident.type.code + ' · ' : ''}Puesto de mando · ${incident.type?.name ?? this.$incidentTitle()}`;
+  });
+  protected taskLine(task: TabletDispatch['task']): string {
+    return task ? `${taskText(task)} · desde ${clockTime(task.assignedAt)}` : 'sin tarea';
+  }
+  protected commanderLine(commander: TabletDispatch['incident']['commander']): string {
+    if (!commander) return 'Sin oficial a cargo';
+    const rank = commander.roleName && !commander.name.startsWith(commander.roleName) ? commander.roleName + ' ' : '';
+    return `A cargo: ${rank}${commander.name}`;
+  }
   /** «SCI completo · simulacro» (contrato 33), solo con SCI completo. */
   protected readonly $sciLabel = computed(() => {
     const incident = this.$dispatch()?.incident;

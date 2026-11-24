@@ -4,7 +4,7 @@ import { catchError, EMPTY, exhaustMap, forkJoin, of } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
 import { COMMANDER_DEVICES, CommanderDeviceValue, SCI_LEVELS, SciLevelValue } from 'src/app/shared/command';
-import { ButtonComponent, CheckboxComponent, NoticeComponent, OptionCardComponent, RadioComponent, SectionLabelComponent, ToastService } from 'src/ui';
+import { ButtonComponent, CheckboxComponent, FieldComponent, NoticeComponent, SelectComponent, OptionCardComponent, RadioComponent, SectionLabelComponent, ToastService } from 'src/ui';
 import { CommandSettings, CommandSettingsChange, CommandSettingsService, VEHICLE_TYPE_LABELS, VehicleDto, VehiclesService } from '../../data-access';
 
 type Draft = Readonly<{
@@ -13,6 +13,7 @@ type Draft = Readonly<{
   fullSciInDrills: boolean;
   commanderDevices: readonly CommanderDeviceValue[];
   commandVehicleIds: readonly string[];
+  reassessmentIntervalMinutes: number;
 }>;
 
 const POLL_MS = 5 * 60_000;
@@ -24,7 +25,7 @@ const POLL_MS = 5 * 60_000;
  */
 @Component({
   selector: 'app-command-settings-section',
-  imports: [ButtonComponent, CheckboxComponent, NoticeComponent, OptionCardComponent, RadioComponent, SectionLabelComponent],
+  imports: [ButtonComponent, CheckboxComponent, FieldComponent, NoticeComponent, SelectComponent, OptionCardComponent, RadioComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -85,6 +86,14 @@ const POLL_MS = 5 * 60_000;
         }
       </fieldset>
 
+      <app-field label="Reevaluar cada" for="reassessment-interval" hint="El tablero de mando avisa a quien está a cargo cuando toca reevaluar la situación.">
+        <select app-select id="reassessment-interval" [disabled]="!$canManage()" (change)="patch({ reassessmentIntervalMinutes: +$any($event.target).value })">
+          @for (minutes of intervals; track minutes) {
+            <option [value]="minutes" [selected]="draft.reassessmentIntervalMinutes === minutes">{{ minutes }} minutos</option>
+          }
+        </select>
+      </app-field>
+
       @if ($problem(); as problem) {
         <app-notice variant="critical">{{ problem }}</app-notice>
       }
@@ -124,6 +133,7 @@ export class CommandSettingsSectionComponent {
 
   protected readonly levels = SCI_LEVELS;
   protected readonly devices = COMMANDER_DEVICES;
+  protected readonly intervals = [5, 10, 15, 20, 25, 30];
   protected readonly typeLabels: Record<string, string> = VEHICLE_TYPE_LABELS;
 
   readonly #saved = signal<CommandSettings | null>(null);
@@ -248,6 +258,7 @@ export class CommandSettingsSectionComponent {
       const codes = after.commandVehicleIds.map((id) => this.$vehicles().find((vehicle) => vehicle.id === id)?.code ?? 'un carro');
       parts.push(codes.length ? `comandancia: ${codes.join(', ')}` : 'sin carros de comandancia');
     }
+    if (before.reassessmentIntervalMinutes !== after.reassessmentIntervalMinutes) parts.push(`reevaluar cada ${after.reassessmentIntervalMinutes} min`);
     return parts.join(' · ') || 'sin cambios visibles';
   }
 
@@ -266,6 +277,7 @@ function toDraft(command: CommandSettings): Draft {
     fullSciInDrills: command.fullSciInDrills,
     commanderDevices: command.commanderDevices,
     commandVehicleIds: command.commandVehicleIds,
+    reassessmentIntervalMinutes: command.reassessmentIntervalMinutes ?? 10,
   };
 }
 
@@ -277,5 +289,6 @@ function normalize(draft: Draft) {
     fullSciInDrills: draft.sciLevel === 'TRAINING' && draft.fullSciInDrills,
     commanderDevices: COMMANDER_DEVICES.map((device) => device.value).filter((value) => draft.commanderDevices.includes(value)),
     commandVehicleIds: [...draft.commandVehicleIds].sort(),
+    reassessmentIntervalMinutes: draft.reassessmentIntervalMinutes,
   };
 }

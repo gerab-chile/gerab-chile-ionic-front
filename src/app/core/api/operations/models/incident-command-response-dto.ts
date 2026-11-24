@@ -12,6 +12,11 @@ export interface IncidentCommandResponseDto {
    * What the screens show: FULL with FORMAL, or with TRAINING in a drill that practices the full SCI; else BASIC
    */
   effectiveSci: EffectiveSci;
+
+  /**
+   * Contract 34: the command reassesses every N minutes (10 in the emergencies before it)
+   */
+  reassessmentIntervalMinutes: number;
   sciLevel: SciLevel;
   suggestedOrgChart: boolean;
 }

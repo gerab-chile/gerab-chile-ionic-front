@@ -1,5 +1,6 @@
 import { RouterLink } from '@angular/router';
 import { assignedViaText, commanderTitle, commandModeLabel } from 'src/app/shared/command';
+import { taskText } from 'src/app/shared/command-board';
 import { incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FilesService } from 'src/app/core/services/files';
@@ -147,7 +148,7 @@ const DOT: Record<string, string> = {
           <span class="text-body-lg w-12 shrink-0 font-mono">{{ dispatch.vehicleCode }}</span>
           <span class="grow">{{ statusOf(dispatch) }} · {{ eta(dispatch) ?? time(dispatch.statusAt) }}</span>
           @if (dispatch.task) {
-            <span class="text-muted-foreground">{{ dispatch.task }}</span>
+            <span class="text-muted-foreground">{{ taskText(dispatch.task) }}</span>
           }
           <!-- Contrato 21: el grifo del que toma agua. -->
           @if (dispatch.connectedHydrant; as connected) {
@@ -225,6 +226,7 @@ export class IncidentDetailComponent {
   protected readonly commanderTitle = commanderTitle;
   protected readonly assignedVia = assignedViaText;
   protected readonly sciLabel = commandModeLabel;
+  protected readonly taskText = taskText;
 
   readonly #files = inject(FilesService);
   readonly #toast = inject(ToastService);

@@ -1,0 +1,156 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { CommandBoard, CommandRequest, REQUEST_STATUS, RequestStatusChange } from 'src/app/shared/command-board';
+import { ButtonComponent, FieldComponent, IconComponent, InputComponent, SectionLabelComponent } from 'src/ui';
+import { clockTime } from '../../../data-access/dispatch-labels';
+
+const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-info', success: 'text-success', muted: 'text-muted-foreground' };
+
+/**
+ * «Mando en terreno» en el detalle de la central (contrato 34):
+ * - la reevaluación (próxima o atrasada);
+ * - los pedidos del mando, con «Recibido», «Hecho» y «Rechazar» (con nota). En una institución, «Hecho» registra el
+ *   aviso 1-x;
+ * - el reporte inicial.
+ *
+ * La central no asigna tareas: las ve en cada carro.
+ */
+@Component({
+  selector: 'app-central-command',
+  imports: [ButtonComponent, FieldComponent, IconComponent, InputComponent, SectionLabelComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4', role: 'region', 'aria-label': 'Mando en terreno' },
+  template: `
+    @let board = $board();
+    <div class="flex flex-wrap items-center gap-2">
+      <app-section-label class="grow">Mando en terreno</app-section-label>
+      @if ($reassess(); as reassess) {
+        <span class="text-caption inline-flex items-center gap-1 font-bold" [class]="reassess.overdue ? 'text-warning' : 'text-muted-foreground'">
+          <app-icon [name]="reassess.overdue ? 'triangle-alert' : 'clock'" [size]="14" />
+          {{ reassess.text }}
+        </span>
+      }
+    </div>
+
+    @if ($open().length) {
+      <ul class="flex flex-col gap-2" aria-label="Pedidos del mando">
+        @for (request of $open(); track request.id) {
+          @let status = statuses[request.status];
+          <li class="border-warning bg-warning-muted rounded-tile flex flex-col gap-2 border p-3">
+            <div class="flex items-start gap-2">
+              <app-icon [name]="status.icon" [size]="18" [class]="tone(status.tone)" class="mt-0.5" />
+              <div class="flex grow flex-col">
+                <span class="text-body font-bold">El mando pide: {{ request.label }}{{ request.detail && request.detail !== request.label ? ' · ' + request.detail : '' }}</span>
+                <span class="text-caption text-muted-foreground">{{ status.label }} · {{ clock(request.requestedAt) }}{{ request.requestedBy ? ' · ' + request.requestedBy : '' }}</span>
+              </div>
+            </div>
+            @if ($declining() === request.id) {
+              <app-field label="Por qué no" for="decline-note">
+                <input app-input id="decline-note" maxlength="280" [value]="$note()" (input)="$note.set($any($event.target).value)" />
+              </app-field>
+              <div class="flex flex-wrap gap-2">
+                <button app-button type="button" variant="outline" (click)="$declining.set(null)">Cancelar</button>
+                <button app-button type="button" variant="destructive" [disabled]="!$note().trim()" [loading]="$busy() === request.id" (click)="decline(request)">Rechazar</button>
+              </div>
+            } @else if ($editable()) {
+              <div class="flex flex-wrap gap-2">
+                @if (request.status === 'PENDING') {
+                  <button app-button type="button" variant="tonal" [loading]="$busy() === request.id" (click)="change(request, { status: 'ACKNOWLEDGED' })">Recibido</button>
+                }
+                <button app-button type="button" [loading]="$busy() === request.id" (click)="change(request, { status: 'DONE' })">
+                  <app-icon name="check" [size]="18" />
+                  {{ request.kind === 'AGENCY' ? 'Hecho · registrar aviso' : 'Hecho' }}
+                </button>
+                <button app-button type="button" variant="text" (click)="startDecline(request)">Rechazar</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if ($closed().length) {
+      <details class="text-body">
+        <summary class="min-h-touch flex cursor-pointer items-center font-bold">Pedidos atendidos · {{ $closed().length }}</summary>
+        <ul class="flex flex-col gap-1 pt-1">
+          @for (request of $closed(); track request.id) {
+            <li class="flex items-center gap-2">
+              <app-icon [name]="statuses[request.status].icon" [size]="16" [class]="tone(statuses[request.status].tone)" />
+              {{ request.label }} · {{ statuses[request.status].label.toLowerCase() }} {{ clock(request.handledAt) }}{{ request.note ? ' · ' + request.note : '' }}
+            </li>
+          }
+        </ul>
+      </details>
+    }
+    @if (!board.requests.length) {
+      <p class="text-body text-muted-foreground">Sin pedidos del mando.</p>
+    }
+
+    @if (board.initialReport; as report) {
+      <details class="text-body">
+        <summary class="min-h-touch flex cursor-pointer items-center font-bold">Reporte inicial · {{ clock(report.updatedAt) }}</summary>
+        <dl class="flex flex-col gap-1 pt-1">
+          @if (report.situation) {
+            <dt class="text-muted-foreground">Situación</dt>
+            <dd>{{ report.situation }}</dd>
+          }
+          @if (report.actions) {
+            <dt class="text-muted-foreground">Acciones</dt>
+            <dd>{{ report.actions }}</dd>
+          }
+          @if (report.needs) {
+            <dt class="text-muted-foreground">Necesidades</dt>
+            <dd>{{ report.needs }}</dd>
+          }
+          @if (report.hazards) {
+            <dt class="text-muted-foreground">Riesgos</dt>
+            <dd>{{ report.hazards }}</dd>
+          }
+        </dl>
+      </details>
+    }
+  `,
+})
+export class CentralCommandComponent {
+  readonly $board = input.required<CommandBoard>({ alias: 'board' });
+  readonly $now = input.required<Date>({ alias: 'now' });
+  readonly $editable = input(true, { alias: 'editable' });
+  /** El pedido en curso, para el botón que espera. */
+  readonly $busy = input<string | null>(null, { alias: 'busy' });
+  readonly $changed = output<Readonly<{ request: CommandRequest; change: RequestStatusChange }>>({ alias: 'changed' });
+
+  protected readonly statuses = REQUEST_STATUS;
+  protected readonly $declining = signal<string | null>(null);
+  protected readonly $note = signal('');
+  protected readonly $open = computed(() => this.$board().requests.filter((request) => request.status === 'PENDING' || request.status === 'ACKNOWLEDGED'));
+  protected readonly $closed = computed(() => this.$board().requests.filter((request) => request.status === 'DONE' || request.status === 'DECLINED'));
+  protected readonly $reassess = computed(() => {
+    const reassessment = this.$board().reassessment;
+    if (!reassessment.dueAt) return null;
+    if (reassessment.overdueMinutes > 0) return { text: `Reevaluación atrasada ${reassessment.overdueMinutes} min`, overdue: true };
+    const minutes = Math.max(0, Math.ceil((Date.parse(reassessment.dueAt) - this.$now().getTime()) / 60_000));
+    return minutes ? { text: `Reevalúa en ${minutes} min`, overdue: false } : { text: 'Reevaluación ahora', overdue: true };
+  });
+
+  protected clock(iso: string | null): string {
+    return iso ? clockTime(iso) : '';
+  }
+
+  protected tone(tone: string): string {
+    return TONES[tone] ?? '';
+  }
+
+  protected change(request: CommandRequest, change: RequestStatusChange) {
+    this.$changed.emit({ request, change });
+  }
+
+  protected startDecline(request: CommandRequest) {
+    this.$note.set('');
+    this.$declining.set(request.id);
+  }
+
+  protected decline(request: CommandRequest) {
+    const note = this.$note().trim();
+    if (!note) return;
+    this.$changed.emit({ request, change: { status: 'DECLINED', note } });
+    this.$declining.set(null);
+  }
+}

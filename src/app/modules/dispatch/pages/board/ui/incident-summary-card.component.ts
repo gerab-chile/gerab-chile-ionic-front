@@ -1,5 +1,5 @@
 import { incidentNumberLabel } from 'src/app/shared/drills';
-import { DrillBannerComponent } from 'src/ui';
+import { DrillBannerComponent, IconComponent } from 'src/ui';
 import { minutesUntil } from 'src/app/shared/routing';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { coverageLine, INCIDENT_STATUS_LABELS, IncidentPriority, IncidentSummary } from '../../../data-access';
@@ -14,7 +14,7 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
 /** Emergencia activa en la lista de la central (escritorio-01): número, clave, tiempo, nombre, dirección y carros. */
 @Component({
   selector: 'app-incident-summary-card',
-  imports: [DrillBannerComponent],
+  imports: [DrillBannerComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -46,6 +46,13 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
         </span>
       } @else {
         <span class="text-caption text-warning font-bold">Sin carros despachados</span>
+      }
+      <!-- Contrato 34: pedidos del mando sin atender. -->
+      @if (incident.pendingCommandRequests) {
+        <span class="text-caption bg-warning-muted text-warning inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 font-bold">
+          <app-icon name="megaphone" [size]="14" [strokeWidth]="2.4" />
+          {{ incident.pendingCommandRequests === 1 ? '1 pedido del mando' : incident.pendingCommandRequests + ' pedidos del mando' }}
+        </span>
       }
       @if (incident.respondersGoing) {
         <span class="text-caption text-muted-foreground">{{ incident.respondersGoing }} {{ incident.respondersGoing === 1 ? 'voluntario va' : 'voluntarios van' }}</span>

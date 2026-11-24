@@ -1,3 +1,4 @@
+import { TASK_LABELS } from 'src/app/shared/command-board/command-board';
 import {
   CrewMember,
   CrewSelection,
@@ -101,6 +102,37 @@ function apply(state: VehicleTabletState, { event, incident }: QueuedEvent): Veh
     case 'WIND_REPORTED':
       return state;
     // Contrato 33: si el cuerpo usa la tablet del carro del oficial a cargo, esta pasa a puesto de mando al instante.
+    // Contrato 34: la tarea de este carro se ve al instante; el resto del tablero lo muestra `UnitCommandBoard`.
+    case 'TASK_ASSIGNED':
+      if (event.unitDispatchId !== dispatch.dispatchId) return state;
+      return {
+        ...state,
+        dispatch: {
+          ...dispatch,
+          task: {
+            id: event.id,
+            kind: event.task.kind,
+            label: event.task.label || TASK_LABELS[event.task.kind],
+            detail: event.task.detail ?? null,
+            sector: event.task.sector ?? null,
+            groupId: event.task.groupId ?? null,
+            assignedAt: event.occurredAt,
+            assignedBy: state.vehicle.code,
+          },
+        },
+      };
+    case 'TASK_CLEARED':
+      return event.unitDispatchId === dispatch.dispatchId ? { ...state, dispatch: { ...dispatch, task: null } } : state;
+    case 'REASSESSED':
+    case 'COMMAND_TRANSFERRED':
+    case 'COMMAND_REQUESTED':
+    case 'ORG_POSITION_SET':
+    case 'ORG_GROUP_SAVED':
+    case 'ORG_GROUP_REMOVED':
+    case 'INITIAL_REPORT_SAVED':
+    case 'MILESTONE':
+    case 'VOID_MILESTONE':
+      return state;
     case 'TAKE_COMMAND':
       return dispatch.incident.command.commanderDevices.includes('FIRST_VEHICLE_TABLET') ? { ...state, dispatch: { ...dispatch, commandPost: true } } : state;
     case 'FIELD_NOTE': {
@@ -188,5 +220,6 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     water: { liters: tankLiters, percent: 100, hydrant: null, hydrantId: null, hydrantConnectedAt: null },
     vehicleLogId: null,
     commandPost: false,
+    task: null,
   };
 }

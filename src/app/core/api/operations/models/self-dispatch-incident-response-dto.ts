@@ -3,6 +3,7 @@
 
 import { AlarmTone } from '../models/alarm-tone';
 import { AttackCardResponseDto } from '../models/attack-card-response-dto';
+import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
@@ -29,6 +30,11 @@ export interface SelfDispatchIncidentResponseDto {
    * Contract 33: the command frozen when it was created
    */
   command: IncidentCommandResponseDto;
+
+  /**
+   * Contract 34: who is in charge («A cargo: Tte. Pérez»)
+   */
+  commander: IncidentCommanderResponseDto | null;
   createdAt: string;
   dispatchedVehicles: Array<SelfDispatchVehicleRefResponseDto>;
   distanceMeters: number | null;

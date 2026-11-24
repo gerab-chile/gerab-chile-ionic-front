@@ -11,6 +11,7 @@ import { TabletIncidentResponseDto } from '../models/tablet-incident-response-dt
 import { TabletOtherVehicleResponseDto } from '../models/tablet-other-vehicle-response-dto';
 import { TabletPumpResponseDto } from '../models/tablet-pump-response-dto';
 import { TabletWaterResponseDto } from '../models/tablet-water-response-dto';
+import { UnitTaskResponseDto } from '../models/unit-task-response-dto';
 export interface TabletDispatchResponseDto {
   alertedAt: string;
   arrivalAt: string | null;
@@ -58,6 +59,11 @@ export interface TabletDispatchResponseDto {
   route: DispatchRouteResponseDto | null;
   status: DispatchVehicleStatus;
   statusAt: string;
+
+  /**
+   * Contract 34: the task the command gave to this vehicle («Tarea: Ataque interior · 1er piso»)
+   */
+  task: UnitTaskResponseDto | null;
 
   /**
    * The log of the vehicle, opened with the departure
