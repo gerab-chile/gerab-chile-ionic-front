@@ -3401,6 +3401,266 @@
         ]
       }
     },
+    "/operations/api/tenant-settings/breathing": {
+      "put": {
+        "description": "The whole section with the version read, and every cylinder that exists (archive one with active false; it is never deleted). It applies to the new emergencies, never to the open ones. Each change stays in the history (GET /tenant-settings/breathing/changes) and sends tenant-settings.updated { section: BREATHING, version } to the room tenant. The same values: nothing changes.",
+        "operationId": "updateTenantBreathingSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBreathingSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BreathingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: a value out of its range, no default cylinder or more than one among the active ones, two active cylinders with the same name, an archived default one, or a cylinder that exists missing from the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_BREATHING_SETTINGS { version, breathing }: another person changed it · ID_CONFLICT: a new cylinder with an id already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change «Equipos de respiración»: the catalog of cylinders and the parameters of the calculation (contract 35)",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/tenant-settings/breathing/changes": {
+      "get": {
+        "description": "Who, when, the parameters and the whole catalog before and after. The first change has the defaults and the empty catalog in before.",
+        "operationId": "findTenantBreathingSettingChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BreathingSettingsChangeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of «Equipos de respiración» (contract 35): the last 50 changes, the newest first",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/personnel": {
+      "get": {
+        "description": "The frozen settings (cylinders and parameters), the people with their learned consumption (airRates) and their last data, the entries with ERA (the client computes the state and the autonomy with the rules of the contract: the estimation never replaces the alarm of the apparatus) and the accountability (the current check, nextDueAt, overdueMinutes and who did not confirm). It is changed with the batch command-events (ERA_*: any officer; ACCOUNTABILITY_*: who is in charge or the safety officer) or the batch of the tablet. personnel.updated (room incident) says what changed. frozen with the emergency CLOSED.",
+        "operationId": "findIncidentPersonnel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency (also of another fire department, or not a search with only searches:command)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The personnel accountability and the breathing apparatus of the emergency (contract 35)",
+        "tags": [
+          "Command board"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/incidents/{incidentId}/personnel": {
+      "get": {
+        "description": "The command post: the whole one, as GET /incidents/{id}/personnel. Another vehicle: only its crew (people and entries) and accountability null; it records the ERA of its crew by its batch (ERA_*, else NOT_IN_CREW). Asked again with If-None-Match after personnel.updated (room incident).",
+        "operationId": "findVehicleTabletPersonnel",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonnelResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An emergency where the vehicle was not dispatched, or of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The personnel and the breathing apparatus of the emergency, for a dispatched tablet (contract 35)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}": {
       "get": {
         "description": "Dispatches with their status, coverage of the minimum resources, notices to institutions (pending and done) and the first departure. With If-None-Match: 304 if nothing changed.",
@@ -21181,6 +21441,11 @@
             "example": 0,
             "description": "Contract 34: the requests of the command to the dispatch center still PENDING"
           },
+          "personnelMissing": {
+            "type": "number",
+            "example": 0,
+            "description": "Contract 35: who did not confirm in the last closed personnel check (red)"
+          },
           "status": {
             "allOf": [
               {
@@ -21253,6 +21518,7 @@
           "isDrill",
           "effectiveSci",
           "pendingCommandRequests",
+          "personnelMissing",
           "status",
           "priority",
           "type",
@@ -21677,6 +21943,125 @@
           "updatedBy"
         ]
       },
+      "EraReturnRule": {
+        "type": "string",
+        "enum": [
+          "HALF_USABLE"
+        ],
+        "description": "HALF_USABLE: leave at half of the usable air"
+      },
+      "CylinderTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "6,8 L · 300 bar"
+          },
+          "liters": {
+            "type": "number",
+            "example": 6.8,
+            "description": "Liters of water of the cylinder"
+          },
+          "workingPressureBar": {
+            "type": "number",
+            "example": 300
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false: archived (the old entries name it; it is never deleted)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "liters",
+          "workingPressureBar",
+          "isDefault",
+          "active"
+        ]
+      },
+      "BreathingSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "defaultConsumptionLpm": {
+            "type": "number",
+            "example": 40,
+            "minimum": 20,
+            "maximum": 100,
+            "description": "L/min without learned consumption"
+          },
+          "returnRule": {
+            "description": "HALF_USABLE: leave at half of the usable air",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraReturnRule"
+              }
+            ]
+          },
+          "lowPercent": {
+            "type": "number",
+            "example": 25,
+            "minimum": 20,
+            "maximum": 35,
+            "description": "% of the working pressure where the alarm of the apparatus sounds"
+          },
+          "lowWarningMinutes": {
+            "type": "number",
+            "example": 5,
+            "minimum": 2,
+            "maximum": 10,
+            "description": "LOW: minutes before reaching lowPercent"
+          },
+          "accountabilityIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30
+          },
+          "cylinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CylinderTypeResponseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "0: never changed (the defaults). Send it back in PUT /tenant-settings/breathing"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandSettingsAuthorResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "defaultConsumptionLpm",
+          "returnRule",
+          "lowPercent",
+          "lowWarningMinutes",
+          "accountabilityIntervalMinutes",
+          "cylinders",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
       "TenantSettingsResponseDto": {
         "type": "object",
         "properties": {
@@ -21776,6 +22161,14 @@
                 "$ref": "#/components/schemas/CommandSettingsResponseDto"
               }
             ]
+          },
+          "breathing": {
+            "description": "Contract 35: «Equipos de respiración» (catalog of cylinders and parameters). It is changed with PUT /tenant-settings/breathing (its own version and history)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BreathingSettingsResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21793,7 +22186,8 @@
           "searchFindingNotifications",
           "dispatchMode",
           "updatedAt",
-          "command"
+          "command",
+          "breathing"
         ]
       },
       "UpdateAutoPreAlertRequestDto": {
@@ -22804,6 +23198,48 @@
           "updatedBy"
         ]
       },
+      "PersonnelSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "inZone": {
+            "type": "number",
+            "example": 7,
+            "description": "«Personal en zona · 7»"
+          },
+          "withEra": {
+            "type": "number",
+            "example": 4,
+            "description": "Open entries with ERA"
+          },
+          "lastCheckAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "nextDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "overdueMinutes": {
+            "type": "number",
+            "example": 0
+          },
+          "missing": {
+            "type": "number",
+            "example": 1,
+            "description": "Who did not confirm in the last closed check"
+          }
+        },
+        "required": [
+          "inZone",
+          "withEra",
+          "lastCheckAt",
+          "nextDueAt",
+          "overdueMinutes",
+          "missing"
+        ]
+      },
       "CommandBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -22862,6 +23298,14 @@
               }
             ]
           },
+          "personnel": {
+            "description": "Contract 35: «Personal en zona», with ERA, the last check and who did not confirm (the detail: GET …/personnel)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelSummaryResponseDto"
+              }
+            ]
+          },
           "frozen": {
             "type": "boolean",
             "description": "The emergency is CLOSED: nothing changes"
@@ -22882,6 +23326,7 @@
           "requests",
           "orgChart",
           "initialReport",
+          "personnel",
           "frozen",
           "updatedAt"
         ]
@@ -22918,6 +23363,790 @@
         "required": [
           "id",
           "status"
+        ]
+      },
+      "BreathingCylinderRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client for a new cylinder"
+          },
+          "name": {
+            "type": "string",
+            "example": "6,8 L · 300 bar",
+            "maxLength": 60
+          },
+          "liters": {
+            "type": "number",
+            "example": 6.8,
+            "minimum": 3,
+            "maximum": 12,
+            "description": "Liters of water, with one decimal"
+          },
+          "workingPressureBar": {
+            "type": "number",
+            "example": 300,
+            "minimum": 150,
+            "maximum": 350
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "Exactly one active cylinder is the default one (if there is any active)"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false: archived"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "liters",
+          "workingPressureBar",
+          "isDefault",
+          "active"
+        ]
+      },
+      "UpdateBreathingSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "defaultConsumptionLpm": {
+            "type": "number",
+            "example": 40,
+            "minimum": 20,
+            "maximum": 100
+          },
+          "returnRule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraReturnRule"
+              }
+            ]
+          },
+          "lowPercent": {
+            "type": "number",
+            "example": 25,
+            "minimum": 20,
+            "maximum": 35
+          },
+          "lowWarningMinutes": {
+            "type": "number",
+            "example": 5,
+            "minimum": 2,
+            "maximum": 10
+          },
+          "accountabilityIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30
+          },
+          "cylinders": {
+            "maxItems": 20,
+            "description": "The whole catalog, in the order of the screen: every cylinder that exists (archive with active false)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BreathingCylinderRequestDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "The version read (0 if never changed). Another one: 409 STALE_BREATHING_SETTINGS"
+          }
+        },
+        "required": [
+          "defaultConsumptionLpm",
+          "returnRule",
+          "lowPercent",
+          "lowWarningMinutes",
+          "accountabilityIntervalMinutes",
+          "cylinders",
+          "version"
+        ]
+      },
+      "BreathingSectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "defaultConsumptionLpm": {
+            "type": "number",
+            "example": 40,
+            "minimum": 20,
+            "maximum": 100,
+            "description": "L/min without learned consumption"
+          },
+          "returnRule": {
+            "description": "HALF_USABLE: leave at half of the usable air",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraReturnRule"
+              }
+            ]
+          },
+          "lowPercent": {
+            "type": "number",
+            "example": 25,
+            "minimum": 20,
+            "maximum": 35,
+            "description": "% of the working pressure where the alarm of the apparatus sounds"
+          },
+          "lowWarningMinutes": {
+            "type": "number",
+            "example": 5,
+            "minimum": 2,
+            "maximum": 10,
+            "description": "LOW: minutes before reaching lowPercent"
+          },
+          "accountabilityIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30
+          },
+          "cylinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CylinderTypeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "defaultConsumptionLpm",
+          "returnRule",
+          "lowPercent",
+          "lowWarningMinutes",
+          "accountabilityIntervalMinutes",
+          "cylinders"
+        ]
+      },
+      "BreathingSettingsChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "The version this change left"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandSettingsAuthorResponseDto"
+              }
+            ]
+          },
+          "before": {
+            "description": "The first change: the defaults and the empty catalog",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BreathingSectionResponseDto"
+              }
+            ]
+          },
+          "after": {
+            "$ref": "#/components/schemas/BreathingSectionResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "changedAt",
+          "changedBy",
+          "before",
+          "after"
+        ]
+      },
+      "IncidentCylinderResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "6,8 L · 300 bar"
+          },
+          "liters": {
+            "type": "number",
+            "example": 6.8,
+            "description": "Liters of water of the cylinder"
+          },
+          "workingPressureBar": {
+            "type": "number",
+            "example": 300
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "liters",
+          "workingPressureBar",
+          "isDefault"
+        ]
+      },
+      "IncidentBreathingResponseDto": {
+        "type": "object",
+        "properties": {
+          "defaultConsumptionLpm": {
+            "type": "number",
+            "example": 40,
+            "minimum": 20,
+            "maximum": 100,
+            "description": "L/min without learned consumption"
+          },
+          "returnRule": {
+            "description": "HALF_USABLE: leave at half of the usable air",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraReturnRule"
+              }
+            ]
+          },
+          "lowPercent": {
+            "type": "number",
+            "example": 25,
+            "minimum": 20,
+            "maximum": 35,
+            "description": "% of the working pressure where the alarm of the apparatus sounds"
+          },
+          "lowWarningMinutes": {
+            "type": "number",
+            "example": 5,
+            "minimum": 2,
+            "maximum": 10,
+            "description": "LOW: minutes before reaching lowPercent"
+          },
+          "accountabilityIntervalMinutes": {
+            "type": "number",
+            "example": 10,
+            "minimum": 5,
+            "maximum": 30
+          },
+          "cylinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentCylinderResponseDto"
+            }
+          }
+        },
+        "required": [
+          "defaultConsumptionLpm",
+          "returnRule",
+          "lowPercent",
+          "lowWarningMinutes",
+          "accountabilityIntervalMinutes",
+          "cylinders"
+        ]
+      },
+      "EraRateSource": {
+        "type": "string",
+        "enum": [
+          "PERSON_TASK",
+          "PERSON",
+          "DEFAULT"
+        ]
+      },
+      "EraRateResponseDto": {
+        "type": "object",
+        "properties": {
+          "lpm": {
+            "type": "number",
+            "example": 44,
+            "description": "L/min"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraRateSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lpm",
+          "source"
+        ]
+      },
+      "AirRatesResponseDto": {
+        "type": "object",
+        "properties": {
+          "general": {
+            "description": "PERSON (median of the last 5, with at least 2) or DEFAULT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraRateResponseDto"
+              }
+            ]
+          },
+          "byTask": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "INTERIOR_ATTACK": 52
+            },
+            "description": "L/min by UnitTaskKind (PERSON_TASK), only the tasks with at least 2 entries"
+          }
+        },
+        "required": [
+          "general",
+          "byTask"
+        ]
+      },
+      "PersonnelLastSeenResponseDto": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "example": "acceso A"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The last entry with ERA, or the arrival of its vehicle"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          }
+        },
+        "required": [
+          "access",
+          "at",
+          "vehicleCode"
+        ]
+      },
+      "PersonnelPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "P. Díaz",
+            "description": "The short name of the board (units[].crew[].name)"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: without a vehicle"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          },
+          "role": {
+            "nullable": true,
+            "description": "null: no attendance now (only with an entry or missing)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRole"
+              }
+            ]
+          },
+          "inZone": {
+            "type": "boolean",
+            "description": "Personal en zona: its vehicle ON_SCENE or without a vehicle, or with ERA open"
+          },
+          "airRates": {
+            "$ref": "#/components/schemas/AirRatesResponseDto"
+          },
+          "lastSeen": {
+            "nullable": true,
+            "description": "The last data for the red notice",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonnelLastSeenResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "dispatchId",
+          "vehicleCode",
+          "role",
+          "inZone",
+          "airRates",
+          "lastSeen"
+        ]
+      },
+      "EraReadingResponseDto": {
+        "type": "object",
+        "properties": {
+          "pressureBar": {
+            "type": "number",
+            "example": 180
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pressureBar",
+          "at"
+        ]
+      },
+      "EraEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cylinderTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cylinderName": {
+            "type": "string",
+            "example": "6,8 L · 300 bar"
+          },
+          "liters": {
+            "type": "number",
+            "example": 6.8,
+            "description": "V"
+          },
+          "workingPressureBar": {
+            "type": "number",
+            "example": 300,
+            "description": "Pw"
+          },
+          "entryPressureBar": {
+            "type": "number",
+            "example": 300,
+            "description": "Pin"
+          },
+          "enteredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "example": "acceso A"
+          },
+          "taskKind": {
+            "nullable": true,
+            "description": "The task of its vehicle at the entry",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitTaskKind"
+              }
+            ]
+          },
+          "rateLpm": {
+            "type": "number",
+            "example": 52,
+            "description": "r (L/min), the one of the server"
+          },
+          "rateSource": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraRateSource"
+              }
+            ]
+          },
+          "lastReading": {
+            "description": "(Pl, tl): the newest reading by its time, or the entry",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraReadingResponseDto"
+              }
+            ]
+          },
+          "exitedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "exitPressureBar": {
+            "type": "number",
+            "nullable": true
+          },
+          "exitMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 22
+          },
+          "measuredLpm": {
+            "type": "number",
+            "nullable": true,
+            "example": 64.9,
+            "description": "The consumption it taught (null: it does not count)"
+          },
+          "voided": {
+            "type": "boolean"
+          },
+          "voidReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "J. Pérez",
+            "description": "The short name of the officer, or the code of the vehicle"
+          },
+          "drill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "dispatchId",
+          "cylinderTypeId",
+          "cylinderName",
+          "liters",
+          "workingPressureBar",
+          "entryPressureBar",
+          "enteredAt",
+          "access",
+          "taskKind",
+          "rateLpm",
+          "rateSource",
+          "lastReading",
+          "exitedAt",
+          "exitPressureBar",
+          "exitMinutes",
+          "measuredLpm",
+          "voided",
+          "voidReason",
+          "recordedBy",
+          "drill"
+        ]
+      },
+      "AccountabilityConfirmationResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean",
+            "description": "After the close of the check"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "at",
+          "late"
+        ]
+      },
+      "AccountabilityCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "expected": {
+            "description": "The fixed list of who has to confirm",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "confirmations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountabilityConfirmationResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "startedAt",
+          "startedBy",
+          "closedAt",
+          "closedBy",
+          "expected",
+          "confirmations"
+        ]
+      },
+      "AccountabilityMissingResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The close of the check"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "checkId",
+          "since"
+        ]
+      },
+      "AccountabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "nullable": true,
+            "description": "The newest check (open or closed)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountabilityCheckResponseDto"
+              }
+            ]
+          },
+          "lastClosedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "nextDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The start of the last check plus the interval, or the first arrival; null without vehicles on scene"
+          },
+          "overdueMinutes": {
+            "type": "number",
+            "example": 0
+          },
+          "missing": {
+            "description": "Who did not confirm in the last closed check: the red notice",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountabilityMissingResponseDto"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "lastClosedAt",
+          "nextDueAt",
+          "overdueMinutes",
+          "missing"
+        ]
+      },
+      "PersonnelResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "settings": {
+            "description": "Frozen in the emergency: the parameters of the calculation and the cylinders",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentBreathingResponseDto"
+              }
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonnelPersonResponseDto"
+            }
+          },
+          "entries": {
+            "description": "Open, closed and voided. The state and the autonomy are computed by the client (rules of section 2): they change each second",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EraEntryResponseDto"
+            }
+          },
+          "accountability": {
+            "nullable": true,
+            "description": "null in the tablet of a vehicle that is not the command post",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountabilityResponseDto"
+              }
+            ]
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "The emergency CLOSED: nothing changes"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentId",
+          "settings",
+          "people",
+          "entries",
+          "accountability",
+          "frozen",
+          "updatedAt"
         ]
       },
       "DispatchPositionResponseDto": {
@@ -24371,6 +25600,11 @@
             "example": 0,
             "description": "Contract 34: the requests of the command to the dispatch center still PENDING"
           },
+          "personnelMissing": {
+            "type": "number",
+            "example": 0,
+            "description": "Contract 35: who did not confirm in the last closed personnel check (red)"
+          },
           "status": {
             "allOf": [
               {
@@ -24575,6 +25809,7 @@
           "isDrill",
           "effectiveSci",
           "pendingCommandRequests",
+          "personnelMissing",
           "status",
           "priority",
           "type",
@@ -24675,7 +25910,13 @@
           "COMMAND_REQUESTED",
           "COMMAND_REQUEST_UPDATED",
           "ORG_CHART_UPDATED",
-          "INITIAL_REPORT_SAVED"
+          "INITIAL_REPORT_SAVED",
+          "ERA_ENTERED",
+          "ERA_READING",
+          "ERA_EXITED",
+          "ERA_VOIDED",
+          "ACCOUNTABILITY_CHECK",
+          "ACCOUNTABILITY_LATE"
         ]
       },
       "IncidentEventCategory": {
@@ -27934,6 +29175,7 @@
           "command-board.updated",
           "command-request.created",
           "command-request.updated",
+          "personnel.updated",
           "search.updated",
           "search.positions.updated",
           "premises.updated",
@@ -34807,7 +36049,14 @@
           "ORG_POSITION_SET",
           "ORG_GROUP_SAVED",
           "ORG_GROUP_REMOVED",
-          "INITIAL_REPORT_SAVED"
+          "INITIAL_REPORT_SAVED",
+          "ERA_ENTERED",
+          "ERA_READING",
+          "ERA_EXITED",
+          "ERA_VOIDED",
+          "ACCOUNTABILITY_STARTED",
+          "ACCOUNTABILITY_CONFIRMED",
+          "ACCOUNTABILITY_CLOSED"
         ]
       },
       "BoardTaskRequestDto": {
@@ -34999,6 +36248,58 @@
           }
         }
       },
+      "EraEntryRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the entry, generated by the device"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Who enters: with attendance in the emergency (a tablet that is not the command post: its crew)"
+          },
+          "cylinderTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A cylinder of settings.cylinders of the emergency"
+          },
+          "pressureBar": {
+            "type": "number",
+            "example": 300,
+            "minimum": 0,
+            "description": "bar at the entry: an integer up to workingPressureBar × 1.1"
+          },
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "acceso A"
+          },
+          "rateLpm": {
+            "type": "number",
+            "nullable": true,
+            "example": 52,
+            "description": "The r the device used (the server computes its own: RATE_RECALCULATED)"
+          },
+          "rateSource": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraRateSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "cylinderTypeId",
+          "pressureBar"
+        ]
+      },
       "CommandEventRequestDto": {
         "type": "object",
         "properties": {
@@ -35113,6 +36414,48 @@
                 "$ref": "#/components/schemas/BoardInitialReportRequestDto"
               }
             ]
+          },
+          "entry": {
+            "description": "Contract 35 · ERA_ENTERED: the entry with breathing apparatus",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraEntryRequestDto"
+              }
+            ]
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ERA_READING, ERA_EXITED and ERA_VOIDED (the reason in note)"
+          },
+          "pressureBar": {
+            "type": "number",
+            "nullable": true,
+            "example": 180,
+            "description": "ERA_READING (required) and ERA_EXITED (optional): bar"
+          },
+          "checkId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ACCOUNTABILITY_*: the id of the check (generated by the device in ACCOUNTABILITY_STARTED)"
+          },
+          "expectedFirefighterIds": {
+            "maxItems": 100,
+            "description": "ACCOUNTABILITY_STARTED: the list the screen showed (it stays fixed)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "firefighterIds": {
+            "maxItems": 100,
+            "description": "ACCOUNTABILITY_CONFIRMED: one person or a whole crew",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
@@ -35150,7 +36493,15 @@
           "DISPATCH_NOT_IN_INCIDENT",
           "PERSON_NOT_IN_INCIDENT",
           "GROUP_NOT_FOUND",
-          "INVALID_BOARD_FIELDS"
+          "INVALID_BOARD_FIELDS",
+          "ENTRY_ALREADY_OPEN",
+          "ENTRY_NOT_FOUND",
+          "ENTRY_CLOSED",
+          "CYLINDER_NOT_FOUND",
+          "PRESSURE_OUT_OF_RANGE",
+          "CHECK_NOT_FOUND",
+          "PERSON_NOT_IN_CHECK",
+          "INVALID_PERSONNEL_FIELDS"
         ]
       },
       "CommandEventWarningCode": {
@@ -35165,7 +36516,12 @@
           "ALREADY_VOIDED",
           "COMMANDER_WITHOUT_PERMISSION",
           "SAME_TASK",
-          "BRIEFING_INCOMPLETE"
+          "BRIEFING_INCOMPLETE",
+          "LOW_ENTRY_PRESSURE",
+          "READING_ABOVE_LAST",
+          "RATE_RECALCULATED",
+          "LATE_CONFIRMATION",
+          "PERSON_NOT_IN_CHECK"
         ]
       },
       "CommandEventResultResponseDto": {
@@ -38139,7 +39495,14 @@
           "ORG_GROUP_REMOVED",
           "INITIAL_REPORT_SAVED",
           "MILESTONE",
-          "VOID_MILESTONE"
+          "VOID_MILESTONE",
+          "ERA_ENTERED",
+          "ERA_READING",
+          "ERA_EXITED",
+          "ERA_VOIDED",
+          "ACCOUNTABILITY_STARTED",
+          "ACCOUNTABILITY_CONFIRMED",
+          "ACCOUNTABILITY_CLOSED"
         ]
       },
       "CrewInputRequestDto": {
@@ -38470,6 +39833,48 @@
             "maximum": 200,
             "example": 15,
             "description": "WIND_REPORTED: km/h"
+          },
+          "entry": {
+            "description": "Contract 35 · ERA_ENTERED: the entry with breathing apparatus",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EraEntryRequestDto"
+              }
+            ]
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ERA_READING, ERA_EXITED and ERA_VOIDED (the reason in note)"
+          },
+          "pressureBar": {
+            "type": "number",
+            "nullable": true,
+            "example": 180,
+            "description": "ERA_READING (required) and ERA_EXITED (optional): bar"
+          },
+          "checkId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ACCOUNTABILITY_*: the id of the check (generated by the device in ACCOUNTABILITY_STARTED)"
+          },
+          "expectedFirefighterIds": {
+            "maxItems": 100,
+            "description": "ACCOUNTABILITY_STARTED: the list the screen showed (it stays fixed)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "firefighterIds": {
+            "maxItems": 100,
+            "description": "ACCOUNTABILITY_CONFIRMED: one person or a whole crew",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
@@ -38517,7 +39922,15 @@
           "PERSON_NOT_IN_INCIDENT",
           "GROUP_NOT_FOUND",
           "INVALID_BOARD_FIELDS",
-          "MILESTONE_NOT_FOUND"
+          "MILESTONE_NOT_FOUND",
+          "ENTRY_ALREADY_OPEN",
+          "ENTRY_NOT_FOUND",
+          "ENTRY_CLOSED",
+          "CYLINDER_NOT_FOUND",
+          "PRESSURE_OUT_OF_RANGE",
+          "CHECK_NOT_FOUND",
+          "PERSON_NOT_IN_CHECK",
+          "INVALID_PERSONNEL_FIELDS"
         ],
         "description": "With REJECTED"
       },
@@ -38546,7 +39959,12 @@
           "BRIEFING_INCOMPLETE",
           "NOT_IN_INCIDENT",
           "ALREADY_VOIDED",
-          "STATUS_NOT_REVERTED"
+          "STATUS_NOT_REVERTED",
+          "LOW_ENTRY_PRESSURE",
+          "READING_ABOVE_LAST",
+          "RATE_RECALCULATED",
+          "LATE_CONFIRMATION",
+          "PERSON_NOT_IN_CHECK"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

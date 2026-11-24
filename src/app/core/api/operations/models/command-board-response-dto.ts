@@ -8,6 +8,7 @@ import { IncidentCommanderResponseDto } from '../models/incident-commander-respo
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { InitialReportResponseDto } from '../models/initial-report-response-dto';
 import { OrgChartResponseDto } from '../models/org-chart-response-dto';
+import { PersonnelSummaryResponseDto } from '../models/personnel-summary-response-dto';
 import { ReassessmentResponseDto } from '../models/reassessment-response-dto';
 export interface CommandBoardResponseDto {
   command: IncidentCommandResponseDto;
@@ -29,6 +30,11 @@ export interface CommandBoardResponseDto {
    * Always (empty lists without data); the front shows it with effectiveSci FULL
    */
   orgChart: OrgChartResponseDto;
+
+  /**
+   * Contract 35: «Personal en zona», with ERA, the last check and who did not confirm (the detail: GET …/personnel)
+   */
+  personnel: PersonnelSummaryResponseDto;
   reassessment: ReassessmentResponseDto;
 
   /**

@@ -1,4 +1,5 @@
 import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
+import type { PersonnelEventInput } from 'src/app/shared/personnel/personnel';
 import { AedStatus } from 'src/app/shared/aeds';
 import { HydrantStatus } from 'src/app/shared/hydrants';
 import {
@@ -133,6 +134,8 @@ export type VehicleTabletEvent =
   | AedStatusEvent
   /** Contrato 34: el tablero de mando, solo desde la tablet puesto de mando. */
   | (EventBase & BoardEventInput)
+  /** Contrato 35: ERA (puesto de mando, o el carro para su gente) y control de personal (solo el puesto de mando). */
+  | (EventBase & PersonnelEventInput)
   | (EventBase &
   (
     | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>

@@ -41,6 +41,11 @@ export interface IncidentSummaryResponseDto {
    * Contract 34: the requests of the command to the dispatch center still PENDING
    */
   pendingCommandRequests: number;
+
+  /**
+   * Contract 35: who did not confirm in the last closed personnel check (red)
+   */
+  personnelMissing: number;
   priority: IncidentPriority;
   receivedAt: string;
 

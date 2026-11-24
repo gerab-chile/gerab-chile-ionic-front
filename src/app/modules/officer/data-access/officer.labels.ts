@@ -34,6 +34,11 @@ export const COMMAND_WARNING_LABELS: Record<CommandEventWarningCode, string> = {
   COMMANDER_WITHOUT_PERMISSION: 'Tomaste el mando de una búsqueda sin el permiso para dirigir búsquedas. Quedó registrado para que la comandancia lo revise.',
   SAME_TASK: 'El carro ya tenía esa tarea.',
   BRIEFING_INCOMPLETE: 'El mando se transfirió con el traspaso incompleto. Quedó así en la bitácora.',
+  LOW_ENTRY_PRESSURE: 'Entró con menos del 90 % de la presión del cilindro.',
+  READING_ABOVE_LAST: 'La lectura es mayor que la anterior: revisa que se haya oído bien por radio.',
+  RATE_RECALCULATED: 'El sistema recalculó el consumo con entradas que el celular no tenía. La autonomía ya usa el nuevo.',
+  LATE_CONFIRMATION: 'Confirmó después de cerrado el control. Quedó en la bitácora.',
+  PERSON_NOT_IN_CHECK: 'Alguien de los marcados llegó después de iniciado el control: entra en el siguiente.',
 };
 
 export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT', string> = {
@@ -48,6 +53,14 @@ export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_E
   PERSON_NOT_IN_INCIDENT: 'Esa persona no está en la emergencia: no va en un carro ni tiene asistencia.',
   GROUP_NOT_FOUND: 'Ese grupo ya no existe.',
   INVALID_BOARD_FIELDS: 'Faltaban datos o un texto era muy largo.',
+  ENTRY_ALREADY_OPEN: 'Esa persona ya tenía una entrada con ERA abierta.',
+  ENTRY_NOT_FOUND: 'Esa entrada con ERA no existe.',
+  ENTRY_CLOSED: 'Esa entrada con ERA ya estaba cerrada o anulada.',
+  CYLINDER_NOT_FOUND: 'Ese cilindro no está en la configuración de esta emergencia.',
+  PRESSURE_OUT_OF_RANGE: 'La presión está fuera de rango para ese cilindro.',
+  CHECK_NOT_FOUND: 'Ese control de personal no existe.',
+  PERSON_NOT_IN_CHECK: 'Nadie de los marcados estaba en ese control.',
+  INVALID_PERSONNEL_FIELDS: 'Faltaban datos o un texto era muy largo.',
 };
 
 const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {

@@ -32,6 +32,7 @@ Orden de prioridad cuando haya contradicción: **manual de marca > `docs/diseno/
 - **Íconos:** un solo set de trazo (Lucide), empaquetado. No uses Material Icons desde Google ni emojis.
 - **Voz:** frases cortas, claves bien escritas («0-9», «10-0», «B-2»), sin emojis ni signos de exclamación en la interfaz operativa. Errores en lenguaje humano («No hay conexión. Los datos se guardan y se enviarán al recuperarla.»).
 - **El cuerpo primero:** en la central se muestran el nombre e insignia del cuerpo junto al logo «Siempre 0-9». En partes y documentos manda la identidad del cuerpo; GERAB solo como «Generado con GERAB» al pie.
+- **Mínimo de toques:** al abrir una hoja o un modal, el campo que se va a escribir queda listo (con el valor sugerido seleccionado), Enter o «Listo» registra la acción principal, y cada campo pide el teclado que corresponde (`inputmode`, `enterkeyhint`). `app-form-sheet` lo hace por defecto; en terreno cada toque cuenta.
 - **Accesibilidad:** contraste mínimo 4,5:1 (3:1 en texto de 24 px o más), áreas táctiles de 44 px (iOS) y 48 px (Android/web), botones reales con etiqueta, estados nunca solo por color.
 
 Al terminar un cambio de interfaz, compara tu resultado con el mockup correspondiente y menciona cualquier diferencia que hayas dejado a propósito.

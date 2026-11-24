@@ -16,6 +16,7 @@ import {
   UnitStore,
   UnitTacticalMap,
   UnitCommandBoard,
+  UnitPersonnel,
   TabletDispatch,
   VEHICLE_TYPE_LABELS,
 } from '../../data-access';
@@ -25,6 +26,7 @@ import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { TacticalMapComponent } from 'src/app/shared/tactical-map';
 import { commandModeLabel } from 'src/app/shared/command';
 import { CommandBoardComponent, taskText } from 'src/app/shared/command-board';
+import { PersonnelBoardComponent, personnelSummary, PersonnelSummaryComponent } from 'src/app/shared/personnel';
 import { VehicleLogComponent } from '../../ui/vehicle-log.component';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
@@ -49,6 +51,8 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     IconComponent,
     TacticalMapComponent,
     CommandBoardComponent,
+    PersonnelBoardComponent,
+    PersonnelSummaryComponent,
     VehicleLogComponent,
     NoticeComponent,
     TplTabletUnitComponent,
@@ -142,6 +146,13 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
                 <b>Tarea:</b> {{ taskLine(dispatch.task) }}
               </span>
               <span class="text-muted-foreground">{{ commanderLine(dispatch.incident.commander) }}</span>
+              <!-- Contrato 35: la ERA de la tripulación (el control de personal es del puesto de mando). -->
+              @if ($view() === 'on-scene') {
+                <button app-button type="button" variant="tonal" class="ml-auto" (click)="personnel.$open.set(true)">
+                  <app-icon name="gauge" [size]="20" />
+                  {{ dispatch.commandPost ? 'Control de personal' : 'ERA de la tripulación' }}
+                </button>
+              }
             </p>
           }
         }
@@ -158,6 +169,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
               [editable]="!commandBoard.frozen"
               [milestones]="true"
               (send)="board.send($event)">
+              <app-personnel-summary boardPersonnel [summary]="$personnelSummary() ?? commandBoard.personnel" [now]="$now()" (open)="personnel.$open.set(true)" />
               <app-tactical-map
                 boardMap
                 class="rounded-card border-border h-full min-h-96 border"
@@ -262,6 +274,36 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
       </div>
     }
 
+    @if (personnel.$open() && dispatch) {
+      <div class="bg-background fixed inset-0 z-40 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="unit-personnel-title">
+        <header class="border-border flex items-center gap-3 border-b px-4 py-2">
+          <h2 id="unit-personnel-title" app-heading level="card-title" class="grow">{{ personnel.$commandPost() ? 'Personal y ERA' : 'ERA de la tripulación' }} · {{ $incidentTitle() }}</h2>
+          <button app-button type="button" variant="outline" (click)="personnel.$open.set(false)">
+            <app-icon name="x" [size]="20" />
+            Cerrar
+          </button>
+        </header>
+        <div class="min-h-0 flex-1 overflow-y-auto p-4">
+          @for (rejection of $outbox.$rejections(); track rejection.event.id) {
+            <app-notice variant="warning" class="mb-3" dismissible (dismissed)="$outbox.dismissRejections()">
+              «{{ text(rejection.event) }}» no se registró: {{ rejectionLabel(rejection.code) }}.
+            </app-notice>
+          }
+          @if (personnel.$personnel(); as data) {
+            <app-personnel-board
+              [personnel]="data"
+              [now]="$now()"
+              [tasks]="personnel.$tasks()"
+              [canAccount]="personnel.$commandPost()"
+              [canEra]="true"
+              (send)="personnel.send($event)" />
+          } @else {
+            <div role="status"><span class="sr-only">Cargando el control de personal…</span><app-skeleton size="3xl" shape="card" /></div>
+          }
+        </div>
+      </div>
+    }
+
     <app-aed-status-sheet [aed]="$selectedAed()" (submitted)="reportAed($event)" (dismiss)="aedCatalog.select(null)" />
   `,
 })
@@ -300,6 +342,12 @@ export class UnitHomeComponent {
   protected readonly text = localEventText;
   /** Contrato 34: la tablet puesto de mando muestra el tablero (con el mapa táctico al centro) o la pantalla del carro. */
   protected readonly board = inject(UnitCommandBoard);
+  /** Contrato 35: control de personal y ERA, sobre la pantalla del carro o el tablero. */
+  protected readonly personnel = inject(UnitPersonnel);
+  protected readonly $personnelSummary = computed(() => {
+    const data = this.personnel.$personnel();
+    return data ? personnelSummary(data, this.$now()) : null;
+  });
   protected readonly $showBoard = computed(() => !!this.$dispatch()?.commandPost && !!this.$dispatch()?.incident.location && this.board.$open() && (this.$view() === 'en-route' || this.$view() === 'on-scene'));
   protected readonly $boardHeading = computed(() => {
     const incident = this.$dispatch()?.incident;

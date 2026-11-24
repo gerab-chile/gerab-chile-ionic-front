@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type ProgressTone = 'primary' | 'alarm' | 'success' | 'info';
+export type ProgressTone = 'primary' | 'alarm' | 'success' | 'info' | 'warning' | 'accent';
 
 const TONES: Record<ProgressTone, string> = {
   primary: 'bg-primary',
   alarm: 'bg-alarm',
   success: 'bg-success',
   info: 'bg-info',
+  warning: 'bg-warning',
+  accent: 'bg-accent',
 };
 
 /** Barra de progreso. Sin `value` es indeterminada (carga). */

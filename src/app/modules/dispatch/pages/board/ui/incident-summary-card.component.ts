@@ -54,6 +54,13 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
           {{ incident.pendingCommandRequests === 1 ? '1 pedido del mando' : incident.pendingCommandRequests + ' pedidos del mando' }}
         </span>
       }
+      <!-- Contrato 35: personas sin confirmar en el último control de personal. -->
+      @if (incident.personnelMissing) {
+        <span class="text-caption bg-primary-muted text-accent inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 font-bold">
+          <app-icon name="octagon-alert" [size]="14" [strokeWidth]="2.4" />
+          {{ incident.personnelMissing === 1 ? '1 sin confirmar en el control' : incident.personnelMissing + ' sin confirmar en el control' }}
+        </span>
+      }
       @if (incident.respondersGoing) {
         <span class="text-caption text-muted-foreground">{{ incident.respondersGoing }} {{ incident.respondersGoing === 1 ? 'voluntario va' : 'voluntarios van' }}</span>
       }

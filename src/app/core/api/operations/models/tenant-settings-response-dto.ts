@@ -3,6 +3,7 @@
 
 import { AlarmTonesResponseDto } from '../models/alarm-tones-response-dto';
 import { AutoPreAlertSettingsResponseDto } from '../models/auto-pre-alert-settings-response-dto';
+import { BreathingSettingsResponseDto } from '../models/breathing-settings-response-dto';
 import { CommandSettingsResponseDto } from '../models/command-settings-response-dto';
 import { CrewPreferenceSettingsResponseDto } from '../models/crew-preference-settings-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
@@ -22,6 +23,11 @@ export interface TenantSettingsResponseDto {
    */
   allowDirectToScene: boolean;
   autoPreAlert: AutoPreAlertSettingsResponseDto;
+
+  /**
+   * Contract 35: «Equipos de respiración» (catalog of cylinders and parameters). It is changed with PUT /tenant-settings/breathing (its own version and history)
+   */
+  breathing: BreathingSettingsResponseDto;
 
   /**
    * Contract 33: «Mando en la emergencia». It is changed with PUT /tenant-settings/command (its own version and history)

@@ -50,8 +50,19 @@ final class AlarmNotifications {
                 notice(context, data, data.get("preAlertId"), "Preaviso cancelado", "No hay salida por ahora", false);
                 break;
             default:
+                // Contrato 35 (PERSONNEL) y los que vengan con su texto: un aviso normal que abre la app.
+                String title = data.get("title");
+                String body = data.get("body");
+                if (title != null && body != null) notice(context, data, key(data), title, body, true);
                 break;
         }
+    }
+
+    /** El id del aviso: la alarma, el preaviso o, en los demás, `refId`. */
+    private static String key(Map<String, String> data) {
+        if (data.get("alertId") != null) return data.get("alertId");
+        if (data.get("preAlertId") != null) return data.get("preAlertId");
+        return String.valueOf(data.get("refId"));
     }
 
     private static void alert(Context context, Map<String, String> data) {
@@ -120,9 +131,9 @@ final class AlarmNotifications {
         Bundle extras = new Bundle();
         for (Map.Entry<String, String> entry : data.entrySet()) extras.putString(entry.getKey(), entry.getValue());
         // El plugin de Firebase reconoce el toque por esta clave y lo pasa a la web.
-        extras.putString("google.message_id", "gerab-" + data.get("alertId"));
+        extras.putString("google.message_id", "gerab-" + key(data));
         intent.putExtras(extras);
-        int code = String.valueOf(data.get("alertId")).hashCode();
+        int code = key(data).hashCode();
         return PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

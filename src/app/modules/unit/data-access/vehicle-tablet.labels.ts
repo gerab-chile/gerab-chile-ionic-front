@@ -1,4 +1,5 @@
 import { BOARD_REJECTION_LABELS, TASK_LABELS } from 'src/app/shared/command-board/command-board';
+import { PERSONNEL_REJECTION_LABELS } from 'src/app/shared/personnel/personnel';
 import { markLabel, TACTICAL_REJECTION_LABELS, windText } from 'src/app/shared/tactical-map/tactical-map';
 import { AED_STATUS_LABELS } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS } from 'src/app/shared/hydrants';
@@ -68,6 +69,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   ...TACTICAL_REJECTION_LABELS,
   NOT_IN_CREW: 'esa persona no va a bordo de este carro',
   ...BOARD_REJECTION_LABELS,
+  ...PERSONNEL_REJECTION_LABELS,
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -172,5 +174,19 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Hito';
     case 'VOID_MILESTONE':
       return 'Anular un hito';
+    case 'ERA_ENTERED':
+      return `ERA · entrada con ${event.entry.pressureBar} bar`;
+    case 'ERA_READING':
+      return `ERA · ${event.pressureBar} bar por radio`;
+    case 'ERA_EXITED':
+      return 'ERA · salida';
+    case 'ERA_VOIDED':
+      return 'ERA · anular una entrada';
+    case 'ACCOUNTABILITY_STARTED':
+      return 'Nuevo control de personal';
+    case 'ACCOUNTABILITY_CONFIRMED':
+      return 'Control de personal · confirmar';
+    case 'ACCOUNTABILITY_CLOSED':
+      return 'Cerrar el control de personal';
   }
 }

@@ -13,3 +13,4 @@ export * from './sheet-reader';
 export * from './import-templates.service';
 export * from './specialties.service';
 export * from './command-settings.service';
+export * from './breathing-settings.service';

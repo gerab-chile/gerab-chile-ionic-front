@@ -10,7 +10,8 @@ const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-inf
  * - la reevaluación (próxima o atrasada);
  * - los pedidos del mando, con «Recibido», «Hecho» y «Rechazar» (con nota). En una institución, «Hecho» registra el
  *   aviso 1-x;
- * - el reporte inicial.
+ * - el reporte inicial;
+ * - el personal en zona, con ERA, el último control y quien quedó sin confirmar (contrato 35).
  *
  * La central no asigna tareas: las ve en cada carro.
  */
@@ -30,6 +31,27 @@ const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-inf
         </span>
       }
     </div>
+
+    <!-- Contrato 35: personal en zona, ERA y el último control (la central solo mira). -->
+    @if ($personnel(); as personnel) {
+      <div class="flex flex-col gap-1">
+        <span class="text-body inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="inline-flex items-center gap-1.5 font-bold"><app-icon name="users" [size]="16" />Personal en zona {{ personnel.inZone }}</span>
+          @if (personnel.withEra) {
+            <span class="inline-flex items-center gap-1.5"><app-icon name="gauge" [size]="16" />{{ personnel.withEra }} con ERA</span>
+          }
+          <span class="inline-flex items-center gap-1.5" [class]="personnel.overdue ? 'text-warning font-bold' : 'text-muted-foreground'">
+            <app-icon [name]="personnel.overdue ? 'triangle-alert' : 'clock'" [size]="16" />{{ personnel.check }}
+          </span>
+        </span>
+        @if (personnel.missing) {
+          <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold">
+            <app-icon name="octagon-alert" [size]="16" />
+            {{ personnel.missing === 1 ? '1 persona no confirmó en el último control de personal' : personnel.missing + ' personas no confirmaron en el último control de personal' }}
+          </span>
+        }
+      </div>
+    }
 
     @if ($open().length) {
       <ul class="flex flex-col gap-2" aria-label="Pedidos del mando">
@@ -128,6 +150,15 @@ export class CentralCommandComponent {
     if (reassessment.overdueMinutes > 0) return { text: `Reevaluación atrasada ${reassessment.overdueMinutes} min`, overdue: true };
     const minutes = Math.max(0, Math.ceil((Date.parse(reassessment.dueAt) - this.$now().getTime()) / 60_000));
     return minutes ? { text: `Reevalúa en ${minutes} min`, overdue: false } : { text: 'Reevaluación ahora', overdue: true };
+  });
+
+  /** «Último control 01:41» o «Control atrasado 3 min»; null sin nadie en zona ni control. */
+  protected readonly $personnel = computed(() => {
+    const summary = this.$board().personnel;
+    if (!summary || (!summary.inZone && !summary.lastCheckAt)) return null;
+    const overdue = summary.overdueMinutes > 0;
+    const last = summary.lastCheckAt ? `Último control ${clockTime(summary.lastCheckAt)}` : 'Sin control de personal';
+    return { ...summary, overdue, check: overdue ? `${last} · atrasado ${summary.overdueMinutes} min` : last };
   });
 
   protected clock(iso: string | null): string {

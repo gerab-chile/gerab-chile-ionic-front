@@ -259,6 +259,14 @@ function eventLabel(event: CommandEvent): string {
       return 'Anular un hito';
     case 'NOTE':
       return 'Nota';
+    case 'ERA_ENTERED':
+    case 'ERA_READING':
+    case 'ERA_EXITED':
+    case 'ERA_VOIDED':
+    case 'ACCOUNTABILITY_STARTED':
+    case 'ACCOUNTABILITY_CONFIRMED':
+    case 'ACCOUNTABILITY_CLOSED':
+      return 'Personal y ERA';
     default:
       return 'Tablero de mando';
   }

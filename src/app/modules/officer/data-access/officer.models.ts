@@ -1,4 +1,5 @@
 import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
+import type { PersonnelEventInput } from 'src/app/shared/personnel/personnel';
 import {
   CloseBlockerCode,
   CloseBlockerResponseDto,
@@ -60,7 +61,9 @@ export type CommandEventInput =
   | { type: 'VOID_MILESTONE'; voidsEventId: string; note?: string }
   | { type: 'NOTE'; text: string; dictated?: boolean; critical?: boolean }
   /** Contrato 34: el tablero de mando (los hitos ya están arriba). */
-  | Exclude<BoardEventInput, { type: 'MILESTONE' | 'VOID_MILESTONE' }>;
+  | Exclude<BoardEventInput, { type: 'MILESTONE' | 'VOID_MILESTONE' }>
+  /** Contrato 35: control de personal y ERA. */
+  | PersonnelEventInput;
 
 /** Una foto tomada en el lugar, guardada en el equipo hasta que se sube (3 pasos con el mismo id). */
 export type PendingPhoto = Readonly<{ id: string; incidentId: string; file: Blob; contentType: string; takenAt: string; lat?: number; lng?: number; caption?: string }>;

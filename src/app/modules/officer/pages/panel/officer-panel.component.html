@@ -10,10 +10,17 @@
     @if (panel) {
       <app-officer-incident-header [panel]="panel" [elapsed]="store.$elapsed()" [isCommander]="store.$isCommander()" (confirmType)="openType()" />
       <!-- T-056 · contrato 34: tareas por unidad, reevaluación, transferencia y pedidos a la central. -->
-      <a app-button variant="tonal" size="lg" routerLink="board">
-        <app-icon name="layout-grid" [size]="20" />
-        Tablero de mando
-      </a>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <a app-button variant="tonal" size="lg" routerLink="board">
+          <app-icon name="layout-grid" [size]="20" />
+          Tablero de mando
+        </a>
+        <!-- T-057 · contrato 35: control de personal y ERA. -->
+        <a app-button variant="tonal" size="lg" routerLink="personnel">
+          <app-icon name="users" [size]="20" />
+          Personal y ERA
+        </a>
+      </div>
 
       @if ($closed()) {
         <app-notice variant="success" title="Emergencia cerrada">El parte está firmado. Lo marcado ya no se puede cambiar.</app-notice>

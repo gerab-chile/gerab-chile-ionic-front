@@ -12,7 +12,7 @@ import { AuthService } from 'src/app/modules/auth/pages/data-access';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
 type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION'; alertId?: string; incidentId?: string; teamName?: string; number?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL'; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -99,6 +99,8 @@ export class PushService {
     if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');
     // Contrato 26: el aviso de hallazgo nunca trae el resultado ni el nombre; se abre el tablero, que sí lo muestra.
     if (data.type === 'SEARCH_FINDING') return this.#toast.show(`Búsqueda${data.number ? ' N° ' + data.number : ''} · Hallazgo registrado. Ábrela desde el aviso o la central.`, 'warning');
+    // Contrato 35: ERA al punto de regreso o baja, sin confirmar en el control, control atrasado. Llega con su texto.
+    if (data.type === 'PERSONNEL') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso del control de personal.', 'warning');
     if (data.type === 'SEARCH_DEMOBILIZATION') {
       this.#toast.show('Desmovilización: vuelve al puesto de mando y registra tu salida.', 'warning');
       return this.#open(notification);
@@ -111,6 +113,7 @@ export class PushService {
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
     if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
     if (data.type === 'SEARCH_FINDING' && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
+    if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
   }
 }
 

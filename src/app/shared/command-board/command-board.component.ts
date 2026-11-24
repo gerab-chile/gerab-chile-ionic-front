@@ -45,8 +45,8 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
  * - Encabezado: quién manda y desde cuándo, «Reevaluar en N min» y «Transferir mando».
  * - Unidades y tareas.
  * - Al centro, el mapa táctico (contenido proyectado `[boardMap]`).
- * - Hitos (solo donde `milestones` está activo: la tablet puesto de mando), pedidos a la central y la bitácora
- *   (`[boardLog]`).
+ * - «Personal en zona» (`[boardPersonnel]`, contrato 35), hitos (solo donde `milestones` está activo: la tablet puesto
+ *   de mando), pedidos a la central y la bitácora (`[boardLog]`).
  * - Con SCI completo, o en capacitación con organigrama sugerido, la vista «Organigrama y reporte».
  *
  * Lo que se toca sale por `send`, que la pantalla envía por su cola (oficial o tablet). Sin `editable`, solo se mira.
@@ -119,6 +119,7 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
           <div class="min-h-96"><ng-content select="[boardMap]" /></div>
         }
         <div class="flex flex-col gap-5" [class]="$layout() === 'columns' ? 'min-h-0 lg:overflow-y-auto' : ''">
+          <ng-content select="[boardPersonnel]" />
           @if ($milestones()) {
             <section class="flex flex-col gap-2" aria-labelledby="board-milestones">
               <app-section-label id="board-milestones">Hitos</app-section-label>

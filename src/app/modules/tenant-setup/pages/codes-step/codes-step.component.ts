@@ -1,3 +1,4 @@
+import { BreathingSettingsSectionComponent } from './breathing-settings-section.component';
 import { CommandSettingsSectionComponent } from './command-settings-section.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -60,6 +61,7 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
   templateUrl: './codes-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BreathingSettingsSectionComponent,
     CommandSettingsSectionComponent,
     NgTemplateOutlet,
     ReactiveFormsModule,

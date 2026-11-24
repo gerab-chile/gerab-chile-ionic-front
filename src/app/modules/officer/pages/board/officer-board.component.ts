@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, CommandBoardComponent, CommandBoardStore, PendingBoardEvent } from 'src/app/shared/command-board';
+import { PersonnelSummaryComponent } from 'src/app/shared/personnel';
 import { ButtonComponent, IconComponent, NoticeComponent, SKELETONS, TopBarComponent } from 'src/ui';
 import { COMMAND_REJECTION_LABELS, OfficerPanelStore, stopwatch } from '../../data-access';
 
@@ -13,7 +14,7 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
  */
 @Component({
   selector: 'app-officer-board',
-  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, RouterLink, TopBarComponent],
+  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, PersonnelSummaryComponent, RouterLink, TopBarComponent],
   providers: [OfficerPanelStore, CommandBoardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
@@ -40,7 +41,9 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
           [elapsed]="$elapsed()"
           [now]="$now()"
           [editable]="$editable()"
-          (send)="send($event)" />
+          (send)="send($event)">
+          <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="openPersonnel()" />
+        </app-command-board>
       } @else if (store.$failed()) {
         <app-notice variant="critical">No pudimos abrir el tablero. Revisa la conexión.</app-notice>
         <button app-button type="button" variant="tonal" (click)="store.refresh()"><app-icon name="rotate-ccw" [size]="20" />Reintentar</button>
@@ -102,6 +105,10 @@ export class OfficerBoardComponent {
 
   protected rejectionText(code: string): string {
     return (COMMAND_REJECTION_LABELS as Record<string, string>)[code] ?? 'el backend lo rechazó.';
+  }
+
+  protected openPersonnel() {
+    void this.#router.navigate(['../personnel'], { relativeTo: this.#route });
   }
 
   protected back() {
