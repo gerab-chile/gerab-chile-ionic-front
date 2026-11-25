@@ -8,6 +8,7 @@ import { IncidentCommanderResponseDto } from '../models/incident-commander-respo
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentDetailResponseDto } from '../models/incident-detail-response-dto';
 import { LastEventResponseDto } from '../models/last-event-response-dto';
+import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { MilestoneResponseDto } from '../models/milestone-response-dto';
 import { PanelVehicleLogResponseDto } from '../models/panel-vehicle-log-response-dto';
 import { ReportSummaryResponseDto } from '../models/report-summary-response-dto';
@@ -40,6 +41,11 @@ export interface CommandPanelResponseDto {
    */
   incident: IncidentDetailResponseDto;
   lastEvent: LastEventResponseDto | null;
+
+  /**
+   * Contract 36: the MAYDAYs (the same as incident.maydays)
+   */
+  maydays: Array<MaydayResponseDto>;
   me: CommandPanelMeResponseDto;
 
   /**

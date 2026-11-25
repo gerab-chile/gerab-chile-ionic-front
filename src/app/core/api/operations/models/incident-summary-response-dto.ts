@@ -10,6 +10,11 @@ import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
 export interface IncidentSummaryResponseDto {
+
+  /**
+   * Contract 36: the active MAYDAYs (the red strip and the siren of the dispatch center)
+   */
+  activeMaydays: number;
   address: IncidentSummaryAddressResponseDto;
   coverage: CoverageResponseDto;
   createdAt: string;

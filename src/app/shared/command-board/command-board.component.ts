@@ -106,6 +106,11 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
     @if (board.frozen) {
       <app-notice variant="info">La emergencia está cerrada: el tablero ya no cambia.</app-notice>
     }
+    @if (board.rescueTeamMissing && !board.frozen) {
+      <app-notice variant="warning" icon="life-buoy" title="Sin equipo de rescate designado">
+        Hay gente con ERA adentro y ningún carro con la tarea «Equipo de rescate». Asígnala para tenerlo listo si hay un MAYDAY.
+      </app-notice>
+    }
     @if ($showOrg()) {
       <app-segmented class="shrink-0" label="Vista del tablero" [options]="views" [value]="$view()" (valueChange)="$view.set($event)" />
     }

@@ -13,6 +13,9 @@ import { CreateTacticalMarkRequestDto } from '../models/create-tactical-mark-req
 import { CrewInputRequestDto } from '../models/crew-input-request-dto';
 import { EraEntryRequestDto } from '../models/era-entry-request-dto';
 import { HydrantStatus } from '../models/hydrant-status';
+import { MaydayFieldsRequestDto } from '../models/mayday-fields-request-dto';
+import { MaydayOutcome } from '../models/mayday-outcome';
+import { MaydayRequestDto } from '../models/mayday-request-dto';
 import { TabletFieldNoteRequestDto } from '../models/tablet-field-note-request-dto';
 import { TabletRadioCodeAction } from '../models/tablet-radio-code-action';
 import { VehicleTabletEventType } from '../models/vehicle-tablet-event-type';
@@ -89,7 +92,7 @@ export interface VehicleTabletEventRequestDto {
   fieldNote?: TabletFieldNoteRequestDto;
 
   /**
-   * CREW_CONFIRMED: who joins the crew · TAKE_COMMAND (contract 33): who takes the command (7-0), someone of the crew (else NOT_IN_CREW)
+   * CREW_CONFIRMED: who joins the crew · TAKE_COMMAND (contract 33): who takes the command (7-0), someone of the crew (else NOT_IN_CREW) · MAYDAY_LOCATED (contract 36): that person (optional)
    */
   firefighterId?: string;
 
@@ -149,6 +152,21 @@ export interface VehicleTabletEventRequestDto {
   markId?: string;
 
   /**
+   * Contract 36 · MAYDAY_DECLARED: the MAYDAY with its id (one touch; the rest later)
+   */
+  mayday?: MaydayRequestDto;
+
+  /**
+   * MAYDAY_UPDATED: only what changes
+   */
+  maydayFields?: MaydayFieldsRequestDto;
+
+  /**
+   * MAYDAY_UPDATED, MAYDAY_LOCATED, MAYDAY_RESCUE_SENT and MAYDAY_RESOLVED
+   */
+  maydayId?: string;
+
+  /**
    * MILESTONE (IncidentMilestoneType of contract 11)
    */
   milestone?: string;
@@ -168,6 +186,11 @@ export interface VehicleTabletEventRequestDto {
    * ORG_POSITION_SET
    */
   orgPosition?: BoardOrgPositionRequestDto;
+
+  /**
+   * MAYDAY_RESOLVED (the note in note)
+   */
+  outcome?: MaydayOutcome;
 
   /**
    * WATER_LEVEL
@@ -198,6 +221,11 @@ export interface VehicleTabletEventRequestDto {
    * COMMAND_REQUESTED
    */
   request?: BoardCommandRequestRequestDto;
+
+  /**
+   * MAYDAY_RESCUE_SENT: the dispatches of the rescue team
+   */
+  rescueDispatchIds?: Array<string>;
 
   /**
    * WIND_REPORTED: km/h

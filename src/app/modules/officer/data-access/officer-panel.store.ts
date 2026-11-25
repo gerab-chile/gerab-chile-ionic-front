@@ -26,6 +26,7 @@ export class OfficerPanelStore {
   readonly $panel = signal<CommandPanel | null>(null);
   /** Hora en que llegó la última respuesta del panel: lo aceptado antes ya viene en él. */
   readonly #panelAt = signal(0);
+  readonly $panelAt = this.#panelAt.asReadonly();
   readonly $loadError = signal<'not-found' | 'forbidden' | 'offline' | null>(null);
   /** Segundos desde que se recibió el llamado. */
   readonly $elapsed = signal(0);

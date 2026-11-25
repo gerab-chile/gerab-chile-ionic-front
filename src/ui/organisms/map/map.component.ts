@@ -408,6 +408,8 @@ export class MapComponent {
     // Los eventos son del mapa y no de la capa: sobreviven al cambio de estilo y se registran una vez.
     this.#hydrantEvents = true;
     map.on('click', HYDRANT_SOURCE, (event) => {
+      // Marcando, el toque pone el punto (lo hace el clic general del mapa) y no abre la ficha.
+      if (this.$pickable()) return;
       const id = event.features?.[0]?.properties?.['id'];
       if (typeof id === 'string') this.$hydrantClick.emit(id);
     });
@@ -466,6 +468,8 @@ export class MapComponent {
     if (this.#aedEvents) return;
     this.#aedEvents = true;
     map.on('click', AED_SOURCE, (event) => {
+      // Marcando, el toque pone el punto (lo hace el clic general del mapa) y no abre la ficha.
+      if (this.$pickable()) return;
       const id = event.features?.[0]?.properties?.['id'];
       if (typeof id === 'string') this.$aedClick.emit(id);
     });
@@ -779,6 +783,8 @@ export class MapComponent {
     );
     button.addEventListener('click', (event) => {
       event.stopPropagation();
+      // Marcando (lados A-D, una zona…): tocar la emergencia o un carro pone el punto justo ahí, sin abrirlo.
+      if (this.$pickable()) return this.$pick.emit({ lat: Number(data.point.lat.toFixed(6)), lng: Number(data.point.lng.toFixed(6)) });
       this.$markerClick.emit(data.id);
     });
     return button;

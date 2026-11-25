@@ -4,6 +4,7 @@
 import { CrewCandidateResponseDto } from '../models/crew-candidate-response-dto';
 import { CrewMemberResponseDto } from '../models/crew-member-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
+import { DispatchRescueResponseDto } from '../models/dispatch-rescue-response-dto';
 import { DispatchRouteResponseDto } from '../models/dispatch-route-response-dto';
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 import { TabletCriticalEventResponseDto } from '../models/tablet-critical-event-response-dto';
@@ -52,6 +53,11 @@ export interface TabletDispatchResponseDto {
   mode: DispatchMode;
   otherVehicles: Array<TabletOtherVehicleResponseDto>;
   pump: TabletPumpResponseDto;
+
+  /**
+   * Contract 36: this vehicle was sent as the rescue team of an active MAYDAY («Ir al rescate», full screen); the MAYDAY is in incident.maydays
+   */
+  rescue: DispatchRescueResponseDto | null;
 
   /**
    * Contract 30: the route while en route (line, next maneuvers in Spanish, from where). null: no route provider, no position nor station, or HERE did not answer. Offline: keep the last one

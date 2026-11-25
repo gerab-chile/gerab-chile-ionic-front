@@ -3661,6 +3661,194 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/maydays": {
+      "post": {
+        "description": "One touch: who, what and where can come later (POST …/maydays/{maydayId}/events). Idempotent by id. Someone already in an active MAYDAY joins it (warning ALREADY_IN_MAYDAY, the answer is that MAYDAY). A critical line «… · central», the push with the alarm to the officers of the emergency and mayday.updated in the rooms incident and tenant. The rescue team and the end are of the command.",
+        "operationId": "createIncidentMayday",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentMaydayRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaydayChangeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: a field out of its limits, a firefighter of another fire department, a point beyond 10 km (INVALID_MAYDAY_FIELDS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency (also of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The dispatch center declares a MAYDAY heard by radio (contract 36)",
+        "tags": [
+          "Command board"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/maydays/{maydayId}/events": {
+      "post": {
+        "description": "type MAYDAY_UPDATED (maydayFields: only what changes; an older one stays in the history with OUT_OF_ORDER) or MAYDAY_LOCATED (firefighterId, or everyone). Idempotent by id. The rescue team and the end are of the command (its batches).",
+        "operationId": "createIncidentMaydayEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maydayId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentMaydayEventRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaydayChangeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: another type, a field out of its limits, a person that is not in the MAYDAY (INVALID_MAYDAY_FIELDS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MAYDAY_NOT_FOUND, or the emergency (also of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAYDAY_CLOSED: it is over · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The dispatch center updates a MAYDAY or marks the person located (contract 36)",
+        "tags": [
+          "Command board"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}": {
       "get": {
         "description": "Dispatches with their status, coverage of the minimum resources, notices to institutions (pending and done) and the first departure. With If-None-Match: 304 if nothing changed.",
@@ -4155,7 +4343,7 @@
             }
           },
           "409": {
-            "description": "INCIDENT_CLOSED { incidentId, status } · VEHICLES_NOT_IN_STATION { vehicles } · ID_CONFLICT",
+            "description": "INCIDENT_CLOSED { incidentId, status } · VEHICLES_NOT_IN_STATION { vehicles } · PEOPLE_IN_FIELD { people } (contract 26) · MAYDAY_ACTIVE { maydays } (contract 36: neither force nor 6-16 skip it) · ID_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -21441,6 +21629,11 @@
             "example": 0,
             "description": "Contract 34: the requests of the command to the dispatch center still PENDING"
           },
+          "activeMaydays": {
+            "type": "number",
+            "example": 0,
+            "description": "Contract 36: the active MAYDAYs (the red strip and the siren of the dispatch center)"
+          },
           "personnelMissing": {
             "type": "number",
             "example": 0,
@@ -21518,6 +21711,7 @@
           "isDrill",
           "effectiveSci",
           "pendingCommandRequests",
+          "activeMaydays",
           "personnelMissing",
           "status",
           "priority",
@@ -22666,6 +22860,7 @@
           "LIGHTING",
           "MEDICAL",
           "STAGING",
+          "RAPID_INTERVENTION",
           "OTHER"
         ]
       },
@@ -23240,6 +23435,259 @@
           "missing"
         ]
       },
+      "MaydayStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "RESOLVED",
+          "MERGED"
+        ],
+        "description": "ACTIVE or RESOLVED (MERGED never comes: it joined another one)"
+      },
+      "MaydaySource": {
+        "type": "string",
+        "enum": [
+          "OFFICER",
+          "TABLET",
+          "DISPATCH_CENTER"
+        ]
+      },
+      "MaydayPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Soto",
+            "description": "The short name of the board"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          },
+          "located": {
+            "type": "boolean"
+          },
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "locatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "vehicleCode",
+          "located",
+          "addedAt",
+          "locatedAt"
+        ]
+      },
+      "MaydaySituation": {
+        "type": "string",
+        "enum": [
+          "TRAPPED",
+          "LOST",
+          "AIR",
+          "INJURED",
+          "COLLAPSE",
+          "FALL",
+          "OTHER"
+        ]
+      },
+      "MaydayPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4528
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7752
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "MaydayRescueResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "Q-1"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sentBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleCode",
+          "sentAt",
+          "sentBy"
+        ]
+      },
+      "MaydayOutcome": {
+        "type": "string",
+        "enum": [
+          "RESCUED",
+          "SELF_EXITED",
+          "FALSE_ALARM"
+        ]
+      },
+      "MaydayResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "ACTIVE or RESOLVED (MERGED never comes: it joined another one)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayStatus"
+              }
+            ]
+          },
+          "declaredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "declaredBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1",
+            "description": "The short name of the officer, the code of the vehicle or «Central»"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydaySource"
+              }
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayPersonResponseDto"
+            }
+          },
+          "unknownCount": {
+            "type": "number",
+            "example": 0,
+            "description": "Firefighters without identifying"
+          },
+          "situation": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydaySituation"
+              }
+            ]
+          },
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "example": "acceso A"
+          },
+          "floor": {
+            "type": "string",
+            "nullable": true,
+            "example": "2º piso"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "example": "A"
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayPointResponseDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "rescue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayRescueResponseDto"
+            }
+          },
+          "locatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the last person was located"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayOutcome"
+              }
+            ]
+          },
+          "resolvedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "drill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "declaredAt",
+          "declaredBy",
+          "source",
+          "people",
+          "unknownCount",
+          "situation",
+          "access",
+          "floor",
+          "sector",
+          "point",
+          "note",
+          "rescue",
+          "locatedAt",
+          "resolvedAt",
+          "outcome",
+          "resolvedBy",
+          "drill"
+        ]
+      },
       "CommandBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -23306,6 +23754,17 @@
               }
             ]
           },
+          "maydays": {
+            "description": "Contract 36: the MAYDAYs (active and over, the newest first)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayResponseDto"
+            }
+          },
+          "rescueTeamMissing": {
+            "type": "boolean",
+            "description": "Contract 36: «Sin equipo de rescate designado»: an entry with ERA open and no vehicle with the task RAPID_INTERVENTION"
+          },
           "frozen": {
             "type": "boolean",
             "description": "The emergency is CLOSED: nothing changes"
@@ -23327,6 +23786,8 @@
           "orgChart",
           "initialReport",
           "personnel",
+          "maydays",
+          "rescueTeamMissing",
           "frozen",
           "updatedAt"
         ]
@@ -24147,6 +24608,259 @@
           "accountability",
           "frozen",
           "updatedAt"
+        ]
+      },
+      "MaydayPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4528
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7752
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateIncidentMaydayRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterIds": {
+            "maxItems": 20,
+            "description": "Who is in danger (added)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "removedFirefighterIds": {
+            "description": "MAYDAY_UPDATED: marked by mistake",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "unknownCount": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20,
+            "description": "«No sé quién»"
+          },
+          "situation": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydaySituation"
+              }
+            ]
+          },
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "acceso A"
+          },
+          "floor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "2º piso"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "A",
+            "description": "A to D or a zone of the tactical map"
+          },
+          "point": {
+            "nullable": true,
+            "description": "Within 10 km of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayPointRequestDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the MAYDAY: idempotent"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was heard"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt"
+        ]
+      },
+      "MaydayWarning": {
+        "type": "string",
+        "enum": [
+          "ALREADY_IN_MAYDAY",
+          "NOT_IN_INCIDENT",
+          "OUT_OF_ORDER"
+        ]
+      },
+      "MaydayChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "mayday": {
+            "$ref": "#/components/schemas/MaydayResponseDto"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "The same id again: nothing new"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayWarning"
+            }
+          }
+        },
+        "required": [
+          "mayday",
+          "duplicate",
+          "warnings"
+        ]
+      },
+      "MaydayEventType": {
+        "type": "string",
+        "enum": [
+          "MAYDAY_DECLARED",
+          "MAYDAY_UPDATED",
+          "MAYDAY_RESCUE_SENT",
+          "MAYDAY_LOCATED",
+          "MAYDAY_RESOLVED"
+        ],
+        "description": "MAYDAY_UPDATED or MAYDAY_LOCATED (the rescue and the end are of the command)"
+      },
+      "MaydayFieldsRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterIds": {
+            "maxItems": 20,
+            "description": "Who is in danger (added)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "removedFirefighterIds": {
+            "description": "MAYDAY_UPDATED: marked by mistake",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "unknownCount": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20,
+            "description": "«No sé quién»"
+          },
+          "situation": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydaySituation"
+              }
+            ]
+          },
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "acceso A"
+          },
+          "floor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "2º piso"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "A",
+            "description": "A to D or a zone of the tactical map"
+          },
+          "point": {
+            "nullable": true,
+            "description": "Within 10 km of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayPointRequestDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          }
+        }
+      },
+      "CreateIncidentMaydayEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "id of the event: idempotent"
+          },
+          "type": {
+            "description": "MAYDAY_UPDATED or MAYDAY_LOCATED (the rescue and the end are of the command)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maydayFields": {
+            "description": "MAYDAY_UPDATED: only what changes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayFieldsRequestDto"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "MAYDAY_LOCATED: that person (without it: everyone)"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt"
         ]
       },
       "DispatchPositionResponseDto": {
@@ -25600,6 +26314,11 @@
             "example": 0,
             "description": "Contract 34: the requests of the command to the dispatch center still PENDING"
           },
+          "activeMaydays": {
+            "type": "number",
+            "example": 0,
+            "description": "Contract 36: the active MAYDAYs (the red strip and the siren of the dispatch center)"
+          },
           "personnelMissing": {
             "type": "number",
             "example": 0,
@@ -25778,6 +26497,13 @@
               }
             ]
           },
+          "maydays": {
+            "description": "Contract 36: the MAYDAYs of the emergency (active and over, the newest first)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayResponseDto"
+            }
+          },
           "missingPersons": {
             "description": "Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)",
             "type": "array",
@@ -25809,6 +26535,7 @@
           "isDrill",
           "effectiveSci",
           "pendingCommandRequests",
+          "activeMaydays",
           "personnelMissing",
           "status",
           "priority",
@@ -25837,6 +26564,7 @@
           "nearbyHydrants",
           "nearbyAeds",
           "attackCard",
+          "maydays",
           "missingPersons",
           "searchSummary",
           "findings"
@@ -25916,7 +26644,12 @@
           "ERA_EXITED",
           "ERA_VOIDED",
           "ACCOUNTABILITY_CHECK",
-          "ACCOUNTABILITY_LATE"
+          "ACCOUNTABILITY_LATE",
+          "MAYDAY_DECLARED",
+          "MAYDAY_UPDATED",
+          "MAYDAY_RESCUE_SENT",
+          "MAYDAY_LOCATED",
+          "MAYDAY_RESOLVED"
         ]
       },
       "IncidentEventCategory": {
@@ -29176,6 +29909,7 @@
           "command-request.created",
           "command-request.updated",
           "personnel.updated",
+          "mayday.updated",
           "search.updated",
           "search.positions.updated",
           "premises.updated",
@@ -35838,7 +36572,8 @@
           "FIELD_REPORT_INCOMPLETE",
           "VEHICLE_LOGS_PENDING",
           "PEOPLE_IN_FIELD",
-          "FINDING_NOT_CONFIRMED"
+          "FINDING_NOT_CONFIRMED",
+          "MAYDAY_ACTIVE"
         ]
       },
       "CloseBlockerResponseDto": {
@@ -36017,6 +36752,13 @@
           },
           "me": {
             "$ref": "#/components/schemas/CommandPanelMeResponseDto"
+          },
+          "maydays": {
+            "description": "Contract 36: the MAYDAYs (the same as incident.maydays)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayResponseDto"
+            }
           }
         },
         "required": [
@@ -36031,7 +36773,8 @@
           "report",
           "closeBlockers",
           "lastEvent",
-          "me"
+          "me",
+          "maydays"
         ]
       },
       "CommandEventType": {
@@ -36056,7 +36799,12 @@
           "ERA_VOIDED",
           "ACCOUNTABILITY_STARTED",
           "ACCOUNTABILITY_CONFIRMED",
-          "ACCOUNTABILITY_CLOSED"
+          "ACCOUNTABILITY_CLOSED",
+          "MAYDAY_DECLARED",
+          "MAYDAY_UPDATED",
+          "MAYDAY_RESCUE_SENT",
+          "MAYDAY_LOCATED",
+          "MAYDAY_RESOLVED"
         ]
       },
       "BoardTaskRequestDto": {
@@ -36300,6 +37048,84 @@
           "pressureBar"
         ]
       },
+      "MaydayRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterIds": {
+            "maxItems": 20,
+            "description": "Who is in danger (added)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "removedFirefighterIds": {
+            "description": "MAYDAY_UPDATED: marked by mistake",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "unknownCount": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20,
+            "description": "«No sé quién»"
+          },
+          "situation": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydaySituation"
+              }
+            ]
+          },
+          "access": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "acceso A"
+          },
+          "floor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "2º piso"
+          },
+          "sector": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "A",
+            "description": "A to D or a zone of the tactical map"
+          },
+          "point": {
+            "nullable": true,
+            "description": "Within 10 km of the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayPointRequestDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the MAYDAY: idempotent"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
       "CommandEventRequestDto": {
         "type": "object",
         "properties": {
@@ -36456,6 +37282,49 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "mayday": {
+            "description": "Contract 36 · MAYDAY_DECLARED: the MAYDAY with its id (one touch; the rest later)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayRequestDto"
+              }
+            ]
+          },
+          "maydayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "MAYDAY_UPDATED, MAYDAY_LOCATED, MAYDAY_RESCUE_SENT and MAYDAY_RESOLVED"
+          },
+          "maydayFields": {
+            "description": "MAYDAY_UPDATED: only what changes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayFieldsRequestDto"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "MAYDAY_LOCATED: that person (without it: everyone)"
+          },
+          "rescueDispatchIds": {
+            "maxItems": 10,
+            "description": "MAYDAY_RESCUE_SENT: the dispatches of the rescue team",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "outcome": {
+            "description": "MAYDAY_RESOLVED (the note in note)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayOutcome"
+              }
+            ]
           }
         },
         "required": [
@@ -36501,7 +37370,10 @@
           "PRESSURE_OUT_OF_RANGE",
           "CHECK_NOT_FOUND",
           "PERSON_NOT_IN_CHECK",
-          "INVALID_PERSONNEL_FIELDS"
+          "INVALID_PERSONNEL_FIELDS",
+          "MAYDAY_NOT_FOUND",
+          "MAYDAY_CLOSED",
+          "INVALID_MAYDAY_FIELDS"
         ]
       },
       "CommandEventWarningCode": {
@@ -36521,7 +37393,8 @@
           "READING_ABOVE_LAST",
           "RATE_RECALCULATED",
           "LATE_CONFIRMATION",
-          "PERSON_NOT_IN_CHECK"
+          "PERSON_NOT_IN_CHECK",
+          "ALREADY_IN_MAYDAY"
         ]
       },
       "CommandEventResultResponseDto": {
@@ -38463,6 +39336,13 @@
                 "$ref": "#/components/schemas/IncidentCommanderResponseDto"
               }
             ]
+          },
+          "maydays": {
+            "description": "Contract 36: the active MAYDAYs (the red strip, the alarm once). They change with mayday.updated (room incident)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayResponseDto"
+            }
           }
         },
         "required": [
@@ -38485,7 +39365,8 @@
           "missingPersons",
           "attackCard",
           "command",
-          "commander"
+          "commander",
+          "maydays"
         ]
       },
       "RouteGeometryResponseDto": {
@@ -38906,6 +39787,24 @@
           "hydrantConnectedAt"
         ]
       },
+      "DispatchRescueResponseDto": {
+        "type": "object",
+        "properties": {
+          "maydayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The MAYDAY in dispatch.incident.maydays"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "maydayId",
+          "sentAt"
+        ]
+      },
       "TabletDispatchResponseDto": {
         "type": "object",
         "properties": {
@@ -39025,6 +39924,15 @@
                 "$ref": "#/components/schemas/UnitTaskResponseDto"
               }
             ]
+          },
+          "rescue": {
+            "nullable": true,
+            "description": "Contract 36: this vehicle was sent as the rescue team of an active MAYDAY («Ir al rescate», full screen); the MAYDAY is in incident.maydays",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchRescueResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -39048,7 +39956,8 @@
           "water",
           "vehicleLogId",
           "commandPost",
-          "task"
+          "task",
+          "rescue"
         ]
       },
       "PendingCloseResponseDto": {
@@ -39424,6 +40333,13 @@
               }
             ]
           },
+          "maydays": {
+            "description": "Contract 36: the active MAYDAYs (the red strip, the alarm once). They change with mayday.updated (room incident)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaydayResponseDto"
+            }
+          },
           "distanceMeters": {
             "type": "number",
             "nullable": true,
@@ -39457,6 +40373,7 @@
           "attackCard",
           "command",
           "commander",
+          "maydays",
           "distanceMeters",
           "dispatchedVehicles"
         ]
@@ -39502,7 +40419,12 @@
           "ERA_VOIDED",
           "ACCOUNTABILITY_STARTED",
           "ACCOUNTABILITY_CONFIRMED",
-          "ACCOUNTABILITY_CLOSED"
+          "ACCOUNTABILITY_CLOSED",
+          "MAYDAY_DECLARED",
+          "MAYDAY_UPDATED",
+          "MAYDAY_RESCUE_SENT",
+          "MAYDAY_LOCATED",
+          "MAYDAY_RESOLVED"
         ]
       },
       "CrewInputRequestDto": {
@@ -39797,7 +40719,7 @@
           "firefighterId": {
             "type": "string",
             "format": "uuid",
-            "description": "CREW_CONFIRMED: who joins the crew · TAKE_COMMAND (contract 33): who takes the command (7-0), someone of the crew (else NOT_IN_CREW)"
+            "description": "CREW_CONFIRMED: who joins the crew · TAKE_COMMAND (contract 33): who takes the command (7-0), someone of the crew (else NOT_IN_CREW) · MAYDAY_LOCATED (contract 36): that person (optional)"
           },
           "fieldNote": {
             "description": "FIELD_NOTE (contract 30): seen at once in the attack card of the emergency («Sin revisar») and in its log; it enters the premises when approved. The id of the event is the id of the note",
@@ -39875,6 +40797,44 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "mayday": {
+            "description": "Contract 36 · MAYDAY_DECLARED: the MAYDAY with its id (one touch; the rest later)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayRequestDto"
+              }
+            ]
+          },
+          "maydayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "MAYDAY_UPDATED, MAYDAY_LOCATED, MAYDAY_RESCUE_SENT and MAYDAY_RESOLVED"
+          },
+          "maydayFields": {
+            "description": "MAYDAY_UPDATED: only what changes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayFieldsRequestDto"
+              }
+            ]
+          },
+          "rescueDispatchIds": {
+            "maxItems": 10,
+            "description": "MAYDAY_RESCUE_SENT: the dispatches of the rescue team",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "outcome": {
+            "description": "MAYDAY_RESOLVED (the note in note)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayOutcome"
+              }
+            ]
           }
         },
         "required": [
@@ -39930,7 +40890,10 @@
           "PRESSURE_OUT_OF_RANGE",
           "CHECK_NOT_FOUND",
           "PERSON_NOT_IN_CHECK",
-          "INVALID_PERSONNEL_FIELDS"
+          "INVALID_PERSONNEL_FIELDS",
+          "MAYDAY_NOT_FOUND",
+          "MAYDAY_CLOSED",
+          "INVALID_MAYDAY_FIELDS"
         ],
         "description": "With REJECTED"
       },
@@ -39964,7 +40927,8 @@
           "READING_ABOVE_LAST",
           "RATE_RECALCULATED",
           "LATE_CONFIRMATION",
-          "PERSON_NOT_IN_CHECK"
+          "PERSON_NOT_IN_CHECK",
+          "ALREADY_IN_MAYDAY"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

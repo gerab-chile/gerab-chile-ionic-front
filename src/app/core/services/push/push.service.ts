@@ -8,11 +8,12 @@ import { OperationsApi } from 'src/app/core/api/operations';
 import { deleteMyDevice, upsertMyDevice } from 'src/app/core/api/operations/functions';
 import { DevicePlatform } from 'src/app/core/api/operations/models';
 import { ToastService } from 'src/ui';
+import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
 type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL'; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY'; kind?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -32,6 +33,7 @@ export class PushService {
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
   readonly #zone = inject(NgZone);
+  readonly #tone = inject(AlarmToneService);
   readonly #native = Capacitor.isNativePlatform();
   #listening = false;
   #registeredToken: string | null = null;
@@ -101,6 +103,15 @@ export class PushService {
     if (data.type === 'SEARCH_FINDING') return this.#toast.show(`Búsqueda${data.number ? ' N° ' + data.number : ''} · Hallazgo registrado. Ábrela desde el aviso o la central.`, 'warning');
     // Contrato 35: ERA al punto de regreso o baja, sin confirmar en el control, control atrasado. Llega con su texto.
     if (data.type === 'PERSONNEL') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso del control de personal.', 'warning');
+    // Contrato 36: con la app abierta, el MAYDAY suena y abre el panel de esa emergencia, con la franja roja arriba.
+    if (data.type === 'MAYDAY') {
+      const text = [data.title, data.body].filter(Boolean).join(' · ') || 'MAYDAY · bombero en peligro.';
+      if (data.kind !== 'DECLARED') return this.#toast.show(text, 'warning');
+      void this.#tone.play('SIREN', { repeat: false });
+      this.#toast.show(text, 'error');
+      if (data.incidentId && !this.#router.url.startsWith(`/officer/${data.incidentId}`)) this.#open(notification);
+      return;
+    }
     if (data.type === 'SEARCH_DEMOBILIZATION') {
       this.#toast.show('Desmovilización: vuelve al puesto de mando y registra tu salida.', 'warning');
       return this.#open(notification);
@@ -114,6 +125,7 @@ export class PushService {
     if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
     if (data.type === 'SEARCH_FINDING' && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
+    if (data.type === 'MAYDAY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId]);
   }
 }
 

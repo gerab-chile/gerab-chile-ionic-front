@@ -103,6 +103,7 @@ import {
   LucideArchiveRestore,
   LucideMessageSquarePlus,
   LucideHeartPulse,
+  LucideLifeBuoy,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -220,6 +221,7 @@ export function provideAppIcons() {
       LucideNavigation2,
       LucideMove,
       LucideWind,
+      LucideLifeBuoy,
     ),
   ];
 }

@@ -55,6 +55,8 @@ export const TASK_KINDS: readonly Readonly<{ kind: UnitTaskKind; label: string; 
   { kind: 'EXTERIOR_ATTACK', label: 'Ataque exterior', icon: 'droplets' },
   { kind: 'WATER_SUPPLY', label: 'Abastecimiento', icon: 'droplet' },
   { kind: 'SEARCH_RESCUE', label: 'Búsqueda y rescate', icon: 'user-search' },
+  // Contrato 36: el carro listo para entrar a buscar a un bombero en peligro (MAYDAY).
+  { kind: 'RAPID_INTERVENTION', label: 'Equipo de rescate', icon: 'life-buoy' },
   { kind: 'VENTILATION', label: 'Ventilación', icon: 'wind' },
   { kind: 'EXPOSURE_PROTECTION', label: 'Protección de exposiciones', icon: 'shield-check' },
   { kind: 'UTILITIES', label: 'Corte de servicios', icon: 'plug' },

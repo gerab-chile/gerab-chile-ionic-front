@@ -39,6 +39,7 @@ export const COMMAND_WARNING_LABELS: Record<CommandEventWarningCode, string> = {
   RATE_RECALCULATED: 'El sistema recalculó el consumo con entradas que el celular no tenía. La autonomía ya usa el nuevo.',
   LATE_CONFIRMATION: 'Confirmó después de cerrado el control. Quedó en la bitácora.',
   PERSON_NOT_IN_CHECK: 'Alguien de los marcados llegó después de iniciado el control: entra en el siguiente.',
+  ALREADY_IN_MAYDAY: 'Esa persona ya estaba en un MAYDAY activo: lo marcado se sumó a ese.',
 };
 
 export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT', string> = {
@@ -61,6 +62,9 @@ export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_E
   CHECK_NOT_FOUND: 'Ese control de personal no existe.',
   PERSON_NOT_IN_CHECK: 'Nadie de los marcados estaba en ese control.',
   INVALID_PERSONNEL_FIELDS: 'Faltaban datos o un texto era muy largo.',
+  MAYDAY_NOT_FOUND: 'Ese MAYDAY no existe.',
+  MAYDAY_CLOSED: 'Ese MAYDAY ya terminó.',
+  INVALID_MAYDAY_FIELDS: 'Faltaban datos del MAYDAY o un texto era muy largo.',
 };
 
 const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {
@@ -70,6 +74,7 @@ const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {
   VEHICLE_LOGS_PENDING: 'Faltan bitácoras por validar.',
   PEOPLE_IN_FIELD: 'Quedan personas en terreno en la búsqueda: el puesto debe marcar su salida.',
   FINDING_NOT_CONFIRMED: 'Falta que el puesto confirme el hallazgo.',
+  MAYDAY_ACTIVE: 'Hay un MAYDAY activo: el mando debe cerrarlo antes.',
 };
 
 /** «Faltan bitácoras por validar: B-2, R-1.» */

@@ -47,6 +47,13 @@ const PRIORITY_BADGE: Record<IncidentPriority, string> = {
       } @else {
         <span class="text-caption text-warning font-bold">Sin carros despachados</span>
       }
+      <!-- Contrato 36: bombero en peligro. -->
+      @if (incident.activeMaydays) {
+        <span class="text-caption bg-primary text-primary-foreground inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 font-bold">
+          <app-icon name="siren" [size]="14" [strokeWidth]="2.4" />
+          MAYDAY{{ incident.activeMaydays > 1 ? ' · ' + incident.activeMaydays : '' }}
+        </span>
+      }
       <!-- Contrato 34: pedidos del mando sin atender. -->
       @if (incident.pendingCommandRequests) {
         <span class="text-caption bg-warning-muted text-warning inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 font-bold">

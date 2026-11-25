@@ -18,5 +18,6 @@ export const UNIT_TASK_KIND: UnitTaskKind[] = [
   'LIGHTING',
   'MEDICAL',
   'STAGING',
+  'RAPID_INTERVENTION',
   'OTHER'
 ];

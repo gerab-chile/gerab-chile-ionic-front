@@ -1,4 +1,5 @@
 import { BOARD_REJECTION_LABELS, TASK_LABELS } from 'src/app/shared/command-board/command-board';
+import { MAYDAY_REJECTION_LABELS, OUTCOME_LABELS } from 'src/app/shared/mayday/mayday';
 import { PERSONNEL_REJECTION_LABELS } from 'src/app/shared/personnel/personnel';
 import { markLabel, TACTICAL_REJECTION_LABELS, windText } from 'src/app/shared/tactical-map/tactical-map';
 import { AED_STATUS_LABELS } from 'src/app/shared/aeds';
@@ -70,6 +71,7 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   NOT_IN_CREW: 'esa persona no va a bordo de este carro',
   ...BOARD_REJECTION_LABELS,
   ...PERSONNEL_REJECTION_LABELS,
+  ...MAYDAY_REJECTION_LABELS,
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -188,5 +190,15 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Control de personal · confirmar';
     case 'ACCOUNTABILITY_CLOSED':
       return 'Cerrar el control de personal';
+    case 'MAYDAY_DECLARED':
+      return 'MAYDAY · bombero en peligro';
+    case 'MAYDAY_UPDATED':
+      return 'MAYDAY · actualizar';
+    case 'MAYDAY_LOCATED':
+      return 'MAYDAY · ubicado';
+    case 'MAYDAY_RESCUE_SENT':
+      return 'MAYDAY · enviar equipo de rescate';
+    case 'MAYDAY_RESOLVED':
+      return `MAYDAY terminado · ${OUTCOME_LABELS[event.outcome].toLowerCase()}`;
   }
 }

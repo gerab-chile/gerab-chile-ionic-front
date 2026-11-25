@@ -3,11 +3,14 @@ import { map, Observable } from 'rxjs';
 import { AuthApi } from 'src/app/core/api/auth';
 import { updateTenant } from 'src/app/core/api/auth/functions';
 import { OperationsApi } from 'src/app/core/api/operations';
+import type { CreateIncidentMaydayEventRequestDto, MaydayChangeResponseDto, MaydayRequestDto } from 'src/app/core/api/operations/models';
 import {
   createAgencyNotification,
   createDispatchStatusChange,
   createIncidentDispatches,
   createIncidentEvents,
+  createIncidentMayday,
+  createIncidentMaydayEvent,
   createIncidentStatusChange,
   findAllIncidentEvents,
   findAllIncidents,
@@ -107,6 +110,16 @@ export class DispatchBoardApi {
 
   notifyAgency(incidentId: string, input: { id: string; code: string; detail?: string | null }): Observable<AgencyNotification> {
     return this.#api.invoke(createAgencyNotification, { id: incidentId, body: { ...input, notifiedAt: new Date().toISOString() } });
+  }
+
+  /** Contrato 36: la central declara un MAYDAY que oyó por radio (idempotente por el id del MAYDAY). */
+  declareMayday(incidentId: string, mayday: MaydayRequestDto, occurredAt: string): Observable<MaydayChangeResponseDto> {
+    return this.#api.invoke(createIncidentMayday, { id: incidentId, body: { ...mayday, occurredAt } });
+  }
+
+  /** Contrato 36: actualizar un MAYDAY o marcar «ubicado» (el rescate y el cierre son del mando). */
+  maydayEvent(incidentId: string, maydayId: string, body: CreateIncidentMaydayEventRequestDto): Observable<MaydayChangeResponseDto> {
+    return this.#api.invoke(createIncidentMaydayEvent, { id: incidentId, maydayId, body });
   }
 
   /**

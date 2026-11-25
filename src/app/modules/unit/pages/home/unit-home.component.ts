@@ -35,6 +35,7 @@ import { HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } f
 import { AedStatusReport, AedStatusSheetComponent, AedStatusView, aedOpenNow, hoursText } from 'src/app/shared/aeds';
 import { UnitOnSceneComponent } from '../../ui/unit-on-scene.component';
 import { UnitRestComponent } from '../../ui/unit-rest.component';
+import { UnitMaydayComponent } from '../../ui/unit-mayday.component';
 
 type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
 
@@ -60,6 +61,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     UnitEnRouteComponent,
     UnitEventSheetComponent,
     UnitHeaderComponent,
+    UnitMaydayComponent,
     AedStatusSheetComponent,
     HydrantStatusSheetComponent,
     UnitOnSceneComponent,
@@ -118,6 +120,11 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           </app-notice>
         }
 
+        <!-- Contrato 36: la franja roja del MAYDAY y «Bombero en peligro» (en el lugar); el carro enviado ve «Ir al rescate». -->
+        @if (dispatch && ($view() === 'en-route' || $view() === 'on-scene')) {
+          <app-unit-mayday rescue [button]="$view() === 'on-scene'" />
+        }
+
         @if (dispatch && ($view() === 'en-route' || $view() === 'on-scene')) {
           @if ($showBoard()) {
             <div class="flex flex-wrap items-center gap-3">
@@ -159,8 +166,10 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
 
         @if ($showBoard()) {
           @if (board.$board(); as commandBoard) {
+            <!-- Con un MAYDAY arriba, el tablero conserva su alto y la pantalla baja (no se aplasta). -->
             <app-command-board
               class="flex-1"
+              [class.min-h-svh]="!!dispatch?.incident?.maydays?.length"
               [board]="commandBoard"
               [heading]="$boardHeading()"
               [subheading]="dispatch?.incident?.address ?? null"
@@ -271,6 +280,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           [writer]="$view() === 'on-scene' ? tactical.writer : null"
           (hydrantClick)="catalog.select($event)"
           (aedClick)="aedCatalog.select($event)" />
+        <div class="absolute inset-x-4 top-16 z-10"><app-unit-mayday compact [sound]="false" [button]="false" /></div>
       </div>
     }
 
@@ -283,9 +293,10 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
             Cerrar
           </button>
         </header>
-        <div class="min-h-0 flex-1 overflow-y-auto p-4">
+        <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+          <app-unit-mayday #personnelMayday compact [sound]="false" [button]="false" />
           @for (rejection of $outbox.$rejections(); track rejection.event.id) {
-            <app-notice variant="warning" class="mb-3" dismissible (dismissed)="$outbox.dismissRejections()">
+            <app-notice variant="warning" dismissible (dismissed)="$outbox.dismissRejections()">
               «{{ text(rejection.event) }}» no se registró: {{ rejectionLabel(rejection.code) }}.
             </app-notice>
           }
@@ -296,7 +307,10 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
               [tasks]="personnel.$tasks()"
               [canAccount]="personnel.$commandPost()"
               [canEra]="true"
-              (send)="personnel.send($event)" />
+              [mayday]="$view() === 'on-scene'"
+              [inMayday]="personnelMayday.$inMayday()"
+              (send)="personnel.send($event)"
+              (declareMayday)="personnelMayday.declare([$event])" />
           } @else {
             <div role="status"><span class="sr-only">Cargando el control de personal…</span><app-skeleton size="3xl" shape="card" /></div>
           }

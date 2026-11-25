@@ -267,6 +267,12 @@ function eventLabel(event: CommandEvent): string {
     case 'ACCOUNTABILITY_CONFIRMED':
     case 'ACCOUNTABILITY_CLOSED':
       return 'Personal y ERA';
+    case 'MAYDAY_DECLARED':
+    case 'MAYDAY_UPDATED':
+    case 'MAYDAY_LOCATED':
+    case 'MAYDAY_RESCUE_SENT':
+    case 'MAYDAY_RESOLVED':
+      return 'MAYDAY';
     default:
       return 'Tablero de mando';
   }

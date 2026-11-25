@@ -55,6 +55,7 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
  *
  * El estado y la autonomía se calculan aquí cada vez que cambia `now`, con la fórmula del contrato. Lo que se toca sale
  * por `send`, que la pantalla envía por su cola. `canAccount`: hace el control de personal. `canEra`: anota entradas.
+ * Con `mayday`, quien no confirmó o quedó sin aire tiene «Bombero en peligro» (`declareMayday`, contrato 36).
  */
 @Component({
   selector: 'app-personnel-board',
@@ -73,12 +74,20 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
       <app-notice variant="critical" icon="octagon-alert" [title]="alert.title">
         <span class="flex flex-wrap items-center justify-between gap-3">
           <span>{{ alert.detail }}</span>
-          @if ($canAccount()) {
-            <button app-button type="button" variant="success" (click)="confirm(alert.checkId, [alert.person.firefighterId])">
-              <app-icon name="user-check" [size]="20" />
-              Confirmar
-            </button>
-          }
+          <span class="flex flex-wrap gap-2">
+            @if ($maydayEnabled()) {
+              <button app-button type="button" variant="destructive" (click)="$mayday.emit(alert.person.firefighterId)">
+                <app-icon name="siren" [size]="20" />
+                {{ $inMayday().includes(alert.person.firefighterId) ? 'Ver MAYDAY' : 'Bombero en peligro' }}
+              </button>
+            }
+            @if ($canAccount()) {
+              <button app-button type="button" variant="success" (click)="confirm(alert.checkId, [alert.person.firefighterId])">
+                <app-icon name="user-check" [size]="20" />
+                Confirmar
+              </button>
+            }
+          </span>
         </span>
       </app-notice>
     }
@@ -86,12 +95,15 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
       <app-notice [variant]="row.calc!.state === 'EXHAUSTED' ? 'critical' : 'warning'" [icon]="meta[row.calc!.state].icon" [title]="criticalTitle(row)">
         <span class="flex flex-wrap items-center justify-between gap-3">
           <span>Entró {{ clock(row.entry!.enteredAt) }}{{ row.entry!.access ? ' por ' + row.entry!.access : '' }} con {{ row.entry!.entryPressureBar }} bar · {{ disclaimer }}</span>
-          @if ($canEra()) {
-            <span class="flex flex-wrap gap-2">
+          <span class="flex flex-wrap gap-2">
+            @if ($maydayEnabled() && row.calc!.state === 'EXHAUSTED') {
+              <button app-button type="button" variant="destructive" (click)="$mayday.emit(row.person.firefighterId)"><app-icon name="siren" [size]="20" />{{ $inMayday().includes(row.person.firefighterId) ? 'Ver MAYDAY' : 'Bombero en peligro' }}</button>
+            }
+            @if ($canEra()) {
               <button app-button type="button" variant="tonal" (click)="openEntry(row.entry!, 'reading')"><app-icon name="radio" [size]="20" />Lectura</button>
               <button app-button type="button" (click)="openEntry(row.entry!, 'exit')"><app-icon name="log-out" [size]="20" />Salió</button>
-            </span>
-          }
+            }
+          </span>
         </span>
       </app-notice>
     }
@@ -275,6 +287,11 @@ export class PersonnelBoardComponent {
   readonly $canEra = input(false, { alias: 'canEra' });
   readonly $layout = input<'columns' | 'stacked'>('columns', { alias: 'layout' });
   readonly $send = output<PersonnelEventInput>({ alias: 'send' });
+  /** Contrato 36: «Bombero en peligro» en quien no confirmó o quedó sin aire (la pantalla declara el MAYDAY). */
+  readonly $maydayEnabled = input(false, { alias: 'mayday' });
+  readonly $mayday = output<string>({ alias: 'declareMayday' });
+  /** Quienes ya están en un MAYDAY activo: el botón dice «Ver MAYDAY» y lo abre. */
+  readonly $inMayday = input<readonly string[]>([], { alias: 'inMayday' });
 
   protected readonly meta = ERA_STATE_META;
   protected readonly disclaimer = ERA_DISCLAIMER;

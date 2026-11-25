@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, CommandBoardComponent, CommandBoardStore, PendingBoardEvent } from 'src/app/shared/command-board';
-import { PersonnelSummaryComponent } from 'src/app/shared/personnel';
+import { PersonnelStore, PersonnelSummaryComponent } from 'src/app/shared/personnel';
+import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
 import { ButtonComponent, IconComponent, NoticeComponent, SKELETONS, TopBarComponent } from 'src/ui';
 import { COMMAND_REJECTION_LABELS, OfficerPanelStore, stopwatch } from '../../data-access';
 
@@ -14,8 +15,8 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
  */
 @Component({
   selector: 'app-officer-board',
-  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, PersonnelSummaryComponent, RouterLink, TopBarComponent],
-  providers: [OfficerPanelStore, CommandBoardStore],
+  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, OfficerMaydayComponent, PersonnelSummaryComponent, RouterLink, TopBarComponent],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -23,6 +24,7 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
       <a action class="flex min-h-touch items-center px-2" routerLink="../map">Mapa táctico</a>
     </app-top-bar>
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <app-officer-mayday [incidentId]="incidentId()" />
       @for (rejection of $rejections(); track $index) {
         <app-notice variant="warning" dismissible (dismissed)="panel.outbox.dismissRejections()">«{{ rejection.label }}» no se registró: {{ rejectionText(rejection.code) }}</app-notice>
       }
@@ -83,7 +85,7 @@ export class OfficerBoardComponent {
       .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as BoardEventInput }));
     return applyPending(board, pending, this.panel.$panel() ? 'Tú' : null);
   });
-  protected readonly $rejections = computed(() => this.panel.outbox.$rejections().filter((item) => item.incidentId === this.incidentId() && item.label === 'Tablero de mando'));
+  protected readonly $rejections = computed(() => this.panel.outbox.$rejections().filter((item) => item.incidentId === this.incidentId() && (item.label === 'Tablero de mando' || item.label === 'MAYDAY')));
   protected readonly $warnings = computed(() =>
     this.panel.outbox
       .$warnings()
@@ -94,6 +96,8 @@ export class OfficerBoardComponent {
   constructor() {
     effect(() => this.panel.connect(this.incidentId()));
     effect(() => this.store.connect(this.incidentId()));
+    const personnel = inject(PersonnelStore);
+    effect(() => personnel.connect(this.incidentId()));
     const timer = setInterval(() => this.$now.set(new Date()), 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }

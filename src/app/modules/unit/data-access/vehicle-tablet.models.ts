@@ -1,4 +1,5 @@
 import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
+import type { MaydayEventInput } from 'src/app/shared/mayday/mayday';
 import type { PersonnelEventInput } from 'src/app/shared/personnel/personnel';
 import { AedStatus } from 'src/app/shared/aeds';
 import { HydrantStatus } from 'src/app/shared/hydrants';
@@ -136,6 +137,7 @@ export type VehicleTabletEvent =
   | (EventBase & BoardEventInput)
   /** Contrato 35: ERA (puesto de mando, o el carro para su gente) y control de personal (solo el puesto de mando). */
   | (EventBase & PersonnelEventInput)
+  | (EventBase & MaydayEventInput)
   | (EventBase &
   (
     | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>

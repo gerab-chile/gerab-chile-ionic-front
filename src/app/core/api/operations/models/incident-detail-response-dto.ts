@@ -15,12 +15,18 @@ import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
+import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { MissingPersonResponseDto } from '../models/missing-person-response-dto';
 import { NearbyAedsResponseDto } from '../models/nearby-aeds-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
 import { SearchSummaryResponseDto } from '../models/search-summary-response-dto';
 export interface IncidentDetailResponseDto {
+
+  /**
+   * Contract 36: the active MAYDAYs (the red strip and the siren of the dispatch center)
+   */
+  activeMaydays: number;
   address: IncidentSummaryAddressResponseDto;
   agencyNotifications: Array<AgencyNotificationLineResponseDto>;
 
@@ -76,6 +82,11 @@ export interface IncidentDetailResponseDto {
    */
   isSearch: boolean;
   location: GeoPointDto | null;
+
+  /**
+   * Contract 36: the MAYDAYs of the emergency (active and over, the newest first)
+   */
+  maydays: Array<MaydayResponseDto>;
 
   /**
    * Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)

@@ -131,6 +131,10 @@ export type { CreateIncidentCommandRequestStatusChange$Params as CreateIncidentC
 export { createIncidentCommandRequestStatusChange as createIncidentCommandRequestStatusChange } from './fn/command-board/create-incident-command-request-status-change';
 export type { FindIncidentPersonnel$Params as FindIncidentPersonnel$Params } from './fn/command-board/find-incident-personnel';
 export { findIncidentPersonnel as findIncidentPersonnel } from './fn/command-board/find-incident-personnel';
+export type { CreateIncidentMayday$Params as CreateIncidentMayday$Params } from './fn/command-board/create-incident-mayday';
+export { createIncidentMayday as createIncidentMayday } from './fn/command-board/create-incident-mayday';
+export type { CreateIncidentMaydayEvent$Params as CreateIncidentMaydayEvent$Params } from './fn/command-board/create-incident-mayday-event';
+export { createIncidentMaydayEvent as createIncidentMaydayEvent } from './fn/command-board/create-incident-mayday-event';
 export type { FindVehicleTabletCommandBoard$Params as FindVehicleTabletCommandBoard$Params } from './fn/vehicle-tablet-device/find-vehicle-tablet-command-board';
 export { findVehicleTabletCommandBoard as findVehicleTabletCommandBoard } from './fn/vehicle-tablet-device/find-vehicle-tablet-command-board';
 export type { FindVehicleTabletPersonnel$Params as FindVehicleTabletPersonnel$Params } from './fn/vehicle-tablet-device/find-vehicle-tablet-personnel';

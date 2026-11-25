@@ -9,6 +9,8 @@
   <div class="mx-auto flex w-full max-w-2xl flex-col gap-3.5 px-4 pt-3.5 pb-5">
     @if (panel) {
       <app-officer-incident-header [panel]="panel" [elapsed]="store.$elapsed()" [isCommander]="store.$isCommander()" (confirmType)="openType()" />
+      <!-- T-058 · contrato 36: franja roja, «Bombero en peligro» y seguimiento del MAYDAY. -->
+      <app-officer-mayday [incidentId]="incidentId()" />
       <!-- T-056 · contrato 34: tareas por unidad, reevaluación, transferencia y pedidos a la central. -->
       <div class="grid gap-3 sm:grid-cols-2">
         <a app-button variant="tonal" size="lg" routerLink="board">

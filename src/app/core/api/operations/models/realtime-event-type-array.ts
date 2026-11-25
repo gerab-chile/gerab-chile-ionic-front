@@ -29,6 +29,7 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'command-request.created',
   'command-request.updated',
   'personnel.updated',
+  'mayday.updated',
   'search.updated',
   'search.positions.updated',
   'premises.updated',

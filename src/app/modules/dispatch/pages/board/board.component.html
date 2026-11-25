@@ -9,6 +9,14 @@
   </app-central-header>
 
   <ng-container tplList>
+    <!-- Contrato 36: las emergencias con un MAYDAY activo que no están abiertas. -->
+    @for (incident of $maydayIncidents(); track incident.id) {
+      <app-mayday-banner
+        compact
+        [title]="incidentLabel(incident) + (incident.activeMaydays > 1 ? ' · ' + incident.activeMaydays + ' bomberos en peligro' : ' · bombero en peligro')"
+        [drill]="incident.isDrill"
+        (open)="select(incident.id)" />
+    }
     <a app-button variant="primary" size="lg" full routerLink="/dispatch/new">
       <app-icon name="plus" [size]="22" [strokeWidth]="2.4" />
       Nueva emergencia
@@ -65,6 +73,20 @@
 
   <ng-container tplDetail>
     @if ($detail(); as incident) {
+      <!-- Contrato 36: la franja roja, «Bombero en peligro» y el seguimiento; «2ª alarma» y «SAMU» en un toque. -->
+      <app-mayday
+        [maydays]="$maydays()"
+        [personnel]="$personnel()"
+        [now]="$now()"
+        [sound]="false"
+        [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'"
+        (send)="sendMayday($event)" />
+      @if ($hasActiveMayday()) {
+        <div class="grid grid-cols-2 gap-2">
+          <button app-button type="button" variant="tonal" (click)="openDispatch()"><app-icon name="truck" [size]="20" />2ª alarma · despachar</button>
+          <button app-button type="button" variant="tonal" [disabled]="$savingAgency()" (click)="maydaySamu()"><app-icon name="square-plus" [size]="20" />SAMU (1-2)</button>
+        </div>
+      }
       <app-incident-detail
         [incident]="incident"
         [now]="$now()"

@@ -49,6 +49,15 @@ final class AlarmNotifications {
             case "PRE_ALERT_CANCELLED":
                 notice(context, data, data.get("preAlertId"), "Preaviso cancelado", "No hay salida por ahora", false);
                 break;
+            case "MAYDAY":
+                // Contrato 36: el MAYDAY declarado suena como una alarma de riesgo vital, a pantalla completa.
+                if ("DECLARED".equals(data.get("kind"))) mayday(context, data);
+                else {
+                    if ("RESOLVED".equals(data.get("kind"))) NotificationManagerCompat.from(context).cancel("mayday:" + data.get("maydayId"), 1);
+                    String text = data.get("title");
+                    if (text != null) notice(context, data, "mayday-" + data.get("kind") + ":" + data.get("maydayId"), text, String.valueOf(data.get("body")), true);
+                }
+                break;
             default:
                 // Contrato 35 (PERSONNEL) y los que vengan con su texto: un aviso normal que abre la app.
                 String title = data.get("title");
@@ -58,10 +67,11 @@ final class AlarmNotifications {
         }
     }
 
-    /** El id del aviso: la alarma, el preaviso o, en los demás, `refId`. */
+    /** El id del aviso: la alarma, el preaviso, el MAYDAY o, en los demás, `refId`. */
     private static String key(Map<String, String> data) {
         if (data.get("alertId") != null) return data.get("alertId");
         if (data.get("preAlertId") != null) return data.get("preAlertId");
+        if (data.get("maydayId") != null) return data.get("maydayId") + ":" + data.get("kind");
         return String.valueOf(data.get("refId"));
     }
 
@@ -92,6 +102,28 @@ final class AlarmNotifications {
         // El sonido se repite hasta que la persona abra o descarte la alarma.
         notification.flags |= Notification.FLAG_INSISTENT;
         post(context, data.get("alertId"), notification);
+    }
+
+    /** MAYDAY: canal de la sirena, a pantalla completa y con el sonido repetido hasta abrirlo. */
+    private static void mayday(Context context, Map<String, String> data) {
+        String title = data.get("title") != null ? data.get("title") : "MAYDAY · bombero en peligro";
+        String body = String.valueOf(data.get("body") != null ? data.get("body") : "");
+        PendingIntent open = openIntent(context, data);
+        Notification notification = new NotificationCompat.Builder(context, TONES[0][1])
+            .setSmallIcon(R.drawable.ic_stat_alarm)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(10 * 60 * 1000L)
+            .build();
+        notification.flags |= Notification.FLAG_INSISTENT;
+        post(context, "mayday:" + data.get("maydayId"), notification);
     }
 
     private static void notice(Context context, Map<String, String> data, String tag, String title, String body, boolean open) {

@@ -13,6 +13,7 @@ import {
 } from 'src/app/shared/personnel';
 import { ButtonComponent, IconComponent, NoticeComponent, SKELETONS, TopBarComponent } from 'src/ui';
 import { COMMAND_REJECTION_LABELS, OfficerPanelStore } from '../../data-access';
+import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
 
 /**
  * «Personal y ERA» del oficial (T-057, contrato 35): `tablet-comando-02` apilado en el celular. Cualquier oficial de la
@@ -21,13 +22,14 @@ import { COMMAND_REJECTION_LABELS, OfficerPanelStore } from '../../data-access';
  */
 @Component({
   selector: 'app-officer-personnel',
-  imports: [...SKELETONS, ButtonComponent, IconComponent, NoticeComponent, PersonnelBoardComponent, TopBarComponent],
+  imports: [...SKELETONS, ButtonComponent, IconComponent, NoticeComponent, OfficerMaydayComponent, PersonnelBoardComponent, TopBarComponent],
   providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
     <app-top-bar title="Personal y ERA" backLabel="Panel" (back)="back()" />
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <app-officer-mayday #mayday [incidentId]="incidentId()" />
       @for (rejection of $rejections(); track $index) {
         <app-notice variant="warning" dismissible (dismissed)="panel.outbox.dismissRejections()">«{{ rejection.label }}» no se registró: {{ rejectionText(rejection.code) }}</app-notice>
       }
@@ -38,7 +40,7 @@ import { COMMAND_REJECTION_LABELS, OfficerPanelStore } from '../../data-access';
         @if (!$canAccount() && !personnel.frozen) {
           <app-notice variant="info">El control de personal lo hace quien está a cargo. Tú puedes anotar entradas, lecturas y salidas con ERA.</app-notice>
         }
-        <app-personnel-board layout="stacked" [personnel]="personnel" [now]="$now()" [tasks]="$tasks()" [canAccount]="$canAccount()" [canEra]="true" (send)="send($event)" />
+        <app-personnel-board layout="stacked" [personnel]="personnel" [now]="$now()" [tasks]="$tasks()" [canAccount]="$canAccount()" [canEra]="true" [mayday]="true" [inMayday]="mayday.$inMayday()" (send)="send($event)" (declareMayday)="mayday.declare([$event])" />
       } @else if (store.$failed()) {
         <app-notice variant="critical">No pudimos abrir el control de personal. Revisa la conexión.</app-notice>
         <button app-button type="button" variant="tonal" (click)="store.refresh()"><app-icon name="rotate-ccw" [size]="20" />Reintentar</button>
@@ -80,7 +82,7 @@ export class OfficerPersonnelComponent {
     const tasks = this.$tasks();
     return applyPendingPersonnel(personnel, pending, 'Tú', (dispatchId) => (dispatchId ? (tasks[dispatchId]?.kind ?? null) : null));
   });
-  protected readonly $rejections = computed(() => this.panel.outbox.$rejections().filter((item) => item.incidentId === this.incidentId() && item.label === 'Personal y ERA'));
+  protected readonly $rejections = computed(() => this.panel.outbox.$rejections().filter((item) => item.incidentId === this.incidentId() && (item.label === 'Personal y ERA' || item.label === 'MAYDAY')));
   protected readonly $warnings = computed(() =>
     this.panel.outbox
       .$warnings()

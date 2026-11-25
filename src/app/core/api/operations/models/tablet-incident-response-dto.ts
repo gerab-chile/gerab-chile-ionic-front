@@ -7,6 +7,7 @@ import { IncidentCommanderResponseDto } from '../models/incident-commander-respo
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
+import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
 import { NearbyAedsResponseDto } from '../models/nearby-aeds-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
@@ -57,6 +58,11 @@ export interface TabletIncidentResponseDto {
    */
   isSearch: boolean;
   location: TabletLocationResponseDto | null;
+
+  /**
+   * Contract 36: the active MAYDAYs (the red strip, the alarm once). They change with mayday.updated (room incident)
+   */
+  maydays: Array<MaydayResponseDto>;
 
   /**
    * Contract 23: the records of the persons searched, never with the sensitive data

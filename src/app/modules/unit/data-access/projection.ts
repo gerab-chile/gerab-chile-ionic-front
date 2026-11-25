@@ -221,5 +221,6 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     vehicleLogId: null,
     commandPost: false,
     task: null,
+    rescue: null,
   };
 }

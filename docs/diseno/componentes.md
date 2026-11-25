@@ -57,6 +57,7 @@ La interfaz se arma en seis niveles. Cada nivel usa solo piezas del nivel anteri
 | `app-log-entry` | `app-time` + texto + autor; variante crítica | Bitácora y libro de novedades |
 | `app-check-row` | ícono + título + detalle + estado | Revisión de tablet, recibir turno |
 | `app-notice` | ícono + título + texto + acciones; aviso, crítico, éxito, info | «Q-2 espera maquinista», llamado duplicado |
+| `app-mayday-banner` | sirena + «MAYDAY» + quién y qué pasa + dónde + «Silencio radial» + cronómetro en mono; `compact` en una línea | Franja roja (`bg-primary`, igual en claro y noche) de un bombero en peligro en toda pantalla de la emergencia; al tocarla abre el seguimiento. Pieza agregada (contrato 36) |
 | `app-quick-action` | ícono en cuadro + etiqueta | Accesos rápidos del inicio |
 | `app-stat` | cifra en mono + etiqueta | Mi compañía, hoja de vida |
 | `app-column-chart` | columnas de una serie (`--chart`) + recuadro al pasar el cursor + tabla oculta para el lector | Salidas por mes, emergencias por mes. Crecen desde la base; sin animación con «reducir movimiento». Pieza agregada |

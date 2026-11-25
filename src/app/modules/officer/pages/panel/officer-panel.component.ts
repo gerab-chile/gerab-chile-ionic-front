@@ -26,6 +26,9 @@ import { OfficerIncidentHeaderComponent } from '../../ui/officer-incident-header
 import { OfficerNote, OfficerNoteSheetComponent } from '../../ui/officer-note-sheet.component';
 import { OfficerTasksComponent } from '../../ui/officer-tasks.component';
 import { OfficerTypeSheetComponent, TypeChoice } from '../../ui/officer-type-sheet.component';
+import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
+import { CommandBoardStore } from 'src/app/shared/command-board';
+import { PersonnelStore } from 'src/app/shared/personnel';
 
 const REJECTION_TEXT: Record<string, string> = {
   ...COMMAND_REJECTION_LABELS,
@@ -57,6 +60,7 @@ const REJECTION_TEXT: Record<string, string> = {
     MissingPersonsSectionComponent,
     NoticeComponent,
     OfficerIncidentHeaderComponent,
+    OfficerMaydayComponent,
     OfficerNoteSheetComponent,
     OfficerTasksComponent,
     OfficerTypeSheetComponent,
@@ -64,7 +68,8 @@ const REJECTION_TEXT: Record<string, string> = {
     SectionLabelComponent,
     TopBarComponent,
   ],
-  providers: [OfficerPanelStore],
+  // Contrato 36: el MAYDAY usa el control de personal (quién y su último dato) y el tablero (los carros y sus tareas).
+  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './officer-panel.component.html',
@@ -201,6 +206,10 @@ export class OfficerPanelComponent {
 
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
+    const personnel = inject(PersonnelStore);
+    const board = inject(CommandBoardStore);
+    effect(() => personnel.connect(this.incidentId()));
+    effect(() => board.connect(this.incidentId()));
     // El panel está fuera del marco con menú (que carga whoami): si se abre directo, los permisos se piden aquí.
     if (!this.#whoami.$whoami()) this.#whoami.refetch().subscribe({ error: () => undefined });
   }

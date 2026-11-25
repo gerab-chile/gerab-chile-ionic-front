@@ -100,6 +100,9 @@ const COMMANDER_WARNINGS: Record<string, string> = {
 import { CommandBoardStore, CommandRequest, RequestStatusChange } from 'src/app/shared/command-board';
 import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
 import { CentralCommandComponent } from './ui/central-command.component';
+import { applyPendingMaydays, Mayday, MaydayComponent, MaydayEventInput, PendingMaydayEvent } from 'src/app/shared/mayday';
+import { PersonnelStore } from 'src/app/shared/personnel';
+import { MaydayBannerComponent } from 'src/ui';
 
 @Component({
   selector: 'app-dispatch-board',
@@ -134,9 +137,11 @@ import { CentralCommandComponent } from './ui/central-command.component';
     MissingPersonsSectionComponent,
     ChoiceChipComponent,
     CentralCommandComponent,
+    MaydayBannerComponent,
+    MaydayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HydrantsStore, AedsStore, CommandBoardStore],
+  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -389,12 +394,101 @@ export class BoardComponent {
         this.#toast.show(`El mando ${incident ? 'de la ' + incidentTitle(incident.number, incident.isDrill).toLowerCase() + ' ' : ''}hizo un pedido a la central.`, 'warning');
         if (incidentId === this.$selectedId()) this.commandBoard.refresh();
       });
+    // Contrato 36: un MAYDAY nuevo suena con la sirena y avisa aunque esa emergencia no esté abierta (sala tenant).
+    const heard = new Set<string>();
+    realtime.events$
+      .pipe(
+        filter((event) => event.type === 'mayday.updated'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ data }) => {
+        const { incidentId, maydayId, status } = data as { incidentId: string; maydayId: string; status: string };
+        this.#refresh();
+        if (status !== 'ACTIVE' || heard.has(maydayId) || this.#ownMaydays.has(maydayId)) return;
+        heard.add(maydayId);
+        const incident = this.$incidents()?.find((item) => item.id === incidentId);
+        void this.#tone.play('SIREN', { repeat: true });
+        setTimeout(() => {
+          if (this.#tone.$playing() === 'SIREN') this.#tone.stop();
+        }, 8_000);
+        this.#toast.show(`MAYDAY: bombero en peligro${incident ? ' en la ' + incidentTitle(incident.number, incident.isDrill).toLowerCase() : ''}. Silencio radial.`, 'error');
+      });
     effect(() => {
       const id = this.$selectedId();
       if (id) this.commandBoard.connect(id);
+      if (id) this.#personnel.connect(id);
     });
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(clock));
+  }
+
+  // ---------- MAYDAY (contrato 36) ----------
+  readonly #personnel = inject(PersonnelStore);
+  protected readonly $personnel = this.#personnel.$personnel;
+  /** Lo que la central marcó y el detalle todavía no trae. */
+  readonly #maydayPending = signal<readonly (PendingMaydayEvent & { incidentId: string })[]>([]);
+  /** Los MAYDAY que declaró esta central: no hacen sonar su propia sirena. */
+  readonly #ownMaydays = new Set<string>();
+  protected readonly $maydays = computed<readonly Mayday[]>(() => {
+    const detail = this.$detail();
+    if (!detail) return [];
+    const people = this.$personnel()?.people ?? [];
+    const pending = this.#maydayPending().filter((item) => item.incidentId === detail.id);
+    return applyPendingMaydays(
+      detail.maydays,
+      pending,
+      'Central',
+      (id) => people.find((person) => person.firefighterId === id) ?? null,
+      (id) => detail.dispatches.find((dispatch) => dispatch.id === id)?.vehicleCode ?? null,
+    );
+  });
+  /** Las emergencias con un MAYDAY activo que no están abiertas: su franja arriba de la lista. */
+  protected readonly $maydayIncidents = computed(() => (this.$incidents() ?? []).filter((incident) => incident.activeMaydays > 0 && incident.id !== this.$selectedId()));
+  protected readonly $hasActiveMayday = computed(() => this.$maydays().some((mayday) => mayday.status === 'ACTIVE'));
+
+  /** La central declara, actualiza y marca «ubicado» por sus rutas; el rescate y el cierre son del mando. */
+  protected sendMayday(event: MaydayEventInput) {
+    const incident = this.$detail();
+    if (!incident) return;
+    const pending = { id: event.type === 'MAYDAY_DECLARED' ? event.mayday.id : crypto.randomUUID(), occurredAt: new Date().toISOString(), event, incidentId: incident.id };
+    let request$: Observable<unknown>;
+    if (event.type === 'MAYDAY_DECLARED') {
+      this.#ownMaydays.add(event.mayday.id);
+      request$ = this.#board.declareMayday(incident.id, event.mayday, pending.occurredAt);
+    } else if (event.type === 'MAYDAY_UPDATED') {
+      request$ = this.#board.maydayEvent(incident.id, event.maydayId, { id: pending.id, type: 'MAYDAY_UPDATED', occurredAt: pending.occurredAt, maydayFields: event.maydayFields });
+    } else if (event.type === 'MAYDAY_LOCATED') {
+      request$ = this.#board.maydayEvent(incident.id, event.maydayId, { id: pending.id, type: 'MAYDAY_LOCATED', occurredAt: pending.occurredAt, ...(event.firefighterId ? { firefighterId: event.firefighterId } : {}) });
+    } else return;
+    this.#maydayPending.update((list) => [...list, pending]);
+    const done = () => this.#maydayPending.update((list) => list.filter((item) => item.id !== pending.id));
+    request$.subscribe({
+      next: () => {
+        this.#loadSelected(true);
+        // El detalle nuevo ya lo trae: se quita lo pendiente cuando llega.
+        setTimeout(done, 1_500);
+      },
+      error: (error) => {
+        done();
+        const { code, status } = readApiError(error);
+        const text: Record<string, string> = {
+          MAYDAY_NOT_FOUND: 'Ese MAYDAY no existe.',
+          MAYDAY_CLOSED: 'Ese MAYDAY ya terminó.',
+          INCIDENT_CLOSED: 'La emergencia ya está cerrada.',
+        };
+        this.#toast.show((code && text[code]) || (status === 0 ? 'No hay conexión. Vuelve a marcarlo: no se duplicará.' : 'No se pudo registrar el MAYDAY. Inténtalo de nuevo.'), 'error');
+      },
+    });
+  }
+
+  /** «Emergencia 97» o «S-10» (la franja ya dice «Simulacro»). */
+  protected incidentLabel(incident: IncidentSummary): string {
+    return incident.isDrill ? incidentNumberLabel(incident.number, true) : incidentTitle(incident.number, false);
+  }
+
+  /** «SAMU (1-2)» en un toque mientras hay un MAYDAY (el aviso a la institución, contrato 07). */
+  protected maydaySamu() {
+    this.#notify('1-2', 'SAMU');
   }
 
   /** «Recibido», «Hecho» o «Rechazar» un pedido del mando. «Hecho» en una institución registra el aviso 1-x. */
@@ -641,6 +735,12 @@ export class BoardComponent {
       (error) => {
         this.$closing.set(false);
         const apiError = readApiError(error);
+        // Contrato 36: ni forzado se cierra con un bombero en peligro.
+        if (apiError.code === 'MAYDAY_ACTIVE') {
+          this.$closeSheet.set(false);
+          this.#toast.show('Hay un MAYDAY activo: el mando debe cerrarlo antes del cierre operativo.', 'error');
+          return true;
+        }
         if (apiError.code === 'PEOPLE_IN_FIELD') {
           const people = (apiError.details['people'] as { name?: string | null; teamName?: string | null }[] | undefined) ?? [];
           this.$peopleInField.set(people.map((p) => `${p.name ?? 'Invitado'}${p.teamName ? ' (' + p.teamName + ')' : ''}`));

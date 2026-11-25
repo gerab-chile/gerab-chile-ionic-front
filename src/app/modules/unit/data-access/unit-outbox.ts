@@ -50,6 +50,11 @@ export class UnitOutbox {
   /** El último envío no tuvo respuesta. */
   readonly $offline = signal(!navigator.onLine);
   readonly $rejections = signal<readonly EventRejection[]>([]);
+  /**
+   * Contrato 36: un MAYDAY declarado aquí con alguien que ya estaba en otro activo se sumó a ese (`ALREADY_IN_MAYDAY`,
+   * `details.maydayId`). La hoja abierta con el id nuevo sigue en el existente.
+   */
+  readonly $maydayAliases = signal<Readonly<Record<string, string>>>({});
   /** Se resuelve cuando la cola guardada ya se leyó del equipo. */
   readonly ready: Promise<void>;
 
@@ -99,6 +104,11 @@ export class UnitOutbox {
           } else {
             if (result.status === 'REJECTED') this.$rejections.update((list) => [...list, { event: item.event, code: result.code ?? 'REJECTED' }]);
             else this.#settle(item);
+            const merged = result.details?.['maydayId'];
+            const declared = item.event.type === 'MAYDAY_DECLARED' ? item.event.mayday.id : null;
+            if (result.warnings.includes('ALREADY_IN_MAYDAY') && typeof merged === 'string' && declared && merged !== declared) {
+              this.$maydayAliases.update((aliases) => ({ ...aliases, [declared]: merged }));
+            }
             await this.#remove(item.event.id);
           }
           progressed = true;

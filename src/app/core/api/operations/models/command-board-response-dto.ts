@@ -7,6 +7,7 @@ import { CommandRequestResponseDto } from '../models/command-request-response-dt
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { InitialReportResponseDto } from '../models/initial-report-response-dto';
+import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { OrgChartResponseDto } from '../models/org-chart-response-dto';
 import { PersonnelSummaryResponseDto } from '../models/personnel-summary-response-dto';
 import { ReassessmentResponseDto } from '../models/reassessment-response-dto';
@@ -20,6 +21,11 @@ export interface CommandBoardResponseDto {
   frozen: boolean;
   incidentId: string;
   initialReport: InitialReportResponseDto | null;
+
+  /**
+   * Contract 36: the MAYDAYs (active and over, the newest first)
+   */
+  maydays: Array<MaydayResponseDto>;
 
   /**
    * The last one not voided of each type (contract 11)
@@ -41,6 +47,11 @@ export interface CommandBoardResponseDto {
    * The oldest first
    */
   requests: Array<CommandRequestResponseDto>;
+
+  /**
+   * Contract 36: «Sin equipo de rescate designado»: an entry with ERA open and no vehicle with the task RAPID_INTERVENTION
+   */
+  rescueTeamMissing: boolean;
 
   /**
    * Every dispatch, also the ones that left (the front hides IN_STATION)

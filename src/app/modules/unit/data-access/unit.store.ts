@@ -33,6 +33,7 @@ export class UnitStore {
   readonly #server = signal<VehicleTabletState | null>(null);
   /** Cuándo salió la petición del último estado: los eventos aceptados después todavía no vienen en él. */
   readonly #serverAskedAt = signal(0);
+  readonly $askedAt = this.#serverAskedAt.asReadonly();
 
   readonly $state = computed(() => {
     const server = this.#server();
