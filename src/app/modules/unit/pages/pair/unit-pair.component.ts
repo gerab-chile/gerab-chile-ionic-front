@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { CommandDeviceStore } from 'src/app/modules/command/data-access/command-device.store';
 import { catchError, EMPTY, filter, interval, startWith, switchMap } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, HeadingComponent, IconComponent, NoticeComponent, TplSplitAuthComponent } from 'src/ui';
@@ -61,6 +62,7 @@ export class UnitPairComponent {
   readonly #device = inject(UnitDeviceStore);
   readonly #kioskDevice = inject(KioskDeviceStore);
   readonly #router = inject(Router);
+  readonly #commandDevice = inject(CommandDeviceStore);
 
   protected readonly steps = [
     'En el computador de la central o de la administración, abre <b>Administración › Cuarteles</b>.',
@@ -89,7 +91,12 @@ export class UnitPairComponent {
       )
       .subscribe((status) => {
         if (status.status === 'EXPIRED') return this.$expired.set(true);
-        const { kioskToken, vehicle, station, tenantName } = status;
+        const { kioskToken, name, vehicle, station, tenantName } = status;
+        // El código se canjeó como tablet de mando (contrato 37): esta tablet pasa a serlo.
+        if (status.status === 'PAIRED' && status.kind === 'COMMAND' && kioskToken && tenantName) {
+          this.#commandDevice.save({ kioskToken, name: name ?? 'Tablet de mando', tenantName });
+          return void this.#router.navigate(['/command'], { replaceUrl: true });
+        }
         if (status.status !== 'PAIRED' || !kioskToken || !station || !tenantName) return;
         // El código se canjeó como marcador de cuartel: esta tablet pasa a ser el marcador.
         if (status.kind !== 'VEHICLE' || !vehicle) {

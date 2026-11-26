@@ -35,5 +35,7 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'premises.updated',
   'field-note.created',
   'field-note.reviewed',
-  'dispatch.eta-updated'
+  'dispatch.eta-updated',
+  'command-tablet.incidents-changed',
+  'command-tablet.session-ended'
 ];

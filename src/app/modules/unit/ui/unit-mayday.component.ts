@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import { taskText } from 'src/app/shared/command-board';
@@ -26,7 +26,8 @@ const ACK_KEY = 'gerab-unit-rescue-ack';
 /**
  * El MAYDAY en la tablet (contrato 36), en toda tablet despachada: la franja roja, «Bombero en peligro» y la hoja. El
  * puesto de mando además envía al equipo de rescate y cierra. Con `rescue`, el carro enviado ve a pantalla completa
- * «Ir al rescate» con lo que se sabe, hasta tocar «Entendido» (solo en este equipo).
+ * «Ir al rescate» con lo que se sabe, hasta tocar «Entendido» (solo en este equipo), también encima de la alarma de
+ * salida (`rescueOnly`).
  */
 @Component({
   selector: 'app-unit-mayday',
@@ -35,19 +36,21 @@ const ACK_KEY = 'gerab-unit-rescue-ack';
   host: { class: 'contents' },
   template: `
     @if (store.$dispatch(); as dispatch) {
-      <app-mayday
-        [maydays]="$maydays()"
-        [personnel]="personnel.$personnel()"
-        [now]="store.$now()"
-        [rescueUnits]="$rescueUnits()"
-        [canCommand]="dispatch.commandPost"
-        [canStartCheck]="dispatch.commandPost && !!personnel.$personnel()"
-        [aliases]="store.outbox.$maydayAliases()"
-        [button]="$button()"
-        [sound]="$sound()"
-        [compact]="$compact()"
-        (send)="send($event)"
-        (startCheck)="startCheck()" />
+      @if (!$rescueOnly()) {
+        <app-mayday
+          [maydays]="$maydays()"
+          [personnel]="personnel.$personnel()"
+          [now]="store.$now()"
+          [rescueUnits]="$rescueUnits()"
+          [canCommand]="dispatch.commandPost"
+          [canStartCheck]="dispatch.commandPost && !!personnel.$personnel()"
+          [aliases]="store.outbox.$maydayAliases()"
+          [button]="$button()"
+          [sound]="$sound()"
+          [compact]="$compact()"
+          (send)="send($event)"
+          (startCheck)="startCheck()" />
+      }
 
       @if ($rescue(); as rescue) {
         <div class="bg-primary text-primary-foreground fixed inset-0 z-50 flex flex-col gap-6 overflow-y-auto p-8" role="alertdialog" aria-modal="true" aria-labelledby="unit-rescue-title" aria-describedby="unit-rescue-detail">
@@ -93,6 +96,8 @@ export class UnitMaydayComponent {
   readonly $compact = input(false, { alias: 'compact', transform: booleanAttribute });
   /** La pantalla «Ir al rescate» (solo en una instancia de la página). */
   readonly $rescueScreen = input(false, { alias: 'rescue', transform: booleanAttribute });
+  /** Solo «Ir al rescate», sin la franja ni el botón: encima de la alarma de salida. */
+  readonly $rescueOnly = input(false, { alias: 'rescueOnly', transform: booleanAttribute });
 
   readonly #acknowledged = signal<readonly string[]>(readAcks());
 
@@ -151,11 +156,12 @@ export class UnitMaydayComponent {
   });
 
   constructor() {
-    // «Ir al rescate» suena al aparecer (una vez por envío).
+    // «Ir al rescate» suena al aparecer (una vez por envío). Sobre la alarma de salida (`sound` apagado) ya suena el tono
+    // de la emergencia, y no se corta.
     let last: string | null = null;
     effect(() => {
       const key = this.$rescue()?.key ?? null;
-      if (key && key !== last) void this.#tone.play('TRIPLE', { repeat: false });
+      if (key && key !== last && untracked(this.$sound)) void this.#tone.play('TRIPLE', { repeat: false });
       last = key;
     });
   }

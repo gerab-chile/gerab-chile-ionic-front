@@ -1,3 +1,4 @@
+import { HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
@@ -50,8 +51,8 @@ export class OfficerApi {
   }
 
   /** De 1 a 100, en orden. Siempre 200: cada resultado dice CREATED, DUPLICATE o REJECTED (con `code`). */
-  sendEvents(incidentId: string, events: readonly CommandEvent[]): Observable<CommandEventResult[]> {
-    return this.#api.invoke(createIncidentCommandEvents, { id: incidentId, body: { events: [...events] } }).pipe(map(({ results }) => results));
+  sendEvents(incidentId: string, events: readonly CommandEvent[], context?: HttpContext): Observable<CommandEventResult[]> {
+    return this.#api.invoke(createIncidentCommandEvents, { id: incidentId, body: { events: [...events] } }, context).pipe(map(({ results }) => results));
   }
 
   /** 422 INCIDENT_TYPE_NOT_DESCENDANT: fuera de la preliminar, se reenvía con `force` y `note`. 409 STALE_UPDATE. */

@@ -8,5 +8,6 @@ import { KioskKind } from './kiosk-kind';
  */
 export const KIOSK_KIND: KioskKind[] = [
   'STATION',
-  'VEHICLE'
+  'VEHICLE',
+  'COMMAND'
 ];

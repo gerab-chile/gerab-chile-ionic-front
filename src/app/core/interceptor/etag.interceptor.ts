@@ -1,5 +1,6 @@
 import { HttpContext, HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { catchError, of, tap, throwError } from 'rxjs';
+import { COMMAND_SESSION } from './kiosk.interceptor';
 
 /** Marca un GET para consultarlo con ETag: `invoke(fn, params, withEtag())`. */
 export const USE_ETAG = new HttpContextToken<boolean>(() => false);
@@ -19,7 +20,8 @@ const cache = new Map<string, { etag: string; response: HttpResponse<unknown> }>
  */
 export const EtagInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.method !== 'GET' || !req.context.get(USE_ETAG)) return next(req);
-  const key = req.urlWithParams;
+  // En la tablet de mando, cada oficial tiene su propia respuesta (`me`): la sesión va en la clave.
+  const key = `${req.urlWithParams}|${req.context.get(COMMAND_SESSION) ?? ''}`;
   const cached = cache.get(key);
   const request = cached ? req.clone({ setHeaders: { 'If-None-Match': cached.etag } }) : req;
 

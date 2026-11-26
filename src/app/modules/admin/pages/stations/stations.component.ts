@@ -26,7 +26,7 @@ import { DEVICE_CHECKS } from '../../../unit/data-access/vehicle-tablet.labels';
 import { Company, Kiosk, Station, StationsService, StationVehicle } from '../../data-access';
 import { adminErrorMessage } from '../../shared/admin-error-message';
 
-type DetailMode = 'view' | 'pair' | 'pair-vehicle';
+type DetailMode = 'view' | 'pair' | 'pair-vehicle' | 'pair-command';
 /** El backend anota el último uso como máximo una vez por minuto y la tablet consulta cada 5 s. */
 const ONLINE_MS = 3 * 60_000;
 
@@ -84,12 +84,15 @@ export class StationsComponent {
   readonly $kiosksByStation = computed(() => {
     const map = new Map<string, { active: Kiosk[]; tablets: Kiosk[]; revoked: Kiosk[] }>();
     for (const kiosk of this.$kiosks()) {
+      if (kiosk.kind === 'COMMAND' || !kiosk.station) continue;
       const entry = map.get(kiosk.station.id) ?? { active: [], tablets: [], revoked: [] };
       (kiosk.revokedAt ? entry.revoked : kiosk.kind === 'VEHICLE' ? entry.tablets : entry.active).push(kiosk);
       map.set(kiosk.station.id, entry);
     }
     return map;
   });
+  /** Tablets de mando (contrato 37): del cuerpo, sin cuartel. */
+  readonly $commandTablets = computed(() => this.$kiosks().filter((kiosk) => kiosk.kind === 'COMMAND' && !kiosk.revokedAt));
   readonly $selectedKiosks = computed(() => this.$kiosksByStation().get(this.$selected()?.id ?? '') ?? { active: [], tablets: [], revoked: [] });
   readonly $selectedVehicles = computed(() => this.$vehicles().filter((vehicle) => vehicle.stationId === this.$selected()?.id));
   /** El carro elegido ya tiene tablet: vincular otra la desvincula. */
@@ -167,6 +170,14 @@ export class StationsComponent {
     this.$mode.set('pair-vehicle');
   }
 
+  startPairCommand() {
+    this.$selected.set(null);
+    const taken = this.$commandTablets().length;
+    this.form.reset({ code: '', name: `Tablet de mando ${taken + 1}` });
+    this.$formError.set(null);
+    this.$mode.set('pair-command');
+  }
+
   pickVehicle(vehicleId: string) {
     const previous = this.$vehicles().find((vehicle) => vehicle.id === this.$vehicleId());
     const next = this.$vehicles().find((vehicle) => vehicle.id === vehicleId);
@@ -177,6 +188,7 @@ export class StationsComponent {
   }
 
   pair() {
+    if (this.$mode() === 'pair-command') return this.#pairCommand();
     const station = this.$selected();
     if (!station) return;
     const vehicle = this.$mode() === 'pair-vehicle' ? this.$vehicles().find((item) => item.id === this.$vehicleId()) : null;
@@ -201,13 +213,34 @@ export class StationsComponent {
       });
   }
 
+  #pairCommand() {
+    if (this.form.invalid) return this.form.markAllAsTouched();
+    const { code, name } = this.form.getRawValue();
+    this.$saving.set(true);
+    this.$formError.set(null);
+    this.#stations
+      .pairCommandTablet(code.trim().toUpperCase(), name.trim())
+      .pipe(finalize(() => this.$saving.set(false)))
+      .subscribe({
+        next: (kiosk) => {
+          this.#toast.show(`«${kiosk.name}» quedó vinculada como tablet de mando. Se abre sola en unos segundos.`, 'success');
+          this.close();
+          this.load();
+        },
+        error: (error) => this.$formError.set(this.#pairError(error)),
+      });
+  }
+
   async revoke(kiosk: Kiosk) {
-    const tablet = kiosk.kind === 'VEHICLE';
+    const tablet = kiosk.kind !== 'STATION';
     const accepted = await this.#confirm.ask({
       title: tablet ? 'Desvincular tablet' : 'Desvincular marcador',
-      message: tablet
-        ? `«${kiosk.name}» deja de funcionar en ${kiosk.vehicle?.code ?? 'el carro'} y vuelve a pedir un código. Lo que ya registró se conserva.`
-        : `«${kiosk.name}» deja de funcionar en ${kiosk.station.name} y vuelve a pedir un código. Las marcas que ya hizo se conservan.`,
+      message:
+        kiosk.kind === 'COMMAND'
+          ? `«${kiosk.name}» deja de funcionar al instante${kiosk.session ? ` y se cierra la sesión de ${kiosk.session.officerName}` : ''}. Vuelve a pedir un código. Lo que ya registró se conserva.`
+          : tablet
+            ? `«${kiosk.name}» deja de funcionar en ${kiosk.vehicle?.code ?? 'el carro'} y vuelve a pedir un código. Lo que ya registró se conserva.`
+            : `«${kiosk.name}» deja de funcionar en ${kiosk.station?.name ?? 'su cuartel'} y vuelve a pedir un código. Las marcas que ya hizo se conservan.`,
       confirmText: 'Desvincular',
       destructive: true,
     });
@@ -230,6 +263,14 @@ export class StationsComponent {
     if (!kiosk.lastSeenAt) return { label: 'Sin uso todavía', variant: 'neutral' };
     if (Date.now() - new Date(kiosk.lastSeenAt).getTime() < ONLINE_MS) return { label: 'En línea', variant: 'success' };
     return { label: `Último uso ${dateTime(kiosk.lastSeenAt)}`, variant: 'warning' };
+  }
+
+  /** «Cap. J. Soto en la emergencia N° 97 desde las 23:10», o null sin sesión abierta. */
+  sessionLine(kiosk: Kiosk): string | null {
+    const session = kiosk.session;
+    if (!session) return null;
+    const incident = session.isDrill ? `el simulacro S-${session.incidentNumber}` : `la emergencia N° ${session.incidentNumber}`;
+    return `${session.officerName} en ${incident} desde las ${dateTime(session.since).split(' ')[1]}`;
   }
 
   /** La tablet activa del carro, si tiene. */
@@ -270,6 +311,8 @@ export class StationsComponent {
         return 'Ese cuartel ya no existe. Actualiza la lista.';
       case 'VEHICLE_NOT_FOUND':
         return 'Ese carro ya no existe. Actualiza la lista.';
+      case 'COMMAND_TABLET_DISABLED':
+        return 'El cuerpo no tiene activa la tablet de mando. Márcala en Configuración › Mando en la emergencia, en «Tablet de mando (suelta)».';
     }
     return adminErrorMessage(error);
   }

@@ -3,7 +3,7 @@
 
 
 /**
- * Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10)
+ * COMMAND: the tablet of the command post
  */
-export type KioskKind = 'STATION' | 'VEHICLE';
+export type KioskKind = 'STATION' | 'VEHICLE' | 'COMMAND';
 

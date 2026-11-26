@@ -86,6 +86,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
         ring
         (depart)="depart($event)"
         (cannotDepart)="cannotDepart($event.reason, $event.note)" />
+      <app-unit-mayday rescue rescueOnly [sound]="false" [button]="false" />
     } @else {
       <app-tpl-tablet-unit>
         <app-unit-header

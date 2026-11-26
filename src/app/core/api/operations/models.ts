@@ -106,6 +106,15 @@ export type { CommandSettingsAuthorResponseDto } from './models/command-settings
 export type { CommandSettingsChangeResponseDto } from './models/command-settings-change-response-dto';
 export type { CommandSettingsResponseDto } from './models/command-settings-response-dto';
 export type { CommandSettingsValuesResponseDto } from './models/command-settings-values-response-dto';
+export type { CommandTabletCommanderResponseDto } from './models/command-tablet-commander-response-dto';
+export type { CommandTabletExitReason } from './models/command-tablet-exit-reason';
+export type { CommandTabletIncidentResponseDto } from './models/command-tablet-incident-response-dto';
+export type { CommandTabletIncidentTypeResponseDto } from './models/command-tablet-incident-type-response-dto';
+export type { CommandTabletOfficerResponseDto } from './models/command-tablet-officer-response-dto';
+export type { CommandTabletSessionIncidentResponseDto } from './models/command-tablet-session-incident-response-dto';
+export type { CommandTabletSessionKioskResponseDto } from './models/command-tablet-session-kiosk-response-dto';
+export type { CommandTabletSessionOfficerResponseDto } from './models/command-tablet-session-officer-response-dto';
+export type { CommandTabletSessionResponseDto } from './models/command-tablet-session-response-dto';
 export type { CompanyAvailabilityResponseDto } from './models/company-availability-response-dto';
 export type { CompanyRefResponseDto } from './models/company-ref-response-dto';
 export type { CompanyResponseDto } from './models/company-response-dto';
@@ -125,6 +134,7 @@ export type { CreateAlertReceiptRequestDto } from './models/create-alert-receipt
 export type { CreateAvailabilityReportRequestDto } from './models/create-availability-report-request-dto';
 export type { CreateCallRequestDto } from './models/create-call-request-dto';
 export type { CreateCommandRequestStatusChangeRequestDto } from './models/create-command-request-status-change-request-dto';
+export type { CreateCommandTabletSessionRequestDto } from './models/create-command-tablet-session-request-dto';
 export type { CreateCompanyRequestDto } from './models/create-company-request-dto';
 export type { CreatedDispatchResponseDto } from './models/created-dispatch-response-dto';
 export type { CreatedIncidentResponseDto } from './models/created-incident-response-dto';
@@ -200,6 +210,7 @@ export type { CrewRole } from './models/crew-role';
 export type { CrewSource } from './models/crew-source';
 export type { CurrentDispatchResponseDto } from './models/current-dispatch-response-dto';
 export type { CylinderTypeResponseDto } from './models/cylinder-type-response-dto';
+export type { DeleteCommandTabletSessionRequestDto } from './models/delete-command-tablet-session-request-dto';
 export type { DeparturesByMonthResponseDto } from './models/departures-by-month-response-dto';
 export type { DeviceCheckItemRequestDto } from './models/device-check-item-request-dto';
 export type { DeviceCheckItemResponseDto } from './models/device-check-item-response-dto';
@@ -302,6 +313,7 @@ export type { IncidentCylinderResponseDto } from './models/incident-cylinder-res
 export type { IncidentDetailResponseDto } from './models/incident-detail-response-dto';
 export type { IncidentEventAuthorResponseDto } from './models/incident-event-author-response-dto';
 export type { IncidentEventCategory } from './models/incident-event-category';
+export type { IncidentEventDeviceResponseDto } from './models/incident-event-device-response-dto';
 export type { IncidentEventOrigin } from './models/incident-event-origin';
 export type { IncidentEventRadioCodeResponseDto } from './models/incident-event-radio-code-response-dto';
 export type { IncidentEventReporterResponseDto } from './models/incident-event-reporter-response-dto';
@@ -338,6 +350,7 @@ export type { KioskPairingRequestResponseDto } from './models/kiosk-pairing-requ
 export type { KioskPairingState } from './models/kiosk-pairing-state';
 export type { KioskPairingStatusResponseDto } from './models/kiosk-pairing-status-response-dto';
 export type { KioskResponseDto } from './models/kiosk-response-dto';
+export type { KioskSessionResponseDto } from './models/kiosk-session-response-dto';
 export type { KioskTotalsResponseDto } from './models/kiosk-totals-response-dto';
 export type { KioskVehicleRefResponseDto } from './models/kiosk-vehicle-ref-response-dto';
 export type { LastDeviceCheckResponseDto } from './models/last-device-check-response-dto';
@@ -439,6 +452,7 @@ export type { NewMissingPersonRequestDto } from './models/new-missing-person-req
 export type { NextDocumentResponseDto } from './models/next-document-response-dto';
 export type { NextMaintenanceResponseDto } from './models/next-maintenance-response-dto';
 export type { NoMinimumResourcesPolicy } from './models/no-minimum-resources-policy';
+export type { OpenedCommandTabletSessionResponseDto } from './models/opened-command-tablet-session-response-dto';
 export type { OrgChartResponseDto } from './models/org-chart-response-dto';
 export type { OrgGroupKind } from './models/org-group-kind';
 export type { OrgGroupResponseDto } from './models/org-group-response-dto';

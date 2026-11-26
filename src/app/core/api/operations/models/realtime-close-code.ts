@@ -5,5 +5,5 @@
 /**
  * TOKEN_EXPIRED: refresh the session, ask another ticket and connect; KIOSK_REVOKED: pair the device again
  */
-export type RealtimeCloseCode = 'TOKEN_EXPIRED' | 'KIOSK_REVOKED';
+export type RealtimeCloseCode = 'TOKEN_EXPIRED' | 'KIOSK_REVOKED' | 'COMMAND_SESSION_ENDED';
 

@@ -3849,6 +3849,322 @@
         ]
       }
     },
+    "/operations/api/command-tablet/incidents": {
+      "get": {
+        "description": "ACTIVE, CONTROLLED and WITHDRAWING, drills too, the newest first. Without a session (X-Kiosk-Token of kind COMMAND). Asked again with If-None-Match after command-tablet.incidents-changed (room command-tablets:<tenantId>).",
+        "operationId": "findAllCommandTabletIncidents",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommandTabletIncidentResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The active emergencies of the fire department, to choose one in the tablet of the command post (contract 37)",
+        "tags": [
+          "Command tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/command-tablet/officers": {
+      "get": {
+        "description": "Active firefighters with an account and incidents:command (any scope). Without search: who is in charge, then who is in the emergency, then the rest by last name, up to 20. With search: by name or last name, up to 8. Never RUT, phone nor email.",
+        "operationId": "findAllCommandTabletOfficers",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "By name or last name (2 characters or more, without accents nor case): up to 8",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommandTabletOfficerResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist (also of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "«¿Quién eres?»: who can enter the tablet of the command post in an emergency (contract 37)",
+        "tags": [
+          "Command tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/command-tablet/sessions": {
+      "post": {
+        "description": "One session per tablet: the previous one ends (REPLACED). If it was of another officer of the same emergency, handedOver true and the log gets «… recibió la tablet de mando 1». With the sessionToken in X-Command-Session (and X-Kiosk-Token), the tablet uses the routes of the officer for that emergency with the permissions of that person. Idempotent by id: the same session with a new token (the PIN is asked again).",
+        "operationId": "createCommandTabletSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommandTabletSessionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedCommandTabletSessionResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AN_OFFICER: without incidents:command",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist, or FIREFIGHTER_NOT_FOUND (also of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED; ID_CONFLICT (the id with another tablet, person or emergency); COMMAND_SESSION_ENDED { reason } (the id of a session that ended)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PIN_NOT_SET («Créalo en la app, en Mi perfil»); COMMAND_TABLET_DISABLED (commanderDevices)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { scope: FIREFIGHTER | KIOSK, lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Enter the tablet of the command post with the name and the PIN of an officer (contract 37)",
+        "tags": [
+          "Command tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/command-tablet/sessions/current": {
+      "get": {
+        "description": "Its expiry (12 h after the last use; each use renews it) and isCommander («Ya no estás a cargo»).",
+        "operationId": "findCommandTabletSession",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandTabletSessionResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "commandSession": []
+          },
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The open session of the tablet of the command post (contract 37)",
+        "tags": [
+          "Command tablet (device)"
+        ]
+      },
+      "delete": {
+        "description": "The tablet goes back to the officers of the emergency. Idempotent: a session that already ended also answers 204.",
+        "operationId": "deleteCommandTabletSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCommandTabletSessionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "commandSession": []
+          },
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "«Salir» of the tablet of the command post, or its close after 30 minutes without use (contract 37)",
+        "tags": [
+          "Command tablet (device)"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}": {
       "get": {
         "description": "Dispatches with their status, coverage of the minimum resources, notices to institutions (pending and done) and the first departure. With If-None-Match: 304 if nothing changed.",
@@ -5165,7 +5481,7 @@
     },
     "/operations/api/kiosks": {
       "post": {
-        "description": "The tablet collects its token in GET /kiosk-pairings/{id}. The code is used once. With vehicleId, the tablet the vehicle had is revoked (one active per vehicle).",
+        "description": "The tablet collects its token in GET /kiosk-pairings/{id}. The code is used once. With vehicleId, the tablet the vehicle had is revoked (one active per vehicle). kind COMMAND (contract 37) needs COMMAND_TABLET in the commander devices of the fire department.",
         "operationId": "createKiosk",
         "parameters": [],
         "requestBody": {
@@ -5190,7 +5506,7 @@
             }
           },
           "400": {
-            "description": "KIOSK_TARGET_REQUIRED: stationId or vehicleId, one of the two",
+            "description": "KIOSK_TARGET_REQUIRED: stationId or vehicleId, one of the two (none with kind COMMAND)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5220,7 +5536,7 @@
             }
           },
           "422": {
-            "description": "KIOSK_PAIRING_INVALID: does not exist, expired or already used",
+            "description": "KIOSK_PAIRING_INVALID: does not exist, expired or already used; COMMAND_TABLET_DISABLED: kind COMMAND without COMMAND_TABLET in the settings (the code is not used)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5245,7 +5561,7 @@
             "bearer": []
           }
         ],
-        "summary": "Pair a tablet: the code it shows and its station (kiosk) or its vehicle (vehicle tablet)",
+        "summary": "Pair a tablet: the code it shows and its station (kiosk), its vehicle (vehicle tablet) or kind COMMAND (tablet of the command post)",
         "tags": [
           "Kiosks"
         ],
@@ -17084,6 +17400,10 @@
       "description": ""
     },
     {
+      "name": "Command tablet (device)",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -17144,6 +17464,11 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Kiosk-Token"
+      },
+      "commandSession": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Command-Session"
       }
     },
     "schemas": {
@@ -21102,7 +21427,8 @@
         "enum": [
           "COMMAND_VEHICLE_TABLET",
           "FIRST_VEHICLE_TABLET",
-          "PHONE"
+          "PHONE",
+          "COMMAND_TABLET"
         ]
       },
       "IncidentCommandResponseDto": {
@@ -22625,7 +22951,7 @@
           "commanderDevices": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 3,
+            "maxItems": 4,
             "items": {
               "$ref": "#/components/schemas/CommanderDevice"
             }
@@ -22766,7 +23092,8 @@
           "SELF",
           "DISPATCH_CENTER",
           "VEHICLE_TABLET",
-          "TRANSFER"
+          "TRANSFER",
+          "COMMAND_TABLET"
         ]
       },
       "IncidentCommanderResponseDto": {
@@ -24863,6 +25190,359 @@
           "occurredAt"
         ]
       },
+      "CommandTabletIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "CommandTabletCommanderResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Soto"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "since"
+        ]
+      },
+      "CommandTabletIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97,
+            "description": "The number of its series (S-… in drills)"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "status": {
+            "description": "ACTIVE, CONTROLLED or WITHDRAWING",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "type": {
+            "nullable": true,
+            "description": "The confirmed type, or the preliminary one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandTabletIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Av. Grecia 1234, Ñuñoa"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "commander": {
+            "nullable": true,
+            "description": "Who is in charge (7-0), or null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandTabletCommanderResponseDto"
+              }
+            ]
+          },
+          "activeMaydays": {
+            "type": "number",
+            "example": 0,
+            "description": "MAYDAY in ACTIVE (contract 36)"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "isDrill",
+          "status",
+          "type",
+          "address",
+          "createdAt",
+          "commander",
+          "activeMaydays"
+        ]
+      },
+      "CommandTabletOfficerResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Capitán Juan Soto",
+            "description": "With its cargo of command, if it has one"
+          },
+          "rank": {
+            "type": "string",
+            "nullable": true,
+            "example": "Capitán"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "hasServicePin": {
+            "type": "boolean",
+            "description": "false: «Créalo en la app, en Mi perfil» (it cannot enter)"
+          },
+          "inIncident": {
+            "type": "boolean",
+            "description": "With attendance in the emergency (without removal)"
+          },
+          "isCommander": {
+            "type": "boolean",
+            "description": "In charge (7-0) now"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "rank",
+          "companyNumber",
+          "hasServicePin",
+          "inIncident",
+          "isCommander"
+        ]
+      },
+      "CreateCommandTabletSessionRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: the same id again gives the same session with a new token"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "example": "1234",
+            "description": "The service PIN (4 digits); never in logs nor responses"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "pin",
+          "incidentId"
+        ]
+      },
+      "CommandTabletSessionOfficerResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Capitán Juan Soto"
+          },
+          "rank": {
+            "type": "string",
+            "nullable": true,
+            "example": "Capitán"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "rank"
+        ]
+      },
+      "CommandTabletSessionIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97
+          },
+          "isDrill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "isDrill"
+        ]
+      },
+      "CommandTabletSessionKioskResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Tablet de mando 1"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "OpenedCommandTabletSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "12 h after the last use (each use renews it); when it ended, if it did"
+          },
+          "officer": {
+            "$ref": "#/components/schemas/CommandTabletSessionOfficerResponseDto"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/CommandTabletSessionIncidentResponseDto"
+          },
+          "kiosk": {
+            "$ref": "#/components/schemas/CommandTabletSessionKioskResponseDto"
+          },
+          "isCommander": {
+            "type": "boolean",
+            "description": "In charge now; false: «Ya no estás a cargo» (the command was transferred)"
+          },
+          "sessionToken": {
+            "type": "string",
+            "description": "Send it in X-Command-Session (with X-Kiosk-Token), never in Authorization. Only here"
+          },
+          "handedOver": {
+            "type": "boolean",
+            "description": "The previous session of the tablet was of another officer of the same emergency («… recibió la tablet»)"
+          }
+        },
+        "required": [
+          "sessionId",
+          "startedAt",
+          "expiresAt",
+          "officer",
+          "incident",
+          "kiosk",
+          "isCommander",
+          "sessionToken",
+          "handedOver"
+        ]
+      },
+      "CommandTabletSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "12 h after the last use (each use renews it); when it ended, if it did"
+          },
+          "officer": {
+            "$ref": "#/components/schemas/CommandTabletSessionOfficerResponseDto"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/CommandTabletSessionIncidentResponseDto"
+          },
+          "kiosk": {
+            "$ref": "#/components/schemas/CommandTabletSessionKioskResponseDto"
+          },
+          "isCommander": {
+            "type": "boolean",
+            "description": "In charge now; false: «Ya no estás a cargo» (the command was transferred)"
+          }
+        },
+        "required": [
+          "sessionId",
+          "startedAt",
+          "expiresAt",
+          "officer",
+          "incident",
+          "kiosk",
+          "isCommander"
+        ]
+      },
+      "CommandTabletExitReason": {
+        "type": "string",
+        "enum": [
+          "LOGGED_OUT",
+          "INACTIVE"
+        ],
+        "description": "LOGGED_OUT («Salir», by default) or INACTIVE (30 minutes without use, with signal)"
+      },
+      "DeleteCommandTabletSessionRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "LOGGED_OUT («Salir», by default) or INACTIVE (30 minutes without use, with signal)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommandTabletExitReason"
+              }
+            ]
+          }
+        }
+      },
       "DispatchPositionResponseDto": {
         "type": "object",
         "properties": {
@@ -26649,7 +27329,8 @@
           "MAYDAY_UPDATED",
           "MAYDAY_RESCUE_SENT",
           "MAYDAY_LOCATED",
-          "MAYDAY_RESOLVED"
+          "MAYDAY_RESOLVED",
+          "COMMAND_TABLET_HANDED_OVER"
         ]
       },
       "IncidentEventCategory": {
@@ -26720,6 +27401,36 @@
         },
         "required": [
           "code",
+          "name"
+        ]
+      },
+      "KioskKind": {
+        "type": "string",
+        "enum": [
+          "STATION",
+          "VEHICLE",
+          "COMMAND"
+        ],
+        "description": "COMMAND: the tablet of the command post"
+      },
+      "IncidentEventDeviceResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "COMMAND: the tablet of the command post",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Tablet de mando 1"
+          }
+        },
+        "required": [
+          "kind",
           "name"
         ]
       },
@@ -26806,6 +27517,15 @@
             "format": "uuid",
             "nullable": true,
             "description": "The event it corrects"
+          },
+          "device": {
+            "nullable": true,
+            "description": "Contract 37: recorded from the tablet of the command post («desde la tablet de mando 1»); null otherwise",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentEventDeviceResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -26821,7 +27541,8 @@
           "reportedBy",
           "radioCode",
           "author",
-          "amendsEventId"
+          "amendsEventId",
+          "device"
         ]
       },
       "IncidentEventsPageResponseDto": {
@@ -28605,14 +29326,6 @@
           "companyNumbers"
         ]
       },
-      "KioskKind": {
-        "type": "string",
-        "enum": [
-          "STATION",
-          "VEHICLE"
-        ],
-        "description": "Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10)"
-      },
       "KioskVehicleRefResponseDto": {
         "type": "object",
         "properties": {
@@ -28663,15 +29376,21 @@
             "description": "Only with PAIRED"
           },
           "station": {
-            "description": "Only with PAIRED: its station, or the station of the vehicle",
+            "nullable": true,
+            "description": "Only with PAIRED: its station, or the station of the vehicle; null in COMMAND",
             "allOf": [
               {
                 "$ref": "#/components/schemas/StationRefResponseDto"
               }
             ]
           },
+          "name": {
+            "type": "string",
+            "example": "Tablet de mando 1",
+            "description": "Only with PAIRED: the name given in the administration"
+          },
           "kind": {
-            "description": "Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10)",
+            "description": "Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10), COMMAND to /command (contract 37)",
             "allOf": [
               {
                 "$ref": "#/components/schemas/KioskKind"
@@ -28699,6 +29418,14 @@
             "type": "string",
             "example": "K7M2QX",
             "description": "The code shown by the tablet (with or without hyphen, any case)"
+          },
+          "kind": {
+            "description": "Without it, from stationId or vehicleId. COMMAND: the tablet of the command post (contract 37), without stationId nor vehicleId",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
           },
           "stationId": {
             "type": "string",
@@ -28785,6 +29512,43 @@
           "pendingKeys"
         ]
       },
+      "KioskSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "officerName": {
+            "type": "string",
+            "example": "Juan Soto"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 97,
+            "description": "The number of its series (S-… in drills)"
+          },
+          "isDrill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "officerName",
+          "since",
+          "incidentId",
+          "incidentNumber",
+          "isDrill"
+        ]
+      },
       "KioskResponseDto": {
         "type": "object",
         "properties": {
@@ -28797,7 +29561,7 @@
             "example": "Tablet hall"
           },
           "kind": {
-            "description": "STATION: kiosk of a station; VEHICLE: tablet of a vehicle",
+            "description": "STATION: kiosk of a station; VEHICLE: tablet of a vehicle; COMMAND: tablet of the command post (contract 37)",
             "allOf": [
               {
                 "$ref": "#/components/schemas/KioskKind"
@@ -28805,7 +29569,8 @@
             ]
           },
           "station": {
-            "description": "Its station, or the station of the vehicle",
+            "nullable": true,
+            "description": "Its station, or the station of the vehicle; null only in COMMAND",
             "allOf": [
               {
                 "$ref": "#/components/schemas/StationRefResponseDto"
@@ -28849,6 +29614,15 @@
                 "$ref": "#/components/schemas/LastDeviceCheckResponseDto"
               }
             ]
+          },
+          "session": {
+            "nullable": true,
+            "description": "Contract 37: who has the tablet of the command post open now; null without a session and in the other kinds",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskSessionResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -28861,7 +29635,8 @@
           "pairedBy",
           "lastSeenAt",
           "revokedAt",
-          "lastDeviceCheck"
+          "lastDeviceCheck",
+          "session"
         ]
       },
       "KioskListItemResponseDto": {
@@ -28876,7 +29651,7 @@
             "example": "Tablet hall"
           },
           "kind": {
-            "description": "STATION: kiosk of a station; VEHICLE: tablet of a vehicle",
+            "description": "STATION: kiosk of a station; VEHICLE: tablet of a vehicle; COMMAND: tablet of the command post (contract 37)",
             "allOf": [
               {
                 "$ref": "#/components/schemas/KioskKind"
@@ -28884,7 +29659,8 @@
             ]
           },
           "station": {
-            "description": "Its station, or the station of the vehicle",
+            "nullable": true,
+            "description": "Its station, or the station of the vehicle; null only in COMMAND",
             "allOf": [
               {
                 "$ref": "#/components/schemas/StationRefResponseDto"
@@ -28928,6 +29704,15 @@
                 "$ref": "#/components/schemas/LastDeviceCheckResponseDto"
               }
             ]
+          },
+          "session": {
+            "nullable": true,
+            "description": "Contract 37: who has the tablet of the command post open now; null without a session and in the other kinds",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskSessionResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -28940,7 +29725,8 @@
           "pairedBy",
           "lastSeenAt",
           "revokedAt",
-          "lastDeviceCheck"
+          "lastDeviceCheck",
+          "session"
         ]
       },
       "PersonTag": {
@@ -29915,7 +30701,9 @@
           "premises.updated",
           "field-note.created",
           "field-note.reviewed",
-          "dispatch.eta-updated"
+          "dispatch.eta-updated",
+          "command-tablet.incidents-changed",
+          "command-tablet.session-ended"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -30104,7 +30892,8 @@
         "type": "string",
         "enum": [
           "TOKEN_EXPIRED",
-          "KIOSK_REVOKED"
+          "KIOSK_REVOKED",
+          "COMMAND_SESSION_ENDED"
         ],
         "description": "TOKEN_EXPIRED: refresh the session, ask another ticket and connect; KIOSK_REVOKED: pair the device again"
       },
@@ -37373,7 +38162,8 @@
           "INVALID_PERSONNEL_FIELDS",
           "MAYDAY_NOT_FOUND",
           "MAYDAY_CLOSED",
-          "INVALID_MAYDAY_FIELDS"
+          "INVALID_MAYDAY_FIELDS",
+          "COMMAND_SESSION_ENDED"
         ]
       },
       "CommandEventWarningCode": {

@@ -6,7 +6,7 @@ import { CompanyResponseDto, KioskListItemResponseDto, KioskResponseDto, Station
 
 export type Station = Readonly<StationResponseDto>;
 export type Company = Readonly<CompanyResponseDto>;
-/** Marcador del cuartel (contrato 09, `kind: STATION`) o tablet de un carro (contrato 10, `kind: VEHICLE`). */
+/** Marcador del cuartel (contrato 09, `STATION`), tablet de un carro (contrato 10, `VEHICLE`) o de mando (contrato 37, `COMMAND`). */
 export type Kiosk = Readonly<KioskListItemResponseDto>;
 export type StationVehicle = Readonly<VehicleListItemResponseDto>;
 
@@ -41,6 +41,11 @@ export class StationsService {
   /** Canjea el código que muestra la tablet en `/unit/pair` (contrato 10). Revoca la tablet anterior del carro. */
   pairVehicleTablet(vehicleId: string, pairingCode: string, name: string): Observable<KioskResponseDto> {
     return this.#api.invoke(createKiosk, { body: { vehicleId, pairingCode, name } });
+  }
+
+  /** Canjea el código de una tablet de mando (contrato 37): sin cuartel ni carro, emparejada al cuerpo. */
+  pairCommandTablet(pairingCode: string, name: string): Observable<KioskResponseDto> {
+    return this.#api.invoke(createKiosk, { body: { kind: 'COMMAND', pairingCode, name } });
   }
 
   /** Su token deja de servir (KIOSK_REVOKED) y la tablet vuelve a pedir código. */

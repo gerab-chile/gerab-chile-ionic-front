@@ -8,5 +8,6 @@ import { RealtimeCloseCode } from './realtime-close-code';
  */
 export const REALTIME_CLOSE_CODE: RealtimeCloseCode[] = [
   'TOKEN_EXPIRED',
-  'KIOSK_REVOKED'
+  'KIOSK_REVOKED',
+  'COMMAND_SESSION_ENDED'
 ];

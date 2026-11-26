@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { CommandDeviceStore } from 'src/app/modules/command/data-access/command-device.store';
 import { readApiError } from 'src/app/core/utils';
 import { catchError, EMPTY, filter, interval, startWith, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -62,6 +63,7 @@ export class KioskPairComponent {
   readonly #device = inject(KioskDeviceStore);
   readonly #unitDevice = inject(UnitDeviceStore);
   readonly #router = inject(Router);
+  readonly #commandDevice = inject(CommandDeviceStore);
   readonly #destroyRef = inject(DestroyRef);
 
   protected readonly steps = [
@@ -92,7 +94,12 @@ export class KioskPairComponent {
       )
       .subscribe((status) => {
         if (status.status === 'EXPIRED') return this.$expired.set(true);
-        const { kioskToken, station, tenantName, vehicle } = status;
+        const { kioskToken, name, station, tenantName, vehicle } = status;
+        // El código se canjeó como tablet de mando (contrato 37): esta tablet pasa a serlo.
+        if (status.status === 'PAIRED' && status.kind === 'COMMAND' && kioskToken && tenantName) {
+          this.#commandDevice.save({ kioskToken, name: name ?? 'Tablet de mando', tenantName });
+          return void this.#router.navigate(['/command'], { replaceUrl: true });
+        }
         if (status.status !== 'PAIRED' || !kioskToken || !station || !tenantName) return;
         // El código se canjeó para un carro (contrato 10): esta tablet pasa a ser la del carro.
         if (status.kind === 'VEHICLE' && vehicle) {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
 import { CommandBoardStore, taskText } from 'src/app/shared/command-board';
 import { applyPendingMaydays, MAYDAY_EVENT_TYPES, MaydayComponent, MaydayEventInput, PendingMaydayEvent, RescueUnit } from 'src/app/shared/mayday';
 import { PersonnelStore } from 'src/app/shared/personnel';
@@ -28,6 +28,8 @@ const ACTIVE_STATUSES = new Set(['ALERTED', 'EN_ROUTE', 'ON_SCENE']);
         [canStartCheck]="$canCommand() && !!$personnel()"
         [editable]="!data.incident.operationallyClosedAt && data.incident.status !== 'CLOSED'"
         [button]="$button()"
+        [compact]="$compact()"
+        [sound]="$sound()"
         (send)="send($event)"
         (startCheck)="startCheck()" />
     }
@@ -42,6 +44,9 @@ export class OfficerMaydayComponent {
   readonly incidentId = input.required<string>();
   /** «Bombero en peligro» en esta pantalla. */
   readonly $button = input(true, { alias: 'button' });
+  /** Franjas chicas y sin sirena: encima de otra pantalla que ya la muestra (la tablet de mando, contrato 37). */
+  readonly $compact = input(false, { alias: 'compact', transform: booleanAttribute });
+  readonly $sound = input(true, { alias: 'sound' });
 
   protected readonly $now = signal(new Date());
   protected readonly $personnel = computed(() => this.#personnel?.$personnel() ?? null);

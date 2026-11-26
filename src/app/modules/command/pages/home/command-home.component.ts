@@ -1,0 +1,401 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
+import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
+import { OfficerMaydayComponent } from 'src/app/modules/officer/ui/officer-mayday.component';
+import { commandModeLabel, commanderTitle } from 'src/app/shared/command';
+import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, boardPeople, CommandBoardComponent, CommandBoardStore, PendingBoardEvent, taskText } from 'src/app/shared/command-board';
+import {
+  applyPendingPersonnel,
+  PendingPersonnelEvent,
+  PERSONNEL_EVENT_TYPES,
+  PERSONNEL_WARNING_LABELS,
+  PersonnelBoardComponent,
+  PersonnelEventInput,
+  PersonnelStore,
+  PersonnelSummaryComponent,
+  PersonnelUnitTask,
+} from 'src/app/shared/personnel';
+import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
+import {
+  aedMarkState,
+  ButtonComponent,
+  ConfirmService,
+  HeadingComponent,
+  IconComponent,
+  MapAed,
+  MapHydrant,
+  MapMarker,
+  MapMarkerTone,
+  MapPoint,
+  NoticeComponent,
+  SKELETONS,
+  ToastService,
+  TplTabletUnitComponent,
+  UnitHeaderComponent,
+} from 'src/ui';
+import { COMMAND_REJECTION_LABELS, OfficerPanelStore, stopwatch } from '../../../officer/data-access';
+import { CommandDeviceStore, CommandExitReason, CommandTabletApi } from '../../data-access';
+
+const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COMMAND_TRANSFERRED', 'COMMAND_REQUESTED', 'ORG_POSITION_SET', 'ORG_GROUP_SAVED', 'ORG_GROUP_REMOVED', 'INITIAL_REPORT_SAVED']);
+const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'warning', ON_SCENE: 'alarm', LEAVING_SCENE: 'neutral', IN_STATION: 'success', OUT_OF_SERVICE: 'inactive' };
+/** Decisión 5: 30 minutos sin tocar la pantalla, con señal, y vuelve a «¿Quién eres?». */
+const INACTIVE_MS = 30 * 60_000;
+
+/**
+ * La pantalla de mando de la tablet (T-131 · contrato 37): el tablero de `tablet-comando-01` con el mapa táctico al
+ * centro, «Personal en zona» y los hitos; el control de personal de `tablet-comando-02` a pantalla completa; y la
+ * franja y la hoja del MAYDAY. Todo por las rutas del oficial con la sesión de quien ingresó y su cola sin señal. Al
+ * transferir el mando, la tablet pasa a quien recibe con su PIN.
+ */
+@Component({
+  selector: 'app-command-home',
+  imports: [
+    ...SKELETONS,
+    ButtonComponent,
+    CommandBoardComponent,
+    HeadingComponent,
+    IconComponent,
+    NoticeComponent,
+    OfficerMaydayComponent,
+    PersonnelBoardComponent,
+    PersonnelSummaryComponent,
+    TacticalMapComponent,
+    TplTabletUnitComponent,
+    UnitHeaderComponent,
+  ],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'contents' },
+  template: `
+    @let session = device.$session();
+    <app-tpl-tablet-unit>
+      <app-unit-header
+        tplHeader
+        [tenantName]="device.$pairing()?.tenantName ?? 'el cuerpo'"
+        code="Mando"
+        [title]="$heading()"
+        [detail]="$address()"
+        [status]="$commanderStatus().label"
+        [statusVariant]="$commanderStatus().variant">
+        <ng-container unitHeaderEnd>
+          <span class="text-body-lg text-muted-foreground font-mono whitespace-nowrap">{{ $elapsed() }}</span>
+          @if (outbox.$pendingCount() || outbox.$offline()) {
+            <span class="text-body text-warning flex items-center gap-1.5 whitespace-nowrap" role="status">
+              <app-icon [name]="outbox.$offline() ? 'wifi-off' : 'clock'" [size]="18" />
+              {{ outbox.$offline() ? 'Sin señal' : 'Enviando' }}{{ outbox.$pendingCount() ? ' · ' + outbox.$pendingCount() + ' por enviar' : '' }}
+            </span>
+          }
+          <button app-button type="button" variant="outline" (click)="logout()">
+            <app-icon name="log-out" [size]="20" />
+            {{ session?.officer?.name ?? 'Oficial' }} · Salir
+          </button>
+          <button app-button type="button" variant="text" (click)="toIncidents()">Emergencias</button>
+        </ng-container>
+      </app-unit-header>
+
+      <app-officer-mayday [incidentId]="incidentId()" />
+
+      @for (rejection of $rejections(); track $index) {
+        <app-notice variant="warning" dismissible (dismissed)="outbox.dismissRejections()">«{{ rejection.label }}» no se registró: {{ rejectionText(rejection.code) }}</app-notice>
+      }
+      @for (warning of $warnings(); track $index) {
+        <app-notice variant="info" dismissible (dismissed)="outbox.dismissWarnings()">{{ warning }}</app-notice>
+      }
+      @if ($handover(); as handover) {
+        <app-notice variant="warning" icon="wifi-off">
+          <span class="flex flex-wrap items-center justify-between gap-3">
+            Sin señal: lo que marques queda a nombre de {{ session?.officer?.name }} hasta que {{ handover.name }} ingrese.
+            <button app-button type="button" (click)="handOver()">{{ handover.name }} ingresa ahora</button>
+          </span>
+        </app-notice>
+      }
+
+      @if (panel.$panel(); as data) {
+        @if (!panel.$isCommander()) {
+          <app-notice variant="info" icon="flag">
+            <span class="flex flex-wrap items-center justify-between gap-3">
+              {{ data.commander ? 'A cargo: ' + data.commander.name + '. Ves el tablero; para cambiarlo, toma el mando.' : 'Nadie está a cargo de esta emergencia.' }}
+              <button app-button type="button" (click)="takeCommand()">
+                <app-icon name="flag" [size]="20" />
+                Tomar el mando (7-0)
+              </button>
+            </span>
+          </app-notice>
+        }
+      }
+
+      @if ($board(); as board) {
+        <!-- Con un MAYDAY arriba, el tablero conserva su alto y la pantalla baja (no se aplasta). -->
+        <app-command-board
+          class="flex-1"
+          [class.min-h-svh]="$hasMayday()"
+          [board]="board"
+          [heading]="$heading()"
+          [subheading]="$address()"
+          [elapsed]="$elapsed()"
+          [now]="$now()"
+          [editable]="$editable()"
+          [milestones]="$editable()"
+          (send)="send($event)">
+          <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="$personnelOpen.set(true)" />
+          @if ($center(); as center) {
+            <app-tactical-map
+              boardMap
+              class="rounded-card border-border h-full min-h-96 border"
+              [label]="'Mapa táctico de la ' + $heading()"
+              [center]="center"
+              [map]="tactical.$map()"
+              [markers]="$markers()"
+              [hydrants]="$hydrants()"
+              [aeds]="$aeds()"
+              [vehiclePoints]="$vehiclePoints()"
+              [writer]="writer" />
+          } @else {
+            <app-notice boardMap variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
+          }
+        </app-command-board>
+      } @else if (board.$failed() || panel.$loadError()) {
+        <app-notice variant="critical">No pudimos abrir el tablero. La tablet sigue intentando; lo que marques se guarda y se enviará al recuperar la señal.</app-notice>
+        <button app-button type="button" variant="tonal" class="self-start" (click)="board.refresh()"><app-icon name="rotate-ccw" [size]="20" />Reintentar</button>
+      } @else {
+        <div role="status"><span class="sr-only">Cargando el tablero de mando…</span><app-skeleton size="3xl" shape="card" /></div>
+      }
+    </app-tpl-tablet-unit>
+
+    @if ($personnelOpen()) {
+      <div class="bg-background fixed inset-0 z-40 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="command-personnel-title">
+        <header class="border-border flex items-center gap-3 border-b px-4 py-2">
+          <h2 id="command-personnel-title" app-heading level="card-title" class="grow">Personal y ERA · {{ $heading() }}</h2>
+          <button app-button type="button" variant="outline" (click)="$personnelOpen.set(false)">
+            <app-icon name="x" [size]="20" />
+            Cerrar
+          </button>
+        </header>
+        <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+          <app-officer-mayday #personnelMayday compact [sound]="false" [button]="false" [incidentId]="incidentId()" />
+          @if ($personnel(); as data) {
+            @if (!$canAccount() && !data.frozen) {
+              <app-notice variant="info">El control de personal lo hace quien está a cargo. Puedes anotar entradas, lecturas y salidas con ERA.</app-notice>
+            }
+            <app-personnel-board
+              [personnel]="data"
+              [now]="$now()"
+              [tasks]="$tasks()"
+              [canAccount]="$canAccount()"
+              [canEra]="true"
+              [mayday]="true"
+              [inMayday]="personnelMayday.$inMayday()"
+              (send)="send($event)"
+              (declareMayday)="personnelMayday.declare([$event])" />
+          } @else {
+            <div role="status"><span class="sr-only">Cargando el control de personal…</span><app-skeleton size="3xl" shape="card" /></div>
+          }
+        </div>
+      </div>
+    }
+  `,
+})
+export class CommandHomeComponent {
+  readonly #router = inject(Router);
+  readonly #api = inject(CommandTabletApi);
+  readonly #confirm = inject(ConfirmService);
+  readonly #toast = inject(ToastService);
+  readonly #realtime = inject(RealtimeService);
+  protected readonly device = inject(CommandDeviceStore);
+  protected readonly panel = inject(OfficerPanelStore);
+  protected readonly outbox = this.panel.outbox;
+  protected readonly board = inject(CommandBoardStore);
+  readonly #personnel = inject(PersonnelStore);
+  protected readonly tactical = inject(TacticalMapStore);
+
+  readonly incidentId = input.required<string>();
+
+  protected readonly $now = signal(new Date());
+  protected readonly $personnelOpen = signal(false);
+  /** Transferencia sin señal: la tablet sigue a nombre de quien entregó hasta que quien recibe ingrese. */
+  protected readonly $handover = signal<Readonly<{ firefighterId: string; name: string }> | null>(null);
+
+  protected readonly $elapsed = computed(() => stopwatch(this.panel.$elapsed()));
+  protected readonly $heading = computed(() => {
+    const incident = this.panel.$panel()?.incident;
+    const session = this.device.$session();
+    const type = incident?.confirmedType ?? incident?.type ?? incident?.preliminaryType;
+    if (type) return `${type.code} ${type.name}`;
+    const drill = incident?.isDrill ?? session?.isDrill;
+    const number = incident?.number ?? session?.incidentNumber;
+    return number === undefined ? 'Emergencia' : drill ? `Simulacro S-${number}` : `Emergencia N° ${number}`;
+  });
+  protected readonly $address = computed(() => this.panel.$panel()?.incident?.address?.label ?? null);
+  protected readonly $commanderStatus = computed(() => {
+    const panel = this.panel.$panel();
+    const title = commanderTitle(panel?.command?.effectiveSci);
+    const mode = commandModeLabel(panel?.command?.effectiveSci, panel?.incident?.isDrill);
+    if (this.panel.$isCommander()) return { label: `${title}: tú${mode ? ' · ' + mode : ''}`, variant: 'success' as const };
+    return panel?.commander ? { label: `${title}: ${panel.commander.name}`, variant: 'neutral' as const } : { label: 'Sin nadie a cargo', variant: 'warning' as const };
+  });
+  protected readonly $editable = computed(() => this.panel.$isCommander() && !this.board.$board()?.frozen);
+  protected readonly $hasMayday = computed(() => !!this.panel.$panel()?.maydays?.some((mayday) => mayday.status === 'ACTIVE'));
+
+  /** Lo del tablero que se marcó en la tablet y todavía no llega (o llegó y el tablero aún no lo trae). */
+  protected readonly $board = computed(() => {
+    const board = this.board.$board();
+    if (!board) return null;
+    const id = this.incidentId();
+    const updatedAt = board.updatedAt ? Date.parse(board.updatedAt) : 0;
+    const settled = this.outbox.$settled().filter((entry) => entry.at > updatedAt).map((entry) => entry.item);
+    const pending: PendingBoardEvent[] = [...settled, ...this.outbox.$events()]
+      .filter((item) => item.incidentId === id && BOARD_TYPES.has(item.event.type))
+      .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as BoardEventInput }));
+    return applyPending(board, pending, this.device.$session()?.officer.name ?? 'Tú');
+  });
+
+  protected readonly $tasks = computed<Record<string, PersonnelUnitTask>>(() =>
+    Object.fromEntries((this.board.$board()?.units ?? []).filter((unit) => unit.task).map((unit) => [unit.dispatchId, { kind: unit.task!.kind, text: taskText(unit.task) }])),
+  );
+  /** Quien está a cargo o, con SCI completo, el oficial de seguridad del organigrama. */
+  protected readonly $canAccount = computed(() => {
+    if (this.panel.$isCommander()) return true;
+    const board = this.board.$board();
+    const me = this.panel.$panel()?.me.firefighterId;
+    return !!me && board?.command.effectiveSci === 'FULL' && board.orgChart.positions.some((item) => item.position === 'SAFETY_OFFICER' && item.firefighterId === me);
+  });
+  protected readonly $personnel = computed(() => {
+    const personnel = this.#personnel.$personnel();
+    if (!personnel) return null;
+    const id = this.incidentId();
+    const updatedAt = personnel.updatedAt ? Date.parse(personnel.updatedAt) : 0;
+    const settled = this.outbox.$settled().filter((entry) => entry.at > updatedAt).map((entry) => entry.item);
+    const pending: PendingPersonnelEvent[] = [...settled, ...this.outbox.$events()]
+      .filter((item) => item.incidentId === id && PERSONNEL_EVENT_TYPES.has(item.event.type))
+      .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as PersonnelEventInput }));
+    const tasks = this.$tasks();
+    return applyPendingPersonnel(personnel, pending, this.device.$session()?.officer.name ?? 'Tú', (dispatchId) => (dispatchId ? (tasks[dispatchId]?.kind ?? null) : null));
+  });
+
+  protected readonly $rejections = computed(() => this.outbox.$rejections().filter((item) => item.incidentId === this.incidentId()));
+  protected readonly $warnings = computed(() =>
+    this.outbox
+      .$warnings()
+      .filter((item) => item.incidentId === this.incidentId())
+      .flatMap((item) => item.warnings.map((code) => BOARD_WARNING_LABELS[code] ?? PERSONNEL_WARNING_LABELS[code]).filter(Boolean)),
+  );
+
+  // ---------- Mapa táctico: las marcas por la API del oficial; grifos y DEA, los cercanos que trae la emergencia ----------
+
+  protected readonly writer: TacticalMapWriter = {
+    save: (draft) => this.tactical.save(draft),
+    remove: (mark) => this.tactical.remove(mark.id),
+    wind: (wind) => this.tactical.wind(wind),
+  };
+  protected readonly $center = computed(() => this.panel.$panel()?.incident.location ?? null);
+  protected readonly $hydrants = computed<MapHydrant[]>(() => {
+    const nearby = this.panel.$panel()?.incident.nearbyHydrants;
+    return [...(nearby?.hydrants ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].map((hydrant) => ({ id: hydrant.id, point: hydrant.location, code: hydrant.code, status: hydrant.status, highlighted: true }));
+  });
+  protected readonly $aeds = computed<MapAed[]>(() => {
+    const nearby = this.panel.$panel()?.incident.nearbyAeds;
+    return [...(nearby?.aeds ?? []), ...(nearby?.nearestOutside ? [nearby.nearestOutside] : [])].map((aed) => ({ id: aed.id, point: aed.location, name: aed.name, state: aedMarkState(aed), highlighted: true }));
+  });
+  protected readonly $markers = computed<MapMarker[]>(() => {
+    const incident = this.panel.$panel()?.incident;
+    if (!incident?.location) return [];
+    const markers: MapMarker[] = [{ id: incident.id, kind: 'incident', point: incident.location, label: '!', title: this.$heading(), tone: 'alarm' }];
+    for (const dispatch of incident.dispatches) {
+      if (!dispatch.position) continue;
+      markers.push({
+        id: dispatch.id,
+        kind: 'vehicle',
+        point: { lat: dispatch.position.lat, lng: dispatch.position.lng },
+        label: dispatch.vehicleCode,
+        title: `${dispatch.vehicleCode} ${VEHICLE_STATUS_LABELS[dispatch.vehicleStatus] ?? ''}`.trim(),
+        tone: TONE[dispatch.vehicleStatus] ?? 'neutral',
+      });
+    }
+    return markers;
+  });
+  protected readonly $vehiclePoints = computed(() => {
+    const points = new Map<string, MapPoint>();
+    for (const dispatch of this.panel.$panel()?.incident.dispatches ?? []) if (dispatch.position) points.set(dispatch.vehicleId, { lat: dispatch.position.lat, lng: dispatch.position.lng });
+    return points;
+  });
+
+  constructor() {
+    effect(() => this.panel.connect(this.incidentId()));
+    effect(() => this.board.connect(this.incidentId()));
+    effect(() => this.#personnel.connect(this.incidentId()));
+    effect(() => this.tactical.connect(this.incidentId()));
+    // Sin señal no se cierra sola: no habría cómo verificar el PIN para volver a entrar.
+    let lastUse = Date.now();
+    const used = () => (lastUse = Date.now());
+    for (const type of ['pointerdown', 'keydown'] as const) document.addEventListener(type, used, { passive: true });
+    const timer = setInterval(() => {
+      this.$now.set(new Date());
+      if (Date.now() - lastUse >= INACTIVE_MS && navigator.onLine && !this.outbox.$offline()) void this.#end('INACTIVE');
+    }, 5_000);
+    // Volvió la señal después de una transferencia: quien recibe ingresa con su PIN.
+    effect(() => {
+      const handover = this.$handover();
+      if (handover && !this.outbox.$offline() && !this.outbox.$pendingCount()) this.handOver();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      for (const type of ['pointerdown', 'keydown'] as const) document.removeEventListener(type, used);
+    });
+  }
+
+  protected send(event: BoardEventInput | PersonnelEventInput) {
+    void this.outbox.enqueue(this.incidentId(), event);
+    if (event.type !== 'COMMAND_TRANSFERRED') return;
+    // Decisión 4: la tablet pasa a quien recibe el mando, con su PIN.
+    const board = this.board.$board();
+    const name = (board ? boardPeople(board).find((person) => person.firefighterId === event.toFirefighterId)?.name : null) ?? 'quien recibe';
+    this.$handover.set({ firefighterId: event.toFirefighterId, name });
+    if (!this.outbox.$offline()) this.handOver();
+  }
+
+  protected async takeCommand() {
+    const other = this.panel.$panel()?.commander;
+    if (other && !this.panel.$isCommander()) {
+      const ok = await this.#confirm.ask({
+        title: 'Tomar el mando',
+        message: `Hoy está a cargo ${other.name}. Si tomas el mando, la transferencia queda en la bitácora y la central la ve.`,
+        confirmText: 'Tomar el mando',
+      });
+      if (!ok) return;
+    }
+    await this.outbox.enqueue(this.incidentId(), { type: 'TAKE_COMMAND' });
+    this.#toast.show('Tomaste el mando (7-0) desde la tablet de mando. La central lo ve en la emergencia.', 'success');
+  }
+
+  /** «Entrega la tablet a …»: la sesión actual sigue hasta que quien recibe escriba su PIN. */
+  protected handOver() {
+    const handover = this.$handover();
+    if (!handover) return;
+    this.$handover.set(null);
+    void this.#router.navigate(['/command', this.incidentId(), 'who'], { state: { handTo: handover.firefighterId, handName: handover.name } });
+  }
+
+  protected logout() {
+    void this.#end('LOGGED_OUT');
+  }
+
+  protected toIncidents() {
+    void this.#router.navigate(['/command'], { state: { stay: true } });
+  }
+
+  async #end(reason: CommandExitReason) {
+    const session = this.device.$session();
+    if (!session) return;
+    // Lo pendiente de la cola sale igual con su sesión: el backend lo acepta si se marcó mientras estaba abierta.
+    await firstValueFrom(this.#api.endSession(reason, session.sessionToken)).catch(() => undefined);
+    this.device.clearSession();
+    this.#realtime.reconnect();
+    void this.#router.navigate(['/command', this.incidentId(), 'who'], { replaceUrl: true, state: { ended: reason } });
+  }
+
+  protected rejectionText(code: string): string {
+    return (COMMAND_REJECTION_LABELS as Record<string, string>)[code] ?? 'el backend lo rechazó.';
+  }
+}

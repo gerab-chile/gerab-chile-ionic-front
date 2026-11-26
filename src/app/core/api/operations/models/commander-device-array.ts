@@ -9,5 +9,6 @@ import { CommanderDevice } from './commander-device';
 export const COMMANDER_DEVICE: CommanderDevice[] = [
   'COMMAND_VEHICLE_TABLET',
   'FIRST_VEHICLE_TABLET',
-  'PHONE'
+  'PHONE',
+  'COMMAND_TABLET'
 ];

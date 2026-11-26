@@ -8,7 +8,7 @@ import { StationRefResponseDto } from '../models/station-ref-response-dto';
 export interface KioskPairingStatusResponseDto {
 
   /**
-   * Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10)
+   * Only with PAIRED: STATION goes to /kiosk, VEHICLE to the vehicle tablet (contract 10), COMMAND to /command (contract 37)
    */
   kind?: KioskKind;
 
@@ -18,9 +18,14 @@ export interface KioskPairingStatusResponseDto {
   kioskToken?: string;
 
   /**
-   * Only with PAIRED: its station, or the station of the vehicle
+   * Only with PAIRED: the name given in the administration
    */
-  station?: StationRefResponseDto;
+  name?: string;
+
+  /**
+   * Only with PAIRED: its station, or the station of the vehicle; null in COMMAND
+   */
+  station?: StationRefResponseDto | null;
   status: KioskPairingState;
 
   /**

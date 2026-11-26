@@ -42,6 +42,11 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/unit/unit.routes'),
   },
   {
+    // Tablet de mando: emparejada al cuerpo, el oficial entra con su nombre y PIN (contrato 37).
+    path: 'command',
+    loadChildren: () => import('./modules/command/command.routes'),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

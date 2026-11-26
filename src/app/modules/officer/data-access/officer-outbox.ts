@@ -1,11 +1,18 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { COMMAND_SESSION } from 'src/app/core/interceptor/kiosk.interceptor';
 import { firstValueFrom } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
 import { OfficerApi } from './officer.api';
 import { CommandEvent, CommandEventInput, CommandEventResult, CommandEventWarningCode, FieldReportSave, FieldValue, PendingPhoto } from './officer.models';
 
 const DB = 'gerab-officer';
+
+/**
+ * La tablet de mando (contrato 37) usa esta misma cola con su propia base y la sesión del oficial ingresado: cada evento
+ * guarda la sesión en que se registró y sale con ella, aunque después entre otro oficial.
+ */
+export const OFFICER_OUTBOX_OPTIONS = new InjectionToken<Readonly<{ db: string; session: () => string | null }>>('OFFICER_OUTBOX_OPTIONS');
 const EVENTS = 'events';
 const FIELDS = 'fields';
 const PHOTOS = 'photos';
@@ -16,7 +23,7 @@ const RETRY_MS = 5000;
 /** Más que una vuelta del panel (5 s) con su demora. */
 const SETTLED_MS = 60_000;
 
-export type QueuedCommandEvent = Readonly<{ incidentId: string; event: CommandEvent; queuedAt: string }>;
+export type QueuedCommandEvent = Readonly<{ incidentId: string; event: CommandEvent; queuedAt: string; session?: string }>;
 /** Un campo de la toma de datos escrito en el equipo y todavía no guardado (la clave es `incidentId|key`). */
 export type QueuedField = Readonly<{ id: string; incidentId: string; key: string; value: FieldValue; updatedAt: string }>;
 /** Lo que el backend no aceptó: sale de la cola y queda a la vista con su motivo. */
@@ -35,7 +42,8 @@ export type OfficerWarning = Readonly<{ incidentId: string; event: CommandEvent;
 @Injectable({ providedIn: 'root' })
 export class OfficerOutbox {
   readonly #api = inject(OfficerApi);
-  readonly #db = openDb();
+  readonly #options = inject(OFFICER_OUTBOX_OPTIONS, { optional: true });
+  readonly #db = openDb(this.#options?.db ?? DB);
   readonly #events = signal<readonly QueuedCommandEvent[]>([]);
   readonly #fields = signal<readonly QueuedField[]>([]);
   readonly #photos = signal<readonly PendingPhoto[]>([]);
@@ -64,7 +72,8 @@ export class OfficerOutbox {
 
   async enqueue(incidentId: string, input: CommandEventInput): Promise<CommandEvent> {
     const event: CommandEvent = { ...input, id: crypto.randomUUID(), occurredAt: new Date().toISOString() };
-    const item: QueuedCommandEvent = { incidentId, event, queuedAt: event.occurredAt };
+    const session = this.#options?.session() ?? null;
+    const item: QueuedCommandEvent = { incidentId, event, queuedAt: event.occurredAt, ...(session ? { session } : {}) };
     this.#events.update((queue) => [...queue, item]);
     await this.#put(EVENTS, item);
     void this.flush();
@@ -114,12 +123,12 @@ export class OfficerOutbox {
 
   async #flushEvents() {
     while (this.#events().length) {
-      const incidentId = this.#events()[0]!.incidentId;
+      const { incidentId, session } = this.#events()[0]!;
       const batch = this.#events()
-        .filter((item) => item.incidentId === incidentId)
+        .filter((item) => item.incidentId === incidentId && item.session === session)
         .sort((a, b) => a.event.occurredAt.localeCompare(b.event.occurredAt))
         .slice(0, EVENT_BATCH);
-      const results = await this.#send(incidentId, batch.map((item) => item.event));
+      const results = await this.#send(incidentId, batch.map((item) => item.event), session);
       for (const result of results) {
         const item = batch.find((candidate) => candidate.event.id === result.id);
         if (!item) continue;
@@ -135,15 +144,15 @@ export class OfficerOutbox {
     }
   }
 
-  async #send(incidentId: string, events: readonly CommandEvent[]): Promise<readonly CommandEventResult[]> {
+  async #send(incidentId: string, events: readonly CommandEvent[], session?: string): Promise<readonly CommandEventResult[]> {
     try {
-      return await firstValueFrom(this.#api.sendEvents(incidentId, events));
+      return await firstValueFrom(this.#api.sendEvents(incidentId, events, session ? new HttpContext().set(COMMAND_SESSION, session) : undefined));
     } catch (error) {
       // Un evento mal formado no debe frenar al resto: se manda de a uno y el que falla sale como rechazado.
       if (!isInvalidBody(error)) throw error;
       if (events.length === 1) return [{ id: events[0]!.id, status: 'REJECTED', code: (readApiError(error).code ?? 'INVALID_EVENT') as CommandEventResult['code'], warnings: [] }];
       const results: CommandEventResult[] = [];
-      for (const event of events) results.push(...(await this.#send(incidentId, [event])));
+      for (const event of events) results.push(...(await this.#send(incidentId, [event], session)));
       return results;
     }
   }
@@ -283,10 +292,10 @@ function isInvalidBody(error: unknown): boolean {
   return error instanceof HttpErrorResponse && (error.status === 400 || error.status === 422);
 }
 
-function openDb(): Promise<IDBDatabase | null> {
+function openDb(name: string): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     try {
-      const open = indexedDB.open(DB, 1);
+      const open = indexedDB.open(name, 1);
       open.onupgradeneeded = () => {
         open.result.createObjectStore(EVENTS, { keyPath: 'event.id' });
         open.result.createObjectStore(FIELDS, { keyPath: 'id' });

@@ -3,6 +3,7 @@
 
 import { IncidentEventAuthorResponseDto } from '../models/incident-event-author-response-dto';
 import { IncidentEventCategory } from '../models/incident-event-category';
+import { IncidentEventDeviceResponseDto } from '../models/incident-event-device-response-dto';
 import { IncidentEventOrigin } from '../models/incident-event-origin';
 import { IncidentEventRadioCodeResponseDto } from '../models/incident-event-radio-code-response-dto';
 import { IncidentEventReporterResponseDto } from '../models/incident-event-reporter-response-dto';
@@ -23,6 +24,11 @@ export interface IncidentEventResponseDto {
    * How to paint it
    */
   category: IncidentEventCategory;
+
+  /**
+   * Contract 37: recorded from the tablet of the command post («desde la tablet de mando 1»); null otherwise
+   */
+  device: IncidentEventDeviceResponseDto | null;
   id: string;
 
   /**

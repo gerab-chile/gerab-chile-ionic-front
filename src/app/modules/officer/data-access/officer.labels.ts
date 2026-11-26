@@ -50,6 +50,7 @@ export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_E
   ID_CONFLICT: 'Se repitió un identificador. Vuelve a marcarlo.',
   INVALID_EVENT: 'El dato no es válido.',
   NOT_COMMANDER: 'No estabas a cargo a esa hora: solo quien está a cargo cambia el tablero.',
+  COMMAND_SESSION_ENDED: 'Se marcó después de que se cerró la sesión de ese oficial en la tablet de mando.',
   DISPATCH_NOT_IN_INCIDENT: 'Ese carro no es de esta emergencia.',
   PERSON_NOT_IN_INCIDENT: 'Esa persona no está en la emergencia: no va en un carro ni tiene asistencia.',
   GROUP_NOT_FOUND: 'Ese grupo ya no existe.',

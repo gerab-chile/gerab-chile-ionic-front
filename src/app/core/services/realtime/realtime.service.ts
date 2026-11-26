@@ -89,6 +89,16 @@ export class RealtimeService {
   }
 
   /**
+   * Vuelve a conectarse con un ticket nuevo: en la tablet de mando (contrato 37), al entrar o salir un oficial, porque
+   * la sala de la emergencia solo se abre con su sesión.
+   */
+  reconnect() {
+    this.#attempt = 0;
+    this.#disconnect();
+    if (this.$rooms().length) this.#ensureConnected();
+  }
+
+  /**
    * En el constructor de una pantalla: cuándo volver a pedir. Emite al empezar, con cada aviso de sus salas (juntando
    * ráfagas), al reconectar y por consulta periódica (`pollMs` sin conexión, 60 s con conexión).
    */

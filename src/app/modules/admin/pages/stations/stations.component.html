@@ -50,10 +50,61 @@
         </table>
       </div>
     }
+
+    @if ($canManage() && !$loading()) {
+      <!-- Contrato 37: las tablets de mando son del cuerpo, no de un cuartel. -->
+      <section class="flex flex-col gap-3" aria-labelledby="command-tablets-title">
+        <app-section-label id="command-tablets-title">Tablets de mando</app-section-label>
+        @for (kiosk of $commandTablets(); track kiosk.id) {
+          @let status = kioskStatus(kiosk);
+          @let session = sessionLine(kiosk);
+          <div class="border-border rounded-tile flex items-start gap-3 border p-3">
+            <app-icon name="layout-grid" [size]="24" class="text-muted-foreground mt-0.5 shrink-0" />
+            <div class="flex min-w-0 grow flex-col gap-1">
+              <b class="text-body truncate">{{ kiosk.name }}</b>
+              <span class="text-caption text-muted-foreground">Vinculada el {{ dateTime(kiosk.pairedAt) }}{{ kiosk.pairedBy ? ' por ' + kiosk.pairedBy : '' }}</span>
+              <span class="text-caption flex items-center gap-1.5" [class.text-muted-foreground]="!session"><app-icon [name]="session ? 'user' : 'circle-dashed'" [size]="14" />{{ session ?? 'Nadie ha ingresado' }}</span>
+              <app-chip class="self-start" [variant]="status.variant" dot>{{ status.label }}</app-chip>
+            </div>
+            <button app-button variant="text" type="button" [attr.aria-label]="'Desvincular ' + kiosk.name" (click)="revoke(kiosk)">Desvincular</button>
+          </div>
+        } @empty {
+          <p class="text-body text-muted-foreground">Una tablet que se lleva al lugar: el oficial entra con su nombre y su PIN, y se la pasa a quien recibe el mando.</p>
+        }
+        <button app-button variant="tonal" type="button" class="self-start" (click)="startPairCommand()">
+          <app-icon name="plus" [size]="20" />
+          Vincular tablet de mando
+        </button>
+      </section>
+    }
   </div>
 
   <div tplDetail class="flex flex-col gap-5">
-    @if (selected) {
+    @if (mode === 'pair-command') {
+      <section class="flex flex-col gap-4" aria-labelledby="pair-command-title">
+        <h2 app-heading level="card-title" id="pair-command-title">Vincular tablet de mando</h2>
+        <ol class="text-body text-muted-foreground flex list-decimal flex-col gap-1 pl-5">
+          <li>En la tablet, abre GERAB en <b class="text-foreground">/command</b>.</li>
+          <li>La tablet muestra un código de 6 letras y números. Escríbelo aquí.</li>
+          <li>La tablet queda lista: cada oficial entra con su nombre y su PIN de servicio.</li>
+        </ol>
+        <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="pair()" novalidate>
+          <app-field label="Código de la tablet" for="command-code" [error]="error('code')" hint="Vence a los 10 minutos. Si venció, la tablet muestra otro.">
+            <input app-input mono id="command-code" class="uppercase" formControlName="code" placeholder="K7M2QX" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" [invalid]="!!error('code')" />
+          </app-field>
+          <app-field label="Nombre de la tablet" for="command-name" [error]="error('name')" hint="Así aparece en la bitácora: «desde la tablet de mando 1».">
+            <input app-input id="command-name" formControlName="name" maxlength="60" enterkeyhint="done" [invalid]="!!error('name')" />
+          </app-field>
+          @if ($formError()) {
+            <app-notice variant="critical">{{ $formError() }}</app-notice>
+          }
+          <div class="grid grid-cols-2 gap-2">
+            <button app-button variant="tonal" type="button" (click)="close()">Cancelar</button>
+            <button app-button type="submit" [loading]="$saving()">Vincular</button>
+          </div>
+        </form>
+      </section>
+    } @else if (selected) {
       <div class="flex flex-col gap-1">
         <h2 app-heading level="card-title">{{ selected.name }}</h2>
         <p class="text-body text-muted-foreground">{{ companiesOf(selected) }} · {{ selected.address }}</p>

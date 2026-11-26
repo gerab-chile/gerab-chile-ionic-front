@@ -169,6 +169,16 @@ export type { CreateVehicleLogClose$Params as CreateVehicleLogClose$Params } fro
 export { createVehicleLogClose as createVehicleLogClose } from './fn/vehicle-tablet-device/create-vehicle-log-close';
 export type { CreateVehicleTabletEquipmentMovement$Params as CreateVehicleTabletEquipmentMovement$Params } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
 export { createVehicleTabletEquipmentMovement as createVehicleTabletEquipmentMovement } from './fn/vehicle-tablet-device/create-vehicle-tablet-equipment-movement';
+export type { FindAllCommandTabletIncidents$Params as FindAllCommandTabletIncidents$Params } from './fn/command-tablet-device/find-all-command-tablet-incidents';
+export { findAllCommandTabletIncidents as findAllCommandTabletIncidents } from './fn/command-tablet-device/find-all-command-tablet-incidents';
+export type { FindAllCommandTabletOfficers$Params as FindAllCommandTabletOfficers$Params } from './fn/command-tablet-device/find-all-command-tablet-officers';
+export { findAllCommandTabletOfficers as findAllCommandTabletOfficers } from './fn/command-tablet-device/find-all-command-tablet-officers';
+export type { CreateCommandTabletSession$Params as CreateCommandTabletSession$Params } from './fn/command-tablet-device/create-command-tablet-session';
+export { createCommandTabletSession as createCommandTabletSession } from './fn/command-tablet-device/create-command-tablet-session';
+export type { FindCommandTabletSession$Params as FindCommandTabletSession$Params } from './fn/command-tablet-device/find-command-tablet-session';
+export { findCommandTabletSession as findCommandTabletSession } from './fn/command-tablet-device/find-command-tablet-session';
+export type { DeleteCommandTabletSession$Params as DeleteCommandTabletSession$Params } from './fn/command-tablet-device/delete-command-tablet-session';
+export { deleteCommandTabletSession as deleteCommandTabletSession } from './fn/command-tablet-device/delete-command-tablet-session';
 export type { CreateDispatchStatusChange$Params as CreateDispatchStatusChange$Params } from './fn/dispatches/create-dispatch-status-change';
 export { createDispatchStatusChange as createDispatchStatusChange } from './fn/dispatches/create-dispatch-status-change';
 export type { FindIncidentAttendance$Params as FindIncidentAttendance$Params } from './fn/dispatches/find-incident-attendance';
