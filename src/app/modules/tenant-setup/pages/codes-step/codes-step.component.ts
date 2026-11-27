@@ -223,6 +223,19 @@ export class CodesStepComponent {
     );
   }
 
+  /** Relevo en búsquedas (contrato 38): cada cuántas horas en terreno, de 1 a 12. Se congela en cada búsqueda. */
+  saveShift(value: string) {
+    const hours = Number(value);
+    const minutes = Math.round(hours * 60);
+    if (minutes === this.settings.value()?.searchShiftMinutes) return;
+    if (!Number.isFinite(hours) || minutes < 60 || minutes > 720) {
+      this.#toast.show('Usa entre 1 y 12 horas.', 'warning');
+      this.settings.reload();
+      return;
+    }
+    this.saveAlertSetting({ searchShiftMinutes: minutes }, `Guardado. En las búsquedas nuevas, le toca relevo a quien lleve ${hours.toLocaleString('es-CL')} ${hours === 1 ? 'hora' : 'horas'} en terreno.`);
+  }
+
   /** Avisos 1-x sugeridos a la central con un hallazgo (contrato 26), con vida y sin vida. */
   saveFindingNotifications(kind: 'alive' | 'deceased', value: string) {
     const current = this.settings.value()?.searchFindingNotifications;

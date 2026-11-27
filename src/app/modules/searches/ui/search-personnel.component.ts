@@ -1,6 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ButtonComponent, ChipComponent, IconComponent, QrCodeComponent, SectionLabelComponent } from 'src/ui';
-import { clock, SearchBoard, SearchPerson, sinceLabel } from 'src/app/shared/searches';
+import { clock, fieldTime, RELIEF_LABELS, reliefState, SearchBoard, SearchPerson } from 'src/app/shared/searches';
 import { SearchQr } from 'src/app/shared/searches';
 
 /**
@@ -21,6 +21,20 @@ import { SearchQr } from 'src/app/shared/searches';
         </div>
         <span class="font-display text-alarm-code leading-none font-bold" aria-label="personas en terreno">{{ $board().personnel.inField }}</span>
       </div>
+      <!-- Contrato 38: quién debe ser relevado y las horas-hombre hasta ahora. -->
+      @let summary = $summary();
+      <p class="text-body flex flex-wrap items-center gap-x-3 gap-y-1">
+        @if (summary.due) {
+          <span class="text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="clock" [size]="16" />{{ summary.due }} por relevar</span>
+        }
+        @if (summary.soon) {
+          <span class="text-warning inline-flex items-center gap-1.5"><app-icon name="hourglass" [size]="16" />{{ summary.soon }} con relevo pronto</span>
+        }
+        @if (summary.resting) {
+          <span class="text-muted-foreground inline-flex items-center gap-1.5"><app-icon name="coffee" [size]="16" />{{ summary.resting }} en descanso</span>
+        }
+        <span class="text-muted-foreground">{{ hours($board().personnel.personHours) }} horas-hombre · relevo cada {{ fieldTime($board().personnel.shiftMinutes) }}</span>
+      </p>
       @if ($canCommand()) {
         <div class="grid grid-cols-2 gap-2">
           <button app-button type="button" variant="tonal" (click)="$qrOpen.set(!$qrOpen())" [attr.aria-expanded]="$qrOpen()">
@@ -50,17 +64,27 @@ import { SearchQr } from 'src/app/shared/searches';
       <section class="flex flex-col gap-2" [attr.aria-label]="group.title">
         <h3><app-section-label>{{ group.title }} · {{ group.people.length }}</app-section-label></h3>
         @for (person of group.people; track person.id) {
-          <div class="bg-card border-border rounded-card flex items-start gap-3 border p-3">
-            <span class="bg-success mt-2 size-2.5 shrink-0 rounded-full" aria-hidden="true"></span>
+          @let relief = reliefOf(person);
+          <div class="bg-card rounded-card flex flex-wrap items-start gap-3 border p-3" [class]="relief === 'due' ? 'border-accent border-2' : 'border-border'">
+            <span class="mt-2 size-2.5 shrink-0 rounded-full" [class]="person.restingSince ? 'bg-muted-foreground' : 'bg-success'" aria-hidden="true"></span>
             <div class="flex min-w-0 grow flex-col">
               <span class="text-body font-bold">{{ person.name ?? 'Invitado' }}</span>
               <span class="text-caption text-muted-foreground">{{ detail(person) }}</span>
+              <span class="text-caption">{{ fieldLine(person) }}</span>
             </div>
             @if (person.isTeamLeader) {
               <app-chip variant="info">Jefe</app-chip>
             }
+            @if (relief) {
+              <app-chip [variant]="relief === 'due' ? 'critical' : relief === 'soon' ? 'warning' : 'neutral'" dot>{{ reliefLabels[relief] }}</app-chip>
+            }
             @if ($canCommand()) {
-              <button app-button type="button" variant="text" [attr.aria-label]="'Marcar la salida de ' + (person.name ?? 'el invitado')" (click)="$checkOut.emit(person)">Salida</button>
+              <span class="flex gap-1">
+                <button app-button type="button" variant="text" [attr.aria-label]="(person.restingSince ? 'Vuelve al terreno ' : 'A descanso ') + (person.name ?? 'el invitado')" (click)="$rest.emit({ person, resting: !person.restingSince })">
+                  {{ person.restingSince ? 'Vuelve' : 'Descanso' }}
+                </button>
+                <button app-button type="button" variant="text" [attr.aria-label]="'Marcar la salida de ' + (person.name ?? 'el invitado')" (click)="$checkOut.emit(person)">Salida</button>
+              </span>
             }
           </div>
         }
@@ -92,10 +116,21 @@ export class SearchPersonnelComponent {
   readonly $register = output<void>({ alias: 'register' });
   readonly $regenerate = output<void>({ alias: 'regenerate' });
   readonly $checkOut = output<SearchPerson>({ alias: 'checkOut' });
+  /** Contrato 38: una persona sola a descanso o de vuelta (sale de su equipo). */
+  readonly $rest = output<Readonly<{ person: SearchPerson; resting: boolean }>>({ alias: 'rest' });
   /** El QR se muestra al pedirlo (lo carga el tablero al abrir). */
   protected readonly $qrOpen = signal(false);
 
   protected readonly clock = clock;
+  protected readonly fieldTime = fieldTime;
+  protected readonly reliefLabels = RELIEF_LABELS;
+
+  /** Los conteos con el reloj del tablero: «Relevo pronto» se calcula con `reliefDueAt`. */
+  protected readonly $summary = computed(() => {
+    const now = this.$now();
+    const states = this.$board().personnel.people.filter((person) => !person.checkedOutAt).map((person) => reliefState(person, now));
+    return { due: states.filter((state) => state === 'due').length, soon: states.filter((state) => state === 'soon').length, resting: states.filter((state) => state === 'resting').length };
+  });
 
   /** En terreno, por equipo (los sin equipo al final), con el jefe primero. */
   protected readonly $groups = computed(() => {
@@ -115,6 +150,23 @@ export class SearchPersonnelComponent {
     const origin = person.kind === 'GUEST' ? (person.guest?.organization ?? 'Invitado') : (person.company ?? 'Voluntario');
     const phone = person.guest?.phone ? ` · ${person.guest.phone}` : '';
     const how = person.checkInSource === 'QR' ? 'QR' : 'a mano';
-    return `${origin}${phone} · entró ${clock(person.checkedInAt)} (${how}) · ${sinceLabel(person.checkedInAt, this.$now())}`;
+    return `${origin}${phone} · entró ${clock(person.checkedInAt)} (${how})`;
+  }
+
+  protected reliefOf(person: SearchPerson) {
+    return reliefState(person, this.$now());
+  }
+
+  /** «Turno 1 h 10 · en total 3 h 25», o «En descanso desde 15:40 · en total 3 h 25». */
+  protected fieldLine(person: SearchPerson): string {
+    const total = `en total ${fieldTime(person.totalFieldMinutes)}`;
+    if (person.restingSince) return `En descanso desde ${clock(person.restingSince)} · ${total}`;
+    const shift = person.shiftStartedAt ? (this.$now().getTime() - Date.parse(person.shiftStartedAt)) / 60_000 : person.fieldMinutes;
+    return `Turno ${fieldTime(shift)} · ${total}`;
+  }
+
+  /** «12,5». */
+  protected hours(value: number): string {
+    return value.toLocaleString('es-CL', { maximumFractionDigits: 1 });
   }
 }

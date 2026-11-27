@@ -6,6 +6,11 @@ export interface MySearchMeResponseDto {
   checkedOutAt: string | null;
 
   /**
+   * Contract 38: «Llevas 2 h 40 en terreno»: my open stay without its rests, at the time of the response (the app adds the time while not resting)
+   */
+  fieldMinutes: number;
+
+  /**
    * I lead my team: I change the status of its sector
    */
   isTeamLeader: boolean;
@@ -22,8 +27,18 @@ export interface MySearchMeResponseDto {
   reportRequestedAt: string | null;
 
   /**
-   * Contract 25: send my position every 2 minutes (I lead a team in the field) and show that it is shared
+   * Contract 38: «En descanso» since; null otherwise
+   */
+  restingSince: string | null;
+
+  /**
+   * Contract 25: send my position every 2 minutes (I lead a team in the field) and show that it is shared; contract 38: false while resting
    */
   sharingLocation: boolean;
   teamId: string | null;
+
+  /**
+   * Contract 38: all my stays in this search
+   */
+  totalFieldMinutes: number;
 }

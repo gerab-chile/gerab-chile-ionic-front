@@ -13,4 +13,29 @@ export interface SearchPersonnelResponseDto {
    * The open stays first
    */
   people: Array<SearchPersonResponseDto>;
+
+  /**
+   * Contract 38: person-hours until now (all the stays, guests too, without the rests), one decimal
+   */
+  personHours: number;
+
+  /**
+   * Contract 38: people with reliefDue
+   */
+  reliefDueCount: number;
+
+  /**
+   * Contract 38: people with reliefSoon
+   */
+  reliefSoonCount: number;
+
+  /**
+   * Contract 38: people resting
+   */
+  restingCount: number;
+
+  /**
+   * Contract 38: the relief of this search (searchShiftMinutes frozen when its board opened)
+   */
+  shiftMinutes: number;
 }

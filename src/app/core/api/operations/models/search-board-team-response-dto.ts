@@ -5,6 +5,11 @@ import { SearchLastReportResponseDto } from '../models/search-last-report-respon
 import { SearchTeamStatus } from '../models/search-team-status';
 import { SearchTeamType } from '../models/search-team-type';
 export interface SearchBoardTeamResponseDto {
+
+  /**
+   * Contract 38: ACTIVE, the oldest shiftStartedAt of its people; null otherwise
+   */
+  fieldSince: string | null;
   id: string;
   lastReport: SearchLastReportResponseDto | null;
 
@@ -30,6 +35,21 @@ export interface SearchBoardTeamResponseDto {
   overdue: boolean;
 
   /**
+   * Contract 38: someone of its people has reliefDue
+   */
+  reliefDue: boolean;
+
+  /**
+   * Contract 38: the nearest reliefDueAt of its people
+   */
+  reliefDueAt: string | null;
+
+  /**
+   * Contract 38: someone of its people has reliefSoon (and none reliefDue)
+   */
+  reliefSoon: boolean;
+
+  /**
    * The last report (or the start of the current leader) plus reportIntervalMinutes; null for RESTING or DISMISSED teams
    */
   reportDueAt: string | null;
@@ -38,6 +58,11 @@ export interface SearchBoardTeamResponseDto {
    * «Pedir reporte» pending (cleared by its next report)
    */
   reportRequestedAt: string | null;
+
+  /**
+   * Contract 38: RESTING, since when; null otherwise
+   */
+  restingSince: string | null;
   sectorId: string | null;
   status: SearchTeamStatus;
   type: SearchTeamType;

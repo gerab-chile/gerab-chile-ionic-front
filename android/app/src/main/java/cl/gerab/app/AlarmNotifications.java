@@ -72,7 +72,9 @@ final class AlarmNotifications {
         if (data.get("alertId") != null) return data.get("alertId");
         if (data.get("preAlertId") != null) return data.get("preAlertId");
         if (data.get("maydayId") != null) return data.get("maydayId") + ":" + data.get("kind");
-        return String.valueOf(data.get("refId"));
+        if (data.get("refId") != null) return data.get("refId");
+        // Contrato 38: un aviso de relevo por equipo (o por grupo de personas) en cada búsqueda.
+        return data.get("type") + ":" + data.get("incidentId") + ":" + (data.get("teamId") != null ? data.get("teamId") : data.get("personIds"));
     }
 
     private static void alert(Context context, Map<String, String> data) {

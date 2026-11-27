@@ -41,6 +41,10 @@ type Recipient = (typeof CASE_REPORT_RECIPIENTS)[number];
           <span class="text-body grow font-bold">v{{ report.version }} · {{ recipientOf(report) }}</span>
           <app-chip [variant]="report.status === 'READY' ? 'success' : report.status === 'GENERATING' ? 'info' : 'neutral'">{{ statusLabels[report.status] }}</app-chip>
         </span>
+        @if (report.origin === 'OPERATIONAL_CLOSE') {
+          <!-- Contrato 38: el informe final que se generó solo al cerrar. -->
+          <span class="text-caption text-muted-foreground flex items-center gap-1.5"><app-icon name="archive" [size]="14" />Generado al cerrar la emergencia</span>
+        }
         <span class="text-caption text-muted-foreground">
           Datos hasta las {{ clock(report.cutoffAt) }} · {{ report.createdBy ?? 'sin dato' }} · {{ report.includeMedical ? 'con datos médicos' : 'sin datos médicos' }} · {{ report.includePersonnelNames ? 'con nombres' : 'sin nombres' }}
         </span>

@@ -71,6 +71,11 @@ export interface TenantSettingsResponseDto {
   searchSensitiveRetentionDays: number;
 
   /**
+   * Contract 38: minutes in the field until a relief is due; frozen in each search when its board opens
+   */
+  searchShiftMinutes: number;
+
+  /**
    * Shift change (HH:mm, local time): the 0-9 / 0-8 expires
    */
   shiftChangeTime: string;

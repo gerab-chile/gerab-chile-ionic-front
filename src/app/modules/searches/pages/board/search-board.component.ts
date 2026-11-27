@@ -84,6 +84,7 @@ export class SearchBoardComponent {
   protected readonly $sector = signal<SearchSector | null>(null);
   protected readonly $team = signal<SearchTeam | null>(null);
   protected readonly $qr = signal<SearchQr | null>(null);
+  protected readonly $downloading = signal(false);
   protected readonly $busy = signal(false);
   /** El indicio abierto (se busca en el tablero para que llegue actualizado). */
   protected readonly $clueId = signal<string | null>(null);
@@ -377,6 +378,74 @@ export class SearchBoardComponent {
         this.store.refresh();
       },
       error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  // ---------- Relevos y recorridos (contrato 38) ----------
+  /** El equipo a descanso o de vuelta: el `PUT` del equipo con su estado; el sector se queda con el equipo. */
+  protected restTeam({ team, resting }: Readonly<{ team: SearchTeam; resting: boolean }>) {
+    this.#api
+      .saveTeam(this.incidentId(), team.id, {
+        name: team.name,
+        type: team.type,
+        status: resting ? 'RESTING' : 'ACTIVE',
+        sectorId: team.sectorId,
+        memberPersonIds: [...team.memberPersonIds],
+        leaderPersonId: team.leaderPersonId,
+        version: team.version,
+      })
+      .subscribe({
+        next: () => {
+          this.#toast.show(resting ? `${team.name} a descanso. Su sector sigue asignado: cámbialo en «Editar» si otro equipo lo toma.` : `${team.name} vuelve al terreno.`, 'success');
+          this.store.refresh();
+        },
+        error: (error) => {
+          const { code, details } = readApiError(error);
+          this.#toast.show(searchErrorText(code, details), 'error');
+          this.store.refresh();
+        },
+      });
+  }
+
+  /** Una persona sola a descanso o de vuelta: sale de su equipo (si era jefe, el equipo queda sin jefe). */
+  protected async restPerson({ person, resting }: Readonly<{ person: SearchPerson; resting: boolean }>) {
+    const name = person.name ?? 'el invitado';
+    if (resting && person.teamId) {
+      const leader = person.isTeamLeader ? ' Era el jefe: el equipo queda sin jefe.' : '';
+      const accepted = await this.#confirm.ask({ title: `${name} a descanso`, message: `Sale de su equipo mientras descansa.${leader}`, confirmText: 'A descanso' });
+      if (!accepted) return;
+    }
+    this.#api.rest(this.incidentId(), person.id, resting).subscribe({
+      next: (result) => {
+        const warned = result.warnings.length;
+        this.#toast.show(warned ? 'Ya estaba así: no cambió nada.' : resting ? `${name} a descanso.` : `${name} vuelve al terreno.`, warned ? 'warning' : 'success');
+        this.store.refresh();
+      },
+      error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  /** Todos los puntos de los recorridos, en GPX, para analizar la búsqueda en otro programa. */
+  protected downloadTracks() {
+    if (this.$downloading()) return;
+    this.$downloading.set(true);
+    const incident = this.store.$incident();
+    this.#api.tracksGpx(this.incidentId()).subscribe({
+      next: (blob) => {
+        this.$downloading.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `recorridos-${incident?.isDrill ? 'S-' : ''}${incident?.number ?? 'busqueda'}.gpx`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.#toast.show('Recorridos descargados (GPX).', 'success');
+      },
+      error: (error) => {
+        this.$downloading.set(false);
+        const { code, details, status } = readApiError(error);
+        this.#toast.show(status === 404 ? 'Todavía no hay recorridos: se guardan mientras un jefe de equipo comparte su ubicación.' : searchErrorText(code, details), 'error');
+      },
     });
   }
 

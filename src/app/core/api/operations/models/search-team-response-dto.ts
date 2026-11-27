@@ -4,6 +4,11 @@
 import { SearchTeamStatus } from '../models/search-team-status';
 import { SearchTeamType } from '../models/search-team-type';
 export interface SearchTeamResponseDto {
+
+  /**
+   * Contract 38: ACTIVE, the oldest shiftStartedAt of its people; null otherwise
+   */
+  fieldSince: string | null;
   id: string;
 
   /**
@@ -16,6 +21,26 @@ export interface SearchTeamResponseDto {
    */
   memberPersonIds: Array<string>;
   name: string;
+
+  /**
+   * Contract 38: someone of its people has reliefDue
+   */
+  reliefDue: boolean;
+
+  /**
+   * Contract 38: the nearest reliefDueAt of its people
+   */
+  reliefDueAt: string | null;
+
+  /**
+   * Contract 38: someone of its people has reliefSoon (and none reliefDue)
+   */
+  reliefSoon: boolean;
+
+  /**
+   * Contract 38: RESTING, since when; null otherwise
+   */
+  restingSince: string | null;
   sectorId: string | null;
   status: SearchTeamStatus;
   type: SearchTeamType;

@@ -104,6 +104,8 @@ import {
   LucideMessageSquarePlus,
   LucideHeartPulse,
   LucideLifeBuoy,
+  LucideHourglass,
+  LucideCoffee,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -222,6 +224,8 @@ export function provideAppIcons() {
       LucideMove,
       LucideWind,
       LucideLifeBuoy,
+      LucideHourglass,
+      LucideCoffee,
     ),
   ];
 }

@@ -14,6 +14,11 @@ export interface SearchPersonResponseDto {
    */
   checkedOutAt: string | null;
   company: string | null;
+
+  /**
+   * Contract 38: minutes in the field of the open stay, without its rests (paused while resting; 0 out of the field)
+   */
+  fieldMinutes: number;
   firefighterId: string | null;
 
   /**
@@ -37,5 +42,35 @@ export interface SearchPersonResponseDto {
    * null after the purge (a guest)
    */
   name: string | null;
+
+  /**
+   * Contract 38: the relief is due (reliefDueAt passed)
+   */
+  reliefDue: boolean;
+
+  /**
+   * Contract 38: shiftStartedAt plus shiftMinutes (the clock of the board)
+   */
+  reliefDueAt: string | null;
+
+  /**
+   * Contract 38: 30 minutes or less to reliefDueAt («Relevo pronto»)
+   */
+  reliefSoon: boolean;
+
+  /**
+   * Contract 38: resting since; null in the field or out
+   */
+  restingSince: string | null;
+
+  /**
+   * Contract 38: the relief counts from here (the entry or the end of the last rest); null resting or out
+   */
+  shiftStartedAt: string | null;
   teamId: string | null;
+
+  /**
+   * Contract 38: all the stays of the firefighter in this search (a guest: its stay)
+   */
+  totalFieldMinutes: number;
 }

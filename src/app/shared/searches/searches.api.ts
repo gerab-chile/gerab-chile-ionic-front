@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, from, map, Observable, switchMap, throwError } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   createIncidentSearchCaseReport,
@@ -17,6 +18,8 @@ import {
   createMySearchPositions,
   createMySearchReport,
   findIncidentSearchTeamPositions,
+  findIncidentSearchTracks,
+  createIncidentSearchPersonRest,
   updateIncidentSearchClue,
   createIncidentSearchCheckIn,
   createIncidentSearchQr,
@@ -167,6 +170,23 @@ export class SearchesApi {
     return this.#api.invoke(updateIncidentSearchTeam, { id: incidentId, teamId, body });
   }
 
+  // ---------- Relevos y recorridos (contrato 38) ----------
+  /** Una persona a descanso o de vuelta al terreno; sale de su equipo. Avisos: ALREADY_RESTING, NOT_RESTING, OUT_OF_ORDER. */
+  rest(incidentId: string, personId: string, resting: boolean): Observable<Readonly<{ warnings: readonly string[] }>> {
+    return this.#api.invoke(createIncidentSearchPersonRest, { id: incidentId, personId, body: { id: crypto.randomUUID(), resting, occurredAt: new Date().toISOString() } });
+  }
+
+  /**
+   * Los recorridos en GPX, todos los puntos, de todos los equipos o de uno. Llega como archivo: un error también viene
+   * como archivo y se lee aquí para que `readApiError` entienda su `code` (410 TRACKS_PURGED, 422 TRACKS_TOO_LARGE).
+   */
+  tracksGpx(incidentId: string, teamId?: string): Observable<Blob> {
+    return this.#api.invoke(findIncidentSearchTracks, { id: incidentId, ...(teamId ? { teamId } : {}) }).pipe(
+      map((body) => body as unknown as Blob),
+      catchError((error: unknown) => from(readBlobError(error)).pipe(switchMap((parsed) => throwError(() => parsed)))),
+    );
+  }
+
   // ---------- Hallazgo y desmovilización (contrato 26) ----------
   /** Desde el puesto o desde terreno. Desde terreno vuelve con `resultHidden`: el resultado no se difunde. */
   finding(incidentId: string, personId: string, body: FindingInput): Observable<MissingPersonFinding> {
@@ -224,5 +244,14 @@ export class SearchesApi {
   /** Lote de posiciones del jefe de equipo (hasta 50): cada punto vuelve aceptado, repetido o descartado. */
   myPositions(incidentId: string, points: readonly SearchPositionPoint[]) {
     return this.#api.invoke(createMySearchPositions, { incidentId, body: { points: [...points] } });
+  }
+}
+
+async function readBlobError(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
+  try {
+    return new HttpErrorResponse({ error: JSON.parse(await error.error.text()), status: error.status, statusText: error.statusText, url: error.url ?? undefined });
+  } catch {
+    return error;
   }
 }

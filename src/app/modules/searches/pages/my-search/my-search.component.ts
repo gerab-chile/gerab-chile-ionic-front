@@ -8,7 +8,7 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { readApiError } from 'src/app/core/utils';
 import { QrActionsService } from 'src/app/modules/layout/services/qr-actions.service';
 import { missingPersonName, toMissingPersonCard } from 'src/app/shared/missing-persons';
-import {
+import { fieldTime,
   CLUE_STATUS_LABELS,
   CLUE_TYPE_LABELS,
   clock,
@@ -72,7 +72,12 @@ const POLL_MS = 30_000;
       @if (search.me.checkedOutAt) {
         <app-notice variant="info">Saliste de la búsqueda a las {{ clock(search.me.checkedOutAt) }}. Para volver, escanea el QR del puesto.</app-notice>
       } @else {
-        <app-notice variant="success" icon="circle-check">En terreno desde las {{ clock(search.me.checkedInAt) }} · {{ since(search.me.checkedInAt) }}.</app-notice>
+        <!-- Contrato 38: cuánto llevo en terreno (sin los descansos) y si estoy descansando. -->
+        @if (search.me.restingSince) {
+          <app-notice variant="info" icon="coffee">En descanso desde las {{ clock(search.me.restingSince) }}. Llevas {{ fieldTime(search.me.totalFieldMinutes) }} en terreno en total.</app-notice>
+        } @else {
+          <app-notice variant="success" icon="circle-check">En terreno desde las {{ clock(search.me.checkedInAt) }} · llevas {{ fieldTime($fieldMinutes()) }} en terreno.</app-notice>
+        }
       }
       @if (outbox.$pending().length + field.$pending(); as pending) {
         <app-notice variant="warning" icon="wifi-off">Sin señal: {{ pending === 1 ? 'queda 1 cosa' : 'quedan ' + pending + ' cosas' }} por enviar. Salen solas al recuperarla.</app-notice>
@@ -232,6 +237,10 @@ export class MySearchComponent {
   protected readonly $sending = signal<SearchSectorStatus | null>(null);
   protected readonly $leaving = signal(false);
   protected readonly $now = signal(new Date());
+  /** Cuándo llegó la última lectura: `me.fieldMinutes` es a esa hora y, sin descanso, el tiempo sigue corriendo. */
+  readonly #readAt = signal(Date.now());
+  protected readonly $fieldMinutes = computed(() => (this.$search()?.me.fieldMinutes ?? 0) + Math.max(0, (this.$now().getTime() - this.#readAt()) / 60_000));
+  protected readonly fieldTime = fieldTime;
 
   protected readonly $team = computed(() => {
     const search = this.$search();
@@ -288,6 +297,7 @@ export class MySearchComponent {
       )
       .subscribe((search) => {
         this.$search.set(search);
+        this.#readAt.set(Date.now());
         this.$error.set(null);
         this.$now.set(new Date());
         this.#sharing.sync(search.incidentId, search.me.sharingLocation && !search.me.checkedOutAt);

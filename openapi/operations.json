@@ -10137,6 +10137,209 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search/people/{personId}/rest": {
+      "post": {
+        "description": "Contract 38. personId is the stay (contract 24). Resting out of an ACTIVE team, or back from a RESTING one, takes the person out of its team (the leader: its team without a leader). The real time decides (occurredAt), never before its entry nor its last change (OUT_OF_ORDER). Idempotent by id; ALREADY_RESTING and NOT_RESTING change nothing.",
+        "operationId": "createIncidentSearchPersonRest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchRestRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchRestResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchRestResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the stay (or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PERSON_NOT_IN_FIELD { personId }: the person already left",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A person alone to rest, or back to the field (relief)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/tracks.gpx": {
+      "get": {
+        "description": "Contract 38. GPX 1.1 with one <trk> per team and leader («E-1 · Ana Pérez»), every point kept (not simplified) with its <time> (UTC) and the accuracy in <extensions>. Also with the emergency closed, until the retention. Each download leaves its line in the log (SEARCH_TRACKS_EXPORTED).",
+        "operationId": "findIncidentSearchTracks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "description": "Only this team",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "application/gpx+xml (Content-Disposition: attachment)",
+            "content": {
+              "application/gpx+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "TRACKS_PURGED: the positions were deleted by the retention of the fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TRACKS_TOO_LARGE { points, max }: more than 50 000 points, ask it per team (teamId)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tracks of the teams in GPX («Bajar recorridos»)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search/clues/{clueId}": {
       "put": {
         "description": "Without version it creates it (the same content again: 200); with the version read it corrects the type, the description and «se movió», keeping the previous version. The location, its accuracy and foundAt are not corrected (422 CLUE_LOCATION_LOCKED). From the field (alerts:respond): in the field at foundAt, and only its own clues; it is also the report CLUE_FOUND of its team.",
@@ -22652,6 +22855,13 @@
             "maximum": 120,
             "description": "Contract 25: minutes for a team of a search to report; after them the board marks it overdue"
           },
+          "searchShiftMinutes": {
+            "type": "number",
+            "example": 240,
+            "minimum": 60,
+            "maximum": 720,
+            "description": "Contract 38: minutes in the field until a relief is due; frozen in each search when its board opens"
+          },
           "searchFindingNotifications": {
             "description": "Contract 26: the 1-x codes suggested to the dispatch center with each outcome of a finding",
             "allOf": [
@@ -22703,6 +22913,7 @@
           "dispatchCenterPhone",
           "searchSensitiveRetentionDays",
           "searchReportIntervalMinutes",
+          "searchShiftMinutes",
           "searchFindingNotifications",
           "dispatchMode",
           "updatedAt",
@@ -22919,6 +23130,13 @@
             "maximum": 120,
             "example": 15,
             "description": "Contract 25: minutes for a team of a search to report (default 15)"
+          },
+          "searchShiftMinutes": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 720,
+            "example": 240,
+            "description": "Contract 38: minutes in the field until a relief is due (default 240); frozen in each search when its board opens"
           },
           "searchFindingNotifications": {
             "description": "Contract 26: the 1-x codes suggested with each outcome of a finding (an omitted list is kept; [] none)",
@@ -27330,7 +27548,11 @@
           "MAYDAY_RESCUE_SENT",
           "MAYDAY_LOCATED",
           "MAYDAY_RESOLVED",
-          "COMMAND_TABLET_HANDED_OVER"
+          "COMMAND_TABLET_HANDED_OVER",
+          "SEARCH_RELIEF_STARTED",
+          "SEARCH_RELIEF_ENDED",
+          "SEARCH_TRACKS_EXPORTED",
+          "SEARCH_FINAL_REPORT"
         ]
       },
       "IncidentEventCategory": {
@@ -33803,7 +34025,8 @@
           "POLICE",
           "PROSECUTOR",
           "SENAPRED",
-          "OTHER"
+          "OTHER",
+          "ARCHIVE"
         ]
       },
       "SearchMapRoadKind": {
@@ -34036,6 +34259,14 @@
           "PURGED"
         ]
       },
+      "SearchCaseReportOrigin": {
+        "type": "string",
+        "enum": [
+          "MANUAL",
+          "OPERATIONAL_CLOSE"
+        ],
+        "description": "Contract 38: OPERATIONAL_CLOSE, the final report generated by itself at the close («Archivo del cuerpo»)"
+      },
       "SearchCaseReportResponseDto": {
         "type": "object",
         "properties": {
@@ -34098,6 +34329,14 @@
             "type": "string",
             "nullable": true,
             "description": "When its PDF and snapshot were deleted (retention of the fire department)"
+          },
+          "origin": {
+            "description": "Contract 38: OPERATIONAL_CLOSE, the final report generated by itself at the close («Archivo del cuerpo»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCaseReportOrigin"
+              }
+            ]
           }
         },
         "required": [
@@ -34112,7 +34351,8 @@
           "createdBy",
           "createdAt",
           "generatedAt",
-          "purgedAt"
+          "purgedAt",
+          "origin"
         ]
       },
       "SearchCaseReportPdfResponseDto": {
@@ -34679,6 +34919,71 @@
           "teamId",
           "position",
           "track"
+        ]
+      },
+      "CreateSearchRestRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          },
+          "resting": {
+            "type": "boolean",
+            "description": "true: to rest; false: back to the field"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time (offline: when it happened)"
+          }
+        },
+        "required": [
+          "id",
+          "resting",
+          "occurredAt"
+        ]
+      },
+      "SearchRestWarning": {
+        "type": "string",
+        "enum": [
+          "ALREADY_RESTING",
+          "NOT_RESTING",
+          "OUT_OF_ORDER"
+        ]
+      },
+      "SearchRestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resting": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "false: nothing changed (see warnings)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchRestWarning"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "resting",
+          "created",
+          "warnings"
         ]
       },
       "SearchClueType": {
@@ -35415,7 +35720,8 @@
         "enum": [
           "NOT_TEAM_LEADER",
           "NOT_IN_FIELD",
-          "INACCURATE"
+          "INACCURATE",
+          "RESTING"
         ]
       },
       "SearchPositionResultResponseDto": {
@@ -35615,6 +35921,42 @@
                 "$ref": "#/components/schemas/SearchCheckInSource"
               }
             ]
+          },
+          "fieldMinutes": {
+            "type": "number",
+            "example": 160,
+            "description": "Contract 38: minutes in the field of the open stay, without its rests (paused while resting; 0 out of the field)"
+          },
+          "totalFieldMinutes": {
+            "type": "number",
+            "example": 220,
+            "description": "Contract 38: all the stays of the firefighter in this search (a guest: its stay)"
+          },
+          "restingSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: resting since; null in the field or out"
+          },
+          "shiftStartedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: the relief counts from here (the entry or the end of the last rest); null resting or out"
+          },
+          "reliefDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: shiftStartedAt plus shiftMinutes (the clock of the board)"
+          },
+          "reliefDue": {
+            "type": "boolean",
+            "description": "Contract 38: the relief is due (reliefDueAt passed)"
+          },
+          "reliefSoon": {
+            "type": "boolean",
+            "description": "Contract 38: 30 minutes or less to reliefDueAt («Relevo pronto»)"
           }
         },
         "required": [
@@ -35630,7 +35972,14 @@
           "checkedInAt",
           "checkedOutAt",
           "checkInSource",
-          "checkOutSource"
+          "checkOutSource",
+          "fieldMinutes",
+          "totalFieldMinutes",
+          "restingSince",
+          "shiftStartedAt",
+          "reliefDueAt",
+          "reliefDue",
+          "reliefSoon"
         ]
       },
       "SearchPersonnelResponseDto": {
@@ -35647,11 +35996,41 @@
             "items": {
               "$ref": "#/components/schemas/SearchPersonResponseDto"
             }
+          },
+          "shiftMinutes": {
+            "type": "number",
+            "example": 240,
+            "description": "Contract 38: the relief of this search (searchShiftMinutes frozen when its board opened)"
+          },
+          "reliefDueCount": {
+            "type": "number",
+            "example": 3,
+            "description": "Contract 38: people with reliefDue"
+          },
+          "reliefSoonCount": {
+            "type": "number",
+            "example": 1,
+            "description": "Contract 38: people with reliefSoon"
+          },
+          "restingCount": {
+            "type": "number",
+            "example": 4,
+            "description": "Contract 38: people resting"
+          },
+          "personHours": {
+            "type": "number",
+            "example": 37.5,
+            "description": "Contract 38: person-hours until now (all the stays, guests too, without the rests), one decimal"
           }
         },
         "required": [
           "inField",
-          "people"
+          "people",
+          "shiftMinutes",
+          "reliefDueCount",
+          "reliefSoonCount",
+          "restingCount",
+          "personHours"
         ]
       },
       "SearchSectorStatus": {
@@ -35885,6 +36264,32 @@
             "example": 2,
             "description": "Send it in the PUT (409 STALE_SEARCH_TEAM)"
           },
+          "fieldSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: ACTIVE, the oldest shiftStartedAt of its people; null otherwise"
+          },
+          "restingSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: RESTING, since when; null otherwise"
+          },
+          "reliefDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: the nearest reliefDueAt of its people"
+          },
+          "reliefDue": {
+            "type": "boolean",
+            "description": "Contract 38: someone of its people has reliefDue"
+          },
+          "reliefSoon": {
+            "type": "boolean",
+            "description": "Contract 38: someone of its people has reliefSoon (and none reliefDue)"
+          },
           "lastReport": {
             "nullable": true,
             "allOf": [
@@ -35923,6 +36328,11 @@
           "memberPersonIds",
           "sectorId",
           "version",
+          "fieldSince",
+          "restingSince",
+          "reliefDueAt",
+          "reliefDue",
+          "reliefSoon",
           "lastReport",
           "needsSupport",
           "reportDueAt",
@@ -36536,6 +36946,32 @@
             "type": "number",
             "example": 2,
             "description": "Send it in the PUT (409 STALE_SEARCH_TEAM)"
+          },
+          "fieldSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: ACTIVE, the oldest shiftStartedAt of its people; null otherwise"
+          },
+          "restingSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: RESTING, since when; null otherwise"
+          },
+          "reliefDueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: the nearest reliefDueAt of its people"
+          },
+          "reliefDue": {
+            "type": "boolean",
+            "description": "Contract 38: someone of its people has reliefDue"
+          },
+          "reliefSoon": {
+            "type": "boolean",
+            "description": "Contract 38: someone of its people has reliefSoon (and none reliefDue)"
           }
         },
         "required": [
@@ -36546,7 +36982,12 @@
           "leaderPersonId",
           "memberPersonIds",
           "sectorId",
-          "version"
+          "version",
+          "fieldSince",
+          "restingSince",
+          "reliefDueAt",
+          "reliefDue",
+          "reliefSoon"
         ]
       },
       "CreateMySearchCheckInRequestDto": {
@@ -36728,7 +37169,23 @@
           },
           "sharingLocation": {
             "type": "boolean",
-            "description": "Contract 25: send my position every 2 minutes (I lead a team in the field) and show that it is shared"
+            "description": "Contract 25: send my position every 2 minutes (I lead a team in the field) and show that it is shared; contract 38: false while resting"
+          },
+          "fieldMinutes": {
+            "type": "number",
+            "example": 160,
+            "description": "Contract 38: «Llevas 2 h 40 en terreno»: my open stay without its rests, at the time of the response (the app adds the time while not resting)"
+          },
+          "totalFieldMinutes": {
+            "type": "number",
+            "example": 220,
+            "description": "Contract 38: all my stays in this search"
+          },
+          "restingSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 38: «En descanso» since; null otherwise"
           }
         },
         "required": [
@@ -36739,7 +37196,10 @@
           "isTeamLeader",
           "reportRequestedAt",
           "reportDueAt",
-          "sharingLocation"
+          "sharingLocation",
+          "fieldMinutes",
+          "totalFieldMinutes",
+          "restingSince"
         ]
       },
       "MySearchClueResponseDto": {

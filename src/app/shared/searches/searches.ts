@@ -126,11 +126,13 @@ export function findingOutcomeLabel(outcome: 'FOUND_ALIVE' | 'FOUND_DECEASED' | 
 // ---------- Reporte de búsqueda (contrato 27) ----------
 export const CASE_REPORT_RECIPIENTS = ['POLICE', 'PROSECUTOR', 'SENAPRED', 'OTHER'] as const;
 
-export const CASE_REPORT_RECIPIENT_LABELS: Record<(typeof CASE_REPORT_RECIPIENTS)[number], string> = {
+export const CASE_REPORT_RECIPIENT_LABELS: Record<(typeof CASE_REPORT_RECIPIENTS)[number] | 'ARCHIVE', string> = {
   POLICE: 'Carabineros o PDI',
   PROSECUTOR: 'Fiscalía',
   SENAPRED: 'SENAPRED',
   OTHER: 'Otra institución',
+  // Contrato 38: el informe final que se genera solo al cerrar (no se elige al generar uno).
+  ARCHIVE: 'Archivo del cuerpo',
 };
 
 export const CASE_REPORT_STATUS_LABELS: Record<'GENERATING' | 'READY' | 'FAILED' | 'PURGED', string> = {
@@ -187,6 +189,30 @@ export function sinceLabel(iso: string, now = new Date()): string {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
+/** «35 min», «2 h 40», «4 h». */
+export function fieldTime(minutes: number): string {
+  const value = Math.max(0, Math.floor(minutes));
+  if (value < 60) return `${value} min`;
+  return value % 60 ? `${Math.floor(value / 60)} h ${String(value % 60).padStart(2, '0')}` : `${value / 60} h`;
+}
+
+/** «Relevo pronto» desde 30 minutos antes (contrato 38, decisión 2). */
+const RELIEF_SOON_MS = 30 * 60_000;
+
+/**
+ * El relevo de una persona o un equipo, con el reloj del tablero (contrato 38): «Relevo pronto» no tiene aviso en vivo,
+ * se calcula con `reliefDueAt`. `shiftMinutes` es lo que lleva desde que entró o volvió de descansar.
+ */
+export function reliefState(item: Readonly<{ reliefDue: boolean; reliefSoon: boolean; reliefDueAt: string | null; restingSince: string | null }>, now: Date): 'due' | 'soon' | 'resting' | null {
+  if (item.restingSince) return 'resting';
+  const dueAt = item.reliefDueAt ? Date.parse(item.reliefDueAt) : null;
+  if (item.reliefDue || (dueAt !== null && now.getTime() >= dueAt)) return 'due';
+  if (item.reliefSoon || (dueAt !== null && dueAt - now.getTime() <= RELIEF_SOON_MS)) return 'soon';
+  return null;
+}
+
+export const RELIEF_LABELS: Record<'due' | 'soon' | 'resting', string> = { due: 'Le toca relevo', soon: 'Relevo pronto', resting: 'En descanso' };
+
 export function clock(iso: string | null): string {
   return iso ? new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
 }
@@ -237,6 +263,10 @@ export function searchErrorText(code: string | null, details: Record<string, unk
       return 'Quedan personas en terreno: márcales la salida antes de cerrar.';
     case 'FILE_NOT_UPLOADED':
       return 'La foto no alcanzó a subir. Inténtalo de nuevo.';
+    case 'TRACKS_PURGED':
+      return 'Los recorridos ya se borraron por el plazo del cuerpo.';
+    case 'TRACKS_TOO_LARGE':
+      return `Son demasiados puntos (${details['points'] ?? 'más de 50.000'}). Baja el recorrido de un equipo a la vez.`;
     default:
       return 'No pudimos guardar. Revisa la conexión e inténtalo de nuevo.';
   }

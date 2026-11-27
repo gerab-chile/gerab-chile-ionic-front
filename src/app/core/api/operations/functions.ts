@@ -345,6 +345,10 @@ export type { CreateIncidentSearchTeamReportRequest$Params as CreateIncidentSear
 export { createIncidentSearchTeamReportRequest as createIncidentSearchTeamReportRequest } from './fn/searches/create-incident-search-team-report-request';
 export type { FindIncidentSearchTeamPositions$Params as FindIncidentSearchTeamPositions$Params } from './fn/searches/find-incident-search-team-positions';
 export { findIncidentSearchTeamPositions as findIncidentSearchTeamPositions } from './fn/searches/find-incident-search-team-positions';
+export type { CreateIncidentSearchPersonRest$Params as CreateIncidentSearchPersonRest$Params } from './fn/searches/create-incident-search-person-rest';
+export { createIncidentSearchPersonRest as createIncidentSearchPersonRest } from './fn/searches/create-incident-search-person-rest';
+export type { FindIncidentSearchTracks$Params as FindIncidentSearchTracks$Params } from './fn/searches/find-incident-search-tracks';
+export { findIncidentSearchTracks as findIncidentSearchTracks } from './fn/searches/find-incident-search-tracks';
 export type { UpdateIncidentSearchClue$Params as UpdateIncidentSearchClue$Params } from './fn/searches/update-incident-search-clue';
 export { updateIncidentSearchClue as updateIncidentSearchClue } from './fn/searches/update-incident-search-clue';
 export type { CreateIncidentSearchClueFile$Params as CreateIncidentSearchClueFile$Params } from './fn/searches/create-incident-search-clue-file';

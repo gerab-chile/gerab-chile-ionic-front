@@ -190,6 +190,7 @@ export type { CreateSearchClueFileRequestDto } from './models/create-search-clue
 export type { CreateSearchClueReviewRequestDto } from './models/create-search-clue-review-request-dto';
 export type { CreateSearchDemobilizationRequestDto } from './models/create-search-demobilization-request-dto';
 export type { CreateSearchReportRequestRequestDto } from './models/create-search-report-request-request-dto';
+export type { CreateSearchRestRequestDto } from './models/create-search-rest-request-dto';
 export type { CreateSearchResumptionRequestDto } from './models/create-search-resumption-request-dto';
 export type { CreateSearchSectorGridRequestDto } from './models/create-search-sector-grid-request-dto';
 export type { CreateSearchSectorStatusChangeRequestDto } from './models/create-search-sector-status-change-request-dto';
@@ -555,6 +556,7 @@ export type { SciPosition } from './models/sci-position';
 export type { SearchBoardMeResponseDto } from './models/search-board-me-response-dto';
 export type { SearchBoardResponseDto } from './models/search-board-response-dto';
 export type { SearchBoardTeamResponseDto } from './models/search-board-team-response-dto';
+export type { SearchCaseReportOrigin } from './models/search-case-report-origin';
 export type { SearchCaseReportPdfResponseDto } from './models/search-case-report-pdf-response-dto';
 export type { SearchCaseReportRecipient } from './models/search-case-report-recipient';
 export type { SearchCaseReportResponseDto } from './models/search-case-report-response-dto';
@@ -605,6 +607,8 @@ export type { SearchReportRequestKind } from './models/search-report-request-kin
 export type { SearchReportRequestResponseDto } from './models/search-report-request-response-dto';
 export type { SearchReportResponseDto } from './models/search-report-response-dto';
 export type { SearchReportWarning } from './models/search-report-warning';
+export type { SearchRestResponseDto } from './models/search-rest-response-dto';
+export type { SearchRestWarning } from './models/search-rest-warning';
 export type { SearchResumptionResponseDto } from './models/search-resumption-response-dto';
 export type { SearchSectorFinishedStatus } from './models/search-sector-finished-status';
 export type { SearchSectorGridResponseDto } from './models/search-sector-grid-response-dto';
@@ -1092,6 +1096,10 @@ export type { CreateIncidentSearchTeamReportRequest$Params as CreateIncidentSear
 export { createIncidentSearchTeamReportRequest as createIncidentSearchTeamReportRequest } from './fn/searches/create-incident-search-team-report-request';
 export type { FindIncidentSearchTeamPositions$Params as FindIncidentSearchTeamPositions$Params } from './fn/searches/find-incident-search-team-positions';
 export { findIncidentSearchTeamPositions as findIncidentSearchTeamPositions } from './fn/searches/find-incident-search-team-positions';
+export type { CreateIncidentSearchPersonRest$Params as CreateIncidentSearchPersonRest$Params } from './fn/searches/create-incident-search-person-rest';
+export { createIncidentSearchPersonRest as createIncidentSearchPersonRest } from './fn/searches/create-incident-search-person-rest';
+export type { FindIncidentSearchTracks$Params as FindIncidentSearchTracks$Params } from './fn/searches/find-incident-search-tracks';
+export { findIncidentSearchTracks as findIncidentSearchTracks } from './fn/searches/find-incident-search-tracks';
 export type { UpdateIncidentSearchClue$Params as UpdateIncidentSearchClue$Params } from './fn/searches/update-incident-search-clue';
 export { updateIncidentSearchClue as updateIncidentSearchClue } from './fn/searches/update-incident-search-clue';
 export type { CreateIncidentSearchClueFile$Params as CreateIncidentSearchClueFile$Params } from './fn/searches/create-incident-search-clue-file';

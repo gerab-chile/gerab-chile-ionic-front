@@ -19,7 +19,7 @@
       <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED'" (changed)="store.refresh()" />
     }
     @if (board) {
-      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" />
+      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" (rest)="restTeam($event)" />
     } @else if (!store.$error()) {
       <!-- Mientras carga, la misma forma del tablero: la ficha y los equipos. -->
       <app-card-skeleton [lines]="7" label="Cargando la persona buscada…" />
@@ -152,6 +152,12 @@
       } @else {
         <span class="text-body text-muted-foreground">· Sin puesto de mando marcado</span>
       }
+      <span class="grow"></span>
+      <!-- Contrato 38: todos los puntos de los recorridos de los equipos. -->
+      <button app-button type="button" variant="text" [loading]="$downloading()" (click)="downloadTracks()">
+        <app-icon name="download" [size]="18" />
+        Bajar recorridos (GPX)
+      </button>
     </div>
   } @else if (!store.$error()) {
     <div class="flex flex-1 flex-col gap-4" role="status">
@@ -173,7 +179,7 @@
       <app-list-skeleton [rows]="3" label="Cargando quién está en terreno…" />
     }
     @if (board) {
-      <app-search-personnel [board]="board" [qr]="$qr()" [now]="$now()" [canCommand]="canCommand" (register)="$sheet.set('check-in')" (regenerate)="regenerateQr()" (checkOut)="checkOut($event)" />
+      <app-search-personnel [board]="board" [qr]="$qr()" [now]="$now()" [canCommand]="canCommand" (register)="$sheet.set('check-in')" (regenerate)="regenerateQr()" (checkOut)="checkOut($event)" (rest)="restPerson($event)" />
       <app-search-clues [board]="board" [canCommand]="canCommand" (open)="$clueId.set($event.id)" (create)="$mode.set('clue')" />
       @if (canCaseReports) {
         <app-search-case-reports [incidentId]="incidentId()" [canGenerate]="canCaseReports" [refresh]="board" [context]="searchContext" />

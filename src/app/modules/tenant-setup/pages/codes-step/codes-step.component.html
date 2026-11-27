@@ -156,6 +156,25 @@
               [disabled]="!canManage || $savingPolicy()"
               (change)="saveRetention($any($event.target).value)" />
           </div>
+          <div class="border-border flex flex-wrap items-center gap-3 border-t px-4 py-3">
+            <label class="flex grow flex-col" for="search-shift">
+              <span class="text-body font-bold">Relevo en búsquedas cada</span>
+              <span class="text-caption text-muted-foreground">Horas en terreno hasta que al mando le aparece «Le toca relevo» y le llega un aviso. De 1 a 12; rige en las búsquedas nuevas.</span>
+            </label>
+            <input
+              app-input
+              mono
+              id="search-shift"
+              type="number"
+              inputmode="decimal"
+              min="1"
+              max="12"
+              step="0.5"
+              class="w-28"
+              [value]="settings.value().searchShiftMinutes / 60"
+              [disabled]="!canManage || $savingPolicy()"
+              (change)="saveShift($any($event.target).value)" />
+          </div>
           <div class="border-border flex flex-col gap-3 border-t px-4 py-3">
             <span class="flex flex-col">
               <span class="text-body font-bold">Avisos sugeridos con un hallazgo</span>

@@ -9,5 +9,6 @@ import { SearchPositionDiscardReason } from './search-position-discard-reason';
 export const SEARCH_POSITION_DISCARD_REASON: SearchPositionDiscardReason[] = [
   'NOT_TEAM_LEADER',
   'NOT_IN_FIELD',
-  'INACCURATE'
+  'INACCURATE',
+  'RESTING'
 ];

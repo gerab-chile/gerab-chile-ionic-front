@@ -57,6 +57,11 @@ export interface UpdateTenantSettingsRequestDto {
   searchSensitiveRetentionDays?: number;
 
   /**
+   * Contract 38: minutes in the field until a relief is due (default 240); frozen in each search when its board opens
+   */
+  searchShiftMinutes?: number;
+
+  /**
    * Shift change, HH:mm in the local time of the fire department
    */
   shiftChangeTime?: string;

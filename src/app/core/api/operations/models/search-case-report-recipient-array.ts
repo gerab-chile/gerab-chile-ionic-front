@@ -10,5 +10,6 @@ export const SEARCH_CASE_REPORT_RECIPIENT: SearchCaseReportRecipient[] = [
   'POLICE',
   'PROSECUTOR',
   'SENAPRED',
-  'OTHER'
+  'OTHER',
+  'ARCHIVE'
 ];
