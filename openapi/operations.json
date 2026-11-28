@@ -10247,6 +10247,825 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/review": {
+      "get": {
+        "description": "Contract 39. Born at the operational close. Until the report is signed the automatic part (times against the target, command, personnel and ERA, MAYDAY, search, vehicles and signals) is computed when read; then frozen (frozenAt). Who has only incidents:command reads it if it was in charge of this emergency (404 otherwise).",
+        "operationId": "findIncidentReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReviewResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see` or `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REVIEW_NOT_FOUND: no operational close yet · the emergency (or of another fire department, or not in charge of it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The review after the emergency",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "reports:see",
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/review/items/{itemId}": {
+      "put": {
+        "description": "Contract 39. Idempotent by itemId: the same content again answers 200. signalCode (and signalRef) when it was made from a signal. Answers the whole review.",
+        "operationId": "updateIncidentReviewItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutReviewItemRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Edited, or the same again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReviewResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReviewResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REVIEW_NOT_FOUND · the emergency or the item (removed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REVIEW_COMPLETED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Qué funcionó» or «Qué mejorar» (create or edit)",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      },
+      "delete": {
+        "description": "Contract 39. Marked removed (never deleted); its tasks stay, without itemId. Again: 204.",
+        "operationId": "deleteIncidentReviewItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REVIEW_NOT_FOUND · the emergency or the item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REVIEW_COMPLETED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Removes an item of the review",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/review/tasks/{taskId}": {
+      "put": {
+        "description": "Contract 39. Without version creates it (the same again: 200); with version edits it. An owner: ownerFirefighterId or ownerRole (only one). The push ASSIGNED to a new owner (not to who assigns it to itself). Its status: POST /improvement-tasks/{taskId}/status.",
+        "operationId": "updateIncidentReviewTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutImprovementTaskRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Edited, or the same again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: without an owner or with both",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REVIEW_NOT_FOUND · OWNER_NOT_FOUND · the emergency, the task or the item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REVIEW_COMPLETED · STALE_IMPROVEMENT_TASK { version } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_DUE_DATE { min, max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task of improvement (create or edit)",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/review/status": {
+      "post": {
+        "description": "Contract 39. The same status again changes nothing. Closing it does not close its tasks: they follow their own course.",
+        "operationId": "createIncidentReviewStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentReviewStatusRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReviewResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REVIEW_NOT_FOUND · the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Closes (COMPLETED) or reopens (DRAFT) the review",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/improvement-tasks/{taskId}/status": {
+      "post": {
+        "description": "Contract 39. DONE: its owner (from the phone) or who reviews; OPEN and CANCELLED: who reviews. Idempotent by id; the same status again changes nothing. Also with the review COMPLETED.",
+        "operationId": "createImprovementTaskStatus",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateImprovementTaskStatusRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command` or `reports:see` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The task (or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Marks a task done, cancels it or reopens it",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command",
+          "reports:see",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/improvement-tasks": {
+      "get": {
+        "description": "Contract 39. By dueOn. Who has only incidents:command sees the ones of the emergencies where it was in charge.",
+        "operationId": "findAllImprovementTasks",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Separated by commas",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ImprovementTaskStatus"
+              }
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ReviewCategory"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": false,
+            "in": "query",
+            "description": "The firefighter owner",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "description": "true: OPEN and past their date",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "dueOn from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "dueOn until",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementTaskPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see` or `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Tareas de mejora»: the tasks of every emergency",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "reports:see",
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/me/improvement-tasks": {
+      "get": {
+        "description": "Contract 39. The tasks where the firefighter of the account is the owner; OPEN by default, by dueOn.",
+        "operationId": "findAllMyImprovementTasks",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Separated by commas; OPEN by default",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ImprovementTaskStatus"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Mis tareas de mejora»",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incident-reviews": {
+      "get": {
+        "description": "Contract 39. One row per emergency with its review, the newest first. Who has only incidents:command sees the ones where it was in charge.",
+        "operationId": "findAllIncidentReviews",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "DRAFT: «Revisiones por hacer»",
+            "schema": {
+              "$ref": "#/components/schemas/IncidentReviewStatus"
+            }
+          },
+          {
+            "name": "isDrill",
+            "required": false,
+            "in": "query",
+            "description": "false: without the drills",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Date of the emergency, in the time zone of the fire department",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReviewPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation · cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see` or `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The reviews after the emergencies («Por hacer» with status=DRAFT)",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "reports:see",
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search/tracks.gpx": {
       "get": {
         "description": "Contract 38. GPX 1.1 with one <trk> per team and leader («E-1 · Ana Pérez»), every point kept (not simplified) with its <time> (UTC) and the accuracy in <extensions>. Also with the emergency closed, until the retention. Each download leaves its line in the log (SEARCH_TRACKS_EXPORTED).",
@@ -17604,6 +18423,10 @@
     },
     {
       "name": "Command tablet (device)",
+      "description": ""
+    },
+    {
+      "name": "Incident reviews",
       "description": ""
     },
     {
@@ -27552,7 +28375,12 @@
           "SEARCH_RELIEF_STARTED",
           "SEARCH_RELIEF_ENDED",
           "SEARCH_TRACKS_EXPORTED",
-          "SEARCH_FINAL_REPORT"
+          "SEARCH_FINAL_REPORT",
+          "REVIEW_GENERATED",
+          "REVIEW_COMPLETED",
+          "REVIEW_REOPENED",
+          "IMPROVEMENT_TASK_CREATED",
+          "IMPROVEMENT_TASK_DONE"
         ]
       },
       "IncidentEventCategory": {
@@ -30925,7 +31753,8 @@
           "field-note.reviewed",
           "dispatch.eta-updated",
           "command-tablet.incidents-changed",
-          "command-tablet.session-ended"
+          "command-tablet.session-ended",
+          "review.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -34984,6 +35813,1101 @@
           "resting",
           "created",
           "warnings"
+        ]
+      },
+      "IncidentReviewStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "COMPLETED"
+        ]
+      },
+      "ReviewTimeResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "callToAlarm",
+            "description": "callToAlarm, alarmToDeparture, departureToOnScene or onSceneToControlled (contract 12)"
+          },
+          "label": {
+            "type": "string",
+            "example": "Llamado → alarma"
+          },
+          "seconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 72,
+            "description": "null: a time is missing"
+          },
+          "targetSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 60,
+            "description": "responseTimeTargets; null without a target"
+          },
+          "overTarget": {
+            "type": "boolean",
+            "description": "false if seconds or targetSeconds is null"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "seconds",
+          "targetSeconds",
+          "overTarget"
+        ]
+      },
+      "ReviewCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "number",
+            "example": 4
+          },
+          "late": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "done",
+          "late"
+        ]
+      },
+      "ReviewRequestsResponseDto": {
+        "type": "object",
+        "properties": {
+          "made": {
+            "type": "number",
+            "example": 2
+          },
+          "done": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "made",
+          "done"
+        ]
+      },
+      "ReviewCommandResponseDto": {
+        "type": "object",
+        "properties": {
+          "commanderAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The first 7-0"
+          },
+          "commanderName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Soto"
+          },
+          "transfers": {
+            "type": "number",
+            "example": 1,
+            "description": "COMMAND_TAKEN with via TRANSFER"
+          },
+          "effectiveSci": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EffectiveSci"
+              }
+            ]
+          },
+          "reassessments": {
+            "description": "The «Reevaluado»; late: after their dueAt",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCountResponseDto"
+              }
+            ]
+          },
+          "requests": {
+            "description": "The requests to the dispatch center; done: DONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRequestsResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "commanderAt",
+          "commanderName",
+          "transfers",
+          "effectiveSci",
+          "reassessments",
+          "requests"
+        ]
+      },
+      "ReviewChecksResponseDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "number",
+            "example": 3
+          },
+          "late": {
+            "type": "number",
+            "example": 1,
+            "description": "Started after their time"
+          },
+          "unconfirmed": {
+            "type": "number",
+            "example": 1,
+            "description": "People left without confirming in a check"
+          }
+        },
+        "required": [
+          "done",
+          "late",
+          "unconfirmed"
+        ]
+      },
+      "ReviewPersonnelResponseDto": {
+        "type": "object",
+        "properties": {
+          "peopleInZone": {
+            "type": "number",
+            "example": 14,
+            "description": "Different people with an entry with ERA"
+          },
+          "checks": {
+            "nullable": true,
+            "description": "null without checks of personnel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewChecksResponseDto"
+              }
+            ]
+          },
+          "eraLowAlerts": {
+            "type": "number",
+            "example": 2,
+            "description": "The notices of low autonomy sent"
+          },
+          "rescueTeamMissingMinutes": {
+            "type": "number",
+            "example": 12,
+            "description": "Minutes with someone in ERA and no vehicle with the task RAPID_INTERVENTION"
+          }
+        },
+        "required": [
+          "peopleInZone",
+          "checks",
+          "eraLowAlerts",
+          "rescueTeamMissingMinutes"
+        ]
+      },
+      "ReviewMaydayResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "declaredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "rescueSentSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 95,
+            "description": "From the declaration to the rescue team sent"
+          },
+          "locatedSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 240
+          },
+          "resolvedSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 540
+          },
+          "outcome": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayOutcome"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "declaredAt",
+          "rescueSentSeconds",
+          "locatedSeconds",
+          "resolvedSeconds",
+          "outcome"
+        ]
+      },
+      "ReviewSearchFinding": {
+        "type": "string",
+        "enum": [
+          "ALIVE",
+          "DECEASED"
+        ]
+      },
+      "ReviewSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "personHours": {
+            "type": "number",
+            "example": 236.7,
+            "description": "Contract 38"
+          },
+          "reliefs": {
+            "type": "number",
+            "example": 3,
+            "description": "The reliefs (SEARCH_RELIEF_STARTED)"
+          },
+          "lateReports": {
+            "type": "number",
+            "example": 2,
+            "description": "Reports of a team after the interval of the fire department from the previous one"
+          },
+          "finding": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSearchFinding"
+              }
+            ]
+          },
+          "findingHidden": {
+            "type": "boolean",
+            "description": "There is a finding, but who reads can not see its result (contract 26)"
+          }
+        },
+        "required": [
+          "personHours",
+          "reliefs",
+          "lateReports",
+          "finding",
+          "findingHidden"
+        ]
+      },
+      "ReviewVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "departureSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 95,
+            "description": "From the alarm to its departure"
+          },
+          "onSceneSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 480,
+            "description": "From its departure to its 6-3"
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 4000
+          },
+          "hydrantCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-112",
+            "description": "The last hydrant connected"
+          },
+          "logStatus": {
+            "type": "string",
+            "nullable": true,
+            "example": "APPROVED",
+            "description": "The status of its vehicle log (VehicleLogStatus); null without a log"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleCode",
+          "departureSeconds",
+          "onSceneSeconds",
+          "waterUsedLiters",
+          "hydrantCode",
+          "logStatus"
+        ]
+      },
+      "ReviewSignalCode": {
+        "type": "string",
+        "enum": [
+          "CALL_TO_ALARM_OVER_TARGET",
+          "CALL_TO_ALARM_ON_TARGET",
+          "DEPARTURE_OVER_TARGET",
+          "DEPARTURE_ON_TARGET",
+          "ARRIVAL_OVER_TARGET",
+          "ARRIVAL_ON_TARGET",
+          "CONTROL_OVER_TARGET",
+          "CONTROL_ON_TARGET",
+          "COMMAND_NOT_TAKEN",
+          "REASSESSMENT_LATE",
+          "REQUESTS_PENDING",
+          "ACCOUNTABILITY_LATE",
+          "ACCOUNTABILITY_UNCONFIRMED",
+          "ERA_LOW",
+          "RESCUE_TEAM_MISSING",
+          "MAYDAY",
+          "SEARCH_REPORTS_LATE",
+          "SEARCH_RELIEF_DUE",
+          "VEHICLE_LOGS_PENDING"
+        ]
+      },
+      "ReviewSignalSeverity": {
+        "type": "string",
+        "enum": [
+          "GOOD",
+          "WARNING",
+          "CRITICAL"
+        ]
+      },
+      "ReviewSignalResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalCode"
+              }
+            ]
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalSeverity"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "Llamado → alarma 1:12, meta 1:00."
+          },
+          "ref": {
+            "type": "string",
+            "nullable": true,
+            "description": "The id of what made it (the MAYDAY); send it as signalRef of the item"
+          },
+          "taken": {
+            "type": "boolean",
+            "description": "There is an item made from it (signalCode and signalRef)"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "text",
+          "ref",
+          "taken"
+        ]
+      },
+      "ReviewItemKind": {
+        "type": "string",
+        "enum": [
+          "WORKED",
+          "IMPROVE"
+        ]
+      },
+      "ReviewCategory": {
+        "type": "string",
+        "enum": [
+          "RESPONSE",
+          "COMMAND",
+          "SAFETY",
+          "WATER",
+          "EQUIPMENT",
+          "TRAINING",
+          "OTHER"
+        ]
+      },
+      "ReviewItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItemKind"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "La primera salida fue rápida"
+          },
+          "signalCode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalCode"
+              }
+            ]
+          },
+          "signalRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "text",
+          "signalCode",
+          "signalRef",
+          "createdBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ReviewIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ReviewIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewIncidentTypeResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "isDrill",
+          "receivedAt",
+          "type"
+        ]
+      },
+      "ImprovementTaskOwnerResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pablo Pérez"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name"
+        ]
+      },
+      "ImprovementTaskStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "DONE",
+          "CANCELLED"
+        ]
+      },
+      "ImprovementTaskResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/ReviewIncidentResponseDto"
+          },
+          "title": {
+            "type": "string",
+            "example": "Revisar el grifo G-112"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "owner": {
+            "nullable": true,
+            "description": "A firefighter, or null with ownerRole",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImprovementTaskOwnerResponseDto"
+              }
+            ]
+          },
+          "ownerRole": {
+            "type": "string",
+            "nullable": true,
+            "example": "Teniente de máquinas"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-15",
+            "description": "In the time zone of the fire department"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImprovementTaskStatus"
+              }
+            ]
+          },
+          "doneAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "doneBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "doneNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "OPEN and past its date (today of the fire department)"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Send it in the PUT (409 STALE_IMPROVEMENT_TASK)"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incident",
+          "title",
+          "detail",
+          "category",
+          "itemId",
+          "owner",
+          "ownerRole",
+          "dueOn",
+          "status",
+          "doneAt",
+          "doneBy",
+          "doneNote",
+          "overdue",
+          "createdBy",
+          "createdAt",
+          "version"
+        ]
+      },
+      "IncidentReviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReviewStatus"
+              }
+            ]
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "At the operational close"
+          },
+          "frozenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The report signed: the automatic part does not change anymore"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Changes with the review, its items and its tasks"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Who reads can write it (incidents:close, or it was in charge)"
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewTimeResponseDto"
+            }
+          },
+          "command": {
+            "nullable": true,
+            "description": "null: nobody took the command",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCommandResponseDto"
+              }
+            ]
+          },
+          "personnel": {
+            "nullable": true,
+            "description": "null: without ERA nor checks of personnel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewPersonnelResponseDto"
+              }
+            ]
+          },
+          "maydays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewMaydayResponseDto"
+            }
+          },
+          "search": {
+            "nullable": true,
+            "description": "null: without a board of search",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSearchResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewVehicleResponseDto"
+            }
+          },
+          "signals": {
+            "description": "CRITICAL first, then WARNING, then GOOD",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSignalResponseDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemResponseDto"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "isDrill",
+          "status",
+          "generatedAt",
+          "frozenAt",
+          "completedAt",
+          "completedBy",
+          "version",
+          "canEdit",
+          "times",
+          "command",
+          "personnel",
+          "maydays",
+          "search",
+          "vehicles",
+          "signals",
+          "items",
+          "tasks"
+        ]
+      },
+      "PutReviewItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItemKind"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "La primera salida fue rápida"
+          },
+          "signalCode": {
+            "nullable": true,
+            "description": "Made from a signal (it shows taken)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalCode"
+              }
+            ]
+          },
+          "signalRef": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The ref of the signal (the MAYDAY)"
+          }
+        },
+        "required": [
+          "kind",
+          "category",
+          "text"
+        ]
+      },
+      "PutImprovementTaskRequestDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Revisar el grifo G-112"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The item it was born from"
+          },
+          "ownerFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An active firefighter (or ownerRole, not both)"
+          },
+          "ownerRole": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Teniente de máquinas"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-15",
+            "description": "From the date of the emergency to one year later (INVALID_DUE_DATE)"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Without it, creates; with it, edits (409 STALE_IMPROVEMENT_TASK)"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "dueOn"
+        ]
+      },
+      "CreateIncidentReviewStatusRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "COMPLETED closes it; DRAFT reopens it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReviewStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateImprovementTaskStatusRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again does not repeat it"
+          },
+          "status": {
+            "description": "DONE: its owner or who reviews; OPEN and CANCELLED: who reviews",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImprovementTaskStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "ImprovementTaskPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it to have the next page"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "hasMore"
+        ]
+      },
+      "IncidentReviewRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReviewStatus"
+              }
+            ]
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "warnings": {
+            "type": "number",
+            "example": 3,
+            "description": "Signals WARNING"
+          },
+          "critical": {
+            "type": "number",
+            "example": 1,
+            "description": "Signals CRITICAL"
+          },
+          "items": {
+            "type": "number",
+            "example": 4
+          },
+          "openTasks": {
+            "type": "number",
+            "example": 2,
+            "description": "Tasks OPEN"
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "isDrill",
+          "receivedAt",
+          "type",
+          "status",
+          "generatedAt",
+          "completedAt",
+          "warnings",
+          "critical",
+          "items",
+          "openTasks"
+        ]
+      },
+      "IncidentReviewPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentReviewRowResponseDto"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it to have the next page"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "hasMore"
         ]
       },
       "SearchClueType": {

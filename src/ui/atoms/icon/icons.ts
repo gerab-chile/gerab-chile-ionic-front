@@ -106,6 +106,8 @@ import {
   LucideLifeBuoy,
   LucideHourglass,
   LucideCoffee,
+  LucideGraduationCap,
+  LucideListChecks,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -226,6 +228,8 @@ export function provideAppIcons() {
       LucideLifeBuoy,
       LucideHourglass,
       LucideCoffee,
+      LucideGraduationCap,
+      LucideListChecks,
     ),
   ];
 }

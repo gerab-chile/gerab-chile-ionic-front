@@ -1,3 +1,4 @@
+import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -33,7 +34,7 @@ import {
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HomeStore],
-  imports: [
+  imports: [MyImprovementTasksComponent, 
     HomeHeaderComponent,
     IncidentCardComponent,
     IncidentStatusCardComponent,

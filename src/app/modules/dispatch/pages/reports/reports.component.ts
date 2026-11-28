@@ -10,6 +10,7 @@ import { centralNavFor, segmentDuration, INCIDENT_STATUS_LABELS, NewCallApi, Rep
 import { ResponseTimesComponent } from './ui/response-times.component';
 import { TargetsSheetComponent } from './ui/targets-sheet.component';
 import { TrendChartsComponent } from './ui/trend-charts.component';
+import { ReportsNavComponent } from './ui/reports-nav.component';
 
 const PER_PAGE = 25;
 
@@ -37,6 +38,7 @@ const PER_PAGE = 25;
     ResponseTimesComponent,
     TrendChartsComponent,
     TargetsSheetComponent,
+    ReportsNavComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -44,6 +46,7 @@ const PER_PAGE = 25;
       <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" subtitle="Informes · tiempos clave y emergencias" [nav]="$central().nav" [homeLink]="$central().homeLink" />
 
       <ng-container tplAside>
+        <app-reports-nav />
         <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="filters-title">
           <h2 id="filters-title"><app-section-label>Período y filtros</app-section-label></h2>
           <div class="grid grid-cols-2 gap-3">

@@ -13,7 +13,7 @@ import { AuthService } from 'src/app/modules/auth/pages/data-access';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
 type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY'; kind?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY'; kind?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -101,6 +101,8 @@ export class PushService {
     if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');
     // Contrato 26: el aviso de hallazgo nunca trae el resultado ni el nombre; se abre el tablero, que sí lo muestra.
     if (data.type === 'SEARCH_FINDING') return this.#toast.show(`Búsqueda${data.number ? ' N° ' + data.number : ''} · Hallazgo registrado. Ábrela desde el aviso o la central.`, 'warning');
+    // Contrato 39: la revisión lista para completar y las tareas de mejora (asignada, por vencer, vencida). Con su texto.
+    if (data.type === 'REVIEW_READY' || data.type === 'IMPROVEMENT_TASK') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de la revisión post-emergencia.', 'warning');
     // Contrato 38: a quien dirige le toca relevar a un equipo o a varias personas. Llega con su texto.
     if (data.type === 'SEARCH_RELIEF_DUE') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Le toca relevo a un equipo de la búsqueda.', 'warning');
     // Contrato 35: ERA al punto de regreso o baja, sin confirmar en el control, control atrasado. Llega con su texto.
@@ -128,6 +130,9 @@ export class PushService {
     if ((data.type === 'SEARCH_FINDING' || data.type === 'SEARCH_RELIEF_DUE') && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
     if (data.type === 'MAYDAY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId]);
+    if (data.type === 'REVIEW_READY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'review']);
+    // «Mis tareas de mejora» están en el inicio.
+    if (data.type === 'IMPROVEMENT_TASK') void this.#router.navigate(['/home']);
   }
 }
 

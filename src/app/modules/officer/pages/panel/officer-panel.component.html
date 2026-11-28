@@ -30,6 +30,13 @@
         <app-notice variant="info" title="Cierre operativo">
           Ya no se marcan hitos ni se dicta a la bitácora. Quedan abiertas las fotos, la toma de datos y la firma del parte.
         </app-notice>
+      }
+      @if ($closed() || $operationallyClosed()) {
+        <!-- T-071 · contrato 39: la revisión nace sola con el cierre operativo. -->
+        <a app-button variant="tonal" size="lg" routerLink="review">
+          <app-icon name="clipboard-check" [size]="20" />
+          Revisión post-emergencia
+        </a>
       } @else if (!store.$isCommander()) {
         <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="command-title">
           <h2 id="command-title" class="text-body-lg font-bold">{{ $otherCommander() ? 'A cargo: ' + $otherCommander()!.name : 'Nadie ha tomado el mando' }}</h2>
