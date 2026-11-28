@@ -1,3 +1,4 @@
+import { CentralContingencyComponent } from './contingency/central-contingency.component';
 import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -102,11 +103,12 @@ import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.se
 import { CentralCommandComponent } from './ui/central-command.component';
 import { applyPendingMaydays, Mayday, MaydayComponent, MaydayEventInput, PendingMaydayEvent } from 'src/app/shared/mayday';
 import { PersonnelStore } from 'src/app/shared/personnel';
+import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { MaydayBannerComponent } from 'src/ui';
 
 @Component({
   selector: 'app-dispatch-board',
-  imports: [...SKELETONS, 
+  imports: [CentralContingencyComponent, IncidentLocationSheetComponent, ...SKELETONS, 
     RouterLink,
     TplOps3colComponent,
     CentralHeaderComponent,
@@ -616,6 +618,13 @@ export class BoardComponent {
     this.$dispatchSheet.set(true);
   }
 
+  /** Desde la cola de la contingencia (contrato 40): abre la emergencia con los carros sugeridos ya marcados. */
+  dispatchFromQueue({ incidentId, vehicleIds }: Readonly<{ incidentId: string; vehicleIds: readonly string[] }>) {
+    this.select(incidentId);
+    this.$dispatchPick.set([...vehicleIds]);
+    this.$dispatchSheet.set(true);
+  }
+
   togglePick(vehicleId: string, checked: boolean) {
     this.$dispatchPick.update((ids) => (checked ? [...ids, vehicleId] : ids.filter((id) => id !== vehicleId)));
   }
@@ -832,6 +841,17 @@ export class BoardComponent {
   protected noteSaved() {
     this.$noteIncidentId.set(null);
     this.#toast.show('Nota del lugar guardada. Queda «Sin revisar» hasta que la administración la revise.', 'success');
+    this.#loadSelected(true);
+  }
+
+  /** Contrato 41: «Ubicación de la emergencia». */
+  protected readonly $locationTarget = signal<IncidentLocationTarget | null>(null);
+  protected readonly locationTargetOf = locationTargetOf;
+
+  protected locationSaved(incident: IncidentDetail) {
+    this.$locationTarget.set(null);
+    if (incident.id === this.$selectedId()) this.$detail.set(incident);
+    this.#refresh();
     this.#loadSelected(true);
   }
 

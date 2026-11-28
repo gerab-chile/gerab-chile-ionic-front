@@ -1,3 +1,4 @@
+import { ContingencySettingsSectionComponent } from './contingency-settings-section.component';
 import { BreathingSettingsSectionComponent } from './breathing-settings-section.component';
 import { CommandSettingsSectionComponent } from './command-settings-section.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -60,7 +61,7 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
   selector: 'app-codes-step',
   templateUrl: './codes-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [ContingencySettingsSectionComponent, 
     BreathingSettingsSectionComponent,
     CommandSettingsSectionComponent,
     NgTemplateOutlet,

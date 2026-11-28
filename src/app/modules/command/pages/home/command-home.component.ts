@@ -17,6 +17,7 @@ import {
   PersonnelSummaryComponent,
   PersonnelUnitTask,
 } from 'src/app/shared/personnel';
+import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import {
   aedMarkState,
@@ -52,6 +53,7 @@ const INACTIVE_MS = 30 * 60_000;
 @Component({
   selector: 'app-command-home',
   imports: [
+    IncidentLocationSheetComponent,
     ...SKELETONS,
     ButtonComponent,
     CommandBoardComponent,
@@ -153,7 +155,12 @@ const INACTIVE_MS = 30 * 60_000;
               [vehiclePoints]="$vehiclePoints()"
               [writer]="writer" />
           } @else {
-            <app-notice boardMap variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
+            <app-notice boardMap variant="warning" icon="map-pin-off">
+              Esta emergencia no tiene un punto en el mapa.
+              @if (panel.$isCommander() && panel.$panel(); as current) {
+                <button actions app-button type="button" variant="tonal" (click)="$locationTarget.set(locationTargetOf(current.incident))">Marcar ubicación</button>
+              }
+            </app-notice>
           }
         </app-command-board>
       } @else if (board.$failed() || panel.$loadError()) {
@@ -195,6 +202,7 @@ const INACTIVE_MS = 30 * 60_000;
         </div>
       </div>
     }
+    <app-incident-location-sheet [target]="$locationTarget()" (saved)="$locationTarget.set(null); panel.refresh()" (dismiss)="$locationTarget.set(null)" />
   `,
 })
 export class CommandHomeComponent {
@@ -205,6 +213,9 @@ export class CommandHomeComponent {
   readonly #realtime = inject(RealtimeService);
   protected readonly device = inject(CommandDeviceStore);
   protected readonly panel = inject(OfficerPanelStore);
+  /** Contrato 41: marcar la ubicación desde la tablet de mando (con la sesión del oficial). */
+  protected readonly $locationTarget = signal<IncidentLocationTarget | null>(null);
+  protected readonly locationTargetOf = locationTargetOf;
   protected readonly outbox = this.panel.outbox;
   protected readonly board = inject(CommandBoardStore);
   readonly #personnel = inject(PersonnelStore);

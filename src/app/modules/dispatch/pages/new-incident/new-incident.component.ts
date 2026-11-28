@@ -1,3 +1,4 @@
+import { PointPickerSheetComponent } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -49,6 +50,7 @@ import {
   CENTRAL_NAV,
   DispatchBoardApi,
   AddressCandidate,
+  GeoPoint,
   CALL_OUTCOME_LABELS,
   CallInput,
   CompanyRef,
@@ -95,7 +97,7 @@ const NO_SEARCH: SearchState = { options: [], searching: false, error: null };
  */
 @Component({
   selector: 'app-new-incident',
-  imports: [...SKELETONS, 
+  imports: [...SKELETONS, PointPickerSheetComponent, 
     TplOps3colComponent,
     CentralHeaderComponent,
     ChipComponent,
@@ -158,6 +160,11 @@ export class NewIncidentComponent {
   readonly $query = signal('');
   /** Dirección elegida de la lista; si la central escribe encima, vuelve a null (dirección corregida a mano). */
   readonly $address = signal<AddressCandidate | null>(null);
+  /** Contrato 41: el punto marcado a mano en el mapa, cuando la dirección no aparece en la lista. Escribir no lo borra. */
+  readonly $mapPoint = signal<GeoPoint | null>(null);
+  readonly $pointSheet = signal(false);
+  /** El punto de la emergencia: el marcado a mano o el de la dirección elegida. */
+  readonly $location = computed(() => this.$mapPoint() ?? this.$address()?.location ?? null);
   readonly $chosenType = signal<IncidentTypeRef | null>(null);
   readonly $priorityOverride = signal<IncidentPriority | null>(null);
   /** Carros que la central marcó o desmarcó a mano, sobre la sugerencia. */
@@ -225,7 +232,7 @@ export class NewIncidentComponent {
   readonly #suggestionsInput = computed<SuggestionsInput>(() => {
     const address = this.$address();
     return {
-      location: address?.location ?? null,
+      location: this.$location(),
       communeId: address?.communeId ?? null,
       facts: this.$facts(),
       incidentTypeId: this.$chosenType()?.id ?? null,
@@ -268,13 +275,15 @@ export class NewIncidentComponent {
   readonly $addressHint = computed(() => {
     const station = this.$suggestions()?.nearestStation;
     const parts = [
-      this.$address()
+      this.$mapPoint()
+        ? 'Punto marcado en el mapa'
+        : this.$address()
         ? null
         : this.$query().trim()
         ? 'Dirección escrita a mano: se guarda tal cual'
         : 'Elige de la lista o escríbela completa',
     ];
-    if (station && this.$address())
+    if (station && this.$location())
       parts.push(`cuartel más cercano: ${this.#stationLabel(station)} (${distanceLabel(station.distanceMeters)})`);
     return parts.filter(Boolean).join(' · ');
   });
@@ -287,20 +296,21 @@ export class NewIncidentComponent {
   /** «2ª Cía» (o «1ª y 2ª Cía»): las sugerencias traen `preAlert` cuando hay punto y un cuartel cerca. */
   readonly $preAlertTarget = computed(() => {
     const suggestion = this.$suggestions()?.preAlert;
-    if (!suggestion || !this.$address()?.location) return null;
+    if (!suggestion || !this.$location()) return null;
     const numbers = suggestion.companies.map((c) => c.number).sort((a, b) => a - b);
     return `${new Intl.ListFormat('es', { type: 'conjunction' }).format(numbers.map(companyLabel))} Cía`;
   });
 
   preAlert(trigger: 'MANUAL' | 'AUTOMATIC' = 'MANUAL') {
     const address = this.$address();
-    if (!address?.location || this.$preAlert() || this.$sendingPreAlert()) return;
+    const location = this.$location();
+    if (!location || this.$preAlert() || this.$sendingPreAlert()) return;
     this.$sendingPreAlert.set(true);
     this.#preAlerts
       .send({
         id: this.#incidentId,
-        location: address.location,
-        addressLabel: address.label,
+        location,
+        addressLabel: address?.label ?? (this.$query().trim() || null),
         incidentTypeId: this.$type()?.id ?? null,
         priority: this.$priority(),
         trigger,
@@ -372,6 +382,7 @@ export class NewIncidentComponent {
 
   pickAddress(option: AddressCandidate) {
     this.$address.set(option);
+    this.$mapPoint.set(null);
     this.$query.set(this.#addressText(option));
     this.$addressError.set(null);
     if (option.location) return;
@@ -380,6 +391,13 @@ export class NewIncidentComponent {
       next: (place) => this.$address() === option && this.$address.set({ ...option, location: place.location }),
       error: () => undefined,
     });
+  }
+
+  /** Contrato 41: «Marcar en el mapa». */
+  pointPicked(point: GeoPoint) {
+    this.$mapPoint.set(point);
+    this.$pointSheet.set(false);
+    this.$addressError.set(null);
   }
 
   // «Cambiar la clave»: con buscador por código o por texto (el árbol RM tiene más de cien claves).
@@ -450,7 +468,7 @@ export class NewIncidentComponent {
   createIncident(dispatch: boolean) {
     if (this.$busy()) return;
     const label = this.$query().trim();
-    if (!label && !this.$address()?.location) {
+    if (!label && !this.$location()) {
       this.$addressError.set('Escribe la dirección para dar la alarma.');
       this.form().focusAddress();
       return;
@@ -470,10 +488,10 @@ export class NewIncidentComponent {
             address: {
               label: address?.label ?? label,
               communeId: address?.communeId ?? null,
-              location: address?.location ?? null,
+              location: this.$location(),
               reference: this.$reference().trim() || null,
               placeId: address?.id ?? null,
-              corrected: !address,
+              corrected: !address || !!this.$mapPoint(),
             },
             facts: this.$facts(),
             preliminaryTypeId: this.$type()?.id ?? null,
@@ -582,6 +600,7 @@ export class NewIncidentComponent {
     this.$facts.set([]);
     this.$query.set('');
     this.$address.set(null);
+    this.$mapPoint.set(null);
     this.$chosenType.set(null);
     this.$missingDraft.set(emptyMissingPersonDraft());
     this.$isDrill.set(false);

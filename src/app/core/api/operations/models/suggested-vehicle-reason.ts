@@ -5,5 +5,5 @@
 /**
  * SPECIALTY (contract 16): added for a required specialty of the type (see specialty)
  */
-export type SuggestedVehicleReason = 'MINIMUM_RESOURCE' | 'DEFAULT_RESOURCE' | 'NEARBY' | 'SPECIALTY';
+export type SuggestedVehicleReason = 'MINIMUM_RESOURCE' | 'DEFAULT_RESOURCE' | 'NEARBY' | 'SPECIALTY' | 'CONTINGENCY_LIMIT' | 'STATION_RESERVE';
 

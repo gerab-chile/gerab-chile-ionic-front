@@ -8,6 +8,7 @@ import { NearestStationResponseDto } from '../models/nearest-station-response-dt
 import { PreAlertSuggestionResponseDto } from '../models/pre-alert-suggestion-response-dto';
 import { SuggestedTypeResponseDto } from '../models/suggested-type-response-dto';
 import { SuggestedVehicleResponseDto } from '../models/suggested-vehicle-response-dto';
+import { SuggestionContingencyResponseDto } from '../models/suggestion-contingency-response-dto';
 import { SuggestionRequiredSpecialtyResponseDto } from '../models/suggestion-required-specialty-response-dto';
 export interface IncidentSuggestionsResponseDto {
 
@@ -20,6 +21,11 @@ export interface IncidentSuggestionsResponseDto {
    * Instructions for the caller of the suggested or chosen type, already resolved with the inheritance (contract 19): its own or the ones of the closest parent with a list ([] without type or none)
    */
   callerInstructions: Array<string>;
+
+  /**
+   * Contract 40: what the contingency of the series (isDrill) changed: fewer vehicles selected and the reserve of each station (it never blocks). null without a contingency
+   */
+  contingency: SuggestionContingencyResponseDto | null;
 
   /**
    * Open, < 150 m, last 60 min

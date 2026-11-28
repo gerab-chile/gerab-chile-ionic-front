@@ -15,6 +15,8 @@ export type VehicleRow = Readonly<{
   preselected: boolean;
   /** Contrato 16 · «Rescate · más cercano»: la especialidad necesaria que cubre (razón SPECIALTY). */
   specialtyReason: string | null;
+  /** Contrato 40: sugerido pero sin marcar por la contingencia (fuera del límite o reserva del cuartel). */
+  contingencyReason: string | null;
   /** Sus especialidades (la principal primero), para recalcular la cobertura si la central desmarca un carro. */
   specialtyIds: readonly string[];
 }>;
@@ -54,6 +56,7 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
     suggested: true,
     preselected: vehicle.selected,
     specialtyReason: vehicle.reason === 'SPECIALTY' && vehicle.specialty ? `${vehicle.specialty.name} · más cercano` : null,
+    contingencyReason: vehicle.reason === 'CONTINGENCY_LIMIT' ? 'Fuera del límite de la contingencia' : vehicle.reason === 'STATION_RESERVE' ? 'Reserva del cuartel' : null,
     specialtyIds: vehicle.specialties.map((specialty) => specialty.id),
   }));
 
@@ -76,6 +79,7 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
       suggested: false,
       preselected: false,
       specialtyReason: null,
+      contingencyReason: null,
       specialtyIds: vehicle.specialties.map((specialty) => specialty.id),
     });
   }

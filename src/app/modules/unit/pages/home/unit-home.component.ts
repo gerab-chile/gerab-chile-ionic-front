@@ -1,3 +1,5 @@
+import { bannerDetail, ContingencyBanner } from 'src/app/shared/contingency';
+import { ContingencyBannerComponent } from 'src/ui';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonComponent, ChipVariant, ConfirmService, ToastService, HeadingComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapPoint, NoticeComponent, TplTabletUnitComponent, UnitHeaderComponent, SKELETONS } from 'src/ui';
@@ -46,7 +48,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
  */
 @Component({
   selector: 'app-unit-home',
-  imports: [...SKELETONS,
+  imports: [ContingencyBannerComponent, ...SKELETONS,
     ButtonComponent,
     HeadingComponent,
     IconComponent,
@@ -121,6 +123,11 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           </app-notice>
         }
 
+        <!-- Contrato 40: la franja de contingencia del cuerpo. -->
+        @if (state?.contingency; as contingency) {
+          <app-contingency-banner compact [level]="contingency.level" [name]="contingency.name" [detail]="contingencyDetail(contingency)" [drill]="contingency.isDrill" />
+        }
+
         <!-- Contrato 36: la franja roja del MAYDAY y «Bombero en peligro» (en el lugar); el carro enviado ve «Ir al rescate». -->
         @if (dispatch && ($view() === 'en-route' || $view() === 'on-scene')) {
           <app-unit-mayday rescue [button]="$view() === 'on-scene'" />
@@ -154,6 +161,10 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
                 <b>Tarea:</b> {{ taskLine(dispatch.task) }}
               </span>
               <span class="text-muted-foreground">{{ commanderLine(dispatch.incident.commander) }}</span>
+              <!-- Contrato 40: parte de un evento mayor. -->
+              @if (state?.majorEvent; as event) {
+                <span class="inline-flex items-center gap-1.5"><app-icon name="layers" [size]="18" class="text-muted-foreground" /><b>Evento:</b> {{ event.name }}{{ event.coordinator?.name ? ' · coordina ' + event.coordinator!.name : '' }}</span>
+              }
               <!-- Contrato 35: la ERA de la tripulación (el control de personal es del puesto de mando). -->
               @if ($view() === 'on-scene') {
                 <button app-button type="button" variant="tonal" class="ml-auto" (click)="personnel.$open.set(true)">
@@ -323,6 +334,10 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
   `,
 })
 export class UnitHomeComponent {
+  protected contingencyDetail(contingency: ContingencyBanner): string {
+    return bannerDetail(contingency);
+  }
+
   readonly #store = inject(UnitStore);
   readonly #device = inject(UnitDeviceStore);
   readonly #router = inject(Router);

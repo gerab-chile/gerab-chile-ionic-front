@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { arrivalClock, minutesUntil, nextManeuver, routeDistance, routePoints } from 'src/app/shared/routing';
-import { ButtonComponent, IconComponent, RouteManeuverComponent } from 'src/ui';
+import { ButtonComponent, IconComponent, NoticeComponent, RouteManeuverComponent } from 'src/ui';
 import { distanceLabel, GeoPoint, TabletDispatch, thousands, UnitStore } from '../data-access';
 import { UnitSheetKind } from './unit-event-sheet.component';
 import { UnitIncidentNewsComponent } from './unit-incident-news.component';
@@ -14,7 +14,7 @@ import { UnitMapComponent } from './unit-map.component';
  */
 @Component({
   selector: 'app-unit-en-route',
-  imports: [ButtonComponent, IconComponent, RouteManeuverComponent, UnitIncidentNewsComponent, UnitMapComponent],
+  imports: [ButtonComponent, IconComponent, NoticeComponent, RouteManeuverComponent, UnitIncidentNewsComponent, UnitMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-full flex-col gap-4' },
   template: `
@@ -39,6 +39,13 @@ import { UnitMapComponent } from './unit-map.component';
             <span class="text-body text-muted-foreground pb-1">en línea recta</span>
           }
         </div>
+        <!-- Contrato 41: la central o el mando cambió la dirección después de la salida. -->
+        @if ($addressChanged()) {
+          <app-notice variant="warning" icon="map-pin" title="Cambió la dirección">
+            {{ dispatch.incident.address ?? 'Punto marcado en el mapa' }}{{ dispatch.incident.location ? '. La ruta ya va al punto nuevo.' : '. Quedó sin punto en el mapa: pide la ubicación por radio.' }}
+            <button actions app-button type="button" variant="tonal" (click)="seenAddress()">Entendido</button>
+          </app-notice>
+        }
         <p class="text-body-lg">
           <span class="font-bold">{{ dispatch.incident.address ?? 'Punto marcado en el mapa' }}</span>
           @if (dispatch.incident.reference) {
@@ -98,6 +105,28 @@ export class UnitEnRouteComponent {
     const route = this.$dispatch().route;
     return route ? nextManeuver(route, this.$vehiclePosition()) : null;
   });
+  /** El `addressChangedAt` que la tablet ya mostró de esta emergencia; distinto, se avisa «Cambió la dirección». */
+  readonly #seenAddress = signal<Readonly<{ incidentId: string; at: string | null }> | null>(null);
+  protected readonly $addressChanged = computed(() => {
+    const incident = this.$dispatch().incident;
+    const seen = this.#seenAddress();
+    return !!seen && seen.incidentId === incident.id && seen.at !== incident.addressChangedAt;
+  });
+
+  constructor() {
+    effect(() => {
+      const incident = this.$dispatch().incident;
+      untracked(() => {
+        if (this.#seenAddress()?.incidentId !== incident.id) this.#seenAddress.set({ incidentId: incident.id, at: incident.addressChangedAt });
+      });
+    });
+  }
+
+  protected seenAddress() {
+    const incident = this.$dispatch().incident;
+    this.#seenAddress.set({ incidentId: incident.id, at: incident.addressChangedAt });
+  }
+
   protected readonly $water = computed(() => {
     const water = this.$dispatch().water;
     return water.liters === null ? `Agua: ${water.percent} %` : `Agua: ${thousands(water.liters)} L`;

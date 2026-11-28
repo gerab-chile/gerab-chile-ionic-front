@@ -17,6 +17,8 @@
         [drill]="incident.isDrill"
         (open)="select(incident.id)" />
     }
+    <!-- T-065 · contrato 40: la contingencia, la cola, el llamado general y los eventos mayores. -->
+    <app-central-contingency [incidents]="$incidents() ?? []" [selectedId]="$selectedId()" (dispatch)="dispatchFromQueue($event)" (openIncident)="select($event)" />
     <a app-button variant="primary" size="lg" full routerLink="/dispatch/new">
       <app-icon name="plus" [size]="22" [strokeWidth]="2.4" />
       Nueva emergencia
@@ -100,7 +102,8 @@
         (markControlled)="markControlled()"
         (closeIncident)="openClose()"
         (assignCommander)="openCommander()"
-        (addNote)="$noteIncidentId.set(incident.id)">
+        (addNote)="$noteIncidentId.set(incident.id)"
+        (changeLocation)="$locationTarget.set(locationTargetOf(incident))">
         <div missingPersons class="border-border flex flex-col gap-3 border-b px-4 py-3 empty:hidden">
           <app-missing-persons-section
             compact
@@ -255,6 +258,7 @@
   </app-form-sheet>
 
   <app-field-note-sheet [incidentId]="$noteIncidentId()" (saved)="noteSaved()" (dismiss)="$noteIncidentId.set(null)" />
+  <app-incident-location-sheet [target]="$locationTarget()" [near]="$center()" (saved)="locationSaved($event)" (dismiss)="$locationTarget.set(null)" />
 </app-tpl-ops-3col>
 
 @if ($detail(); as incident) {

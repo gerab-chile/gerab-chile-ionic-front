@@ -29,3 +29,4 @@ export * from './attack-card';
 export * from './route-maneuver';
 export * from './wind-badge';
 export * from './mayday-banner';
+export * from './contingency-banner';

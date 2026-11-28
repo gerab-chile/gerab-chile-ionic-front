@@ -17,6 +17,11 @@ export interface TabletIncidentResponseDto {
   address: string | null;
 
   /**
+   * Contract 41: the real time of the last change of the address; when it differs from the one the tablet had, show «Cambió la dirección»
+   */
+  addressChangedAt: string | null;
+
+  /**
    * The tone of the alarm, already resolved (contract 13): the one of the type (or its closest parent), else the one of the priority in the settings, else the default
    */
   alarmTone: AlarmTone;

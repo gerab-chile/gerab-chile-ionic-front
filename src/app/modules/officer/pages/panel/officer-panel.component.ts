@@ -1,3 +1,4 @@
+import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
@@ -47,6 +48,7 @@ const REJECTION_TEXT: Record<string, string> = {
   imports: [
     AttackCardComponent,
     FieldNoteSheetComponent,
+    IncidentLocationSheetComponent,
     ...SKELETONS,
     IncidentAttendanceComponent,
     ButtonComponent,
@@ -81,6 +83,16 @@ export class OfficerPanelComponent {
   readonly #api = inject(OfficerApi);
   readonly #photos = inject(OfficerPhotos);
   readonly store = inject(OfficerPanelStore);
+
+  /** Contrato 41: «Ubicación de la emergencia». */
+  protected readonly $locationTarget = signal<IncidentLocationTarget | null>(null);
+  protected readonly locationTargetOf = locationTargetOf;
+  protected readonly changedText = addressChangedText;
+
+  protected locationSaved() {
+    this.$locationTarget.set(null);
+    this.store.refresh();
+  }
   readonly #files = inject(FilesService);
   /** Contrato 30: la ficha del lugar y la nota desde terreno. */
   protected readonly $attackCard = computed(() => toAttackCard(this.store.$panel()?.incident.attackCard));

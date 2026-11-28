@@ -45,7 +45,21 @@
     [addressHint]="$addressHint()"
     [addressError]="$addressError()"
     (queryChange)="onQuery($event)"
-    (addressPicked)="pickAddress($event)" />
+    (addressPicked)="pickAddress($event)">
+    <!-- Contrato 41: si la dirección no aparece en la lista, la central marca el punto y la emergencia nace con mapa. -->
+    <div addressActions class="flex flex-wrap items-center gap-x-2 empty:hidden">
+      @if ($mapPoint()) {
+        <button app-button type="button" variant="text" (click)="$pointSheet.set(true)"><app-icon name="map-pin" [size]="18" />Mover el punto</button>
+        <button app-button type="button" variant="text" (click)="$mapPoint.set(null)">Quitar</button>
+      } @else if (!$address()?.location) {
+        <button app-button type="button" variant="text" (click)="$pointSheet.set(true)"><app-icon name="map-pin" [size]="18" />Marcar en el mapa</button>
+        @if ($query().trim()) {
+          <span class="text-caption text-warning">Sin punto no hay carros cercanos, grifos ni rutas.</span>
+        }
+      }
+    </div>
+  </app-call-form>
+  <app-point-picker-sheet [open]="$pointSheet()" [point]="$mapPoint()" [label]="$query().trim()" (picked)="pointPicked($event)" (dismiss)="$pointSheet.set(false)" />
 
   @if ($isSearch()) {
     <section class="bg-card border-border rounded-card flex flex-col gap-4 border p-4" aria-labelledby="missing-person-title">
@@ -79,6 +93,7 @@
       [missing]="$missing()"
       [specialties]="$specialtyCoverage()"
       [stationsWithoutLocation]="$suggestions()?.stationsWithoutLocation ?? 0"
+      [contingency]="$suggestions()?.contingency?.text ?? null"
       (toggleVehicle)="toggleVehicle($event)" />
 
     @if ($type() && $suggestions()?.callerInstructions?.length) {

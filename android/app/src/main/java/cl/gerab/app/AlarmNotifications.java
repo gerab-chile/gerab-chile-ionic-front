@@ -49,6 +49,9 @@ final class AlarmNotifications {
             case "PRE_ALERT_CANCELLED":
                 notice(context, data, data.get("preAlertId"), "Preaviso cancelado", "No hay salida por ahora", false);
                 break;
+            case "GENERAL_CALL":
+                generalCall(context, data);
+                break;
             case "MAYDAY":
                 // Contrato 36: el MAYDAY declarado suena como una alarma de riesgo vital, a pantalla completa.
                 if ("DECLARED".equals(data.get("kind"))) mayday(context, data);
@@ -108,7 +111,16 @@ final class AlarmNotifications {
 
     /** MAYDAY: canal de la sirena, a pantalla completa y con el sonido repetido hasta abrirlo. */
     private static void mayday(Context context, Map<String, String> data) {
-        String title = data.get("title") != null ? data.get("title") : "MAYDAY · bombero en peligro";
+        fullScreen(context, data, "MAYDAY · bombero en peligro", "mayday:" + data.get("maydayId"));
+    }
+
+    /** Contrato 40: el llamado general suena como una alarma, a pantalla completa, hasta tocarlo. */
+    private static void generalCall(Context context, Map<String, String> data) {
+        fullScreen(context, data, "Llamado general", "general-call:" + data.get("generalCallId"));
+    }
+
+    private static void fullScreen(Context context, Map<String, String> data, String fallbackTitle, String tag) {
+        String title = data.get("title") != null ? data.get("title") : fallbackTitle;
         String body = String.valueOf(data.get("body") != null ? data.get("body") : "");
         PendingIntent open = openIntent(context, data);
         Notification notification = new NotificationCompat.Builder(context, TONES[0][1])
@@ -125,7 +137,7 @@ final class AlarmNotifications {
             .setTimeoutAfter(10 * 60 * 1000L)
             .build();
         notification.flags |= Notification.FLAG_INSISTENT;
-        post(context, "mayday:" + data.get("maydayId"), notification);
+        post(context, tag, notification);
     }
 
     private static void notice(Context context, Map<String, String> data, String tag, String title, String body, boolean open) {

@@ -1,3 +1,4 @@
+import { bannerDetail, ContingencyBanner } from 'src/app/shared/contingency';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -18,6 +19,7 @@ import {
   SegmentedComponent,
   SegmentedOption,
   TplStationScreenComponent,
+  ContingencyBannerComponent,
 } from 'src/ui';
 import {
   CheckInResult,
@@ -46,7 +48,7 @@ const ORDER: Record<PresenceState, number> = { AT_STATION: 0, ON_DUTY_AWAY: 1, N
  */
 @Component({
   selector: 'app-kiosk-board',
-  imports: [
+  imports: [ContingencyBannerComponent, 
     TplStationScreenComponent,
     CentralHeaderComponent,
     ButtonComponent,
@@ -74,6 +76,10 @@ export class KioskBoardComponent {
 
   readonly $pairing = this.#device.$pairing;
   readonly $board = signal<KioskBoard | null>(null);
+
+  protected contingencyDetail(contingency: ContingencyBanner): string {
+    return bannerDetail(contingency);
+  }
   readonly $loadError = signal(false);
   readonly $now = signal(Date.now());
 

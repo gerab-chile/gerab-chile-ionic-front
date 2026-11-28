@@ -97,6 +97,8 @@ import { AddressCandidate, FACT_LABELS, INCIDENT_FACTS, IncidentFact } from '../
       } @else {
         <span id="call-address-hint" class="text-caption text-muted-foreground">{{ $addressHint() }}</span>
       }
+      <!-- Contrato 41: «Marcar en el mapa», lo pone la página. -->
+      <ng-content select="[addressActions]" />
     </div>
 
     <app-field label="Referencia (opcional)" for="call-reference">

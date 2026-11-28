@@ -10247,6 +10247,1088 @@
         ]
       }
     },
+    "/operations/api/contingency": {
+      "get": {
+        "description": "Contract 40. isDrill=true: the drill one (they never mix).",
+        "operationId": "findContingency",
+        "parameters": [
+          {
+            "name": "isDrill",
+            "required": false,
+            "in": "query",
+            "description": "The series: true, the drills (default false, the real one)",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContingencyStateResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare` or `incidents:command` or `alerts:respond` or `tenant-settings:manage` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The active contingency of the series and the settings of the levels",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare",
+          "incidents:command",
+          "alerts:respond",
+          "tenant-settings:manage",
+          "reports:see"
+        ]
+      },
+      "post": {
+        "description": "Contract 40. Without an active one of the series, declares it; with one, changes its level (the same level: SAME_LEVEL, only the note). Keeps the snapshot of the settings of the level. Idempotent by id. A line in each active emergency of the series and the push CONTINGENCY to the officers.",
+        "operationId": "createContingency",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContingencyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContingencyChangeResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContingencyChangeResultResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Declares the contingency 9-0, or changes its level",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      }
+    },
+    "/operations/api/contingency/end": {
+      "post": {
+        "description": "Contract 40. Idempotent by id.",
+        "operationId": "createContingencyEnd",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndContingencyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContingencyChangeResultResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONTINGENCY_NOT_ACTIVE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ends the contingency of the series (and its general call)",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      }
+    },
+    "/operations/api/contingency/queue": {
+      "get": {
+        "description": "Contract 40. By priority and age; each one takes, of what is left, the nearest vehicle of the type it needs (the free ones, then the returning ones, 6-9), up to the reduced dispatch of the contingency. Also without a contingency. Read it again after contingency.queue-updated.",
+        "operationId": "findContingencyQueue",
+        "parameters": [
+          {
+            "name": "isDrill",
+            "required": false,
+            "in": "query",
+            "description": "The series: true, the drills (default false, the real one)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContingencyQueueResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The queue: the emergencies that wait for resources, with one allocation for all of it",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/contingency": {
+      "put": {
+        "description": "Contract 40. Per level: its name, the reduced dispatch per priority (null: without a limit), the reserve per station and the general call suggested. With version and history.",
+        "operationId": "updateTenantContingencySettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutContingencySettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContingencySettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation (the three levels, the limits from 1 to 10 or null, the reserve 0 or 1)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_CONTINGENCY_SETTINGS { version }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Contingencia»: the three levels of the fire department",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/general-calls": {
+      "post": {
+        "description": "Contract 40. The recipients are the active firefighters with an account, fixed when it is created; the push GENERAL_CALL once per recipient. One active per series; a drill only to some companies. Idempotent by id.",
+        "operationId": "createGeneralCall",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGeneralCallRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralCallResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralCallResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "COMPANIES without companyIds · POINT without point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GENERAL_CALL_ACTIVE { generalCallId } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DRILL_GENERAL_CALL_SCOPE: a drill to all the fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A general call to all the personnel (or some companies), with the alarm full screen",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      },
+      "get": {
+        "description": "Contract 40. The newest first, up to 20.",
+        "operationId": "findAllGeneralCalls",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GeneralCallStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeneralCallResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The general calls (status=ACTIVE: the active ones)",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/general-calls/{id}": {
+      "get": {
+        "description": "Contract 40. Counts, never names.",
+        "operationId": "findGeneralCall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralCallResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The general call (or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The board of a general call: per company, who goes, who cannot, without an answer and at the station",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/general-calls/{id}/end": {
+      "post": {
+        "description": "Contract 40. Again: the same.",
+        "operationId": "createGeneralCallEnd",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralCallResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The general call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ends a general call",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      }
+    },
+    "/operations/api/me/general-calls/{id}/response": {
+      "post": {
+        "description": "Contract 40. Idempotent by id; the newest by occurredAt wins.",
+        "operationId": "createMyGeneralCallResponse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyGeneralCallResponseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyGeneralCallResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The general call, or not a recipient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GENERAL_CALL_ENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Voy» or «No puedo» to the general call",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/major-events": {
+      "post": {
+        "description": "Contract 40. Each emergency keeps its own command, board and report. Idempotent by id.",
+        "operationId": "createMajorEvent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMajorEventRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MajorEventResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MajorEventResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An emergency · FIREFIGHTER_NOT_FOUND (the coordinator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_IN_OTHER_EVENT { incidentId, majorEventId } · DRILL_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A major event: several emergencies under one coordinator and one summary",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      },
+      "get": {
+        "description": "Contract 40. The newest first, up to 50.",
+        "operationId": "findAllMajorEvents",
+        "parameters": [
+          {
+            "name": "isDrill",
+            "required": false,
+            "in": "query",
+            "description": "The series: true, the drills (default false, the real one)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MajorEventStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MajorEventResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The major events (status=ACTIVE)",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/major-events/{id}": {
+      "get": {
+        "description": "Contract 40.",
+        "operationId": "findMajorEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MajorEventResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The major event (or of another fire department)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A major event with its emergencies and its summary",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare",
+          "incidents:command"
+        ]
+      },
+      "put": {
+        "description": "Contract 40. The ones left out are removed (never deleted), with their line. With version.",
+        "operationId": "updateMajorEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMajorEventRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MajorEventResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The major event or an emergency · FIREFIGHTER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_MAJOR_EVENT { version } · INCIDENT_IN_OTHER_EVENT · DRILL_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Changes a major event: its name, its coordinator and its emergencies (the whole set)",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      }
+    },
+    "/operations/api/major-events/{id}/close": {
+      "post": {
+        "description": "Contract 40. Only with all its emergencies in the operational close or closed. Idempotent by id.",
+        "operationId": "createMajorEventClose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MajorEventResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `contingency:declare`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The major event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EVENT_HAS_OPEN_INCIDENTS { incidentIds } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Closes a major event",
+        "tags": [
+          "Contingency"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "contingency:declare"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/review": {
       "get": {
         "description": "Contract 39. Born at the operational close. Until the report is signed the automatic part (times against the target, command, personnel and ERA, MAYDAY, search, vehicles and signals) is computed when read; then frozen (frozenAt). Who has only incidents:command reads it if it was in charge of this emergency (404 otherwise).",
@@ -13809,6 +14891,107 @@
         "x-required-permissions": [
           "incidents:command",
           "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/address": {
+      "put": {
+        "description": "The fields of address in POST /incidents: a PUT replaces all (without location the emergency stays without a point). A line ADDRESS_CHANGED, the routes of the vehicles en route asked again (dispatch.eta-updated), incident.updated { part: ADDRESS } in tenant, incident and each vehicle away, and a push to who goes directly to the scene when the point moved 300 m or more. The same address again records nothing; the newest occurredAt wins. Answers the detail of GET /incidents/{id}.",
+        "operationId": "updateIncidentAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentAddressRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR (locationSource missing with location) · LOCATION_OUTSIDE_CHILE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED { incidentId, status } · STALE_UPDATE { changedAt }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ADDRESS_REQUIRED: without label nor location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the address of the emergency (dispatch center or who is in charge)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
         ]
       }
     },
@@ -18430,6 +19613,10 @@
       "description": ""
     },
     {
+      "name": "Contingency",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -21806,7 +22993,9 @@
           "MINIMUM_RESOURCE",
           "DEFAULT_RESOURCE",
           "NEARBY",
-          "SPECIALTY"
+          "SPECIALTY",
+          "CONTINGENCY_LIMIT",
+          "STATION_RESERVE"
         ],
         "description": "SPECIALTY (contract 16): added for a required specialty of the type (see specialty)"
       },
@@ -22022,6 +23211,40 @@
           "companies"
         ]
       },
+      "SuggestionContingencyResponseDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "Contingencia"
+          },
+          "limit": {
+            "type": "number",
+            "nullable": true,
+            "example": 1,
+            "description": "The vehicles selected at most for this priority (null: without a limit)"
+          },
+          "reserve": {
+            "type": "boolean",
+            "description": "The reserve of each station was left out (STATION_RESERVE)"
+          },
+          "text": {
+            "type": "string",
+            "example": "Contingencia grado 2: 1 carro en prioridad media; se deja 1 carro en cada cuartel"
+          }
+        },
+        "required": [
+          "level",
+          "name",
+          "limit",
+          "reserve",
+          "text"
+        ]
+      },
       "IncidentSuggestionsResponseDto": {
         "type": "object",
         "properties": {
@@ -22103,6 +23326,15 @@
                 "$ref": "#/components/schemas/PreAlertSuggestionResponseDto"
               }
             ]
+          },
+          "contingency": {
+            "nullable": true,
+            "description": "Contract 40: what the contingency of the series (isDrill) changed: fewer vehicles selected and the reserve of each station (it never blocks). null without a contingency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionContingencyResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -22116,7 +23348,8 @@
           "missingResources",
           "requiredSpecialties",
           "stationsWithoutLocation",
-          "preAlert"
+          "preAlert",
+          "contingency"
         ]
       },
       "IncidentCallRequestDto": {
@@ -22739,6 +23972,13 @@
           "name"
         ]
       },
+      "IncidentLocationSource": {
+        "type": "string",
+        "enum": [
+          "GEOCODING",
+          "MAP"
+        ]
+      },
       "IncidentSummaryAddressResponseDto": {
         "type": "object",
         "properties": {
@@ -22753,12 +23993,35 @@
           "communeId": {
             "type": "number",
             "nullable": true
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 41: the real time of the last change after it was created"
+          },
+          "changedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Pérez",
+            "description": "Contract 41: who changed it"
+          },
+          "locationSource": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentLocationSource"
+              }
+            ]
           }
         },
         "required": [
           "label",
           "reference",
-          "communeId"
+          "communeId",
+          "changedAt",
+          "changedBy",
+          "locationSource"
         ]
       },
       "DispatchedVehicleResponseDto": {
@@ -27907,6 +29170,49 @@
           "cluesToReview"
         ]
       },
+      "MajorEventPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name"
+        ]
+      },
+      "MajorEventRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio forestal sector Malalhue"
+          },
+          "coordinator": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventPersonResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "coordinator"
+        ]
+      },
       "MissingPersonFindingOutcome": {
         "type": "string",
         "enum": [
@@ -28241,6 +29547,15 @@
               }
             ]
           },
+          "majorEvent": {
+            "nullable": true,
+            "description": "Contract 40: the active major event of the emergency and who coordinates it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventRefResponseDto"
+              }
+            ]
+          },
           "findings": {
             "description": "Contract 26: the current finding of each record, with its result",
             "type": "array",
@@ -28288,6 +29603,7 @@
           "maydays",
           "missingPersons",
           "searchSummary",
+          "majorEvent",
           "findings"
         ]
       },
@@ -28380,7 +29696,10 @@
           "REVIEW_COMPLETED",
           "REVIEW_REOPENED",
           "IMPROVEMENT_TASK_CREATED",
-          "IMPROVEMENT_TASK_DONE"
+          "IMPROVEMENT_TASK_DONE",
+          "CONTINGENCY_CHANGED",
+          "MAJOR_EVENT_CHANGED",
+          "ADDRESS_CHANGED"
         ]
       },
       "IncidentEventCategory": {
@@ -31009,6 +32328,78 @@
           "noReport"
         ]
       },
+      "ContingencyReason": {
+        "type": "string",
+        "enum": [
+          "STORM",
+          "WILDFIRE",
+          "FLOOD",
+          "EARTHQUAKE",
+          "MASS_INCIDENT",
+          "OTHER"
+        ]
+      },
+      "ContingencyBannerResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean",
+            "description": "The drill one, only without a real one"
+          },
+          "level": {
+            "type": "number",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "Contingencia"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyReason"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isDrill",
+          "level",
+          "name",
+          "reason",
+          "startedAt"
+        ]
+      },
+      "KioskGeneralCallResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isDrill",
+          "startedAt"
+        ]
+      },
       "KioskBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -31044,6 +32435,24 @@
             "type": "string",
             "format": "date-time",
             "description": "Next shift change"
+          },
+          "contingency": {
+            "nullable": true,
+            "description": "Contract 40: the banner of the contingency (the real one, or the drill one without it)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyBannerResponseDto"
+              }
+            ]
+          },
+          "generalCall": {
+            "nullable": true,
+            "description": "Contract 40: «Llamado general: marca tu llegada» (to a station)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskGeneralCallResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -31053,7 +32462,9 @@
           "people",
           "vehicles",
           "totals",
-          "shiftChangeAt"
+          "shiftChangeAt",
+          "contingency",
+          "generalCall"
         ]
       },
       "KioskCodeResponseDto": {
@@ -31754,7 +33165,11 @@
           "dispatch.eta-updated",
           "command-tablet.incidents-changed",
           "command-tablet.session-ended",
-          "review.updated"
+          "review.updated",
+          "contingency.updated",
+          "contingency.queue-updated",
+          "general-call.updated",
+          "major-event.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -35813,6 +37228,1263 @@
           "resting",
           "created",
           "warnings"
+        ]
+      },
+      "ReducedDispatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "LIFE_THREAT": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "null: without a limit"
+          },
+          "HIGH": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "MEDIUM": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "LOW": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          }
+        },
+        "required": [
+          "LIFE_THREAT",
+          "HIGH",
+          "MEDIUM",
+          "LOW"
+        ]
+      },
+      "ContingencyLevelResponseDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 3
+          },
+          "name": {
+            "type": "string",
+            "example": "Contingencia"
+          },
+          "reducedDispatch": {
+            "description": "At most this many vehicles selected per priority",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReducedDispatchResponseDto"
+              }
+            ]
+          },
+          "stationReserve": {
+            "type": "number",
+            "example": 1,
+            "description": "Vehicles left in each station (0 or 1); never for LIFE_THREAT"
+          },
+          "suggestGeneralCall": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "name",
+          "reducedDispatch",
+          "stationReserve",
+          "suggestGeneralCall"
+        ]
+      },
+      "ContingencyChangeKind": {
+        "type": "string",
+        "enum": [
+          "DECLARED",
+          "LEVEL_CHANGED",
+          "ENDED"
+        ]
+      },
+      "ContingencyChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyChangeKind"
+              }
+            ]
+          },
+          "level": {
+            "type": "number",
+            "example": 2
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "kind",
+          "level",
+          "note"
+        ]
+      },
+      "ContingencyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "number",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "Contingencia"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "levelSettings": {
+            "description": "The snapshot of its level (the settings changed later do not change it)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyLevelResponseDto"
+              }
+            ]
+          },
+          "changes": {
+            "description": "The log of the fire department",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContingencyChangeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "isDrill",
+          "level",
+          "name",
+          "reason",
+          "note",
+          "startedAt",
+          "startedBy",
+          "levelSettings",
+          "changes"
+        ]
+      },
+      "ContingencySettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContingencyLevelResponseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Send it in the PUT (409 STALE_CONTINGENCY_SETTINGS); 0 with the defaults"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "levels",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "ContingencyStateResponseDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyResponseDto"
+              }
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ContingencySettingsResponseDto"
+          }
+        },
+        "required": [
+          "active",
+          "settings"
+        ]
+      },
+      "CreateContingencyRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the device: the same id again does not repeat it"
+          },
+          "level": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "isDrill": {
+            "type": "boolean",
+            "description": "A drill (contract 28): only the drills change"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "reason"
+        ]
+      },
+      "ContingencyWarning": {
+        "type": "string",
+        "enum": [
+          "SAME_LEVEL"
+        ]
+      },
+      "ContingencyChangeResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "contingency": {
+            "nullable": true,
+            "description": "null once ended",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyResponseDto"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContingencyWarning"
+            }
+          }
+        },
+        "required": [
+          "contingency",
+          "warnings"
+        ]
+      },
+      "EndContingencyRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "isDrill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "QueueTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "QueuePointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "QueueState": {
+        "type": "string",
+        "enum": [
+          "NO_DISPATCH",
+          "BELOW_MINIMUM",
+          "WAITING_RETURN"
+        ]
+      },
+      "QueueSuggestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "vehicleCodes": {
+            "example": [
+              "B-3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 7,
+            "description": "In a straight line at 40 km/h"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Vuelve de la N° 211"
+          }
+        },
+        "required": [
+          "vehicleIds",
+          "vehicleCodes",
+          "etaMinutes",
+          "reason"
+        ]
+      },
+      "QueueItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 214
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueueTypeResponseDto"
+              }
+            ]
+          },
+          "priority": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueuePointResponseDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "waitingSeconds": {
+            "type": "number",
+            "example": 540
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueueState"
+              }
+            ]
+          },
+          "assigned": {
+            "example": [
+              "B-1"
+            ],
+            "description": "The vehicles that serve it now",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing": {
+            "type": "string",
+            "nullable": true,
+            "example": "Falta 1 carro bomba"
+          },
+          "suggestion": {
+            "nullable": true,
+            "description": "Of one allocation for the whole queue; null: nothing left",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueueSuggestionResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "isDrill",
+          "type",
+          "priority",
+          "address",
+          "location",
+          "createdAt",
+          "waitingSeconds",
+          "state",
+          "assigned",
+          "missing",
+          "suggestion"
+        ]
+      },
+      "QueueVehiclesResponseDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "number",
+            "example": 3
+          },
+          "committed": {
+            "type": "number",
+            "example": 11
+          },
+          "returning": {
+            "type": "number",
+            "example": 2,
+            "description": "Leaving the scene (6-9)"
+          },
+          "outOfService": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "available",
+          "committed",
+          "returning",
+          "outOfService"
+        ]
+      },
+      "ContingencyQueueResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The most urgent first (priority, then age)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueItemResponseDto"
+            }
+          },
+          "vehicles": {
+            "$ref": "#/components/schemas/QueueVehiclesResponseDto"
+          }
+        },
+        "required": [
+          "items",
+          "vehicles"
+        ]
+      },
+      "ReducedDispatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "LIFE_THREAT": {
+            "type": "number",
+            "nullable": true,
+            "description": "null: without a limit; 1 to 10"
+          },
+          "HIGH": {
+            "type": "number",
+            "nullable": true
+          },
+          "MEDIUM": {
+            "type": "number",
+            "nullable": true
+          },
+          "LOW": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "LIFE_THREAT",
+          "HIGH",
+          "MEDIUM",
+          "LOW"
+        ]
+      },
+      "ContingencyLevelRequestDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Contingencia"
+          },
+          "reducedDispatch": {
+            "$ref": "#/components/schemas/ReducedDispatchRequestDto"
+          },
+          "stationReserve": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "suggestGeneralCall": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "name",
+          "reducedDispatch",
+          "stationReserve",
+          "suggestGeneralCall"
+        ]
+      },
+      "PutContingencySettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "description": "The three levels",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContingencyLevelRequestDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0 with the defaults)"
+          }
+        },
+        "required": [
+          "levels",
+          "version"
+        ]
+      },
+      "GeneralCallScope": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "COMPANIES"
+        ]
+      },
+      "GeneralCallReportTo": {
+        "type": "string",
+        "enum": [
+          "STATION",
+          "POINT"
+        ]
+      },
+      "PointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateGeneralCallRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallScope"
+              }
+            ]
+          },
+          "companyIds": {
+            "description": "With COMPANIES",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "reportTo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallReportTo"
+              }
+            ]
+          },
+          "point": {
+            "description": "With POINT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointRequestDto"
+              }
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "Plaza de Lanco"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "isDrill": {
+            "type": "boolean",
+            "description": "A drill: only with COMPANIES (DRILL_GENERAL_CALL_SCOPE)"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "reportTo"
+        ]
+      },
+      "GeneralCallStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "ENDED"
+        ]
+      },
+      "GeneralCallCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "recipients": {
+            "type": "number",
+            "example": 24
+          },
+          "going": {
+            "type": "number",
+            "example": 12
+          },
+          "cannot": {
+            "type": "number",
+            "example": 3
+          },
+          "noAnswer": {
+            "type": "number",
+            "example": 9
+          },
+          "atStation": {
+            "type": "number",
+            "nullable": true,
+            "example": 7,
+            "description": "Checked in at the kiosk after the call; null with reportTo POINT"
+          }
+        },
+        "required": [
+          "companyId",
+          "number",
+          "recipients",
+          "going",
+          "cannot",
+          "noAnswer",
+          "atStation"
+        ]
+      },
+      "GeneralCallTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "number"
+          },
+          "going": {
+            "type": "number"
+          },
+          "cannot": {
+            "type": "number"
+          },
+          "noAnswer": {
+            "type": "number"
+          },
+          "atStation": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "recipients",
+          "going",
+          "cannot",
+          "noAnswer",
+          "atStation"
+        ]
+      },
+      "GeneralCallResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallStatus"
+              }
+            ]
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallScope"
+              }
+            ]
+          },
+          "companyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "reportTo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallReportTo"
+              }
+            ]
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueuePointResponseDto"
+              }
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "Plaza de Lanco"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "byCompany": {
+            "description": "Counts per company, without names",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralCallCompanyResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/GeneralCallTotalsResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "isDrill",
+          "status",
+          "scope",
+          "companyIds",
+          "reportTo",
+          "point",
+          "reference",
+          "message",
+          "startedAt",
+          "startedBy",
+          "endedAt",
+          "byCompany",
+          "totals"
+        ]
+      },
+      "CloseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "GeneralCallResponse": {
+        "type": "string",
+        "enum": [
+          "GOING",
+          "CANNOT"
+        ]
+      },
+      "CreateMyGeneralCallResponseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallResponse"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "response",
+          "occurredAt"
+        ]
+      },
+      "MyGeneralCallResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "reportTo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallReportTo"
+              }
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "myResponse": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneralCallResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "isDrill",
+          "reportTo",
+          "reference",
+          "message",
+          "myResponse"
+        ]
+      },
+      "CreateMajorEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Incendio forestal sector Malalhue"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyReason"
+              }
+            ]
+          },
+          "incidentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "commanderFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who coordinates the event (optional)"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "isDrill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "reason",
+          "incidentIds"
+        ]
+      },
+      "MajorEventStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "CLOSED"
+        ]
+      },
+      "MajorEventIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 211
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueueTypeResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ]
+          },
+          "priority": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentPriority"
+              }
+            ]
+          },
+          "commander": {
+            "nullable": true,
+            "description": "Its own officer in charge",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventPersonResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "example": [
+              "B-1",
+              "Q-1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "peopleInZone": {
+            "type": "number",
+            "example": 6,
+            "description": "People with ERA inside now"
+          },
+          "activeMaydays": {
+            "type": "number",
+            "example": 0
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QueuePointResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "type",
+          "status",
+          "priority",
+          "commander",
+          "vehicles",
+          "peopleInZone",
+          "activeMaydays",
+          "location"
+        ]
+      },
+      "MajorEventTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidents": {
+            "type": "number"
+          },
+          "active": {
+            "type": "number"
+          },
+          "vehicles": {
+            "type": "number"
+          },
+          "peopleInZone": {
+            "type": "number"
+          },
+          "activeMaydays": {
+            "type": "number"
+          },
+          "hectares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Out of this contract: null"
+          }
+        },
+        "required": [
+          "incidents",
+          "active",
+          "vehicles",
+          "peopleInZone",
+          "activeMaydays",
+          "hectares"
+        ]
+      },
+      "MajorEventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio forestal sector Malalhue"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventStatus"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "commander": {
+            "nullable": true,
+            "description": "Who coordinates the event (over the command of each emergency)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventPersonResponseDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "Send it in the PUT (409 STALE_MAJOR_EVENT)"
+          },
+          "incidents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MajorEventIncidentResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MajorEventTotalsResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "isDrill",
+          "name",
+          "reason",
+          "note",
+          "status",
+          "startedAt",
+          "closedAt",
+          "commander",
+          "version",
+          "incidents",
+          "totals"
+        ]
+      },
+      "UpdateMajorEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "commanderFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "incidentIds": {
+            "description": "The whole set: the ones left out are removed (never deleted)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "name",
+          "incidentIds",
+          "version"
         ]
       },
       "IncidentReviewStatus": {
@@ -39932,6 +42604,15 @@
             "items": {
               "$ref": "#/components/schemas/MaydayResponseDto"
             }
+          },
+          "majorEvent": {
+            "nullable": true,
+            "description": "Contract 40: the major event of the emergency (the same as incident.majorEvent)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventRefResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -39947,7 +42628,8 @@
           "closeBlockers",
           "lastEvent",
           "me",
-          "maydays"
+          "maydays",
+          "majorEvent"
         ]
       },
       "CommandEventType": {
@@ -40756,6 +43438,66 @@
         "required": [
           "confirmedType",
           "warnings"
+        ]
+      },
+      "UpdateIncidentAddressRequestDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Pasaje Los Aromos 1460, Pudahuel",
+            "maxLength": 300,
+            "description": "label or location: at least one"
+          },
+          "communeId": {
+            "type": "number",
+            "example": 13124
+          },
+          "location": {
+            "description": "Without it the emergency stays without a point (a PUT replaces all). Outside Chile: 400 LOCATION_OUTSIDE_CHILE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "example": "Casa interior, detrás del N° 1450",
+            "maxLength": 300
+          },
+          "placeId": {
+            "type": "string",
+            "example": "p:fake-1",
+            "description": "id of the autocomplete"
+          },
+          "corrected": {
+            "type": "boolean",
+            "default": false,
+            "description": "Typed or moved by hand (MAP is always corrected): saved in the cache of the fire department"
+          },
+          "locationSource": {
+            "description": "Required with location: GEOCODING chosen from the autocomplete, MAP marked on the map",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentLocationSource"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "example": "Era en el pasaje de atrás",
+            "maxLength": 500,
+            "description": "Only in the internal log"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time of the change: the newest wins (409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "occurredAt"
         ]
       },
       "FieldReportValueResponseDto": {
@@ -42422,6 +45164,12 @@
               }
             ]
           },
+          "addressChangedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 41: the real time of the last change of the address; when it differs from the one the tablet had, show «Cambió la dirección»"
+          },
           "facts": {
             "example": [
               "SMOKE_VISIBLE",
@@ -42529,6 +45277,7 @@
           "address",
           "reference",
           "location",
+          "addressChangedAt",
           "facts",
           "createdAt",
           "alarmTone",
@@ -43315,6 +46064,24 @@
           "shiftChangeAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "contingency": {
+            "nullable": true,
+            "description": "Contract 40: the banner of the contingency (the real one, or the drill one without it)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyBannerResponseDto"
+              }
+            ]
+          },
+          "majorEvent": {
+            "nullable": true,
+            "description": "Contract 40: the major event of the emergency of its dispatch, and who coordinates it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MajorEventRefResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -43327,7 +46094,9 @@
           "dispatch",
           "pendingCloses",
           "equipment",
-          "shiftChangeAt"
+          "shiftChangeAt",
+          "contingency",
+          "majorEvent"
         ]
       },
       "UpdateVehicleTabletDriverRequestDto": {
@@ -43417,6 +46186,12 @@
                 "$ref": "#/components/schemas/TabletLocationResponseDto"
               }
             ]
+          },
+          "addressChangedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 41: the real time of the last change of the address; when it differs from the one the tablet had, show «Cambió la dirección»"
           },
           "facts": {
             "example": [
@@ -43536,6 +46311,7 @@
           "address",
           "reference",
           "location",
+          "addressChangedAt",
           "facts",
           "createdAt",
           "alarmTone",
@@ -45401,6 +48177,24 @@
             "format": "date-time",
             "type": "string",
             "description": "The next shift change"
+          },
+          "contingency": {
+            "nullable": true,
+            "description": "Contract 40: the banner of the contingency (the real one, or the drill one without it)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContingencyBannerResponseDto"
+              }
+            ]
+          },
+          "generalCall": {
+            "nullable": true,
+            "description": "Contract 40: my active general call («Voy» / «No puedo»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyGeneralCallResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -45409,7 +48203,9 @@
           "summary",
           "vehicles",
           "dispatchCenterPhone",
-          "shiftChangeAt"
+          "shiftChangeAt",
+          "contingency",
+          "generalCall"
         ]
       },
       "VehicleQrResponseDto": {

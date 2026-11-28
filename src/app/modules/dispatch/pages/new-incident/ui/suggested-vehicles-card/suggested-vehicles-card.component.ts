@@ -19,6 +19,13 @@ import { SpecialtyCoverageRow, VehicleRow } from '../../../../data-access';
         <span class="text-caption text-muted-foreground">Regla del tipo <span class="font-mono">{{ $ruleCode() }}</span></span>
       }
     </div>
+    <!-- Contrato 40: en contingencia se sugieren menos carros; se pueden marcar igual. -->
+    @if ($contingency()) {
+      <p class="text-body text-warning flex items-start gap-2 pb-1" role="status">
+        <app-icon name="triangle-alert" [size]="18" class="mt-0.5 shrink-0" />
+        {{ $contingency() }} Puedes marcar más carros si hacen falta.
+      </p>
+    }
 
     @for (row of $visible(); track row.vehicleId; let first = $first) {
       <label class="min-h-touch relative flex cursor-pointer items-center gap-3 py-2" [class.border-t]="!first" [class.border-border]="!first">
@@ -35,6 +42,9 @@ import { SpecialtyCoverageRow, VehicleRow } from '../../../../data-access';
           {{ row.description }}
           @if (row.specialtyReason) {
             <app-chip variant="info">{{ row.specialtyReason }}</app-chip>
+          }
+          @if (row.contingencyReason) {
+            <app-chip variant="warning">{{ row.contingencyReason }}</app-chip>
           }
           @if (row.crew; as crew) {
             <app-chip [variant]="crew.tone" dot>{{ crew.label }}</app-chip>
@@ -84,6 +94,8 @@ export class SuggestedVehiclesCardComponent {
   readonly $ruleCode = input<string | null>(null, { alias: 'ruleCode' });
   /** «1 portaescala» (ya en palabras). */
   readonly $missing = input<string | null>(null, { alias: 'missing' });
+  /** El texto de la contingencia («Contingencia grado 2: 1 carro en prioridad media»). */
+  readonly $contingency = input<string | null>(null, { alias: 'contingency' });
   readonly $stationsWithoutLocation = input<number>(0, { alias: 'stationsWithoutLocation' });
   /** Contrato 16 · las especialidades que necesita la clave, con el carro marcado que la cubre. */
   readonly $specialties = input<readonly SpecialtyCoverageRow[]>([], { alias: 'specialties' });

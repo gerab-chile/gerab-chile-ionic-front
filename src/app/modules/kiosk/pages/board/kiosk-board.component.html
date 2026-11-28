@@ -66,6 +66,17 @@
     </section>
   </ng-container>
 
+  <!-- T-065 · contrato 40: la franja de contingencia y, con llamado general, marcar la llegada. -->
+  @if ($board()?.contingency; as contingency) {
+    <app-contingency-banner [level]="contingency.level" [name]="contingency.name" [detail]="contingencyDetail(contingency)" [drill]="contingency.isDrill" />
+  }
+  @if ($board()?.generalCall; as call) {
+    <p class="bg-card border-accent rounded-card text-body-lg flex items-center gap-3 border-2 px-4 py-3 font-bold" role="alert">
+      <app-icon name="megaphone" [size]="28" class="text-accent shrink-0" />
+      {{ call.isDrill ? 'Simulacro · ' : '' }}Llamado general desde las {{ clock(call.startedAt) }}: marca tu llegada.
+    </p>
+  }
+
   <div class="flex flex-wrap items-center gap-3">
     <input
       app-input

@@ -15,6 +15,7 @@ import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
 import { IncidentSummaryTypeResponseDto } from '../models/incident-summary-type-response-dto';
+import { MajorEventRefResponseDto } from '../models/major-event-ref-response-dto';
 import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { MissingPersonResponseDto } from '../models/missing-person-response-dto';
 import { NearbyAedsResponseDto } from '../models/nearby-aeds-response-dto';
@@ -82,6 +83,11 @@ export interface IncidentDetailResponseDto {
    */
   isSearch: boolean;
   location: GeoPointDto | null;
+
+  /**
+   * Contract 40: the active major event of the emergency and who coordinates it
+   */
+  majorEvent: MajorEventRefResponseDto | null;
 
   /**
    * Contract 36: the MAYDAYs of the emergency (active and over, the newest first)

@@ -9,6 +9,29 @@
   <div class="mx-auto flex w-full max-w-2xl flex-col gap-3.5 px-4 pt-3.5 pb-5">
     @if (panel) {
       <app-officer-incident-header [panel]="panel" [elapsed]="store.$elapsed()" [isCommander]="store.$isCommander()" (confirmType)="openType()" />
+      <!-- Contrato 41: quien tiene el mando corrige la dirección o marca el punto. -->
+      @if (!$closed()) {
+        @if (!panel.incident.location) {
+          <app-notice variant="warning" icon="map-pin-off">
+            Sin ubicación en el mapa: no hay grifos, DEA ni rutas.
+            @if (store.$isCommander()) {
+              <button actions app-button type="button" variant="tonal" (click)="$locationTarget.set(locationTargetOf(panel.incident))">Marcar ubicación</button>
+            } @else {
+              Toma el mando o pídesela a la central.
+            }
+          </app-notice>
+        } @else if (store.$isCommander()) {
+          <p class="text-caption flex items-center gap-1.5">
+            <app-icon name="map-pin" [size]="16" class="text-muted-foreground" />
+            <span class="text-muted-foreground">{{ changedText(panel.incident.address) ?? 'Ubicación de la llamada' }}</span>
+            <button type="button" class="text-accent min-h-touch ml-auto font-bold" (click)="$locationTarget.set(locationTargetOf(panel.incident))">Corregir ubicación</button>
+          </p>
+        }
+      }
+      <!-- T-065 · contrato 40: la emergencia es parte de un evento mayor. -->
+      @if (panel.majorEvent; as event) {
+        <p class="text-body inline-flex items-center gap-1.5"><app-icon name="layers" [size]="18" class="text-muted-foreground" /><b>Evento mayor:</b> {{ event.name }}{{ event.coordinator?.name ? ' · coordina ' + event.coordinator!.name : '' }}</p>
+      }
       <!-- T-058 · contrato 36: franja roja, «Bombero en peligro» y seguimiento del MAYDAY. -->
       <app-officer-mayday [incidentId]="incidentId()" />
       <!-- T-056 · contrato 34: tareas por unidad, reevaluación, transferencia y pedidos a la central. -->
@@ -177,4 +200,5 @@
 <app-officer-note-sheet [open]="$noteOpen()" (saved)="saveNote($event)" (dismiss)="$noteOpen.set(false)" />
 <app-field-note-sheet [incidentId]="$placeNoteOpen() ? incidentId() : null" (saved)="placeNoteSaved()" (dismiss)="$placeNoteOpen.set(false)" />
 <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />
+<app-incident-location-sheet [target]="$locationTarget()" (saved)="locationSaved()" (dismiss)="$locationTarget.set(null)" />
 <app-aed-status-sheet [aed]="$selectedAed()" [saving]="$aedSaving()" (submitted)="saveAed($event)" (dismiss)="closeAed()" />

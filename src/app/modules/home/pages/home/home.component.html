@@ -5,6 +5,9 @@
 -->
 <app-home-header class="col-span-full" [company]="$company()" [firstName]="$firstName()" />
 
+<!-- T-065 · contrato 40: la franja de contingencia y el llamado general. -->
+<app-home-contingency [contingency]="store.$company()?.contingency ?? null" [call]="store.$company()?.generalCall ?? null" (responded)="store.refresh()" />
+
 @for (search of $searches(); track search.incidentId) {
   <a app-button size="lg" class="@2xl:col-span-2" [routerLink]="['/my-searches', search.incidentId]">
     <app-icon name="user-search" [size]="22" />

@@ -2,11 +2,12 @@ import { RouterLink } from '@angular/router';
 import { assignedViaText, commanderTitle, commandModeLabel } from 'src/app/shared/command';
 import { taskText } from 'src/app/shared/command-board';
 import { incidentTitle } from 'src/app/shared/drills';
+import { addressChangedText } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FilesService } from 'src/app/core/services/files';
 import { toAttackCard } from 'src/app/shared/premises';
 import { minutesUntil } from 'src/app/shared/routing';
-import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, SectionLabelComponent } from 'src/ui';
+import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent } from 'src/ui';
 import {
   AGENCY_LABELS,
   clockTime,
@@ -38,7 +39,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [RouterLink, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, SectionLabelComponent],
+  imports: [RouterLink, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
@@ -64,6 +65,21 @@ const DOT: Record<string, string> = {
         }
         · {{ statusLabel(incident.status) }}
       </p>
+      <!-- Contrato 41: corregir la dirección o marcar el punto en medio de la emergencia. -->
+      @if (!incident.location && incident.status !== 'CLOSED') {
+        <app-notice variant="warning" icon="map-pin-off">
+          Sin ubicación en el mapa: márcala para ver carros cercanos, grifos y rutas.
+          <button actions app-button type="button" variant="tonal" (click)="$changeLocation.emit()">Marcar ubicación</button>
+        </app-notice>
+      } @else if (incident.status !== 'CLOSED' || $changedText()) {
+        <p class="text-caption flex items-center gap-1.5">
+          <app-icon name="map-pin" [size]="14" class="text-muted-foreground" />
+          <span class="text-muted-foreground">{{ $changedText() ?? 'Ubicación de la llamada' }}</span>
+          @if (incident.status !== 'CLOSED') {
+            <button type="button" class="text-accent ml-auto font-bold underline-offset-4 hover:underline" (click)="$changeLocation.emit()">Cambiar ubicación</button>
+          }
+        </p>
+      }
       <p class="text-caption flex items-center gap-1.5">
         <app-icon name="user" [size]="14" class="text-muted-foreground" />
         @if (incident.commander; as commander) {
@@ -223,6 +239,9 @@ export class IncidentDetailComponent {
 
   /** Contrato 30: nota del lugar desde la central. */
   readonly $addNote = output<void>({ alias: 'addNote' });
+  /** Contrato 41: abrir «Ubicación de la emergencia». */
+  readonly $changeLocation = output<void>({ alias: 'changeLocation' });
+  protected readonly $changedText = computed(() => addressChangedText(this.$incident().address));
   protected readonly commanderTitle = commanderTitle;
   protected readonly assignedVia = assignedViaText;
   protected readonly sciLabel = commandModeLabel;
