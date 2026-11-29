@@ -43,8 +43,13 @@ export function presenceLine(person: StationPerson): string {
     case 'OFF_DUTY':
       return `0-8 desde ${clock(person.since)}${source}`;
     default:
-      return 'Sin reporte';
+      return guardPending(person) ? (person.guardStatus === 'ABSENT' ? 'No llegó · de guardia' : 'Sin reporte · de guardia') : 'Sin reporte';
   }
+}
+
+/** Inscrito en la guardia de esta noche y todavía sin llegar (contrato 42): el texto va en tono de advertencia. */
+export function guardPending(person: StationPerson): boolean {
+  return !!person.onGuardTonight && person.state === 'NO_REPORT' && person.guardStatus !== 'PRESENT';
 }
 
 /** «Vol. Pérez», «Vol. Pérez · apoyo 2ª», «Maquinista 0-9 fuera, con demora», «Sin maquinista». */

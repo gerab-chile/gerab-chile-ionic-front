@@ -17,6 +17,10 @@
   </div>
 
   <ng-container tplAside>
+    <!-- T-068 · contrato 42: la guardia nocturna de cada cuartel. -->
+    @if ($board()?.nightGuards?.length) {
+      <app-night-guards [guards]="$board()!.nightGuards" />
+    }
     @if ($board(); as board) {
       <app-recent-reports [reports]="board.reports" />
     }

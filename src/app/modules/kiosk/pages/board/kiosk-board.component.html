@@ -64,6 +64,15 @@
       }
       <p class="text-caption text-muted-foreground">Un maquinista puede sacar un carro de la otra compañía si está habilitado para ese carro.</p>
     </section>
+
+    <!-- T-068 · contrato 42: la guardia nocturna de esta noche. -->
+    @if ($guard(); as guard) {
+      <app-notice [variant]="guard.variant" icon="moon" [title]="guard.title">
+        @for (line of guard.lines; track line) {
+          <span class="block">{{ line }}</span>
+        }
+      </app-notice>
+    }
   </ng-container>
 
   <!-- T-065 · contrato 40: la franja de contingencia y, con llamado general, marcar la llegada. -->

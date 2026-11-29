@@ -13,7 +13,10 @@ import { AuthService } from 'src/app/modules/auth/pages/data-access';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
 type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY'; kind?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+/** Guardia nocturna (contrato 42), con tono normal. */
+type NightGuardPush = 'NIGHT_GUARD_SHORT' | 'NIGHT_GUARD_REMINDER' | 'NIGHT_GUARD_COVER_REQUEST' | 'NIGHT_GUARD_COVER_UNANSWERED' | 'NIGHT_GUARD_COVERED';
+const NIGHT_GUARD_PUSH: ReadonlySet<string> = new Set<NightGuardPush>(['NIGHT_GUARD_SHORT', 'NIGHT_GUARD_REMINDER', 'NIGHT_GUARD_COVER_REQUEST', 'NIGHT_GUARD_COVER_UNANSWERED', 'NIGHT_GUARD_COVERED']);
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush; kind?: string; stationId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -107,6 +110,8 @@ export class PushService {
       this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Llamado general: preséntate.', 'error');
       return this.#open(notification);
     }
+    // Contrato 42: la guardia nocturna (incompleta, recordatorio, pedido de cobertura, sin respuesta, cubierta).
+    if (data.type && NIGHT_GUARD_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de la guardia nocturna.', data.type === 'NIGHT_GUARD_COVERED' ? 'success' : 'warning');
     // Contrato 41: cambió la dirección de la emergencia a la que vas directo. La pantalla de la alerta ya muestra la nueva.
     if (data.type === 'INCIDENT_ADDRESS_CHANGED') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Cambió la dirección de la emergencia.', 'warning');
     // Contrato 40: la contingencia declarada, con otro grado o terminada (a los oficiales). Con su texto.
@@ -143,6 +148,9 @@ export class PushService {
     if (data.type === 'REVIEW_READY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'review']);
     // «Mis tareas de mejora» y el llamado general están en el inicio.
     if (data.type === 'IMPROVEMENT_TASK' || data.type === 'GENERAL_CALL' || data.type === 'INCIDENT_ADDRESS_CHANGED') void this.#router.navigate(['/home']);
+    // Contrato 42: el recordatorio y el pedido de cobertura se responden en «Mi guardia» del inicio; el resto abre el mes del cuartel.
+    if (data.type === 'NIGHT_GUARD_REMINDER' || data.type === 'NIGHT_GUARD_COVER_REQUEST') void this.#router.navigate(['/home']);
+    else if (data.type && NIGHT_GUARD_PUSH.has(data.type)) void this.#router.navigate(['/night-guards'], data.stationId ? { queryParams: { station: data.stationId } } : {});
   }
 }
 

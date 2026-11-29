@@ -19,6 +19,8 @@ const routes: Routes = [
       { path: 'station', loadChildren: () => import('../company/company.routes').then((m) => m.STATION_ROUTES) },
       // La búsqueda en la que estoy en terreno (contrato 24).
       { path: 'my-searches', loadChildren: () => import('../searches/searches.routes').then((m) => m.MY_SEARCH_ROUTES) },
+      // La guardia nocturna del cuartel (contrato 42).
+      { path: 'night-guards', loadChildren: () => import('../night-guard/night-guard.routes') },
       // Las citaciones son de la Fase 3: un enlace viejo vuelve al inicio.
       { path: 'meetings', redirectTo: 'home' },
     ],

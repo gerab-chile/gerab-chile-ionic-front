@@ -29,6 +29,7 @@ import {
   KioskCode,
   KioskDeviceStore,
   kioskQrValue,
+  guardPending,
   presenceLine,
   PresenceState,
   PRESENCE_STATE_LABELS,
@@ -126,6 +127,26 @@ export class KioskBoardComponent {
       ...(support ? [{ value: support, label: 'de apoyo', variant: 'success' as const }] : []),
       { value: board.totals.onDutyAway, label: '0-9 fuera', variant: 'info' as const },
     ];
+  });
+  /**
+   * «Guardia nocturna del cuartel · 3 de 5» (contrato 42): el cupo y quiénes de la guardia todavía no llegan. Con la
+   * guardia completa y todos presentes, la tarjeta queda en verde.
+   */
+  readonly $guard = computed(() => {
+    const board = this.$board();
+    const guard = board?.nightGuard;
+    if (!board || !guard || guard.status === 'NOT_REQUIRED') return null;
+    const pending = board.people.filter((p) => guardPending(p)).map((p) => `${p.name} (${p.companyNumber}ª)`);
+    const lines = [
+      ...(pending.length ? [`Falta: ${pending.join(', ')}.`] : []),
+      ...(guard.status === 'SHORT' && guard.missing.length ? [`Cupo: ${guard.missing.join(' · ')}.`] : []),
+      ...(guard.status === 'SHORT' ? ['Se avisa al capitán y al teniente de cada compañía.'] : []),
+    ];
+    return {
+      title: `Guardia nocturna del cuartel · ${guard.filled} de ${guard.total}`,
+      variant: guard.status === 'SHORT' || pending.length ? ('warning' as const) : ('success' as const),
+      lines: lines.length ? lines : [`Completa, de ${clock(guard.startsAt)} a ${clock(guard.endsAt)}.`],
+    };
   });
   readonly legend = (['AT_STATION', 'ON_DUTY_AWAY', 'OFF_DUTY', 'NO_REPORT'] as const).map((state) => ({ state, label: PRESENCE_STATE_LABELS[state] }));
 

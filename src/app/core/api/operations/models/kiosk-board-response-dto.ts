@@ -3,8 +3,9 @@
 
 import { ContingencyBannerResponseDto } from '../models/contingency-banner-response-dto';
 import { KioskGeneralCallResponseDto } from '../models/kiosk-general-call-response-dto';
+import { KioskPersonResponseDto } from '../models/kiosk-person-response-dto';
 import { KioskTotalsResponseDto } from '../models/kiosk-totals-response-dto';
-import { StationPersonResponseDto } from '../models/station-person-response-dto';
+import { NightGuardSummaryResponseDto } from '../models/night-guard-summary-response-dto';
 import { StationRefResponseDto } from '../models/station-ref-response-dto';
 import { VehicleCapacityResponseDto } from '../models/vehicle-capacity-response-dto';
 export interface KioskBoardResponseDto {
@@ -25,9 +26,14 @@ export interface KioskBoardResponseDto {
   generalCall: KioskGeneralCallResponseDto | null;
 
   /**
+   * Contract 42: «Guardia nocturna del cuartel · 3 de 5» (null without a guard tonight)
+   */
+  nightGuard: NightGuardSummaryResponseDto | null;
+
+  /**
    * The companies of the station and who is there as support
    */
-  people: Array<StationPersonResponseDto>;
+  people: Array<KioskPersonResponseDto>;
 
   /**
    * Next shift change

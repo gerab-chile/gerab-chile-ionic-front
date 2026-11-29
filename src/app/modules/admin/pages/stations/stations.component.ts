@@ -25,6 +25,7 @@ import {
 import { DEVICE_CHECKS } from '../../../unit/data-access/vehicle-tablet.labels';
 import { Company, Kiosk, Station, StationsService, StationVehicle } from '../../data-access';
 import { adminErrorMessage } from '../../shared/admin-error-message';
+import { GuardCompany, NightGuardSettingsSheetComponent } from 'src/app/shared/night-guard';
 
 type DetailMode = 'view' | 'pair' | 'pair-vehicle' | 'pair-command';
 /** El backend anota el último uso como máximo una vez por minuto y la tablet consulta cada 5 s. */
@@ -54,6 +55,7 @@ const ONLINE_MS = 3 * 60_000;
     SelectComponent,
     SkeletonComponent,
     EmptyStateComponent,
+    NightGuardSettingsSheetComponent,
   ],
 })
 export class StationsComponent {
@@ -81,6 +83,17 @@ export class StationsComponent {
   });
 
   /** Equipos por cuartel: marcadores activos, tablets de carro activas y los desvinculados de ambos. */
+  /** Guardia nocturna (contrato 42): la administración o quien tiene `night-guard:manage`. */
+  readonly $canManageGuard = computed(() => {
+    this.#whoami.$whoami();
+    return this.#access.can(PERMISSIONS.TENANT_SETTINGS.MANAGE) || this.#access.can(PERMISSIONS.NIGHT_GUARD.MANAGE);
+  });
+  readonly $guardOpen = signal(false);
+  readonly $guardCompanies = computed<GuardCompany[]>(() => {
+    const station = this.$selected();
+    return station ? this.$companies().filter((c) => station.companyIds.includes(c.id)).map((c) => ({ id: c.id, number: c.number })) : [];
+  });
+
   readonly $kiosksByStation = computed(() => {
     const map = new Map<string, { active: Kiosk[]; tablets: Kiosk[]; revoked: Kiosk[] }>();
     for (const kiosk of this.$kiosks()) {

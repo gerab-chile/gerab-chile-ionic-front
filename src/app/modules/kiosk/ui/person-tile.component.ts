@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AvatarComponent, ChipComponent } from 'src/ui';
-import { PERSON_TAG_LABELS, presenceLine, PRESENCE_TONE, StationPerson } from '../data-access';
+import { guardPending, PERSON_TAG_LABELS, presenceLine, PRESENCE_TONE, StationPerson } from '../data-access';
 
 const RING: Record<string, string> = {
   success: 'border-success',
@@ -51,6 +51,6 @@ export class PersonTileComponent {
 
   protected readonly tagLabels = PERSON_TAG_LABELS;
   protected readonly $ring = computed(() => RING[PRESENCE_TONE[this.$person().state]]);
-  protected readonly $text = computed(() => TEXT[PRESENCE_TONE[this.$person().state]]);
+  protected readonly $text = computed(() => (guardPending(this.$person()) ? 'text-warning' : TEXT[PRESENCE_TONE[this.$person().state]]));
   protected readonly $line = computed(() => presenceLine(this.$person()));
 }

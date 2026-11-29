@@ -94,6 +94,10 @@ export const PERMISSIONS = {
   REPORTS: {
     SEE: 'reports:see',
   },
+  /** Guardia nocturna del cuartel (contrato 42): configurarla, inscribir y sacar. */
+  NIGHT_GUARD: {
+    MANAGE: 'night-guard:manage',
+  },
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */

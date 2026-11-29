@@ -1,7 +1,8 @@
 import { HomeContingencyComponent } from './ui/home-contingency.component';
+import { HomeNightGuardComponent } from './ui/home-night-guard.component';
 import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MyActiveSearch, SearchesApi } from 'src/app/shared/searches';
 import { finalize } from 'rxjs';
@@ -35,7 +36,7 @@ import {
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HomeStore],
-  imports: [HomeContingencyComponent, MyImprovementTasksComponent, 
+  imports: [HomeContingencyComponent, HomeNightGuardComponent, MyImprovementTasksComponent, 
     HomeHeaderComponent,
     IncidentCardComponent,
     IncidentStatusCardComponent,
@@ -62,10 +63,14 @@ export class HomeComponent {
   readonly #searches = inject(SearchesApi);
   readonly $searches = signal<readonly MyActiveSearch[]>([]);
 
+  /** «Mi guardia» (contrato 42). */
+  private readonly nightGuard = viewChild(HomeNightGuardComponent);
+
   constructor() {
-    // Deslizar hacia abajo recarga la emergencia, la disponibilidad y «Mi compañía».
+    // Deslizar hacia abajo recarga la emergencia, la disponibilidad, «Mi compañía» y la guardia.
     registerPullToRefresh(() => {
       this.#loadSearches();
+      this.nightGuard()?.reload();
       return this.store.refresh();
     });
     this.#loadSearches();

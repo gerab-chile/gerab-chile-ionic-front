@@ -10,6 +10,8 @@ import {
   KioskCodeResponseDto,
   KioskPairingRequestResponseDto,
   KioskPairingStatusResponseDto,
+  KioskPersonResponseDto,
+  NightGuardSummaryResponseDto,
   PersonTag as PersonTagEnum,
   PresenceState as PresenceStateEnum,
   StationPersonResponseDto,
@@ -27,7 +29,10 @@ import {
 export type PresenceState = `${PresenceStateEnum}`;
 export type PresenceSource = `${AvailabilitySource}`;
 export type PersonTag = `${PersonTagEnum}`;
-export type StationPerson = Readonly<StationPersonResponseDto>;
+/** En el marcador, cada persona trae además si está de guardia esta noche (contrato 42). */
+export type StationPerson = Readonly<StationPersonResponseDto & Partial<Pick<KioskPersonResponseDto, 'onGuardTonight' | 'guardStatus'>>>;
+/** «Guardia nocturna del cuartel · 3 de 5» (contrato 42). */
+export type NightGuardSummary = Readonly<NightGuardSummaryResponseDto>;
 /** READY sale de inmediato; DELAYED, el maquinista está 0-9 fuera. */
 export type VehicleReadiness = `${VehicleReadinessEnum}`;
 export type VehicleCapacity = Readonly<VehicleCapacityResponseDto>;

@@ -26,6 +26,7 @@ import {
 import { AvailabilityBoardApi, CENTRAL_NAV } from '../../data-access';
 import { CompanyColumnComponent } from './ui/company-column.component';
 import { RecentReportsComponent } from './ui/recent-reports.component';
+import { NightGuardsComponent } from './ui/night-guards.component';
 
 const REFRESH_MS = 5000;
 
@@ -50,6 +51,7 @@ const REFRESH_MS = 5000;
     ButtonComponent,
     CompanyColumnComponent,
     RecentReportsComponent,
+    NightGuardsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './availability.component.html',
@@ -109,7 +111,7 @@ export class AvailabilityComponent {
     // Contrato 17: marcas, 0-9 y carros avisan por el cuerpo; sin conexión, cada 5 s como antes.
     const realtime = inject(RealtimeService);
     realtime
-      .watch({ rooms: () => [realtime.tenantRoom()], types: ['presence.changed', 'vehicle.updated', 'dispatch.created', 'dispatch.status-changed'], pollMs: REFRESH_MS })
+      .watch({ rooms: () => [realtime.tenantRoom()], types: ['presence.changed', 'vehicle.updated', 'dispatch.created', 'dispatch.status-changed', 'night-guard.updated'], pollMs: REFRESH_MS })
       .pipe(
         switchMap(() =>
           this.#api.board().pipe(

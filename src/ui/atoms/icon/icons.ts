@@ -1,4 +1,8 @@
 import {
+  LucideMoon,
+  LucideCalendarDays,
+  LucideHandHelping,
+  LucideUserMinus,
   LucideUserCheck,
   LucideBan,
   LucideDroplets,
@@ -232,6 +236,10 @@ export function provideAppIcons() {
       LucideCoffee,
       LucideGraduationCap,
       LucideListChecks,
+      LucideMoon,
+      LucideCalendarDays,
+      LucideHandHelping,
+      LucideUserMinus,
     ),
   ];
 }

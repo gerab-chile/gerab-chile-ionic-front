@@ -10247,6 +10247,652 @@
         ]
       }
     },
+    "/operations/api/stations/{id}/night-guard-settings": {
+      "get": {
+        "description": "Contract 42. night-guard:manage over a company of the station, or tenant-settings:manage. version 0 while never saved.",
+        "operationId": "findStationNightGuardSettings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `night-guard:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The station does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The night guard of a station: settings, quota and weekly template",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "night-guard:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 42. The future nights (not started) follow: the quota and the window always, required by the week days, the people of the template added, and the untouched TEMPLATE shifts of who left the template released. What a person changed is never overwritten. Nights generated 4 weeks ahead.",
+        "operationId": "updateStationNightGuardSettings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNightGuardSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: times, week days, quota, a company or firefighter not of the station, start before the shift change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `night-guard:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The station does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE { details: { version } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the night guard of a station (with version)",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "night-guard:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/stations/{id}/night-guards": {
+      "get": {
+        "description": "Contract 42. The firefighters of its companies, who manages them and the dispatch center. Each night with filled, status, missing, its shifts (PRESENT and ABSENT calculated) and what I can do (me). With If-None-Match: 304.",
+        "operationId": "findAllStationNightGuards",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "Local date",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Local date (up to 62 days)",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NightGuardResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: from..to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `night-guard:manage` or `dispatch-center:operate` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The station does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The nights of a station in a range (up to 62 days)",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "night-guard:manage",
+          "dispatch-center:operate",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/night-guards/{id}": {
+      "get": {
+        "description": "Contract 42. The same rules of reading of the station. With If-None-Match: 304.",
+        "operationId": "findNightGuard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardDetailResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `night-guard:manage` or `dispatch-center:operate` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A night of the guard with its log",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "night-guard:manage",
+          "dispatch-center:operate",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/me/night-guards": {
+      "get": {
+        "description": "Contract 42. From the night in course to 4 weeks ahead, in the stations of my company.",
+        "operationId": "findAllMyNightGuards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyNightGuardsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My night guards: my nights, the requests of cover I can take and the nights with room",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/night-guards/{id}/shifts": {
+      "post": {
+        "description": "Contract 42. Idempotent by id. One guard per person and night in any station. Who manages adds someone also after the start and over the quota (OVER_QUOTA).",
+        "operationId": "createNightGuardShift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNightGuardShiftRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardActionResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardActionResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `night-guard:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The night or the firefighter does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GUARD_FULL · ALREADY_ON_GUARD · GUARD_STARTED · GUARD_NOT_REQUIRED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join a night (the firefighter) or add someone (who manages the company)",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "night-guard:manage"
+        ]
+      }
+    },
+    "/operations/api/night-guard-shifts/{id}/status-changes": {
+      "post": {
+        "description": "Contract 42. RELEASED until releaseCutoffHours before (then RELEASE_TOO_LATE: request a cover); who manages removes it any time. COVER_REQUESTED pushes NIGHT_GUARD_COVER_REQUEST to the candidates. SCHEDULED withdraws the request. The same status again changes nothing.",
+        "operationId": "createNightGuardShiftStatusChange",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNightGuardShiftStatusChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardActionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `night-guard:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shift does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RELEASE_TOO_LATE { details: { cutoffHours } } · GUARD_STARTED · INVALID_SHIFT_TRANSITION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Release a shift, request a cover or withdraw the request",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "night-guard:manage"
+        ]
+      }
+    },
+    "/operations/api/night-guard-shifts/{id}/covers": {
+      "post": {
+        "description": "Contract 42. The first one wins (409 COVER_TAKEN). The request becomes COVERED and who covers gets a SCHEDULED shift (source COVER, coverOf); push NIGHT_GUARD_COVERED to who asked. Idempotent by id.",
+        "operationId": "createNightGuardShiftCover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNightGuardShiftCoverRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardActionResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightGuardActionResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shift does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COVER_TAKEN · ALREADY_ON_GUARD · GUARD_STARTED · INVALID_SHIFT_TRANSITION · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Yo cubro»: take a shift with a request of cover",
+        "tags": [
+          "Night guard"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/contingency": {
       "get": {
         "description": "Contract 40. isDrill=true: the drill one (they never mix).",
@@ -19614,6 +20260,10 @@
     },
     {
       "name": "Contingency",
+      "description": ""
+    },
+    {
+      "name": "Night guard",
       "description": ""
     },
     {
@@ -32116,7 +32766,19 @@
           "NO_REPORT"
         ]
       },
-      "StationPersonResponseDto": {
+      "NightGuardShiftStatus": {
+        "type": "string",
+        "enum": [
+          "SCHEDULED",
+          "COVER_REQUESTED",
+          "COVERED",
+          "RELEASED",
+          "PRESENT",
+          "ABSENT"
+        ],
+        "description": "PRESENT, ABSENT, SCHEDULED or COVER_REQUESTED"
+      },
+      "KioskPersonResponseDto": {
         "type": "object",
         "properties": {
           "firefighterId": {
@@ -32186,6 +32848,19 @@
           "support": {
             "type": "boolean",
             "description": "At a station that is not of their company (support)"
+          },
+          "onGuardTonight": {
+            "type": "boolean",
+            "description": "Contract 42: in the night guard of tonight (for «Sin reporte · de guardia»)"
+          },
+          "guardStatus": {
+            "nullable": true,
+            "description": "PRESENT, ABSENT, SCHEDULED or COVER_REQUESTED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardShiftStatus"
+              }
+            ]
           }
         },
         "required": [
@@ -32201,7 +32876,9 @@
           "source",
           "stationId",
           "attendanceId",
-          "support"
+          "support",
+          "onGuardTonight",
+          "guardStatus"
         ]
       },
       "CapacityDriverResponseDto": {
@@ -32400,6 +33077,78 @@
           "startedAt"
         ]
       },
+      "NightGuardStatus": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "SHORT",
+          "NOT_REQUIRED"
+        ]
+      },
+      "NightGuardSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-02"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "filled": {
+            "type": "number",
+            "example": 3
+          },
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardStatus"
+              }
+            ]
+          },
+          "missing": {
+            "example": [
+              "Faltan 2"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "stationId",
+          "stationName",
+          "date",
+          "startsAt",
+          "endsAt",
+          "filled",
+          "total",
+          "status",
+          "missing"
+        ]
+      },
       "KioskBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -32419,7 +33168,7 @@
             "description": "The companies of the station and who is there as support",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StationPersonResponseDto"
+              "$ref": "#/components/schemas/KioskPersonResponseDto"
             }
           },
           "vehicles": {
@@ -32453,6 +33202,15 @@
                 "$ref": "#/components/schemas/KioskGeneralCallResponseDto"
               }
             ]
+          },
+          "nightGuard": {
+            "nullable": true,
+            "description": "Contract 42: «Guardia nocturna del cuartel · 3 de 5» (null without a guard tonight)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardSummaryResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -32464,7 +33222,8 @@
           "totals",
           "shiftChangeAt",
           "contingency",
-          "generalCall"
+          "generalCall",
+          "nightGuard"
         ]
       },
       "KioskCodeResponseDto": {
@@ -32795,6 +33554,94 @@
           "NO_VEHICLES"
         ]
       },
+      "StationPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "initials": {
+            "type": "string",
+            "example": "JP"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 2
+          },
+          "tags": {
+            "type": "array",
+            "description": "DRIVER: a valid qualification; OFFICER: a role with incidents:command. RESCUE is not sent yet",
+            "items": {
+              "$ref": "#/components/schemas/PersonTag"
+            }
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PresenceState"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Since when (null with NO_REPORT)"
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilitySource"
+              }
+            ]
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The station where they are (AT_STATION)"
+          },
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The open attendance (AT_STATION), for POST /station-attendances/{attendanceId}/check-out; null otherwise"
+          },
+          "support": {
+            "type": "boolean",
+            "description": "At a station that is not of their company (support)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "shortName",
+          "initials",
+          "companyId",
+          "companyNumber",
+          "tags",
+          "state",
+          "since",
+          "source",
+          "stationId",
+          "attendanceId",
+          "support"
+        ]
+      },
       "CompanyAvailabilityResponseDto": {
         "type": "object",
         "properties": {
@@ -32962,6 +33809,13 @@
             "items": {
               "$ref": "#/components/schemas/AttendanceReportResponseDto"
             }
+          },
+          "nightGuards": {
+            "description": "Contract 42: «Guardia 3 de 5» of tonight per station with a guard",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardSummaryResponseDto"
+            }
           }
         },
         "required": [
@@ -32969,7 +33823,8 @@
           "shiftChangeAt",
           "totals",
           "companies",
-          "reports"
+          "reports",
+          "nightGuards"
         ]
       },
       "ReceivedReportSource": {
@@ -33169,7 +34024,8 @@
           "contingency.updated",
           "contingency.queue-updated",
           "general-call.updated",
-          "major-event.updated"
+          "major-event.updated",
+          "night-guard.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -37228,6 +38084,1060 @@
           "resting",
           "created",
           "warnings"
+        ]
+      },
+      "NightGuardCompanyQuotaResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "min": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "companyId",
+          "min"
+        ]
+      },
+      "NightGuardQualificationKind": {
+        "type": "string",
+        "enum": [
+          "DRIVER",
+          "OFFICER",
+          "SPECIALTY"
+        ]
+      },
+      "NightGuardQualificationQuotaResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardQualificationKind"
+              }
+            ]
+          },
+          "specialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only with SPECIALTY"
+          },
+          "min": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "kind",
+          "min"
+        ]
+      },
+      "NightGuardQuotaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "byCompany": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardCompanyQuotaResponseDto"
+            }
+          },
+          "byQualification": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardQualificationQuotaResponseDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "byCompany",
+          "byQualification"
+        ]
+      },
+      "NightGuardTemplateDayResponseDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "example": 2,
+            "description": "0 = Sunday … 6 = Saturday"
+          },
+          "firefighterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "weekday",
+          "firefighterIds"
+        ]
+      },
+      "NightGuardSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string",
+            "example": "Cuartel general"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "22:00",
+            "description": "Local time of the fire department"
+          },
+          "weekdays": {
+            "example": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "quota": {
+            "$ref": "#/components/schemas/NightGuardQuotaResponseDto"
+          },
+          "template": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardTemplateDayResponseDto"
+            }
+          },
+          "noticeTime": {
+            "type": "string",
+            "example": "18:00",
+            "description": "The notice of a short night and the reminder"
+          },
+          "coverUnansweredMinutes": {
+            "type": "number",
+            "example": 120
+          },
+          "releaseCutoffHours": {
+            "type": "number",
+            "example": 24,
+            "description": "Until this many hours before, a shift is released without a cover"
+          },
+          "shiftChangeTime": {
+            "type": "string",
+            "example": "08:00",
+            "description": "The shift change of the fire department: the end of each night"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Send it in the PUT (409 STALE_UPDATE); 0 while never saved"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "stationId",
+          "stationName",
+          "enabled",
+          "startTime",
+          "weekdays",
+          "quota",
+          "template",
+          "noticeTime",
+          "coverUnansweredMinutes",
+          "releaseCutoffHours",
+          "shiftChangeTime",
+          "timeZone",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "NightGuardCompanyQuotaRequestDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "min": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "companyId",
+          "min"
+        ]
+      },
+      "NightGuardQualificationQuotaRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardQualificationKind"
+              }
+            ]
+          },
+          "specialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only and always with SPECIALTY"
+          },
+          "min": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "kind",
+          "min"
+        ]
+      },
+      "NightGuardQuotaRequestDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 5,
+            "minimum": 1,
+            "maximum": 50
+          },
+          "byCompany": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardCompanyQuotaRequestDto"
+            }
+          },
+          "byQualification": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardQualificationQuotaRequestDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "byCompany",
+          "byQualification"
+        ]
+      },
+      "NightGuardTemplateDayRequestDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "example": 2,
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 = Sunday … 6 = Saturday"
+          },
+          "firefighterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "weekday",
+          "firefighterIds"
+        ]
+      },
+      "UpdateNightGuardSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "22:00",
+            "description": "Local; after the shift change of the fire department"
+          },
+          "weekdays": {
+            "example": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "quota": {
+            "$ref": "#/components/schemas/NightGuardQuotaRequestDto"
+          },
+          "template": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardTemplateDayRequestDto"
+            }
+          },
+          "noticeTime": {
+            "type": "string",
+            "example": "18:00"
+          },
+          "coverUnansweredMinutes": {
+            "type": "number",
+            "example": 120,
+            "minimum": 15,
+            "maximum": 1440
+          },
+          "releaseCutoffHours": {
+            "type": "number",
+            "example": 24,
+            "minimum": 0,
+            "maximum": 168
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0 while never saved): 409 STALE_UPDATE"
+          }
+        },
+        "required": [
+          "enabled",
+          "startTime",
+          "weekdays",
+          "quota",
+          "template",
+          "noticeTime",
+          "coverUnansweredMinutes",
+          "releaseCutoffHours",
+          "version"
+        ]
+      },
+      "NightGuardMissingCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "missing": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "companyId",
+          "companyNumber",
+          "missing"
+        ]
+      },
+      "NightGuardMissingQualificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardQualificationKind"
+              }
+            ]
+          },
+          "specialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "maquinista"
+          },
+          "missing": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "kind",
+          "specialtyId",
+          "label",
+          "missing"
+        ]
+      },
+      "NightGuardShiftSource": {
+        "type": "string",
+        "enum": [
+          "TEMPLATE",
+          "SELF",
+          "OFFICER",
+          "COVER"
+        ]
+      },
+      "NightGuardShiftResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Pedro Pérez"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "P. Pérez"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "qualifications": {
+            "type": "array",
+            "description": "DRIVER and OFFICER",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardQualificationKind"
+            }
+          },
+          "specialtyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "status": {
+            "description": "PRESENT and ABSENT are calculated when read",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardShiftStatus"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardShiftSource"
+              }
+            ]
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "PRESENT: the check-in; otherwise the last change"
+          },
+          "coverOf": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The shift it covers"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "example": "Trabajo"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the cover was requested (null without a request)"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "name",
+          "shortName",
+          "companyId",
+          "companyNumber",
+          "qualifications",
+          "specialtyIds",
+          "status",
+          "source",
+          "since",
+          "coverOf",
+          "reason",
+          "requestedAt"
+        ]
+      },
+      "NightGuardMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "shiftId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardShiftStatus"
+              }
+            ]
+          },
+          "canJoin": {
+            "type": "boolean"
+          },
+          "canRelease": {
+            "type": "boolean"
+          },
+          "canRequestCover": {
+            "type": "boolean"
+          },
+          "canWithdrawCover": {
+            "type": "boolean"
+          },
+          "canCover": {
+            "description": "The shifts with a request of cover that I can take",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "night-guard:manage over a company of the station"
+          }
+        },
+        "required": [
+          "shiftId",
+          "status",
+          "canJoin",
+          "canRelease",
+          "canRequestCover",
+          "canWithdrawCover",
+          "canCover",
+          "canManage"
+        ]
+      },
+      "NightGuardResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string",
+            "example": "Cuartel general"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-02",
+            "description": "The local date it starts"
+          },
+          "label": {
+            "type": "string",
+            "example": "Noche del miércoles 2 de diciembre"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "false: NOT_REQUIRED (a day outside the week days or the guard turned off)"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/NightGuardQuotaResponseDto"
+          },
+          "filled": {
+            "type": "number",
+            "example": 3,
+            "description": "SCHEDULED, COVER_REQUESTED and PRESENT"
+          },
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardStatus"
+              }
+            ]
+          },
+          "missing": {
+            "example": [
+              "Faltan 2",
+              "1 de la 2ª",
+              "1 maquinista"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missingTotal": {
+            "type": "number",
+            "example": 2
+          },
+          "missingByCompany": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardMissingCompanyResponseDto"
+            }
+          },
+          "missingByQualification": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardMissingQualificationResponseDto"
+            }
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardShiftResponseDto"
+            }
+          },
+          "me": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardMeResponseDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 4,
+            "description": "Grows with each change of the night"
+          }
+        },
+        "required": [
+          "id",
+          "stationId",
+          "stationName",
+          "date",
+          "label",
+          "startsAt",
+          "endsAt",
+          "required",
+          "quota",
+          "filled",
+          "total",
+          "status",
+          "missing",
+          "missingTotal",
+          "missingByCompany",
+          "missingByQualification",
+          "shifts",
+          "me",
+          "version"
+        ]
+      },
+      "NightGuardChangeKind": {
+        "type": "string",
+        "enum": [
+          "GENERATED",
+          "JOINED",
+          "ADDED_BY_OFFICER",
+          "RELEASED",
+          "REMOVED_BY_OFFICER",
+          "REMOVED_FROM_TEMPLATE",
+          "COVER_REQUESTED",
+          "COVER_WITHDRAWN",
+          "COVERED",
+          "ABSENT",
+          "NOTICE_SENT"
+        ]
+      },
+      "NightGuardLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardChangeKind"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "P. Pérez pide cobertura: Trabajo"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Soto"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "at",
+          "by"
+        ]
+      },
+      "NightGuardDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string",
+            "example": "Cuartel general"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-02",
+            "description": "The local date it starts"
+          },
+          "label": {
+            "type": "string",
+            "example": "Noche del miércoles 2 de diciembre"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "false: NOT_REQUIRED (a day outside the week days or the guard turned off)"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/NightGuardQuotaResponseDto"
+          },
+          "filled": {
+            "type": "number",
+            "example": 3,
+            "description": "SCHEDULED, COVER_REQUESTED and PRESENT"
+          },
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardStatus"
+              }
+            ]
+          },
+          "missing": {
+            "example": [
+              "Faltan 2",
+              "1 de la 2ª",
+              "1 maquinista"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missingTotal": {
+            "type": "number",
+            "example": 2
+          },
+          "missingByCompany": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardMissingCompanyResponseDto"
+            }
+          },
+          "missingByQualification": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardMissingQualificationResponseDto"
+            }
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardShiftResponseDto"
+            }
+          },
+          "me": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardMeResponseDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 4,
+            "description": "Grows with each change of the night"
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardLogLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "stationId",
+          "stationName",
+          "date",
+          "label",
+          "startsAt",
+          "endsAt",
+          "required",
+          "quota",
+          "filled",
+          "total",
+          "status",
+          "missing",
+          "missingTotal",
+          "missingByCompany",
+          "missingByQualification",
+          "shifts",
+          "me",
+          "version",
+          "log"
+        ]
+      },
+      "NightGuardCoverRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "shiftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nightGuardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-02"
+          },
+          "label": {
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "companyNumber": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "shiftId",
+          "nightGuardId",
+          "stationId",
+          "stationName",
+          "date",
+          "label",
+          "startsAt",
+          "name",
+          "shortName",
+          "companyNumber",
+          "reason",
+          "requestedAt"
+        ]
+      },
+      "MyNightGuardsResponseDto": {
+        "type": "object",
+        "properties": {
+          "shifts": {
+            "description": "My nights, from the one in course to 4 weeks ahead",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardResponseDto"
+            }
+          },
+          "coverRequests": {
+            "description": "The requests of cover of my stations that I can take",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardCoverRequestResponseDto"
+            }
+          },
+          "openNights": {
+            "description": "The nights of my stations with room where I can join",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardResponseDto"
+            }
+          }
+        },
+        "required": [
+          "shifts",
+          "coverRequests",
+          "openNights"
+        ]
+      },
+      "CreateNightGuardShiftRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the front: the same id again answers what was saved"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Who manages the company adds someone else; without it, oneself"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "NightGuardWarning": {
+        "type": "string",
+        "enum": [
+          "OVER_QUOTA"
+        ]
+      },
+      "NightGuardActionResponseDto": {
+        "type": "object",
+        "properties": {
+          "nightGuard": {
+            "$ref": "#/components/schemas/NightGuardResponseDto"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NightGuardWarning"
+            }
+          }
+        },
+        "required": [
+          "nightGuard",
+          "warnings"
+        ]
+      },
+      "NightGuardShiftStatusChange": {
+        "type": "string",
+        "enum": [
+          "RELEASED",
+          "COVER_REQUESTED",
+          "SCHEDULED"
+        ],
+        "description": "RELEASED releases it (or an officer removes it), COVER_REQUESTED asks a cover, SCHEDULED withdraws the request"
+      },
+      "CreateNightGuardShiftStatusChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "RELEASED releases it (or an officer removes it), COVER_REQUESTED asks a cover, SCHEDULED withdraws the request",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NightGuardShiftStatusChange"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Trabajo",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateNightGuardShiftCoverRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the new shift (the one who covers); the same id again answers what was saved"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "ReducedDispatchResponseDto": {

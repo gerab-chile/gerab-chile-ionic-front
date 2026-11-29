@@ -110,6 +110,25 @@
         <p class="text-body text-muted-foreground">{{ companiesOf(selected) }} · {{ selected.address }}</p>
       </div>
 
+      <!-- T-068 · contrato 42: la guardia nocturna del cuartel. -->
+      @if ($canManageGuard() && mode !== 'pair' && mode !== 'pair-vehicle') {
+        <section class="flex flex-col gap-2" aria-labelledby="guard-title">
+          <app-section-label id="guard-title">Guardia nocturna</app-section-label>
+          <p class="text-body text-muted-foreground">Cupos, plantilla semanal y el aviso al capitán si la guardia no se completa.</p>
+          <button app-button variant="tonal" type="button" class="self-start" (click)="$guardOpen.set(true)">
+            <app-icon name="moon" [size]="20" />
+            Configurar la guardia
+          </button>
+        </section>
+        <app-night-guard-settings-sheet
+          [open]="$guardOpen()"
+          [stationId]="selected.id"
+          [stationName]="selected.name"
+          [companies]="$guardCompanies()"
+          (saved)="$guardOpen.set(false)"
+          (dismiss)="$guardOpen.set(false)" />
+      }
+
       @if (mode === 'pair' || mode === 'pair-vehicle') {
         @let vehicleMode = mode === 'pair-vehicle';
         <section class="flex flex-col gap-4" aria-labelledby="pair-title">
@@ -235,4 +254,5 @@
       }
     }
   </div>
+
 </app-tpl-admin-master-detail>

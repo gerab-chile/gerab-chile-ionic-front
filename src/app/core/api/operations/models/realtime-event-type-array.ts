@@ -42,5 +42,6 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'contingency.updated',
   'contingency.queue-updated',
   'general-call.updated',
-  'major-event.updated'
+  'major-event.updated',
+  'night-guard.updated'
 ];
