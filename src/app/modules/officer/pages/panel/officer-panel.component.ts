@@ -1,3 +1,4 @@
+import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -49,6 +50,7 @@ const REJECTION_TEXT: Record<string, string> = {
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,
+    ShareLinksSheetComponent,
     ...SKELETONS,
     IncidentAttendanceComponent,
     ButtonComponent,
@@ -88,6 +90,8 @@ export class OfficerPanelComponent {
   protected readonly $locationTarget = signal<IncidentLocationTarget | null>(null);
   protected readonly locationTargetOf = locationTargetOf;
   protected readonly changedText = addressChangedText;
+  /** Contrato 43: «Compartir con una institución». */
+  protected readonly $shareOpen = signal(false);
 
   protected locationSaved() {
     this.$locationTarget.set(null);

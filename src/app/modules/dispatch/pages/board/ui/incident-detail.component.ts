@@ -205,6 +205,13 @@ const DOT: Record<string, string> = {
           <button type="button" class="text-caption text-accent min-h-9 rounded-full px-2 font-bold" (click)="$addAgency.emit()">+ Otro aviso</button>
         }
       </div>
+      <!-- T-067 · contrato 43: un enlace de solo lectura, sin datos personales, para Carabineros, el SAMU o el municipio. -->
+      @if (!incident.isDrill) {
+        <button app-button variant="text" type="button" class="self-start" (click)="$share.emit()">
+          <app-icon name="share-2" [size]="18" />
+          Compartir con una institución
+        </button>
+      }
     </section>
 
     @if ($open()) {
@@ -241,6 +248,8 @@ export class IncidentDetailComponent {
   readonly $addNote = output<void>({ alias: 'addNote' });
   /** Contrato 41: abrir «Ubicación de la emergencia». */
   readonly $changeLocation = output<void>({ alias: 'changeLocation' });
+  /** Contrato 43: abrir «Compartir con una institución». */
+  readonly $share = output<void>({ alias: 'share' });
   protected readonly $changedText = computed(() => addressChangedText(this.$incident().address));
   protected readonly commanderTitle = commanderTitle;
   protected readonly assignedVia = assignedViaText;

@@ -10247,6 +10247,401 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/share-links": {
+      "post": {
+        "description": "Contract 43. The link shows the emergency without personal data at {APP_URL}/s/{token}; it expires by itself (CLOSE_PLUS_2H: 2 h after the operational close, at most 24 h; 2H, 6H, 12H) and can be revoked. The token comes only in this answer. Idempotent by id. A line SHARE_LINK_CREATED in the log.",
+        "operationId": "createIncidentShareLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareLinkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: audience empty, note too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DRILL_NOT_SHAREABLE · INCIDENT_CLOSED (closed more than 2 h ago) · TOO_MANY_LINKS { details: { max } } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Share the emergency with an institution: a read only link",
+        "tags": [
+          "Share links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "get": {
+        "description": "Contract 43. The newest first; url while active (decision 6), the views and the last one.",
+        "operationId": "findAllIncidentShareLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareLinkResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The links of the emergency for institutions",
+        "tags": [
+          "Share links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/share-links/{linkId}": {
+      "patch": {
+        "description": "Contract 43. The only free text of the public view; seen in its next refresh. null removes it.",
+        "operationId": "updateIncidentShareLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShareLinkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: note too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the link does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SHARE_LINK_NOT_ACTIVE: expired or revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The note for the institution of a link",
+        "tags": [
+          "Share links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/share-links/{linkId}/revocation": {
+      "post": {
+        "description": "Contract 43. From now on the public view answers 404 SHARE_LINK_UNAVAILABLE. Idempotent; a line SHARE_LINK_REVOKED.",
+        "operationId": "createIncidentShareLinkRevocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The emergency or the link does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke a link",
+        "tags": [
+          "Share links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/public/share-links/{token}": {
+      "get": {
+        "description": "Contract 43. Only operational data: never the caller, the firefighters, the officer, the free log nor internal ids. Refresh each refreshSeconds with If-None-Match (304). The same 404 SHARE_LINK_UNAVAILABLE for a token that does not exist, expired or was revoked. 120 per minute per IP and 60 per token (429 RATE_LIMITED, Retry-After).",
+        "operationId": "findPublicShareLink",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicShareLinkResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "404": {
+            "description": "SHARE_LINK_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED { details: { retryAfterSeconds } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The public view of a shared emergency (without a session)",
+        "tags": [
+          "Share links"
+        ]
+      }
+    },
     "/operations/api/stations/{id}/night-guard-settings": {
       "get": {
         "description": "Contract 42. night-guard:manage over a company of the station, or tenant-settings:manage. version 0 while never saved.",
@@ -20264,6 +20659,10 @@
     },
     {
       "name": "Night guard",
+      "description": ""
+    },
+    {
+      "name": "Share links",
       "description": ""
     },
     {
@@ -30349,7 +30748,10 @@
           "IMPROVEMENT_TASK_DONE",
           "CONTINGENCY_CHANGED",
           "MAJOR_EVENT_CHANGED",
-          "ADDRESS_CHANGED"
+          "ADDRESS_CHANGED",
+          "SHARE_LINK_CREATED",
+          "SHARE_LINK_UPDATED",
+          "SHARE_LINK_REVOKED"
         ]
       },
       "IncidentEventCategory": {
@@ -34025,7 +34427,8 @@
           "contingency.queue-updated",
           "general-call.updated",
           "major-event.updated",
-          "night-guard.updated"
+          "night-guard.updated",
+          "incident-share-link.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -38084,6 +38487,582 @@
           "resting",
           "created",
           "warnings"
+        ]
+      },
+      "ShareLinkExpiresRule": {
+        "type": "string",
+        "enum": [
+          "CLOSE_PLUS_2H",
+          "2H",
+          "6H",
+          "12H"
+        ]
+      },
+      "CreateShareLinkRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the front: the same id again answers what was saved"
+          },
+          "audience": {
+            "type": "string",
+            "example": "Carabineros · 3ª Comisaría",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "expires": {
+            "example": "CLOSE_PLUS_2H",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShareLinkExpiresRule"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "Cortar tránsito en Av. Matta entre San Diego y Arturo Prat"
+          }
+        },
+        "required": [
+          "id",
+          "audience",
+          "expires"
+        ]
+      },
+      "ShareLinkStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "EXPIRED",
+          "REVOKED"
+        ]
+      },
+      "ShareLinkCreatorResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Soto"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ShareLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audience": {
+            "type": "string",
+            "example": "Carabineros · 3ª Comisaría"
+          },
+          "expiresRule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShareLinkExpiresRule"
+              }
+            ]
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "null with CLOSE_PLUS_2H while the emergency is open («Vence 2 h después del cierre»)"
+          },
+          "latestExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The hard limit: 2, 6 or 12 h, or 24 h with CLOSE_PLUS_2H"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Cortar tránsito en Av. Matta entre San Diego y Arturo Prat"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShareLinkStatus"
+              }
+            ]
+          },
+          "views": {
+            "type": "number",
+            "example": 4,
+            "description": "Pages opened (not the refreshes)"
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/ShareLinkCreatorResponseDto"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://app.gerab.cl/s/Qm9…",
+            "description": "While it is active; null when expired or revoked"
+          },
+          "token": {
+            "type": "string",
+            "description": "Only in the answer of the POST that creates it"
+          }
+        },
+        "required": [
+          "id",
+          "audience",
+          "expiresRule",
+          "expiresAt",
+          "latestExpiresAt",
+          "note",
+          "status",
+          "views",
+          "lastViewedAt",
+          "createdAt",
+          "createdBy",
+          "url"
+        ]
+      },
+      "UpdateShareLinkRequestDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "description": "null removes it"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "PublicTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Santiago"
+          },
+          "badgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The fixed public URL of the crest (contract 29)"
+          }
+        },
+        "required": [
+          "name",
+          "badgeUrl"
+        ]
+      },
+      "PublicTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-2"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio en casa habitación"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "PublicIncidentStatus": {
+        "type": "string",
+        "enum": [
+          "IN_PROGRESS",
+          "CONTROLLED",
+          "CLOSED"
+        ]
+      },
+      "PublicPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.46
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.64
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "PublicAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "example": "Av. Matta 1234, Santiago"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "frente a la plaza"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPointResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "reference",
+          "location"
+        ]
+      },
+      "PublicCommandResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "2º Comandante",
+            "description": "Only the position, never the name"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "PublicVehicleStatus": {
+        "type": "string",
+        "enum": [
+          "ALERTED",
+          "EN_ROUTE",
+          "ON_SCENE",
+          "LEAVING_SCENE"
+        ]
+      },
+      "PublicVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicVehicleStatus"
+              }
+            ]
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 4
+          },
+          "location": {
+            "nullable": true,
+            "description": "The last position, if it is less than 10 minutes old",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPointResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "companyNumber",
+          "status",
+          "etaMinutes",
+          "location"
+        ]
+      },
+      "PublicTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicles": {
+            "type": "number",
+            "example": 6
+          },
+          "personnel": {
+            "type": "number",
+            "example": 28
+          }
+        },
+        "required": [
+          "vehicles",
+          "personnel"
+        ]
+      },
+      "PublicZoneKind": {
+        "type": "string",
+        "enum": [
+          "EXCLUSION_AREA",
+          "ROAD_BLOCK",
+          "HAZARD",
+          "STAGING",
+          "ACCESS"
+        ]
+      },
+      "PublicGeometryResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "example": "Polygon",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "description": "GeoJSON coordinates ([lng, lat])",
+            "items": {}
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "PublicZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicZoneKind"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "Corte de tránsito",
+            "description": "A fixed text per kind (never the label written in the tactical map)"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/PublicGeometryResponseDto"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "geometry"
+        ]
+      },
+      "PublicAgencyResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "1-0"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Carabineros"
+          },
+          "notifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "notifiedAt"
+        ]
+      },
+      "PublicMilestoneKind": {
+        "type": "string",
+        "enum": [
+          "ALARM",
+          "DISPATCHED",
+          "FIRST_ARRIVAL",
+          "CONTROLLED",
+          "REKINDLED",
+          "OPERATIONALLY_CLOSED",
+          "ADDRESS_CHANGED"
+        ]
+      },
+      "PublicMilestoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicMilestoneKind"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "at"
+        ]
+      },
+      "PublicIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 1234
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicTypeResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicIncidentStatus"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "controlledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The operational close"
+          },
+          "address": {
+            "$ref": "#/components/schemas/PublicAddressResponseDto"
+          },
+          "command": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCommandResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVehicleResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PublicTotalsResponseDto"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicZoneResponseDto"
+            }
+          },
+          "agencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicAgencyResponseDto"
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMilestoneResponseDto"
+            }
+          }
+        },
+        "required": [
+          "number",
+          "type",
+          "status",
+          "startedAt",
+          "controlledAt",
+          "closedAt",
+          "address",
+          "command",
+          "vehicles",
+          "totals",
+          "zones",
+          "agencies",
+          "milestones"
+        ]
+      },
+      "PublicShareLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/PublicTenantResponseDto"
+          },
+          "audience": {
+            "type": "string",
+            "example": "Carabineros · 3ª Comisaría"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "latestExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "incident": {
+            "$ref": "#/components/schemas/PublicIncidentResponseDto"
+          },
+          "refreshSeconds": {
+            "type": "number",
+            "example": 30
+          }
+        },
+        "required": [
+          "tenant",
+          "audience",
+          "expiresAt",
+          "latestExpiresAt",
+          "note",
+          "incident",
+          "refreshSeconds"
         ]
       },
       "NightGuardCompanyQuotaResponseDto": {

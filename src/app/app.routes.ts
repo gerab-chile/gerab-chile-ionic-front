@@ -47,6 +47,11 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/command/command.routes'),
   },
   {
+    // Enlace de solo lectura para instituciones (contrato 43): sin sesión ni cuerpo; cualquiera con el token.
+    path: 's',
+    loadChildren: () => import('./modules/share/share.routes'),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

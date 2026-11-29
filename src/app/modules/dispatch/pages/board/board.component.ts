@@ -104,11 +104,12 @@ import { CentralCommandComponent } from './ui/central-command.component';
 import { applyPendingMaydays, Mayday, MaydayComponent, MaydayEventInput, PendingMaydayEvent } from 'src/app/shared/mayday';
 import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
+import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { MaydayBannerComponent } from 'src/ui';
 
 @Component({
   selector: 'app-dispatch-board',
-  imports: [CentralContingencyComponent, IncidentLocationSheetComponent, ...SKELETONS, 
+  imports: [CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, ...SKELETONS, 
     RouterLink,
     TplOps3colComponent,
     CentralHeaderComponent,
@@ -847,6 +848,8 @@ export class BoardComponent {
   /** Contrato 41: «Ubicación de la emergencia». */
   protected readonly $locationTarget = signal<IncidentLocationTarget | null>(null);
   protected readonly locationTargetOf = locationTargetOf;
+  /** Contrato 43: la emergencia que se está compartiendo con una institución. */
+  protected readonly $shareIncidentId = signal<string | null>(null);
 
   protected locationSaved(incident: IncidentDetail) {
     this.$locationTarget.set(null);

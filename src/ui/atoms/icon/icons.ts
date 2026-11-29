@@ -1,4 +1,9 @@
 import {
+  LucideEye,
+  LucideShare2,
+  LucideCopy,
+  LucideLink,
+  LucideLink2Off,
   LucideMoon,
   LucideCalendarDays,
   LucideHandHelping,
@@ -126,6 +131,11 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideEye,
+      LucideShare2,
+      LucideCopy,
+      LucideLink,
+      LucideLink2Off,
       LucideArrowLeft,
       LucideArrowRight,
       LucideBell,

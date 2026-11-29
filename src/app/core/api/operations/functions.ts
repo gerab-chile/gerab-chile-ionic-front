@@ -381,6 +381,16 @@ export type { CreateIncidentSearchSectorStatusChange$Params as CreateIncidentSea
 export { createIncidentSearchSectorStatusChange as createIncidentSearchSectorStatusChange } from './fn/searches/create-incident-search-sector-status-change';
 export type { UpdateIncidentSearchTeam$Params as UpdateIncidentSearchTeam$Params } from './fn/searches/update-incident-search-team';
 export { updateIncidentSearchTeam as updateIncidentSearchTeam } from './fn/searches/update-incident-search-team';
+export type { FindAllIncidentShareLinks$Params as FindAllIncidentShareLinks$Params } from './fn/share-links/find-all-incident-share-links';
+export { findAllIncidentShareLinks as findAllIncidentShareLinks } from './fn/share-links/find-all-incident-share-links';
+export type { CreateIncidentShareLink$Params as CreateIncidentShareLink$Params } from './fn/share-links/create-incident-share-link';
+export { createIncidentShareLink as createIncidentShareLink } from './fn/share-links/create-incident-share-link';
+export type { UpdateIncidentShareLink$Params as UpdateIncidentShareLink$Params } from './fn/share-links/update-incident-share-link';
+export { updateIncidentShareLink as updateIncidentShareLink } from './fn/share-links/update-incident-share-link';
+export type { CreateIncidentShareLinkRevocation$Params as CreateIncidentShareLinkRevocation$Params } from './fn/share-links/create-incident-share-link-revocation';
+export { createIncidentShareLinkRevocation as createIncidentShareLinkRevocation } from './fn/share-links/create-incident-share-link-revocation';
+export type { FindPublicShareLink$Params as FindPublicShareLink$Params } from './fn/share-links/find-public-share-link';
+export { findPublicShareLink as findPublicShareLink } from './fn/share-links/find-public-share-link';
 export type { FindStationNightGuardSettings$Params as FindStationNightGuardSettings$Params } from './fn/night-guard/find-station-night-guard-settings';
 export { findStationNightGuardSettings as findStationNightGuardSettings } from './fn/night-guard/find-station-night-guard-settings';
 export type { UpdateStationNightGuardSettings$Params as UpdateStationNightGuardSettings$Params } from './fn/night-guard/update-station-night-guard-settings';

@@ -103,7 +103,8 @@
         (closeIncident)="openClose()"
         (assignCommander)="openCommander()"
         (addNote)="$noteIncidentId.set(incident.id)"
-        (changeLocation)="$locationTarget.set(locationTargetOf(incident))">
+        (changeLocation)="$locationTarget.set(locationTargetOf(incident))"
+        (share)="$shareIncidentId.set(incident.id)">
         <div missingPersons class="border-border flex flex-col gap-3 border-b px-4 py-3 empty:hidden">
           <app-missing-persons-section
             compact
@@ -259,6 +260,7 @@
 
   <app-field-note-sheet [incidentId]="$noteIncidentId()" (saved)="noteSaved()" (dismiss)="$noteIncidentId.set(null)" />
   <app-incident-location-sheet [target]="$locationTarget()" [near]="$center()" (saved)="locationSaved($event)" (dismiss)="$locationTarget.set(null)" />
+  <app-share-links-sheet [incidentId]="$shareIncidentId()" (dismiss)="$shareIncidentId.set(null)" />
 </app-tpl-ops-3col>
 
 @if ($detail(); as incident) {

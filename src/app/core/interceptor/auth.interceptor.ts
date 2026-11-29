@@ -12,7 +12,8 @@ import { isKioskRequest } from './kiosk.interceptor';
 // Endpoints públicos (@Public en el backend, todos bajo /login/): van sin token y su 401 significa "credenciales inválidas", no "token vencido".
 // Ojo: logout está bajo /login/ pero sí requiere token.
 const PROTECTED_UNDER_LOGIN = ['/login/logout'];
-const PUBLIC_PATHS = [`${ApiPathEnum.AUTH}/login/`];
+// La vista pública de un enlace para instituciones (contrato 43) va sin sesión aunque haya una abierta.
+const PUBLIC_PATHS = [`${ApiPathEnum.AUTH}/login/`, `${ApiPathEnum.OPERATIONS}/public/`];
 const isPublic = (url: string) =>
   PUBLIC_PATHS.some((path) => url.startsWith(path)) && !PROTECTED_UNDER_LOGIN.some((path) => url.endsWith(path));
 

@@ -18,6 +18,7 @@ import {
   PersonnelUnitTask,
 } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
+import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import {
   aedMarkState,
@@ -53,6 +54,7 @@ const INACTIVE_MS = 30 * 60_000;
 @Component({
   selector: 'app-command-home',
   imports: [
+    ShareLinksSheetComponent,
     IncidentLocationSheetComponent,
     ...SKELETONS,
     ButtonComponent,
@@ -93,6 +95,13 @@ const INACTIVE_MS = 30 * 60_000;
             <app-icon name="log-out" [size]="20" />
             {{ session?.officer?.name ?? 'Oficial' }} · Salir
           </button>
+          <!-- T-067 · contrato 43: quien tiene el mando le pasa el enlace a Carabineros en el lugar. -->
+          @if (panel.$isCommander() && panel.$panel()?.incident?.isDrill === false) {
+            <button app-button type="button" variant="tonal" (click)="$shareOpen.set(true)">
+              <app-icon name="share-2" [size]="20" />
+              Compartir
+            </button>
+          }
           <button app-button type="button" variant="text" (click)="toIncidents()">Emergencias</button>
         </ng-container>
       </app-unit-header>
@@ -203,6 +212,7 @@ const INACTIVE_MS = 30 * 60_000;
       </div>
     }
     <app-incident-location-sheet [target]="$locationTarget()" (saved)="$locationTarget.set(null); panel.refresh()" (dismiss)="$locationTarget.set(null)" />
+    <app-share-links-sheet [incidentId]="$shareOpen() ? incidentId() : null" (dismiss)="$shareOpen.set(false)" />
   `,
 })
 export class CommandHomeComponent {
@@ -225,6 +235,8 @@ export class CommandHomeComponent {
 
   protected readonly $now = signal(new Date());
   protected readonly $personnelOpen = signal(false);
+  /** Contrato 43: «Compartir con una institución». */
+  protected readonly $shareOpen = signal(false);
   /** Transferencia sin señal: la tablet sigue a nombre de quien entregó hasta que quien recibe ingrese. */
   protected readonly $handover = signal<Readonly<{ firefighterId: string; name: string }> | null>(null);
 

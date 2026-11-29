@@ -46,6 +46,13 @@
           Personal y ERA
         </a>
       </div>
+      <!-- T-067 · contrato 43: en el lugar, quien tiene el mando le pasa el enlace a Carabineros. -->
+      @if (store.$isCommander() && !$closed() && !panel.incident.isDrill) {
+        <button app-button variant="tonal" size="lg" type="button" (click)="$shareOpen.set(true)">
+          <app-icon name="share-2" [size]="20" />
+          Compartir con una institución
+        </button>
+      }
 
       @if ($closed()) {
         <app-notice variant="success" title="Emergencia cerrada">El parte está firmado. Lo marcado ya no se puede cambiar.</app-notice>
@@ -201,4 +208,5 @@
 <app-field-note-sheet [incidentId]="$placeNoteOpen() ? incidentId() : null" (saved)="placeNoteSaved()" (dismiss)="$placeNoteOpen.set(false)" />
 <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />
 <app-incident-location-sheet [target]="$locationTarget()" (saved)="locationSaved()" (dismiss)="$locationTarget.set(null)" />
+<app-share-links-sheet [incidentId]="$shareOpen() ? incidentId() : null" (dismiss)="$shareOpen.set(false)" />
 <app-aed-status-sheet [aed]="$selectedAed()" [saving]="$aedSaving()" (submitted)="saveAed($event)" (dismiss)="closeAed()" />
