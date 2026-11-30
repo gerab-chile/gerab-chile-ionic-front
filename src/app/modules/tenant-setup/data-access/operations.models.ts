@@ -94,5 +94,7 @@ export type FirefighterImportRow = Readonly<{
   membershipType: string;
   licenseClass?: string;
   licenseExpiresOn?: string;
+  joinedOn?: string;
+  registryNumber?: string;
   specialties?: string[];
 }>;

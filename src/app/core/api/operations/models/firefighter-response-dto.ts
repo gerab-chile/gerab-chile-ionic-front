@@ -12,6 +12,11 @@ export interface FirefighterResponseDto {
   id: string;
 
   /**
+   * Contract 44: the date of joining
+   */
+  joinedOn: string | null;
+
+  /**
    * Sensitive
    */
   licenseClass: LicenseClass | null;
@@ -33,6 +38,11 @@ export interface FirefighterResponseDto {
    * Current and future driver qualifications
    */
   qualifications: Array<QualificationResponseDto>;
+
+  /**
+   * Contract 44: the number of the registry
+   */
+  registryNumber: string | null;
 
   /**
    * Sensitive: null when sensitiveHidden

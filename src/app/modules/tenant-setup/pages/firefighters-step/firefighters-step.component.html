@@ -189,6 +189,15 @@
         </select>
       </app-field>
     </div>
+    <!-- Contrato 44: la antigüedad y los premios salen de la fecha de ingreso. -->
+    <div class="grid gap-4 md:grid-cols-2">
+      <app-field label="Fecha de ingreso (opcional)" for="ff-joined" hint="Para la antigüedad y los premios.">
+        <input app-input id="ff-joined" type="date" formControlName="joinedOn" [max]="todayIso" />
+      </app-field>
+      <app-field label="N° de registro (opcional)" for="ff-registry" [error]="fieldError('registryNumber')">
+        <input app-input mono id="ff-registry" formControlName="registryNumber" placeholder="1-0452" autocapitalize="characters" enterkeyhint="done" [invalid]="!!fieldError('registryNumber')" />
+      </app-field>
+    </div>
   </form>
 
   <section class="border-border flex flex-col gap-3 border-t pt-4" aria-labelledby="ff-specialties">

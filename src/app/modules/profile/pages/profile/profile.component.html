@@ -44,6 +44,16 @@
   }
 </section>
 
+<!-- Contrato 44: la hoja de servicios (asistencia, licencias y premios). -->
+<section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs" aria-labelledby="service-record-title">
+  <app-section-label id="service-record-title">Hoja de servicios</app-section-label>
+  <p class="text-body text-muted-foreground">Tu asistencia por año, tus licencias y tus premios. Se completa sola.</p>
+  <a app-button variant="tonal" class="self-start" routerLink="/service-record">
+    <app-icon name="clipboard-list" [size]="20" />
+    Mi hoja de servicios
+  </a>
+</section>
+
 <!-- Datos personales -->
 <section class="bg-card border-border rounded-card flex flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="name-title">
   <div class="flex items-center gap-2">

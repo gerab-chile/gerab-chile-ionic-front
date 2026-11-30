@@ -44,6 +44,8 @@
   <!-- Accesos rápidos: solo lo que funciona. Los grifos llegan con T-027; «Mis horas», más adelante. -->
   <nav class="grid grid-cols-4 content-start gap-2" aria-label="Accesos rápidos">
     <button app-quick-action type="button" icon="qr-code" label="Marcar en el cuartel" aria-label="Marcar en el cuartel" (click)="$checkInOpen.set(true)"></button>
+    <!-- El mockup trae «Mis horas» en este lugar: la hoja de servicios (contrato 44) cumple ese papel. -->
+    <a app-quick-action icon="clipboard-list" label="Mi hoja de servicios" aria-label="Mi hoja de servicios" routerLink="/service-record"></a>
     @if (store.$company()?.dispatchCenterPhone; as phone) {
       <a app-quick-action icon="phone" label="Llamar a la central" aria-label="Llamar a la central" [href]="'tel:' + phone"></a>
     }
@@ -52,6 +54,9 @@
 
 <!-- T-068 · contrato 42: mi guardia nocturna, los pedidos de cobertura y las noches con cupo. -->
 <app-home-night-guard />
+
+<!-- T-075 · contrato 44: mi asistencia del año y la meta del premio de constancia. -->
+<app-home-service-record />
 
 <!-- T-071 · contrato 39: las tareas de mejora donde soy responsable. -->
 <app-my-improvement-tasks />

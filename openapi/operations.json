@@ -10247,6 +10247,2548 @@
         ]
       }
     },
+    "/operations/api/me/service-record": {
+      "get": {
+        "description": "Contract 44. It completes itself: the emergencies, the academies (roll or kiosk), the drills, the night guards, the leaves and the awards. The closed years from their photo.",
+        "operationId": "findMyServiceRecord",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "The year of the period; the current one without it",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRecordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My service record",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/service-record/acts": {
+      "get": {
+        "description": "Contract 44. Newest first, with cursor; each one ATTENDED, ABSENT, EXCUSED or EXTRA and its claim.",
+        "operationId": "findAllMyServiceRecordActs",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "The year of the period; the current one without it",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceActsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My acts of the year",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/service-record/claims": {
+      "post": {
+        "description": "Contract 44. Until the close of the year; to who has attendance:manage (ATTENDANCE_CLAIM). Idempotent by id.",
+        "operationId": "createMyAttendanceClaim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttendanceClaimRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Claim an act («No estuve / Sí estuve»)",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/leaves": {
+      "get": {
+        "description": "Contract 44.",
+        "operationId": "findAllMyLeaves",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My leaves",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      },
+      "post": {
+        "description": "Contract 44. PENDING; push LEAVE_REQUESTED to who has attendance:manage in the company. Idempotent by id.",
+        "operationId": "createMyLeave",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeaveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask a leave",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/leaves/{id}/withdrawal": {
+      "post": {
+        "description": "Contract 44.",
+        "operationId": "createMyLeaveWithdrawal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw a pending leave",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/service-record": {
+      "get": {
+        "description": "Contract 44. attendance:manage (or personnel:manage) of its company.",
+        "operationId": "findFirefighterServiceRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "The year of the period; the current one without it",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRecordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage` or `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The service record of a firefighter",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage",
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/service-record/acts": {
+      "get": {
+        "description": "Contract 44.",
+        "operationId": "findAllFirefighterServiceRecordActs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "The year of the period; the current one without it",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceActsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage` or `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The acts of a firefighter",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage",
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/service-breaks": {
+      "get": {
+        "description": "Contract 44: suspensions and resignations, not counted in the effective seniority.",
+        "operationId": "findAllFirefighterServiceBreaks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceBreakResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The breaks of service of a firefighter",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 44. Idempotent by id.",
+        "operationId": "createFirefighterServiceBreak",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceBreakRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceBreakResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a break of service",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/attendance": {
+      "get": {
+        "description": "Contract 44. attendance:manage of the company.",
+        "operationId": "findCompanyAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "membership",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MembershipType"
+            }
+          },
+          {
+            "name": "belowTarget",
+            "required": false,
+            "in": "query",
+            "description": "Only the ones under the minimum",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyAttendanceRowResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The attendance of the company per firefighter",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/attendance/export": {
+      "get": {
+        "description": "Contract 44. UTF-8 with BOM, separator «;» (the export of contract 12).",
+        "operationId": "exportCompanyAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "membership",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MembershipType"
+            }
+          },
+          {
+            "name": "belowTarget",
+            "required": false,
+            "in": "query",
+            "description": "Only the ones under the minimum",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The attendance of the company in CSV",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/leaves": {
+      "get": {
+        "description": "Contract 44.",
+        "operationId": "findAllCompanyLeaves",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LeaveStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The leaves of the company",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/attendance-claims": {
+      "get": {
+        "description": "Contract 44.",
+        "operationId": "findAllCompanyAttendanceClaims",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AttendanceClaimStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The claims of attendance of the company",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/leaves/{id}/decision": {
+      "post": {
+        "description": "Contract 44. Push LEAVE_DECIDED; the attendance is calculated again.",
+        "operationId": "createLeaveDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveDecisionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve or reject a leave",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/attendance-claims/{id}/decision": {
+      "post": {
+        "description": "Contract 44. Accepted: the act changes for that person (without touching the crew nor the shift); push ATTENDANCE_CLAIM_DECIDED.",
+        "operationId": "createAttendanceClaimDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimDecisionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct or keep a claimed act",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/academies": {
+      "get": {
+        "description": "Contract 44. Of the company and of all the fire department.",
+        "operationId": "findAllAcademies",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcademyResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The academies in a range",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage",
+          "alerts:respond"
+        ]
+      },
+      "post": {
+        "description": "Contract 44. Of a company, or of all the fire department (scope TENANT). Push ACADEMY_SCHEDULED to the cited ones without a leave. Idempotent by id.",
+        "operationId": "createAcademy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAcademyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cite an academy",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/academies/{id}": {
+      "get": {
+        "description": "Contract 44.",
+        "operationId": "findAcademy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An academy",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage",
+          "alerts:respond"
+        ]
+      },
+      "patch": {
+        "description": "Contract 44. 409 STALE_UPDATE { details: { version } }.",
+        "operationId": "updateAcademy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAcademyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit an academy (with version)",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/academies/{id}/cancellation": {
+      "post": {
+        "description": "Contract 44. Out of the calculation; idempotent.",
+        "operationId": "createAcademyCancellation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAcademyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel an academy",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/academies/{id}/roll": {
+      "get": {
+        "description": "Contract 44. The cited ones with their status, the check-in at the kiosk of the station within the schedule and the leave; and the log.",
+        "operationId": "findAcademyRoll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyRollResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The roll of an academy",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 44. Each change in the log. close: the missing ones PRESENT with a check-in, EXCUSED with a leave, ABSENT otherwise.",
+        "operationId": "updateAcademyRoll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAcademyRollRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyRollResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take the roll (and close it)",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/academies/{id}/reopening": {
+      "post": {
+        "description": "Contract 44. With the year open.",
+        "operationId": "createAcademyReopening",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyRollResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `attendance:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reopen the roll of an academy",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "attendance:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/attendance": {
+      "get": {
+        "description": "Contract 44. version 0 while never saved.",
+        "operationId": "findTenantAttendanceSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The settings of the attendance and the awards",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 44. With version (409 STALE_UPDATE); an award left out is archived. The open years are calculated again; the deliveries do not change.",
+        "operationId": "updateTenantAttendanceSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAttendanceSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the settings of the attendance and the catalog of awards",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/awards/due": {
+      "get": {
+        "description": "Contract 44. Seniority reached and attendance of the closed years, not delivered.",
+        "operationId": "findAllDueAwards",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AwardDueEntryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The awards to deliver",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/awards/grants": {
+      "post": {
+        "description": "Contract 44. Each one: CREATED, AWARD_ALREADY_GRANTED or NOT_DUE.",
+        "operationId": "createAwardGrants",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAwardGrantsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrantResultResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register the delivery of awards (several at once)",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/award-grants/{id}/void": {
+      "post": {
+        "description": "Contract 44. Never deleted.",
+        "operationId": "createAwardGrantVoid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidAwardGrantRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoidedGrantResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Void a delivery registered by mistake",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/attendance-periods": {
+      "get": {
+        "description": "Contract 44.",
+        "operationId": "findAllAttendancePeriods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttendancePeriodResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The years of the attendance",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/attendance-periods/{year}/closing": {
+      "post": {
+        "description": "Contract 44. Keeps the photo of each firefighter; from then on PERIOD_CLOSED. The daily job closes it once by itself.",
+        "operationId": "createAttendancePeriodClosing",
+        "parameters": [
+          {
+            "name": "year",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendancePeriodResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close a year",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/attendance-periods/{year}/reopening": {
+      "post": {
+        "description": "Contract 44. It is calculated again until it is closed again.",
+        "operationId": "createAttendancePeriodReopening",
+        "parameters": [
+          {
+            "name": "year",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendancePeriodResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAVE_OVERLAPS · LEAVE_NOT_PENDING · ROLL_CLOSED · ACADEMY_CANCELLED · AWARD_ALREADY_GRANTED · PERIOD_CLOSED · STALE_UPDATE · CLAIM_NOT_OPEN · CLAIM_ALREADY_OPEN · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reopen a year",
+        "tags": [
+          "Service record"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/share-links": {
       "post": {
         "description": "Contract 43. The link shows the emergency without personal data at {APP_URL}/s/{token}; it expires by itself (CLOSE_PLUS_2H: 2 h after the operational close, at most 24 h; 2H, 6H, 12H) and can be revoked. The token comes only in this answer. Idempotent by id. A line SHARE_LINK_CREATED in the log.",
@@ -20666,6 +23208,10 @@
       "description": ""
     },
     {
+      "name": "Service record",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -22385,6 +24931,19 @@
             "nullable": true,
             "description": "Sensitive"
           },
+          "joinedOn": {
+            "type": "string",
+            "example": "2016-03-12",
+            "format": "date",
+            "nullable": true,
+            "description": "Contract 44: the date of joining"
+          },
+          "registryNumber": {
+            "type": "string",
+            "example": "1-0452",
+            "nullable": true,
+            "description": "Contract 44: the number of the registry"
+          },
           "sensitiveHidden": {
             "type": "boolean",
             "description": "true: the user lacks personnel:see-sensitive for this company (show «Oculto»)"
@@ -22417,6 +24976,8 @@
           "phone",
           "licenseClass",
           "licenseExpiresOn",
+          "joinedOn",
+          "registryNumber",
           "sensitiveHidden",
           "qualifications",
           "specialties"
@@ -22533,6 +25094,20 @@
             "format": "date",
             "nullable": true
           },
+          "joinedOn": {
+            "type": "string",
+            "example": "2016-03-12",
+            "format": "date",
+            "nullable": true,
+            "description": "Contract 44: the date of joining"
+          },
+          "registryNumber": {
+            "type": "string",
+            "example": "1-0452",
+            "nullable": true,
+            "maxLength": 30,
+            "description": "Contract 44: unique in the fire department"
+          },
           "userCode": {
             "type": "string",
             "format": "uuid",
@@ -22613,6 +25188,20 @@
             "format": "date",
             "nullable": true
           },
+          "joinedOn": {
+            "type": "string",
+            "example": "2016-03-12",
+            "format": "date",
+            "nullable": true,
+            "description": "Contract 44: the date of joining"
+          },
+          "registryNumber": {
+            "type": "string",
+            "example": "1-0452",
+            "nullable": true,
+            "maxLength": 30,
+            "description": "Contract 44: unique in the fire department"
+          },
           "userCode": {
             "type": "string",
             "format": "uuid",
@@ -22671,6 +25260,16 @@
             "type": "object",
             "example": "31-12-2027",
             "description": "DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD or the serial number of an Excel date. Empty: keeps it"
+          },
+          "joinedOn": {
+            "type": "object",
+            "example": "12-03-2016",
+            "description": "Contract 44: the date of joining, the same formats. Empty: keeps it"
+          },
+          "registryNumber": {
+            "type": "object",
+            "example": "1-0452",
+            "description": "Contract 44: the number of the registry (unique). Empty: keeps it"
           },
           "specialties": {
             "type": "object",
@@ -34428,7 +37027,9 @@
           "general-call.updated",
           "major-event.updated",
           "night-guard.updated",
-          "incident-share-link.updated"
+          "incident-share-link.updated",
+          "academy.updated",
+          "leave.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -38487,6 +41088,1717 @@
           "resting",
           "created",
           "warnings"
+        ]
+      },
+      "ServiceFirefighterResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez Soto"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "1-0452"
+          },
+          "membershipType": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "joinedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "example": "2016-03-12"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "companyId",
+          "companyNumber",
+          "registryNumber",
+          "membershipType",
+          "joinedOn"
+        ]
+      },
+      "ServiceLengthResponseDto": {
+        "type": "object",
+        "properties": {
+          "years": {
+            "type": "number",
+            "example": 10
+          },
+          "months": {
+            "type": "number",
+            "example": 8
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "example": "2016-03-12",
+            "description": "The effective start (the joining moved by the breaks)"
+          }
+        },
+        "required": [
+          "years",
+          "months",
+          "since"
+        ]
+      },
+      "ServicePeriodResponseDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "year",
+          "from",
+          "to",
+          "closed"
+        ]
+      },
+      "ServiceActKind": {
+        "type": "string",
+        "enum": [
+          "EMERGENCY",
+          "ACADEMY",
+          "NIGHT_GUARD",
+          "MEETING"
+        ]
+      },
+      "KindSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActKind"
+              }
+            ]
+          },
+          "attended": {
+            "type": "number",
+            "example": 11
+          },
+          "required": {
+            "type": "number",
+            "example": 16
+          }
+        },
+        "required": [
+          "kind",
+          "attended",
+          "required"
+        ]
+      },
+      "AttendanceTargetResponseDto": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "number",
+            "example": 0.6
+          },
+          "met": {
+            "type": "boolean"
+          },
+          "missing": {
+            "type": "number",
+            "example": 2,
+            "description": "Acts attended missing to reach the rate"
+          }
+        },
+        "required": [
+          "rate",
+          "met",
+          "missing"
+        ]
+      },
+      "ServiceAttendanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.72,
+            "description": "attended / required; null without required acts"
+          },
+          "attended": {
+            "type": "number",
+            "example": 18
+          },
+          "required": {
+            "type": "number",
+            "example": 25,
+            "description": "Without the excused ones"
+          },
+          "excused": {
+            "type": "number",
+            "example": 2
+          },
+          "extra": {
+            "type": "number",
+            "example": 3,
+            "description": "Attended without being required (does not raise the rate)"
+          },
+          "byKind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KindSummaryResponseDto"
+            }
+          },
+          "target": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceTargetResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rate",
+          "attended",
+          "required",
+          "excused",
+          "extra",
+          "byKind",
+          "target"
+        ]
+      },
+      "AwardDueStatus": {
+        "type": "string",
+        "enum": [
+          "GRANTED",
+          "DUE",
+          "UPCOMING",
+          "IN_PROGRESS"
+        ]
+      },
+      "ServiceYearAwardResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Constancia 2025"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardDueStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ]
+      },
+      "ServiceYearResponseDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2025
+          },
+          "rate": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.81
+          },
+          "attended": {
+            "type": "number"
+          },
+          "required": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "award": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceYearAwardResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "rate",
+          "attended",
+          "required",
+          "closed",
+          "award"
+        ]
+      },
+      "AwardKind": {
+        "type": "string",
+        "enum": [
+          "SENIORITY",
+          "ATTENDANCE"
+        ]
+      },
+      "AwardGrantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "5 años de servicio"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardKind"
+              }
+            ]
+          },
+          "periodYear": {
+            "type": "number",
+            "nullable": true
+          },
+          "grantedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "minutes": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sesión de directorio N° 12"
+          }
+        },
+        "required": [
+          "id",
+          "awardId",
+          "name",
+          "kind",
+          "periodYear",
+          "grantedOn",
+          "minutes"
+        ]
+      },
+      "AwardDueResponseDto": {
+        "type": "object",
+        "properties": {
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "10 años de servicio"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardDueStatus"
+              }
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "periodYear": {
+            "type": "number",
+            "nullable": true
+          },
+          "missing": {
+            "type": "number",
+            "nullable": true,
+            "description": "IN_PROGRESS: the acts missing"
+          }
+        },
+        "required": [
+          "awardId",
+          "name",
+          "kind",
+          "status",
+          "dueOn",
+          "periodYear",
+          "missing"
+        ]
+      },
+      "ServiceAwardsResponseDto": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardGrantResponseDto"
+            }
+          },
+          "next": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardDueResponseDto"
+            }
+          }
+        },
+        "required": [
+          "granted",
+          "next"
+        ]
+      },
+      "LeaveStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED",
+          "WITHDRAWN"
+        ]
+      },
+      "LeaveResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterName": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Viaje"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeaveStatus"
+              }
+            ]
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "firefighterName",
+          "from",
+          "to",
+          "reason",
+          "status",
+          "decidedBy",
+          "decidedAt",
+          "note",
+          "createdAt"
+        ]
+      },
+      "ServiceRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighter": {
+            "$ref": "#/components/schemas/ServiceFirefighterResponseDto"
+          },
+          "service": {
+            "nullable": true,
+            "description": "null without a date of joining",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceLengthResponseDto"
+              }
+            ]
+          },
+          "period": {
+            "$ref": "#/components/schemas/ServicePeriodResponseDto"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/ServiceAttendanceResponseDto"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceYearResponseDto"
+            }
+          },
+          "awards": {
+            "$ref": "#/components/schemas/ServiceAwardsResponseDto"
+          },
+          "leaves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaveResponseDto"
+            }
+          }
+        },
+        "required": [
+          "firefighter",
+          "service",
+          "period",
+          "attendance",
+          "years",
+          "awards",
+          "leaves"
+        ]
+      },
+      "ServiceActStatus": {
+        "type": "string",
+        "enum": [
+          "ATTENDED",
+          "ABSENT",
+          "EXCUSED",
+          "EXTRA"
+        ]
+      },
+      "ServiceActSource": {
+        "type": "string",
+        "enum": [
+          "DISPATCH",
+          "KIOSK",
+          "ROLL_CALL",
+          "NIGHT_GUARD",
+          "CLAIM"
+        ]
+      },
+      "AttendanceClaimStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "ACCEPTED",
+          "REJECTED"
+        ]
+      },
+      "ClaimedAttendance": {
+        "type": "string",
+        "enum": [
+          "ATTENDED",
+          "ABSENT"
+        ]
+      },
+      "ServiceActClaimResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceClaimStatus"
+              }
+            ]
+          },
+          "claimed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClaimedAttendance"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "claimed"
+        ]
+      },
+      "ServiceActResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The emergency, the academy or the shift of the night guard"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActKind"
+              }
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "label": {
+            "type": "string",
+            "example": "Emergencia N° 128 · 10-0-2"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActStatus"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActSource"
+              }
+            ]
+          },
+          "claim": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActClaimResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "label",
+          "status",
+          "source",
+          "claim"
+        ]
+      },
+      "ServiceActsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceActResponseDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "CreateAttendanceClaimRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActKind"
+              }
+            ]
+          },
+          "actId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "claimed": {
+            "description": "ATTENDED: «Sí estuve» · ABSENT: «No estuve»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClaimedAttendance"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "actKind",
+          "actId",
+          "claimed",
+          "reason"
+        ]
+      },
+      "ClaimResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterName": {
+            "type": "string"
+          },
+          "actKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceActKind"
+              }
+            ]
+          },
+          "actId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "claimed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClaimedAttendance"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceClaimStatus"
+              }
+            ]
+          },
+          "response": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "firefighterName",
+          "actKind",
+          "actId",
+          "actDate",
+          "claimed",
+          "reason",
+          "status",
+          "response",
+          "createdAt"
+        ]
+      },
+      "CreateLeaveRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-07-01"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-07-15"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Viaje",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "reason"
+        ]
+      },
+      "ServiceBreakKind": {
+        "type": "string",
+        "enum": [
+          "SUSPENSION",
+          "RESIGNATION"
+        ]
+      },
+      "ServiceBreakResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceBreakKind"
+              }
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "from",
+          "to",
+          "note"
+        ]
+      },
+      "CreateServiceBreakRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceBreakKind"
+              }
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "from"
+        ]
+      },
+      "CompanyAttendanceRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.72,
+            "description": "attended / required; null without required acts"
+          },
+          "attended": {
+            "type": "number",
+            "example": 18
+          },
+          "required": {
+            "type": "number",
+            "example": 25,
+            "description": "Without the excused ones"
+          },
+          "excused": {
+            "type": "number",
+            "example": 2
+          },
+          "extra": {
+            "type": "number",
+            "example": 3,
+            "description": "Attended without being required (does not raise the rate)"
+          },
+          "byKind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KindSummaryResponseDto"
+            }
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "membershipType": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "belowTarget": {
+            "type": "boolean",
+            "description": "Under the minimum of the attendance award"
+          }
+        },
+        "required": [
+          "rate",
+          "attended",
+          "required",
+          "excused",
+          "extra",
+          "byKind",
+          "firefighterId",
+          "name",
+          "registryNumber",
+          "membershipType",
+          "belowTarget"
+        ]
+      },
+      "LeaveDecisionRequestDto": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
+      "ClaimDecisionRequestDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "true: «Corregir» · false: «Mantener»"
+          },
+          "response": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "accepted"
+        ]
+      },
+      "AcademyStatus": {
+        "type": "string",
+        "enum": [
+          "SCHEDULED",
+          "CLOSED",
+          "CANCELLED"
+        ]
+      },
+      "AcademyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: all the fire department"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The station of the kiosk that takes the attendance"
+          },
+          "stationName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kindLabel": {
+            "type": "string",
+            "example": "Ejercicio de escalas"
+          },
+          "place": {
+            "type": "string",
+            "nullable": true
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "includeHonorary": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AcademyStatus"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "cited": {
+            "type": "number",
+            "example": 24
+          },
+          "present": {
+            "type": "number",
+            "example": 18,
+            "description": "PRESENT in the roll"
+          }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "companyNumber",
+          "stationId",
+          "stationName",
+          "kindLabel",
+          "place",
+          "startsAt",
+          "endsAt",
+          "includeHonorary",
+          "status",
+          "version",
+          "cited",
+          "present"
+        ]
+      },
+      "CreateAcademyRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: all the fire department (attendance:manage with the scope of all)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The kiosk of this station takes the attendance"
+          },
+          "kindLabel": {
+            "type": "string",
+            "example": "Ejercicio de escalas",
+            "maxLength": 120
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "includeHonorary": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "id",
+          "kindLabel",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "UpdateAcademyRequestDto": {
+        "type": "object",
+        "properties": {
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kindLabel": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "includeHonorary": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CancelAcademyRequestDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "RollEntryStatus": {
+        "type": "string",
+        "enum": [
+          "PRESENT",
+          "ABSENT",
+          "EXCUSED"
+        ]
+      },
+      "RollEntrySource": {
+        "type": "string",
+        "enum": [
+          "KIOSK",
+          "ROLL_CALL"
+        ]
+      },
+      "RollEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "membershipType": {
+            "type": "string"
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntryStatus"
+              }
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntrySource"
+              }
+            ]
+          },
+          "kioskCheckInAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The first check-in at the kiosk of the station within the schedule"
+          },
+          "onLeave": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "registryNumber",
+          "membershipType",
+          "status",
+          "source",
+          "kioskCheckInAt",
+          "onLeave"
+        ]
+      },
+      "AcademyLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "at",
+          "by"
+        ]
+      },
+      "AcademyRollResponseDto": {
+        "type": "object",
+        "properties": {
+          "academy": {
+            "$ref": "#/components/schemas/AcademyResponseDto"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RollEntryResponseDto"
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademyLogLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "academy",
+          "entries",
+          "log"
+        ]
+      },
+      "RollEntryRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntryStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "status"
+        ]
+      },
+      "UpdateAcademyRollRequestDto": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RollEntryRequestDto"
+            }
+          },
+          "close": {
+            "type": "boolean",
+            "description": "Closes the roll: the missing ones PRESENT with a check-in, EXCUSED with a leave, ABSENT otherwise"
+          }
+        },
+        "required": [
+          "entries"
+        ]
+      },
+      "AwardResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "years": {
+            "type": "number",
+            "nullable": true
+          },
+          "minRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "fromServiceYear": {
+            "type": "number"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "years",
+          "minRate",
+          "fromServiceYear",
+          "archived"
+        ]
+      },
+      "AttendanceSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "countEmergencies": {
+            "type": "boolean"
+          },
+          "countAcademies": {
+            "type": "boolean"
+          },
+          "countNightGuards": {
+            "type": "boolean"
+          },
+          "drillsAsAcademy": {
+            "type": "boolean"
+          },
+          "otherCompanyAsExtra": {
+            "type": "boolean"
+          },
+          "periodStartMonth": {
+            "type": "number",
+            "example": 1
+          },
+          "closeAfterDays": {
+            "type": "number",
+            "example": 31
+          },
+          "awards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardResponseDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "0 while never saved"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "countEmergencies",
+          "countAcademies",
+          "countNightGuards",
+          "drillsAsAcademy",
+          "otherCompanyAsExtra",
+          "periodStartMonth",
+          "closeAfterDays",
+          "awards",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "AwardRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Without it: a new award"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "10 años de servicio",
+            "maxLength": 120
+          },
+          "years": {
+            "type": "number",
+            "example": 10,
+            "description": "SENIORITY"
+          },
+          "minRate": {
+            "type": "number",
+            "example": 0.6,
+            "description": "ATTENDANCE"
+          },
+          "fromServiceYear": {
+            "type": "number",
+            "example": 0,
+            "description": "ATTENDANCE: from this year of service"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "UpdateAttendanceSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "countEmergencies": {
+            "type": "boolean"
+          },
+          "countAcademies": {
+            "type": "boolean"
+          },
+          "countNightGuards": {
+            "type": "boolean"
+          },
+          "drillsAsAcademy": {
+            "type": "boolean"
+          },
+          "otherCompanyAsExtra": {
+            "type": "boolean"
+          },
+          "periodStartMonth": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "maximum": 12
+          },
+          "closeAfterDays": {
+            "type": "number",
+            "example": 31,
+            "minimum": 1,
+            "maximum": 120
+          },
+          "awards": {
+            "description": "The whole catalog: an award left out is archived",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardRequestDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "countEmergencies",
+          "countAcademies",
+          "countNightGuards",
+          "drillsAsAcademy",
+          "otherCompanyAsExtra",
+          "periodStartMonth",
+          "closeAfterDays",
+          "awards",
+          "version"
+        ]
+      },
+      "AwardDueEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "10 años de servicio"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardDueStatus"
+              }
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "periodYear": {
+            "type": "number",
+            "nullable": true
+          },
+          "missing": {
+            "type": "number",
+            "nullable": true,
+            "description": "IN_PROGRESS: the acts missing"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterName": {
+            "type": "string"
+          },
+          "companyNumber": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "awardId",
+          "name",
+          "kind",
+          "status",
+          "dueOn",
+          "periodYear",
+          "missing",
+          "firefighterId",
+          "firefighterName",
+          "companyNumber"
+        ]
+      },
+      "AwardGrantRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodYear": {
+            "type": "number",
+            "description": "ATTENDANCE: the year"
+          },
+          "grantedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "minutes": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Sesión de directorio N° 12"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "awardId",
+          "grantedOn"
+        ]
+      },
+      "CreateAwardGrantsRequestDto": {
+        "type": "object",
+        "properties": {
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardGrantRequestDto"
+            }
+          }
+        },
+        "required": [
+          "grants"
+        ]
+      },
+      "AwardGrantResult": {
+        "type": "string",
+        "enum": [
+          "CREATED",
+          "AWARD_ALREADY_GRANTED",
+          "NOT_DUE"
+        ]
+      },
+      "GrantResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodYear": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AwardGrantResult"
+              }
+            ]
+          },
+          "grantId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "awardId",
+          "periodYear",
+          "status",
+          "grantId"
+        ]
+      },
+      "VoidAwardGrantRequestDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "VoidedGrantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "voided": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "voided"
+        ]
+      },
+      "AttendancePeriodResponseDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "year",
+          "from",
+          "to",
+          "closed",
+          "closedAt"
         ]
       },
       "ShareLinkExpiresRule": {

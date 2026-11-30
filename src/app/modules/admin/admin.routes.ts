@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { AEDS_ACCESS, HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
 import { AedsComponent } from './pages/aeds/aeds.component';
+import { AttendanceSettingsComponent } from './pages/attendance/attendance-settings.component';
 import { HydrantsComponent } from './pages/hydrants/hydrants.component';
 import { PremisesComponent } from './pages/premises/premises.component';
 import { ModulesComponent } from './pages/modules/modules.component';
@@ -47,6 +48,13 @@ const routes: Routes = [
     component: PremisesComponent,
     canActivate: [permissionGuard],
     data: { permission: PREMISES_ACCESS },
+  },
+  {
+    // Asistencia y premios (contrato 44): la configuración, los premios por entregar y los años.
+    path: 'attendance',
+    component: AttendanceSettingsComponent,
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

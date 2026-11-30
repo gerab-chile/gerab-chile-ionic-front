@@ -11,6 +11,11 @@ export interface FirefighterRequestDto {
    */
   companyId: string;
   fatherLastName: string;
+
+  /**
+   * Contract 44: the date of joining
+   */
+  joinedOn?: string | null;
   licenseClass?: LicenseClass | null;
   licenseExpiresOn?: string | null;
   membershipType: MembershipType;
@@ -21,6 +26,11 @@ export interface FirefighterRequestDto {
    * Chilean numbers of 9 digits get +56; other countries with +
    */
   phone?: string | null;
+
+  /**
+   * Contract 44: unique in the fire department
+   */
+  registryNumber?: string | null;
 
   /**
    * With or without dots; the check digit is validated. Unique in the fire department

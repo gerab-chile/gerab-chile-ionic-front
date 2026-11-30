@@ -61,10 +61,12 @@ const FIELD_LABELS: Record<string, string> = {
   phone: 'teléfono',
   licenseClass: 'clase de licencia',
   vehicleId: 'carro',
+  joinedOn: 'fecha de ingreso',
+  registryNumber: 'N° de registro',
 };
 
 // Para concordar «ese número» / «esa sigla».
-const FEMININE_FIELDS = new Set(['code', 'userCode', 'company', 'membershipType', 'capabilities', 'plate', 'licenseClass']);
+const FEMININE_FIELDS = new Set(['joinedOn', 'code', 'userCode', 'company', 'membershipType', 'capabilities', 'plate', 'licenseClass']);
 
 export function fieldLabel(field: string): string {
   return FIELD_LABELS[field] ?? field;
@@ -137,7 +139,7 @@ export function importErrorMessage(error: ImportRowError, value?: string): strin
       if (error.field === 'plate') return `Patente no válida${colon}. Usa el formato BBCL12 o AB1234.`;
       if (error.field === 'rut') return `RUT no válido${colon}. Revisa el dígito verificador.`;
       if (error.field === 'phone') return `Teléfono no válido${colon}. Usa 9 dígitos, o el código del país con +.`;
-      if (error.field === 'licenseExpiresOn') return `Fecha no válida${colon}. Usa DD-MM-AAAA.`;
+      if (error.field === 'licenseExpiresOn' || error.field === 'joinedOn') return `Fecha no válida${colon}. Usa DD-MM-AAAA.`;
       return `El formato no es válido${colon}.`;
     case 'INVALID_VALUE':
       if (error.field === 'type') return `Tipo desconocido${colon}. Usa Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad.`;

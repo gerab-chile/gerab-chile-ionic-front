@@ -67,6 +67,9 @@ const FIREFIGHTER_COLUMNS = {
   membershipType: ['calidad'],
   licenseClass: ['clase de licencia', 'licencia'],
   licenseExpiresOn: ['vencimiento de licencia', 'vencimiento'],
+  // Contrato 44.
+  joinedOn: ['fecha de ingreso', 'ingreso'],
+  registryNumber: ['n° de registro', 'nº de registro', 'numero de registro', 'registro'],
   specialties: ['especialidades', 'especialidad'],
 };
 /** Contrato 16 · una especialidad del voluntario mientras se edita (`validTo` vacío: sin vencimiento). */
@@ -117,6 +120,7 @@ export class FirefightersStepComponent {
   readonly membershipLabels = MEMBERSHIP_LABELS;
   /** Clases de licencia que acepta el backend. */
   readonly licenseClasses = LICENSE_CLASS;
+  readonly todayIso = today();
   readonly canManageAny = this.access.canManageAnyFirefighter();
   readonly backLink = setupStepLink(previousSetupStep('firefighters')!);
   readonly $steps = computed(() => this.#progress.steps('firefighters'));
@@ -189,6 +193,8 @@ export class FirefightersStepComponent {
     membershipType: ['ACTIVE' as MembershipType],
     licenseClass: ['' as LicenseClass | ''],
     licenseExpiresOn: [''],
+    joinedOn: [''],
+    registryNumber: ['', Validators.maxLength(20)],
   });
   readonly qualificationForm = inject(FormBuilder).nonNullable.group({ vehicleId: [''], validFrom: [today()] });
 
@@ -238,6 +244,8 @@ export class FirefightersStepComponent {
       membershipType: firefighter?.membershipType ?? 'ACTIVE',
       licenseClass: firefighter?.licenseClass ?? '',
       licenseExpiresOn: firefighter?.licenseExpiresOn ?? '',
+      joinedOn: firefighter?.joinedOn ?? '',
+      registryNumber: firefighter?.registryNumber ?? '',
     });
     // Sin permiso de datos sensibles, el RUT llega oculto: no se pide ni se envía al editar.
     if (firefighter?.sensitiveHidden) this.form.controls.rut.disable();
@@ -260,6 +268,8 @@ export class FirefightersStepComponent {
       motherLastName: raw.motherLastName || null,
       companyId: raw.companyId,
       membershipType: raw.membershipType,
+      joinedOn: raw.joinedOn || null,
+      registryNumber: raw.registryNumber.trim() || null,
       ...(firefighter?.sensitiveHidden ? {} : { rut: raw.rut, phone: raw.phone || null, licenseClass: raw.licenseClass || null, licenseExpiresOn: raw.licenseExpiresOn || null }),
       // En el PATCH reemplaza la lista: va solo si cambió.
       ...(!firefighter || JSON.stringify(this.$ffSpecialties()) !== this.#initialSpecialties
@@ -402,6 +412,8 @@ export class FirefightersStepComponent {
       membershipType: values['membershipType'] ?? '',
       licenseClass: values['licenseClass'] || undefined,
       licenseExpiresOn: values['licenseExpiresOn'] || undefined,
+      joinedOn: values['joinedOn'] || undefined,
+      registryNumber: values['registryNumber'] || undefined,
       // Se suman a las que ya tiene (nunca se quitan).
       specialties: values['specialties'] ? values['specialties'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
     }));

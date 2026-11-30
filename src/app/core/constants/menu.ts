@@ -31,6 +31,12 @@ const OPERATION: SideNavGroup = {
   ],
 };
 
+/** Lo que lleva la oficialidad de la compañía (contrato 44). No va en las pestañas del celular. */
+const COMPANY: SideNavGroup = {
+  label: 'Compañía',
+  items: [{ label: 'Asistencia', icon: 'clipboard-list', route: '/attendance', permission: PERMISSIONS.ATTENDANCE.MANAGE }],
+};
+
 const ADMINISTRATION: SideNavGroup = {
   label: 'Administración',
   items: [
@@ -47,6 +53,8 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Desfibriladores', icon: 'heart-pulse', route: '/admin/aeds', permission: AEDS_ACCESS },
     // Fichas del lugar para la tarjeta de ataque y notas desde terreno por revisar (contrato 30).
     { label: 'Inmuebles', icon: 'building-2', route: '/admin/premises', permission: PREMISES_ACCESS },
+    // Qué cuenta para la asistencia, los premios, los premios por entregar y el cierre del año (contrato 44).
+    { label: 'Asistencia y premios', icon: 'award', route: '/admin/attendance', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
     { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
     { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
@@ -58,7 +66,10 @@ const ACCOUNT: SideNavGroup = {
   items: [{ label: 'Perfil', icon: 'user', route: '/profile' }],
 };
 
-export const MENU_GROUPS: SideNavGroup[] = [DISPATCH_CENTER, OPERATION, ADMINISTRATION, ACCOUNT];
+/** «Mi hoja de servicios» (contrato 44): en el menú, sin sumar una pestaña al celular. */
+const ACCOUNT_MENU: SideNavGroup = { ...ACCOUNT, items: [...ACCOUNT.items, { label: 'Mi hoja de servicios', icon: 'clipboard-list', route: '/service-record' }] };
+
+export const MENU_GROUPS: SideNavGroup[] = [DISPATCH_CENTER, OPERATION, COMPANY, ADMINISTRATION, ACCOUNT_MENU];
 
 /** Pestañas del celular: operación + perfil (la administración y la central se abren desde el menú). */
 export const MAIN_TABS: TabBarItem[] = [...OPERATION.items, ...ACCOUNT.items];

@@ -16,7 +16,10 @@ type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
 /** Guardia nocturna (contrato 42), con tono normal. */
 type NightGuardPush = 'NIGHT_GUARD_SHORT' | 'NIGHT_GUARD_REMINDER' | 'NIGHT_GUARD_COVER_REQUEST' | 'NIGHT_GUARD_COVER_UNANSWERED' | 'NIGHT_GUARD_COVERED';
 const NIGHT_GUARD_PUSH: ReadonlySet<string> = new Set<NightGuardPush>(['NIGHT_GUARD_SHORT', 'NIGHT_GUARD_REMINDER', 'NIGHT_GUARD_COVER_REQUEST', 'NIGHT_GUARD_COVER_UNANSWERED', 'NIGHT_GUARD_COVERED']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush; kind?: string; stationId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+/** Hoja de servicios y asistencia (contrato 44), con tono normal. */
+type AttendancePush = 'LEAVE_REQUESTED' | 'LEAVE_DECIDED' | 'ACADEMY_SCHEDULED' | 'ACADEMY_REMINDER' | 'ATTENDANCE_CLAIM' | 'ATTENDANCE_CLAIM_DECIDED' | 'AWARD_DUE';
+const ATTENDANCE_PUSH: ReadonlySet<string> = new Set<AttendancePush>(['LEAVE_REQUESTED', 'LEAVE_DECIDED', 'ACADEMY_SCHEDULED', 'ACADEMY_REMINDER', 'ATTENDANCE_CLAIM', 'ATTENDANCE_CLAIM_DECIDED', 'AWARD_DUE']);
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush; kind?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -112,6 +115,8 @@ export class PushService {
     }
     // Contrato 42: la guardia nocturna (incompleta, recordatorio, pedido de cobertura, sin respuesta, cubierta).
     if (data.type && NIGHT_GUARD_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de la guardia nocturna.', data.type === 'NIGHT_GUARD_COVERED' ? 'success' : 'warning');
+    // Contrato 44: licencias, academias, reclamos y premios por entregar. Con su texto.
+    if (data.type && ATTENDANCE_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de asistencia.', 'warning');
     // Contrato 41: cambió la dirección de la emergencia a la que vas directo. La pantalla de la alerta ya muestra la nueva.
     if (data.type === 'INCIDENT_ADDRESS_CHANGED') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Cambió la dirección de la emergencia.', 'warning');
     // Contrato 40: la contingencia declarada, con otro grado o terminada (a los oficiales). Con su texto.
@@ -151,6 +156,11 @@ export class PushService {
     // Contrato 42: el recordatorio y el pedido de cobertura se responden en «Mi guardia» del inicio; el resto abre el mes del cuartel.
     if (data.type === 'NIGHT_GUARD_REMINDER' || data.type === 'NIGHT_GUARD_COVER_REQUEST') void this.#router.navigate(['/home']);
     else if (data.type && NIGHT_GUARD_PUSH.has(data.type)) void this.#router.navigate(['/night-guards'], data.stationId ? { queryParams: { station: data.stationId } } : {});
+    // Contrato 44: lo que decide la oficialidad abre «Asistencia» en su pestaña; lo del voluntario, su hoja de servicios.
+    if (data.type === 'LEAVE_REQUESTED' || data.type === 'ATTENDANCE_CLAIM')
+      void this.#router.navigate(['/attendance'], { queryParams: { tab: data.type === 'LEAVE_REQUESTED' ? 'leaves' : 'claims', ...(data.companyId ? { company: data.companyId } : {}) } });
+    else if (data.type === 'AWARD_DUE') void this.#router.navigate(['/admin/attendance']);
+    else if (data.type && ATTENDANCE_PUSH.has(data.type)) void this.#router.navigate(['/service-record']);
   }
 }
 

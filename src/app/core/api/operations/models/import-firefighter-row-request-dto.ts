@@ -12,6 +12,12 @@ export interface ImportFirefighterRowRequestDto {
 };
 
   /**
+   * Contract 44: the date of joining, the same formats. Empty: keeps it
+   */
+  joinedOn?: {
+};
+
+  /**
    * A1 to A5, B, C, D, E or F. Empty: an existing firefighter keeps it
    */
   licenseClass?: {
@@ -41,6 +47,12 @@ export interface ImportFirefighterRowRequestDto {
    * Empty: an existing firefighter keeps it
    */
   phone?: {
+};
+
+  /**
+   * Contract 44: the number of the registry (unique). Empty: keeps it
+   */
+  registryNumber?: {
 };
 
   /**

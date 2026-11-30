@@ -98,6 +98,10 @@ export const PERMISSIONS = {
   NIGHT_GUARD: {
     MANAGE: 'night-guard:manage',
   },
+  /** Asistencia de la compañía (contrato 44): la tabla, las academias y su lista, las licencias y los reclamos. */
+  ATTENDANCE: {
+    MANAGE: 'attendance:manage',
+  },
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */

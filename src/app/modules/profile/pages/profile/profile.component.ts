@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
@@ -38,6 +38,7 @@ const PASSWORD_SECTION = 'change-password';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AlarmTonesComponent,
+    RouterLink,
     ReactiveFormsModule,
     HeadingComponent,
     AvatarComponent,

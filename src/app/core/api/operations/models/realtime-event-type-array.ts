@@ -44,5 +44,7 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'general-call.updated',
   'major-event.updated',
   'night-guard.updated',
-  'incident-share-link.updated'
+  'incident-share-link.updated',
+  'academy.updated',
+  'leave.updated'
 ];

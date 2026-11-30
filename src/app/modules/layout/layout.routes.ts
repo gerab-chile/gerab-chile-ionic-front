@@ -21,6 +21,9 @@ const routes: Routes = [
       { path: 'my-searches', loadChildren: () => import('../searches/searches.routes').then((m) => m.MY_SEARCH_ROUTES) },
       // La guardia nocturna del cuartel (contrato 42).
       { path: 'night-guards', loadChildren: () => import('../night-guard/night-guard.routes') },
+      // La hoja de servicios del voluntario y la asistencia de la compañía (contrato 44).
+      { path: 'service-record', loadChildren: () => import('../service-record/service-record.routes').then((m) => m.SERVICE_RECORD_ROUTES) },
+      { path: 'attendance', loadChildren: () => import('../service-record/service-record.routes').then((m) => m.ATTENDANCE_ROUTES) },
       // Las citaciones son de la Fase 3: un enlace viejo vuelve al inicio.
       { path: 'meetings', redirectTo: 'home' },
     ],
