@@ -1,4 +1,6 @@
 import {
+  LucideSend,
+  LucidePaperclip,
   LucideAward,
   LucideClipboardList,
   LucideCalendarX,
@@ -134,6 +136,8 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideSend,
+      LucidePaperclip,
       LucideAward,
       LucideClipboardList,
       LucideCalendarX,

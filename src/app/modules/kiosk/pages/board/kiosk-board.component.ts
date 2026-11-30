@@ -148,6 +148,22 @@ export class KioskBoardComponent {
       lines: lines.length ? lines : [`Completa, de ${clock(guard.startsAt)} a ${clock(guard.endsAt)}.`],
     };
   });
+  /**
+   * La citación en curso en este cuartel (contrato 45): «Sesión de compañía · 14 presentes de 22 · quórum 12». Marcar
+   * en el marcador cuenta como presente. El quórum va con texto, nunca solo con color.
+   */
+  readonly $meeting = computed(() => {
+    const meeting = this.$board()?.meeting;
+    if (!meeting) return null;
+    const quorum = meeting.quorum;
+    return {
+      title: `${meeting.title} · ${meeting.present} presentes de ${meeting.invited}`,
+      variant: !quorum || quorum.reached ? ('success' as const) : ('warning' as const),
+      line: quorum
+        ? `Quórum ${quorum.required}: ${quorum.reached ? 'se alcanza' : quorum.basis === 'PRESENT' ? `faltan ${Math.max(quorum.required - meeting.present, 0)}` : 'todavía no se alcanza'}. Marca tu entrada para quedar presente.`
+        : 'Marca tu entrada para quedar presente.',
+    };
+  });
   readonly legend = (['AT_STATION', 'ON_DUTY_AWAY', 'OFF_DUTY', 'NO_REPORT'] as const).map((state) => ({ state, label: PRESENCE_STATE_LABELS[state] }));
 
   // ---------- Marcar ----------

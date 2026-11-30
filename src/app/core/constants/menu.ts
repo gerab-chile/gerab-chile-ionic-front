@@ -27,14 +27,19 @@ const OPERATION: SideNavGroup = {
     { label: 'Inicio', icon: 'house', route: '/home' },
     { label: 'Emergencias', icon: 'siren', route: '/incidents' },
     { label: 'Cuartel', icon: 'landmark', route: '/station' },
-    // Las citaciones son de la Fase 3 (alcance).
+    // Citaciones y comunicados (contrato 45), como en el mockup del celular.
+    { label: 'Citaciones', icon: 'calendar-days', route: '/meetings' },
   ],
 };
 
 /** Lo que lleva la oficialidad de la compañía (contrato 44). No va en las pestañas del celular. */
 const COMPANY: SideNavGroup = {
   label: 'Compañía',
-  items: [{ label: 'Asistencia', icon: 'clipboard-list', route: '/attendance', permission: PERMISSIONS.ATTENDANCE.MANAGE }],
+  items: [
+    { label: 'Asistencia', icon: 'clipboard-list', route: '/attendance', permission: PERMISSIONS.ATTENDANCE.MANAGE },
+    // Citar, comunicados y plantillas (contrato 45).
+    { label: 'Citar y comunicar', icon: 'megaphone', route: '/meetings/manage', permission: PERMISSIONS.MEETINGS.MANAGE },
+  ],
 };
 
 const ADMINISTRATION: SideNavGroup = {
@@ -71,5 +76,8 @@ const ACCOUNT_MENU: SideNavGroup = { ...ACCOUNT, items: [...ACCOUNT.items, { lab
 
 export const MENU_GROUPS: SideNavGroup[] = [DISPATCH_CENTER, OPERATION, COMPANY, ADMINISTRATION, ACCOUNT_MENU];
 
-/** Pestañas del celular: operación + perfil (la administración y la central se abren desde el menú). */
-export const MAIN_TABS: TabBarItem[] = [...OPERATION.items, ...ACCOUNT.items];
+/**
+ * Pestañas del celular, como el mockup: Inicio, Emergencias, Cuartel y Citaciones, con «Escanear» al centro. El perfil
+ * se abre desde el avatar de arriba y desde el menú (no caben cinco pestañas más el botón central).
+ */
+export const MAIN_TABS: TabBarItem[] = [...OPERATION.items];

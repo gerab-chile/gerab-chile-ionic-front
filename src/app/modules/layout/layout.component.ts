@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
-import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, interval, startWith } from 'rxjs';
+import { MeetingsApi } from 'src/app/shared/meetings';
 import { MAIN_TABS, MENU_GROUPS } from 'src/app/core/constants/menu';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { PullToRefreshService } from 'src/app/core/services/pull-to-refresh';
@@ -13,6 +15,7 @@ import {
   SideNavComponent,
   SideNavGroup,
   TabBarComponent,
+  TabBarItem,
   TplAppShellComponent,
 } from 'src/ui';
 import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
@@ -50,7 +53,7 @@ import { QrActionsService } from './services/qr-actions.service';
 
       <router-outlet />
 
-      <app-tab-bar tplTabBar [items]="tabs" [center]="scanAction" (centerAction)="qr.scan()" />
+      <app-tab-bar tplTabBar [items]="$tabs()" [center]="scanAction" (centerAction)="qr.scan()" />
     </app-tpl-app-shell>
 
     <app-station-check-in-sheet [open]="qr.$manualCheckIn()" (dismiss)="qr.$manualCheckIn.set(false)" (marked)="qr.checkedIn($event)" />
@@ -63,7 +66,12 @@ export class LayoutComponent {
   readonly #auth = inject(AuthService);
   readonly #router = inject(Router);
   readonly #user = this.#auth.$user;
-  readonly tabs = MAIN_TABS;
+  readonly #meetings = inject(MeetingsApi);
+  /** «Citaciones» con el número de citaciones sin responder y comunicados sin leer (contrato 45). */
+  readonly $tabs = computed<TabBarItem[]>(() => {
+    const pending = this.#meetings.$pending();
+    return MAIN_TABS.map((tab) => (tab.route === '/meetings' ? { ...tab, badge: pending } : tab));
+  });
   /** «Escanear» al centro de la barra del celular: QR del marcador hoy; de los carros, después. */
   readonly qr = inject(QrActionsService);
   readonly pull = inject(PullToRefreshService);
@@ -87,6 +95,10 @@ export class LayoutComponent {
   constructor() {
     // Datos, roles y permisos frescos al abrir la app.
     this.#whoami.refetch().subscribe();
+    // El número de la pestaña «Citaciones»: al abrir y cada 5 minutos (el celular no tiene sala propia).
+    interval(5 * 60_000)
+      .pipe(startWith(0), takeUntilDestroyed())
+      .subscribe(() => this.#meetings.refreshPending());
   }
 
   /** Grupos con las entradas que el usuario puede ver (los grupos vacíos no se muestran). */

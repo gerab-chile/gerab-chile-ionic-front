@@ -54,6 +54,7 @@ const KIND_COLUMNS: readonly { kind: ServiceActKind; label: string }[] = [
   { kind: 'EMERGENCY', label: 'Emergencias' },
   { kind: 'ACADEMY', label: 'Academias' },
   { kind: 'NIGHT_GUARD', label: 'Guardias' },
+  { kind: 'MEETING', label: 'Citaciones' },
 ];
 
 /**

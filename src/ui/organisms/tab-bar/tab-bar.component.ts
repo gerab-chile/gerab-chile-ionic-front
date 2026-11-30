@@ -3,7 +3,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { IconComponent } from '../../atoms';
 
-export type TabBarItem = Readonly<{ label: string; icon: string; route: string }>;
+/** `badge`: cuántos pendientes tiene la pestaña (por ejemplo, citaciones sin responder). */
+export type TabBarItem = Readonly<{ label: string; icon: string; route: string; badge?: number }>;
 /** Acción del centro (por ejemplo, «Escanear»): botón redondo rojo entre las pestañas. */
 export type TabBarAction = Readonly<{ label: string; icon: string }>;
 
@@ -50,12 +51,18 @@ export type TabBarAction = Readonly<{ label: string; icon: string }>;
         class="text-micro text-muted-foreground ios:pt-1.5 ios:pb-1 ios:gap-0.5 flex min-h-touch w-19 flex-col items-center justify-center gap-1 py-3"
         [class]="rla.isActive ? 'text-foreground ios:text-accent font-bold' : ''">
         <span
-          class="ios:h-auto ios:w-auto ios:bg-transparent flex h-8 w-16 items-center justify-center rounded-full"
+          class="ios:h-auto ios:w-auto ios:bg-transparent relative flex h-8 w-16 items-center justify-center rounded-full"
           [class.bg-primary-muted]="rla.isActive"
           [class.text-primary-muted-foreground]="rla.isActive">
           <app-icon [name]="item.icon" [size]="24" [strokeWidth]="rla.isActive ? 2.4 : 1.8" />
+          @if (item.badge) {
+            <span class="bg-alarm text-alarm-foreground text-micro absolute -top-1 right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 font-bold">{{ item.badge > 9 ? '9+' : item.badge }}</span>
+          }
         </span>
         {{ item.label }}
+        @if (item.badge) {
+          <span class="sr-only">, {{ item.badge }} pendientes</span>
+        }
       </a>
     </ng-template>
   `,

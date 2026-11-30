@@ -7,6 +7,11 @@ export interface AttendanceSettingsResponseDto {
   closeAfterDays: number;
   countAcademies: boolean;
   countEmergencies: boolean;
+
+  /**
+   * Contract 45: the mandatory meetings count (MEETING)
+   */
+  countMeetings: boolean;
   countNightGuards: boolean;
   drillsAsAcademy: boolean;
   otherCompanyAsExtra: boolean;

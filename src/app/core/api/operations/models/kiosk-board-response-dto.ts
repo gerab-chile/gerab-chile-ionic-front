@@ -3,6 +3,7 @@
 
 import { ContingencyBannerResponseDto } from '../models/contingency-banner-response-dto';
 import { KioskGeneralCallResponseDto } from '../models/kiosk-general-call-response-dto';
+import { KioskMeetingResponseDto } from '../models/kiosk-meeting-response-dto';
 import { KioskPersonResponseDto } from '../models/kiosk-person-response-dto';
 import { KioskTotalsResponseDto } from '../models/kiosk-totals-response-dto';
 import { NightGuardSummaryResponseDto } from '../models/night-guard-summary-response-dto';
@@ -24,6 +25,11 @@ export interface KioskBoardResponseDto {
    * Contract 40: «Llamado general: marca tu llegada» (to a station)
    */
   generalCall: KioskGeneralCallResponseDto | null;
+
+  /**
+   * Contract 45: the meeting in course at this station (its kiosk counts as present)
+   */
+  meeting: KioskMeetingResponseDto | null;
 
   /**
    * Contract 42: «Guardia nocturna del cuartel · 3 de 5» (null without a guard tonight)

@@ -10247,6 +10247,2302 @@
         ]
       }
     },
+    "/operations/api/meetings": {
+      "get": {
+        "description": "Contract 45. The ones of its scope, the newest first (up to 200).",
+        "operationId": "findAllMeetings",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MeetingStatus"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeetingResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the meetings",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 45. Idempotent by id (200 with the same id). Nothing is sent until POST …/sending.",
+        "operationId": "createMeeting",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMeetingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a draft",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}": {
+      "get": {
+        "description": "Contract 45. With the counts, the quorum and my answer.",
+        "operationId": "findMeeting",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find a meeting",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "patch": {
+        "description": "Contract 45. With version (409 STALE_UPDATE). Sent, another date, time or place: push MEETING_CHANGED and the answers are asked again.",
+        "operationId": "updateMeeting",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeetingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a meeting",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}/sending": {
+      "post": {
+        "description": "Contract 45. Freezes the invitees (without the leaves of that day) and sends MEETING_INVITATION. Idempotent. 400 EMPTY_AUDIENCE.",
+        "operationId": "createMeetingSending",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a meeting",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}/cancellation": {
+      "post": {
+        "description": "Contract 45. Push MEETING_CANCELLED with the reason; out of the attendance. Idempotent.",
+        "operationId": "createMeetingCancellation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelMeetingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a meeting",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}/reminders": {
+      "post": {
+        "description": "Contract 45. To who did not answer; at most once each 30 minutes (429 REMINDER_TOO_SOON { details: { retryAfterSeconds } }).",
+        "operationId": "createMeetingReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "REMINDER_TOO_SOON { details: { retryAfterSeconds } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remind now",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}/invitees": {
+      "get": {
+        "description": "Contract 45. With the answer and the attendance of each one.",
+        "operationId": "findAllMeetingInvitees",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InviteeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The invitees",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 45. In a draft or sent (then they get the invitation). Idempotent.",
+        "operationId": "createMeetingInvitees",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddInviteesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InviteeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add invitees by hand",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/audience-preview": {
+      "post": {
+        "description": "Contract 45. How many and who (up to 12), without the leaves of that day.",
+        "operationId": "createMeetingAudiencePreview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudiencePreviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudiencePreviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview a segment",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}/roll": {
+      "get": {
+        "description": "Contract 45. The kiosk of its station marks PRESENT; the leaves EXCUSED.",
+        "operationId": "findMeetingRoll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingRollResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The roll",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 45. close: the missing ones PRESENT with a check-in, EXCUSED with a leave, ABSENT otherwise; the meeting is HELD.",
+        "operationId": "updateMeetingRoll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeetingRollRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingRollResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take the roll (and close it)",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/meetings/{id}/roll-reopening": {
+      "post": {
+        "description": "Contract 45. While the year is open (409 PERIOD_CLOSED).",
+        "operationId": "createMeetingRollReopening",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingRollResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reopen the roll",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/meetings": {
+      "get": {
+        "description": "Contract 45. HALF_PLUS_ONE by default.",
+        "operationId": "findTenantMeetingSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The quorum of the sessions",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 45. With version (409 STALE_UPDATE).",
+        "operationId": "updateTenantMeetingSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeetingSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the quorum",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/me/meetings": {
+      "get": {
+        "description": "Contract 45. From 30 days ago on, with pendingResponses and unreadNotices.",
+        "operationId": "findAllMyMeetings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMeetingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My meetings",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/meetings/{id}/response": {
+      "post": {
+        "description": "Contract 45. Until the start (409 RESPONSE_CLOSED); the last one counts. 403 NOT_INVITED.",
+        "operationId": "createMyMeetingResponse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingAnswerRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer «Voy» / «No puedo»",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/notices": {
+      "get": {
+        "description": "Contract 45. The newest first, with readAt.",
+        "operationId": "findAllMyNotices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoticeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My notices",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/notices/{id}/read": {
+      "post": {
+        "description": "Contract 45. Once. 403 NOT_INVITED.",
+        "operationId": "createMyNoticeRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a notice as read",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/notices": {
+      "get": {
+        "description": "Contract 45. The ones of its scope, with how many read them.",
+        "operationId": "findAllNotices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoticeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the notices",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 45. Push NOTICE (and the email with EMAIL). Idempotent by id. 400 EMPTY_AUDIENCE.",
+        "operationId": "createNotice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoticeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a notice",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/notices/{id}/readers": {
+      "get": {
+        "description": "Contract 45. The ones without reading last.",
+        "operationId": "findAllNoticeReaders",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoticeReaderResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who read a notice",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/notices/attachments": {
+      "post": {
+        "description": "Contract 45. PDF or image up to 10 MB in the signed folder notice_files; then POST /notices with attachmentFileId.",
+        "operationId": "createNoticeAttachment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeAttachmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload URL of an attachment",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/message-templates": {
+      "get": {
+        "description": "Contract 45. Of its company and of all the fire department. The front replaces the variables.",
+        "operationId": "findAllMessageTemplates",
+        "parameters": [
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TemplatePurpose"
+            }
+          },
+          {
+            "name": "includeArchived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageTemplateResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the templates",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 45. Only {{key}} of the catalog and of the purpose (400 UNKNOWN_TEMPLATE_VARIABLE { details: { variables } }). Idempotent by id.",
+        "operationId": "createMessageTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageTemplateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a template",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/message-templates/{id}": {
+      "patch": {
+        "description": "Contract 45. With version (409 STALE_UPDATE). 400 UNKNOWN_TEMPLATE_VARIABLE.",
+        "operationId": "updateMessageTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMessageTemplateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a template",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/message-templates/{id}/archive": {
+      "post": {
+        "description": "Contract 45. It is never deleted.",
+        "operationId": "createMessageTemplateArchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a template",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/message-templates/{id}/restore": {
+      "post": {
+        "description": "Contract 45.",
+        "operationId": "createMessageTemplateRestore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageTemplateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore a template",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/template-variables": {
+      "get": {
+        "description": "Contract 45. The catalog of the system (a migration adds one).",
+        "operationId": "findAllTemplateVariables",
+        "parameters": [
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TemplatePurpose"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateVariableResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · EMPTY_AUDIENCE · UNKNOWN_TEMPLATE_VARIABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEETING_NOT_SENT · MEETING_CANCELLED · RESPONSE_CLOSED · ROLL_CLOSED · PERIOD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The variables of the templates",
+        "tags": [
+          "Meetings"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
     "/operations/api/me/service-record": {
       "get": {
         "description": "Contract 44. It completes itself: the emergencies, the academies (roll or kiosk), the drills, the night guards, the leaves and the awards. The closed years from their photo.",
@@ -18048,7 +20344,7 @@
     },
     "/operations/api/files/{fileId}/url": {
       "get": {
-        "description": "Before a URL expires (urlExpiresAt), without reading again the whole resource. It checks the fire department and that who asks reads the resource of the file, with the same rule of its read: the photos of the field report, the PDF of the report, the documents of the vehicles, the photos of the clues, the case reports (with medical data also searches:see-sensitive) the photo of a person searched and the plans and photos of a premises (contract 30). The crest does not expire; the profile photo is renewed with whoami (12 hours)",
+        "description": "Before a URL expires (urlExpiresAt), without reading again the whole resource. It checks the fire department and that who asks reads the resource of the file, with the same rule of its read: the photos of the field report, the PDF of the report, the documents of the vehicles, the photos of the clues, the case reports (with medical data also searches:see-sensitive) the photo of a person searched the plans and photos of a premises (contract 30) and the attachment of a notice (contract 45). The crest does not expire; the profile photo is renewed with whoami (12 hours)",
         "operationId": "findFileUrl",
         "parameters": [
           {
@@ -18072,7 +20368,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see` or `fleet:manage` or `tenant-settings:manage` or `searches:command` or `searches:fatal-notice` or `alerts:respond` or `premises:manage`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see` or `fleet:manage` or `tenant-settings:manage` or `searches:command` or `searches:fatal-notice` or `alerts:respond` or `premises:manage` or `meetings:manage`",
             "content": {
               "application/json": {
                 "schema": {
@@ -18111,7 +20407,8 @@
           "searches:command",
           "searches:fatal-notice",
           "alerts:respond",
-          "premises:manage"
+          "premises:manage",
+          "meetings:manage"
         ]
       }
     },
@@ -23209,6 +25506,10 @@
     },
     {
       "name": "Service record",
+      "description": ""
+    },
+    {
+      "name": "Meetings",
       "description": ""
     },
     {
@@ -36150,6 +38451,83 @@
           "missing"
         ]
       },
+      "QuorumBasis": {
+        "type": "string",
+        "enum": [
+          "CONFIRMED",
+          "PRESENT"
+        ]
+      },
+      "KioskMeetingQuorumResponseDto": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "number",
+            "example": 12
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "basis": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuorumBasis"
+              }
+            ]
+          }
+        },
+        "required": [
+          "required",
+          "reached",
+          "basis"
+        ]
+      },
+      "KioskMeetingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "example": "COMPANY_SESSION"
+          },
+          "title": {
+            "type": "string",
+            "example": "Sesión ordinaria de compañía"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "invited": {
+            "type": "number",
+            "example": 22
+          },
+          "present": {
+            "type": "number",
+            "example": 14
+          },
+          "quorum": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskMeetingQuorumResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "startsAt",
+          "invited",
+          "present",
+          "quorum"
+        ]
+      },
       "KioskBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -36212,6 +38590,15 @@
                 "$ref": "#/components/schemas/NightGuardSummaryResponseDto"
               }
             ]
+          },
+          "meeting": {
+            "nullable": true,
+            "description": "Contract 45: the meeting in course at this station (its kiosk counts as present)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskMeetingResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -36224,7 +38611,8 @@
           "shiftChangeAt",
           "contingency",
           "generalCall",
-          "nightGuard"
+          "nightGuard",
+          "meeting"
         ]
       },
       "KioskCodeResponseDto": {
@@ -37029,7 +39417,9 @@
           "night-guard.updated",
           "incident-share-link.updated",
           "academy.updated",
-          "leave.updated"
+          "leave.updated",
+          "meeting.updated",
+          "notice.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -41090,6 +43480,1624 @@
           "warnings"
         ]
       },
+      "MeetingStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "SENT",
+          "HELD",
+          "CANCELLED"
+        ]
+      },
+      "MeetingKind": {
+        "type": "string",
+        "enum": [
+          "DIRECTORY_SESSION",
+          "COMPANY_SESSION",
+          "ACADEMY",
+          "CEREMONY",
+          "FUNERAL",
+          "OTHER"
+        ]
+      },
+      "MeetingDress": {
+        "type": "string",
+        "enum": [
+          "FULL_DRESS",
+          "HALF_DRESS",
+          "WORK",
+          "CIVIL"
+        ]
+      },
+      "MeetingConvokerResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Soto"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "MeetingScope": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "DIRECTORY",
+          "COMPANIES"
+        ]
+      },
+      "MeetingPosition": {
+        "type": "string",
+        "enum": [
+          "DIRECTOR",
+          "CAPTAIN",
+          "SECRETARY",
+          "TREASURER",
+          "LIEUTENANT"
+        ]
+      },
+      "MeetingQualification": {
+        "type": "string",
+        "enum": [
+          "DRIVER"
+        ]
+      },
+      "MeetingAudienceResponseDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingScope"
+              }
+            ]
+          },
+          "companyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingPosition"
+            }
+          },
+          "specialtyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingQualification"
+            }
+          },
+          "membership": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipType"
+            }
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "MeetingChannel": {
+        "type": "string",
+        "enum": [
+          "APP",
+          "EMAIL"
+        ]
+      },
+      "MeetingCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "invited": {
+            "type": "number",
+            "example": 22
+          },
+          "going": {
+            "type": "number",
+            "example": 14
+          },
+          "notGoing": {
+            "type": "number",
+            "example": 2
+          },
+          "pending": {
+            "type": "number",
+            "example": 6
+          },
+          "present": {
+            "type": "number",
+            "example": 0,
+            "description": "The roll, or the check-in at the kiosk of the station within the window"
+          },
+          "excludedOnLeave": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "invited",
+          "going",
+          "notGoing",
+          "pending",
+          "present",
+          "excludedOnLeave"
+        ]
+      },
+      "MeetingQuorumResponseDto": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "number",
+            "example": 12
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "basis": {
+            "description": "CONFIRMED before the start (the «Voy»), PRESENT from the start",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuorumBasis"
+              }
+            ]
+          }
+        },
+        "required": [
+          "required",
+          "reached",
+          "basis"
+        ]
+      },
+      "MeetingResponse": {
+        "type": "string",
+        "enum": [
+          "GOING",
+          "NOT_GOING"
+        ]
+      },
+      "MyMeetingResponseResponseDto": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingResponse"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "response",
+          "reason",
+          "respondedAt"
+        ]
+      },
+      "MeetingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Sesión ordinaria de compañía"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its kiosk takes the attendance"
+          },
+          "dress": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingDress"
+              }
+            ]
+          },
+          "agenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingStatus"
+              }
+            ]
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "asksConfirmation": {
+            "type": "boolean"
+          },
+          "convokedBy": {
+            "$ref": "#/components/schemas/MeetingConvokerResponseDto"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/MeetingAudienceResponseDto"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "reminders": {
+            "example": [
+              2880,
+              1440,
+              120
+            ],
+            "description": "Minutes before the start",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MeetingCountsResponseDto"
+          },
+          "quorum": {
+            "nullable": true,
+            "description": "Only the sessions, once sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingQuorumResponseDto"
+              }
+            ]
+          },
+          "me": {
+            "nullable": true,
+            "description": "Who reads, if invited",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyMeetingResponseResponseDto"
+              }
+            ]
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "startsAt",
+          "endsAt",
+          "place",
+          "stationId",
+          "dress",
+          "agenda",
+          "status",
+          "mandatory",
+          "asksConfirmation",
+          "convokedBy",
+          "audience",
+          "channels",
+          "reminders",
+          "counts",
+          "quorum",
+          "me",
+          "sentAt",
+          "cancelledAt",
+          "cancelReason",
+          "version"
+        ]
+      },
+      "MeetingAudienceRequestDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingScope"
+              }
+            ]
+          },
+          "companyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingPosition"
+            }
+          },
+          "specialtyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingQualification"
+            }
+          },
+          "membership": {
+            "type": "array",
+            "description": "ACTIVE without it",
+            "items": {
+              "$ref": "#/components/schemas/MembershipType"
+            }
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "CreateMeetingRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its kiosk takes the attendance"
+          },
+          "dress": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingDress"
+              }
+            ]
+          },
+          "agenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mandatory": {
+            "type": "boolean",
+            "description": "Counts for the attendance; by default the sessions and the academies"
+          },
+          "asksConfirmation": {
+            "type": "boolean",
+            "default": true
+          },
+          "audience": {
+            "$ref": "#/components/schemas/MeetingAudienceRequestDto"
+          },
+          "channels": {
+            "type": "array",
+            "description": "APP always",
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "reminders": {
+            "example": [
+              2880,
+              1440,
+              120
+            ],
+            "description": "Minutes before the start (up to 5, up to 30 days)",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "UpdateMeetingRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its kiosk takes the attendance"
+          },
+          "dress": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingDress"
+              }
+            ]
+          },
+          "agenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mandatory": {
+            "type": "boolean",
+            "description": "Counts for the attendance; by default the sessions and the academies"
+          },
+          "asksConfirmation": {
+            "type": "boolean",
+            "default": true
+          },
+          "audience": {
+            "$ref": "#/components/schemas/MeetingAudienceRequestDto"
+          },
+          "channels": {
+            "type": "array",
+            "description": "APP always",
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "reminders": {
+            "example": [
+              2880,
+              1440,
+              120
+            ],
+            "description": "Minutes before the start (up to 5, up to 30 days)",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CancelMeetingRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RollEntryStatus": {
+        "type": "string",
+        "enum": [
+          "PRESENT",
+          "ABSENT",
+          "EXCUSED"
+        ]
+      },
+      "InviteeResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number"
+          },
+          "position": {
+            "type": "string",
+            "example": "Dir."
+          },
+          "addedManually": {
+            "type": "boolean"
+          },
+          "response": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingResponse"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "attendance": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntryStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "registryNumber",
+          "companyNumber",
+          "position",
+          "addedManually",
+          "response",
+          "reason",
+          "respondedAt",
+          "attendance"
+        ]
+      },
+      "AddInviteesRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "firefighterIds"
+        ]
+      },
+      "AudiencePreviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/MeetingAudienceRequestDto"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "To exclude who has a leave that day"
+          }
+        },
+        "required": [
+          "audience"
+        ]
+      },
+      "AudienceSampleResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "example": "Dir. · 1-01 · 1ª"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "label"
+        ]
+      },
+      "AudiencePreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 52
+          },
+          "excludedOnLeave": {
+            "type": "number",
+            "example": 3
+          },
+          "sample": {
+            "description": "Up to 12",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudienceSampleResponseDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "excludedOnLeave",
+          "sample"
+        ]
+      },
+      "RollEntrySource": {
+        "type": "string",
+        "enum": [
+          "KIOSK",
+          "ROLL_CALL"
+        ]
+      },
+      "MeetingRollEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "membershipType": {
+            "type": "string"
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntryStatus"
+              }
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntrySource"
+              }
+            ]
+          },
+          "kioskCheckInAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "onLeave": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "registryNumber",
+          "membershipType",
+          "status",
+          "source",
+          "kioskCheckInAt",
+          "onLeave"
+        ]
+      },
+      "MeetingLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "at",
+          "by"
+        ]
+      },
+      "MeetingRollResponseDto": {
+        "type": "object",
+        "properties": {
+          "meeting": {
+            "$ref": "#/components/schemas/MeetingResponseDto"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingRollEntryResponseDto"
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingLogLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "meeting",
+          "entries",
+          "log"
+        ]
+      },
+      "MeetingRollEntryRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RollEntryStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "status"
+        ]
+      },
+      "UpdateMeetingRollRequestDto": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingRollEntryRequestDto"
+            }
+          },
+          "close": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entries"
+        ]
+      },
+      "QuorumMode": {
+        "type": "string",
+        "enum": [
+          "HALF_PLUS_ONE",
+          "FIXED"
+        ]
+      },
+      "QuorumRuleResponseDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuorumMode"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "MeetingQuorumSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "DIRECTORY_SESSION": {
+            "$ref": "#/components/schemas/QuorumRuleResponseDto"
+          },
+          "COMPANY_SESSION": {
+            "$ref": "#/components/schemas/QuorumRuleResponseDto"
+          }
+        }
+      },
+      "MeetingSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "quorum": {
+            "$ref": "#/components/schemas/MeetingQuorumSettingsResponseDto"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "0 while never saved"
+          }
+        },
+        "required": [
+          "quorum",
+          "version"
+        ]
+      },
+      "QuorumRuleRequestDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuorumMode"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "With FIXED"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "QuorumSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "DIRECTORY_SESSION": {
+            "$ref": "#/components/schemas/QuorumRuleRequestDto"
+          },
+          "COMPANY_SESSION": {
+            "$ref": "#/components/schemas/QuorumRuleRequestDto"
+          }
+        }
+      },
+      "UpdateMeetingSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "quorum": {
+            "$ref": "#/components/schemas/QuorumSettingsRequestDto"
+          },
+          "version": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "quorum",
+          "version"
+        ]
+      },
+      "MyMeetingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "From 30 days ago on",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingResponseDto"
+            }
+          },
+          "pendingResponses": {
+            "type": "number",
+            "example": 2,
+            "description": "Sent, ask confirmation, still ahead and without my answer"
+          },
+          "unreadNotices": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "pendingResponses",
+          "unreadNotices"
+        ]
+      },
+      "MeetingAnswerRequestDto": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingResponse"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "With NOT_GOING"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time (an action of the push answered later)"
+          }
+        },
+        "required": [
+          "response"
+        ]
+      },
+      "NoticeAttachmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL (contract 29); renew with GET /files/{fileId}/url"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "contentType": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "url",
+          "urlExpiresAt",
+          "contentType",
+          "name"
+        ]
+      },
+      "NoticeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/MeetingAudienceResponseDto"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "attachment": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoticeAttachmentResponseDto"
+              }
+            ]
+          },
+          "sentBy": {
+            "$ref": "#/components/schemas/MeetingConvokerResponseDto"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "invited": {
+            "type": "number",
+            "example": 52
+          },
+          "readCount": {
+            "type": "number",
+            "example": 38
+          },
+          "readAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "For the firefighter: when it read it"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "audience",
+          "channels",
+          "attachment",
+          "sentBy",
+          "sentAt",
+          "invited",
+          "readCount",
+          "readAt"
+        ]
+      },
+      "NoticeReaderResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyNumber": {
+            "type": "number"
+          },
+          "readAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "readAt"
+        ]
+      },
+      "CreateNoticeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "audience": {
+            "$ref": "#/components/schemas/MeetingAudienceRequestDto"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "attachmentFileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "From POST /notices/attachments, already uploaded"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "audience"
+        ]
+      },
+      "NoticeAttachmentContentType": {
+        "type": "string",
+        "enum": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
+      "NoticeAttachmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoticeAttachmentContentType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "maximum": 10485760
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Programa del aniversario.pdf"
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes",
+          "name"
+        ]
+      },
+      "NoticeUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "TemplatePurpose": {
+        "type": "string",
+        "enum": [
+          "MEETING",
+          "NOTICE"
+        ]
+      },
+      "MessageTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Citación a sesión ordinaria"
+          },
+          "purpose": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePurpose"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: all the fire department"
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Sesión ordinaria · {{mes}}"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "agenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "place": {
+            "type": "string",
+            "nullable": true,
+            "description": "The defaults copied when it is used; null: none"
+          },
+          "dress": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingDress"
+              }
+            ]
+          },
+          "mandatory": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "asksConfirmation": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "reminders": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "audience": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingAudienceResponseDto"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "purpose",
+          "companyId",
+          "kind",
+          "title",
+          "body",
+          "agenda",
+          "place",
+          "dress",
+          "mandatory",
+          "asksConfirmation",
+          "channels",
+          "reminders",
+          "audience",
+          "archived",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "CreateMessageTemplateRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Sesión ordinaria · {{mes}}"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "agenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "dress": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingDress"
+              }
+            ]
+          },
+          "mandatory": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "asksConfirmation": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "reminders": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "audience": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingAudienceRequestDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePurpose"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "purpose"
+        ]
+      },
+      "UpdateMessageTemplateRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Sesión ordinaria · {{mes}}"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "agenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "dress": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingDress"
+              }
+            ]
+          },
+          "mandatory": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "asksConfirmation": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/MeetingChannel"
+            }
+          },
+          "reminders": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "audience": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingAudienceRequestDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "TemplateVariableResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "fecha"
+          },
+          "label": {
+            "type": "string",
+            "example": "Fecha"
+          },
+          "description": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string",
+            "example": "jueves 3 de diciembre"
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplatePurpose"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "example",
+          "purposes"
+        ]
+      },
       "ServiceFirefighterResponseDto": {
         "type": "object",
         "properties": {
@@ -42243,21 +46251,6 @@
           }
         }
       },
-      "RollEntryStatus": {
-        "type": "string",
-        "enum": [
-          "PRESENT",
-          "ABSENT",
-          "EXCUSED"
-        ]
-      },
-      "RollEntrySource": {
-        "type": "string",
-        "enum": [
-          "KIOSK",
-          "ROLL_CALL"
-        ]
-      },
       "RollEntryResponseDto": {
         "type": "object",
         "properties": {
@@ -42456,6 +46449,10 @@
           "otherCompanyAsExtra": {
             "type": "boolean"
           },
+          "countMeetings": {
+            "type": "boolean",
+            "description": "Contract 45: the mandatory meetings count (MEETING)"
+          },
           "periodStartMonth": {
             "type": "number",
             "example": 1
@@ -42487,6 +46484,7 @@
           "countNightGuards",
           "drillsAsAcademy",
           "otherCompanyAsExtra",
+          "countMeetings",
           "periodStartMonth",
           "closeAfterDays",
           "awards",
@@ -42552,6 +46550,10 @@
           },
           "otherCompanyAsExtra": {
             "type": "boolean"
+          },
+          "countMeetings": {
+            "type": "boolean",
+            "description": "Contract 45: «Citaciones» (without it, it keeps)"
           },
           "periodStartMonth": {
             "type": "number",

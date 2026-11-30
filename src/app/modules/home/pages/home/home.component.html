@@ -65,6 +65,9 @@
   <app-company-card class="@2xl:col-span-2" [company]="company" />
 }
 
+<!-- T-072 · contrato 45: la próxima citación, como en el mockup, con «Voy» y «No puedo». -->
+<app-home-meeting />
+
 <app-availability-sheet
   [open]="$sheetOpen()"
   [current]="store.$availability()"

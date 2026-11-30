@@ -65,6 +65,11 @@
       <p class="text-caption text-muted-foreground">Un maquinista puede sacar un carro de la otra compañía si está habilitado para ese carro.</p>
     </section>
 
+    <!-- T-072 · contrato 45: la citación en curso en este cuartel. -->
+    @if ($meeting(); as meeting) {
+      <app-notice [variant]="meeting.variant" icon="calendar-days" [title]="meeting.title">{{ meeting.line }}</app-notice>
+    }
+
     <!-- T-068 · contrato 42: la guardia nocturna de esta noche. -->
     @if ($guard(); as guard) {
       <app-notice [variant]="guard.variant" icon="moon" [title]="guard.title">

@@ -1,20 +1,56 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { catchError, debounceTime, EMPTY, finalize, firstValueFrom, skip, Subject, switchMap, tap } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, debounceTime, EMPTY, finalize, firstValueFrom, map, Observable, skip, Subject, switchMap, tap } from 'rxjs';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { readApiError } from 'src/app/core/utils';
 import { RollEntryRequestDto } from 'src/app/core/api/operations/models';
+import { RealtimeEventType } from 'src/app/core/api/operations/models';
+import { KIND_LABEL, MEETING_STATUS, MeetingRoll, MeetingsApi, meetingWhen } from 'src/app/shared/meetings';
 import { ACADEMY_STATUS, academyWhen, AcademyRoll, ROLL_STATUS, RollEntry, RollEntryStatus, ServiceRecordApi, serviceRecordErrorText } from 'src/app/shared/service-record';
+import { ChipVariant } from 'src/ui';
 import { ButtonComponent, ChipComponent, ChoiceChipComponent, ConfirmService, HeadingComponent, IconComponent, ListSkeletonComponent, NoticeComponent, SectionLabelComponent, ToastService } from 'src/ui';
 
 const SAVE_DEBOUNCE_MS = 800;
+
+/** La lista de una academia (contrato 44) o de una citación (contrato 45), con la misma forma para la pantalla. */
+interface RollView {
+  title: string;
+  line: string;
+  state: 'draft' | 'open' | 'closed' | 'cancelled';
+  status: Readonly<{ label: string; icon: string; tone: ChipVariant }>;
+  entries: readonly RollEntry[];
+  log: readonly { at: string; by: string | null; text: string }[];
+}
+interface RollSource {
+  load(id: string): Observable<RollView>;
+  save(id: string, entries: RollEntryRequestDto[], close: boolean): Observable<RollView>;
+  reopen(id: string): Observable<RollView>;
+  back: Readonly<{ link: string; query: Record<string, string> | null; label: string }>;
+  noun: string;
+  types: RealtimeEventType[];
+  permission: string;
+}
+
+function academyView(roll: AcademyRoll): RollView {
+  const a = roll.academy;
+  const state = a.status === 'SCHEDULED' ? 'open' : a.status === 'CLOSED' ? 'closed' : 'cancelled';
+  const line = [academyWhen(a), a.companyNumber ? `${a.companyNumber}ª Compañía` : 'Todo el cuerpo', a.place, a.stationName ? `marcador ${a.stationName}` : null].filter(Boolean).join(' · ');
+  return { title: a.kindLabel, line, state, status: ACADEMY_STATUS[a.status], entries: roll.entries, log: roll.log };
+}
+
+function meetingView(roll: MeetingRoll): RollView {
+  const m = roll.meeting;
+  const state = m.status === 'SENT' ? 'open' : m.status === 'HELD' ? 'closed' : m.status === 'CANCELLED' ? 'cancelled' : 'draft';
+  const line = [meetingWhen(m), KIND_LABEL[m.kind], m.place].filter(Boolean).join(' · ');
+  return { title: m.title, line, state, status: MEETING_STATUS[m.status], entries: roll.entries, log: roll.log };
+}
 const ROLL_OPTIONS: readonly RollEntryStatus[] = ['PRESENT', 'ABSENT', 'EXCUSED'];
 
 /**
- * «Pasar lista» de una academia (contrato 44): los citados, con quienes marcaron entrada en el marcador dentro del
+ * «Pasar lista» de una academia (contrato 44) o de una citación (contrato 45, `data.rollOf: 'meeting'`): los citados, con quienes marcaron entrada en el marcador dentro del
  * horario ya presentes. Un toque por persona (se guarda solo) y «Todos presentes». «Cerrar la lista» completa a los que
  * faltan: presente si marcaron, con licencia si la tienen y ausente si no. Cada cambio queda en la bitácora.
  */
@@ -25,16 +61,13 @@ const ROLL_OPTIONS: readonly RollEntryStatus[] = ['PRESENT', 'ABSENT', 'EXCUSED'
   host: { class: 'flex flex-col gap-3.5' },
   template: `
     <div class="flex flex-col gap-1">
-      <a app-button variant="text" class="self-start" routerLink="/attendance" [queryParams]="{ tab: 'academies' }">
+      <a app-button variant="text" class="self-start" [routerLink]="source.back.link" [queryParams]="source.back.query">
         <app-icon name="arrow-left" [size]="20" />
-        Academias
+        {{ source.back.label }}
       </a>
       @if ($roll(); as roll) {
-        <h1 app-heading>{{ roll.academy.kindLabel }}</h1>
-        <p class="text-body text-muted-foreground">
-          <span class="font-mono">{{ when() }}</span>
-          · {{ roll.academy.companyNumber ? roll.academy.companyNumber + 'ª Compañía' : 'Todo el cuerpo' }}{{ roll.academy.place ? ' · ' + roll.academy.place : '' }}{{ roll.academy.stationName ? ' · marcador ' + roll.academy.stationName : '' }}
-        </p>
+        <h1 app-heading>{{ roll.title }}</h1>
+        <p class="text-body text-muted-foreground">{{ roll.line }}</p>
       } @else {
         <h1 app-heading>Pasar lista</h1>
       }
@@ -46,14 +79,16 @@ const ROLL_OPTIONS: readonly RollEntryStatus[] = ['PRESENT', 'ABSENT', 'EXCUSED'
 
     @if ($roll(); as roll) {
       <div class="flex flex-wrap items-center gap-2">
-        <app-chip [variant]="statusTag().tone"><app-icon [name]="statusTag().icon" [size]="14" />{{ statusTag().label }}</app-chip>
+        <app-chip [variant]="roll.status.tone"><app-icon [name]="roll.status.icon" [size]="14" />{{ roll.status.label }}</app-chip>
         <span class="text-body" role="status">{{ $counts().present }} presentes · {{ $counts().absent }} ausentes · {{ $counts().excused }} con licencia · {{ $counts().pending }} sin marcar</span>
         <span class="grow"></span>
         <span class="text-caption text-muted-foreground" aria-live="polite">{{ $saveState() }}</span>
       </div>
 
-      @if (roll.academy.status === 'CANCELLED') {
-        <app-notice variant="info">Esta academia se anuló: no cuenta para la asistencia.</app-notice>
+      @if (roll.state === 'cancelled') {
+        <app-notice variant="info">Se anuló: no cuenta para la asistencia.</app-notice>
+      } @else if (roll.state === 'draft') {
+        <app-notice variant="info">Todavía no se envía: la lista se pasa después de enviarla.</app-notice>
       } @else if ($open()) {
         <div class="flex flex-wrap gap-2">
           <button app-button type="button" variant="tonal" [disabled]="!$counts().pending" (click)="allPresent()">
@@ -113,7 +148,28 @@ const ROLL_OPTIONS: readonly RollEntryStatus[] = ['PRESENT', 'ABSENT', 'EXCUSED'
   `,
 })
 export class AcademyRollComponent {
-  readonly #api = inject(ServiceRecordApi);
+  readonly #academies = inject(ServiceRecordApi);
+  readonly #meetings = inject(MeetingsApi);
+  protected readonly source: RollSource =
+    inject(ActivatedRoute).snapshot.data['rollOf'] === 'meeting'
+      ? {
+          load: (id) => this.#meetings.roll(id).pipe(map(meetingView)),
+          save: (id, entries, close) => this.#meetings.saveRoll(id, entries, close).pipe(map(meetingView)),
+          reopen: (id) => this.#meetings.reopenRoll(id).pipe(map(meetingView)),
+          back: { link: '/meetings/manage', query: null, label: 'Citaciones' },
+          noun: 'citación',
+          types: ['meeting.updated'],
+          permission: PERMISSIONS.MEETINGS.MANAGE,
+        }
+      : {
+          load: (id) => this.#academies.roll(id).pipe(map(academyView)),
+          save: (id, entries, close) => this.#academies.saveRoll(id, entries, close).pipe(map(academyView)),
+          reopen: (id) => this.#academies.reopenRoll(id).pipe(map(academyView)),
+          back: { link: '/attendance', query: { tab: 'academies' }, label: 'Academias' },
+          noun: 'academia',
+          types: ['academy.updated'],
+          permission: PERMISSIONS.ATTENDANCE.MANAGE,
+        };
   readonly #toast = inject(ToastService);
   readonly #confirm = inject(ConfirmService);
   readonly #access = inject(AccessService);
@@ -122,7 +178,7 @@ export class AcademyRollComponent {
   readonly $id = input.required<string>({ alias: 'id' });
 
   protected readonly options = ROLL_OPTIONS;
-  protected readonly $roll = signal<AcademyRoll | null>(null);
+  protected readonly $roll = signal<RollView | null>(null);
   protected readonly $error = signal<string | null>(null);
   protected readonly $closing = signal(false);
   /** Lo marcado y todavía no guardado: gana sobre lo que dice el servidor. */
@@ -132,8 +188,8 @@ export class AcademyRollComponent {
   readonly #savedOnce = signal(false);
   readonly #flush$ = new Subject<void>();
 
-  protected readonly $open = computed(() => this.$roll()?.academy.status === 'SCHEDULED');
-  protected readonly $canReopen = computed(() => this.$roll()?.academy.status === 'CLOSED' && this.#access.can(PERMISSIONS.ATTENDANCE.MANAGE));
+  protected readonly $open = computed(() => this.$roll()?.state === 'open');
+  protected readonly $canReopen = computed(() => this.$roll()?.state === 'closed' && this.#access.can(this.source.permission));
   protected readonly $entries = computed<readonly RollEntry[]>(() => {
     const draft = this.#draft();
     return (this.$roll()?.entries ?? []).map((entry) => (draft.has(entry.firefighterId) ? { ...entry, status: draft.get(entry.firefighterId)!, source: 'ROLL_CALL' } : entry));
@@ -152,7 +208,7 @@ export class AcademyRollComponent {
       )
       .subscribe();
     this.#realtime
-      .watch({ rooms: () => [this.#realtime.tenantRoom()], types: ['academy.updated'], pollMs: 30_000 })
+      .watch({ rooms: () => [this.#realtime.tenantRoom()], types: this.source.types, pollMs: 30_000 })
       .pipe(skip(1), takeUntilDestroyed())
       .subscribe(() => {
         if (!this.#draft().size && !this.$saving()) this.#load(this.$id()).subscribe();
@@ -192,8 +248,8 @@ export class AcademyRollComponent {
 
   protected reopen() {
     this.$closing.set(true);
-    this.#api
-      .reopenRoll(this.$id())
+    this.source
+      .reopen(this.$id())
       .pipe(finalize(() => this.$closing.set(false)))
       .subscribe({
         next: (roll) => {
@@ -215,8 +271,8 @@ export class AcademyRollComponent {
     }
     const entries: RollEntryRequestDto[] = [...draft].map(([firefighterId, status]) => ({ firefighterId, status }));
     this.$saving.set(true);
-    this.#api
-      .saveRoll(this.$id(), entries, close)
+    this.source
+      .save(this.$id(), entries, close)
       .pipe(
         finalize(() => {
           this.$saving.set(false);
@@ -250,7 +306,7 @@ export class AcademyRollComponent {
   }
 
   #load(id: string) {
-    return this.#api.roll(id).pipe(
+    return this.source.load(id).pipe(
       tap((roll) => {
         this.$error.set(null);
         this.$roll.set(roll);
@@ -263,13 +319,6 @@ export class AcademyRollComponent {
     );
   }
 
-  protected when() {
-    const roll = this.$roll();
-    return roll ? academyWhen(roll.academy) : '';
-  }
-  protected statusTag() {
-    return ACADEMY_STATUS[this.$roll()?.academy.status ?? 'SCHEDULED'];
-  }
   protected label = (status: RollEntryStatus) => ROLL_STATUS[status].label;
   protected rollTag = (status: RollEntryStatus) => ROLL_STATUS[status];
   protected clock = (iso: string) => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });

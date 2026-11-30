@@ -11,6 +11,11 @@ export interface UpdateAttendanceSettingsRequestDto {
   closeAfterDays: number;
   countAcademies: boolean;
   countEmergencies: boolean;
+
+  /**
+   * Contract 45: «Citaciones» (without it, it keeps)
+   */
+  countMeetings?: boolean;
   countNightGuards: boolean;
   drillsAsAcademy: boolean;
   otherCompanyAsExtra: boolean;

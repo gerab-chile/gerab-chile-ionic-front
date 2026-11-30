@@ -1,3 +1,4 @@
+import { MeetingAnswers, MeetingsApi } from 'src/app/shared/meetings';
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
@@ -19,7 +20,10 @@ const NIGHT_GUARD_PUSH: ReadonlySet<string> = new Set<NightGuardPush>(['NIGHT_GU
 /** Hoja de servicios y asistencia (contrato 44), con tono normal. */
 type AttendancePush = 'LEAVE_REQUESTED' | 'LEAVE_DECIDED' | 'ACADEMY_SCHEDULED' | 'ACADEMY_REMINDER' | 'ATTENDANCE_CLAIM' | 'ATTENDANCE_CLAIM_DECIDED' | 'AWARD_DUE';
 const ATTENDANCE_PUSH: ReadonlySet<string> = new Set<AttendancePush>(['LEAVE_REQUESTED', 'LEAVE_DECIDED', 'ACADEMY_SCHEDULED', 'ACADEMY_REMINDER', 'ATTENDANCE_CLAIM', 'ATTENDANCE_CLAIM_DECIDED', 'AWARD_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush; kind?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+/** Citaciones y comunicados (contrato 45), con tono normal. */
+type MeetingPush = 'MEETING_INVITATION' | 'MEETING_REMINDER' | 'MEETING_CHANGED' | 'MEETING_CANCELLED' | 'NOTICE';
+const MEETING_PUSH: ReadonlySet<string> = new Set<MeetingPush>(['MEETING_INVITATION', 'MEETING_REMINDER', 'MEETING_CHANGED', 'MEETING_CANCELLED', 'NOTICE']);
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush; kind?: string; meetingId?: string; noticeId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -40,6 +44,8 @@ export class PushService {
   readonly #toast = inject(ToastService);
   readonly #zone = inject(NgZone);
   readonly #tone = inject(AlarmToneService);
+  readonly #meetings = inject(MeetingsApi);
+  readonly #meetingAnswers = inject(MeetingAnswers);
   readonly #native = Capacitor.isNativePlatform();
   #listening = false;
   #registeredToken: string | null = null;
@@ -97,7 +103,7 @@ export class PushService {
     // Con la app abierta: la alarma se abre sola.
     void FirebaseMessaging.addListener('notificationReceived', ({ notification }) => this.#zone.run(() => this.#received(notification)));
     // Tocar la notificación (también la de pantalla completa de Android): abre la alarma.
-    void FirebaseMessaging.addListener('notificationActionPerformed', ({ notification }) => this.#zone.run(() => this.#open(notification)));
+    void FirebaseMessaging.addListener('notificationActionPerformed', ({ actionId, notification }) => this.#zone.run(() => this.#acted(actionId, notification)));
   }
 
   #received(notification: Notification) {
@@ -117,6 +123,11 @@ export class PushService {
     if (data.type && NIGHT_GUARD_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de la guardia nocturna.', data.type === 'NIGHT_GUARD_COVERED' ? 'success' : 'warning');
     // Contrato 44: licencias, academias, reclamos y premios por entregar. Con su texto.
     if (data.type && ATTENDANCE_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de asistencia.', 'warning');
+    // Contrato 45: citaciones y comunicados. Con su texto; la invitación también actualiza el número de la pestaña.
+    if (data.type && MEETING_PUSH.has(data.type)) {
+      this.#meetings.refreshPending();
+      return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de citaciones.', data.type === 'MEETING_CANCELLED' || data.type === 'MEETING_CHANGED' ? 'warning' : 'success');
+    }
     // Contrato 41: cambió la dirección de la emergencia a la que vas directo. La pantalla de la alerta ya muestra la nueva.
     if (data.type === 'INCIDENT_ADDRESS_CHANGED') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Cambió la dirección de la emergencia.', 'warning');
     // Contrato 40: la contingencia declarada, con otro grado o terminada (a los oficiales). Con su texto.
@@ -143,6 +154,19 @@ export class PushService {
     this.#open(notification);
   }
 
+  /**
+   * Contrato 45: «Voy» y «No puedo» directo desde la notificación (`data.actions`, categoría `MEETING_RESPONSE` en iOS),
+   * con la hora real del toque. Cualquier otro toque abre la pantalla que corresponde.
+   */
+  #acted(actionId: string, notification: Notification) {
+    const data = (notification.data ?? {}) as PushData;
+    if ((actionId === 'GOING' || actionId === 'NOT_GOING') && data.meetingId) {
+      this.#meetingAnswers.answer({ id: data.meetingId, title: data.title ?? 'la citación' }, actionId, null, new Date().toISOString()).subscribe();
+      return;
+    }
+    this.#open(notification);
+  }
+
   #open(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
@@ -161,6 +185,9 @@ export class PushService {
       void this.#router.navigate(['/attendance'], { queryParams: { tab: data.type === 'LEAVE_REQUESTED' ? 'leaves' : 'claims', ...(data.companyId ? { company: data.companyId } : {}) } });
     else if (data.type === 'AWARD_DUE') void this.#router.navigate(['/admin/attendance']);
     else if (data.type && ATTENDANCE_PUSH.has(data.type)) void this.#router.navigate(['/service-record']);
+    // Contrato 45: la citación o el comunicado; sin id, la pestaña «Citaciones».
+    if (data.type === 'NOTICE') void this.#router.navigate(data.noticeId ? ['/notices', data.noticeId] : ['/meetings']);
+    else if (data.type && MEETING_PUSH.has(data.type)) void this.#router.navigate(data.meetingId ? ['/meetings', data.meetingId] : ['/meetings']);
   }
 }
 

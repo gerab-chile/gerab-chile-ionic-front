@@ -19,10 +19,11 @@ export class AttendanceScope {
   readonly #whoami = inject(WhoamiService);
   readonly #structure = inject(TenantStructureService);
 
-  load(): Observable<AttendanceScopeInfo> {
+  /** Con otro permiso (por ejemplo `meetings:manage`, contrato 45), el mismo cálculo de alcance. */
+  load(permission: string = PERMISSIONS.ATTENDANCE.MANAGE): Observable<AttendanceScopeInfo> {
     return forkJoin([from(this.#whoami.load()), this.#structure.companies(), this.#structure.stations()]).pipe(
       map(([whoami, companies, stations]) => {
-        const scoped = (whoami?.scopedPermissions ?? []).filter((p) => p.permission === PERMISSIONS.ATTENDANCE.MANAGE);
+        const scoped = (whoami?.scopedPermissions ?? []).filter((p) => p.permission === permission);
         const tenantWide = this.#access.$isSuperadmin() || scoped.some((p) => p.scopeType === 'TENANT');
         const allowed = (companyId: string) =>
           tenantWide ||

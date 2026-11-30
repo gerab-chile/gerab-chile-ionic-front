@@ -4,6 +4,7 @@ import { catchError, EMPTY, finalize, switchMap, tap } from 'rxjs';
 import { AwardRequestDto } from 'src/app/core/api/operations/models';
 import { readApiError } from 'src/app/core/utils';
 import { TenantStructureService } from 'src/app/modules/tenant-setup/data-access';
+import { MeetingSettings, MeetingsApi } from 'src/app/shared/meetings';
 import {
   AttendancePeriod,
   AttendanceSettings,
@@ -33,12 +34,20 @@ import {
   ListSkeletonComponent,
   NoticeComponent,
   SectionLabelComponent,
+  SegmentedComponent,
+  SegmentedOption,
   SelectComponent,
   ToastService,
   ToggleComponent,
 } from 'src/ui';
 
 /** Un premio mientras se edita (`key` local; `id` solo si ya existe). */
+type QuorumKind = 'COMPANY_SESSION' | 'DIRECTORY_SESSION';
+type QuorumMode = 'HALF_PLUS_ONE' | 'FIXED';
+interface QuorumDraft {
+  mode: QuorumMode;
+  value: number;
+}
 interface AwardDraft {
   key: string;
   id?: string;
@@ -48,11 +57,12 @@ interface AwardDraft {
   minRate: number | null;
   fromServiceYear: number | null;
 }
-type CountKey = 'countEmergencies' | 'countAcademies' | 'countNightGuards' | 'drillsAsAcademy' | 'otherCompanyAsExtra';
+type CountKey = 'countEmergencies' | 'countAcademies' | 'countNightGuards' | 'countMeetings' | 'drillsAsAcademy' | 'otherCompanyAsExtra';
 const COUNTS: readonly { key: CountKey; label: string; hint: string }[] = [
   { key: 'countEmergencies', label: 'Emergencias', hint: 'Obligatorias para los activos de las compañías con un carro despachado.' },
   { key: 'countAcademies', label: 'Academias', hint: 'Obligatorias para la compañía o el cuerpo que las cita.' },
   { key: 'countNightGuards', label: 'Guardias nocturnas', hint: 'Obligatorias para quien estaba inscrito.' },
+  { key: 'countMeetings', label: 'Citaciones', hint: 'Las marcadas «Obligatoria», para sus citados.' },
   { key: 'drillsAsAcademy', label: 'Los simulacros cuentan como academia', hint: 'Para las compañías que participan.' },
   { key: 'otherCompanyAsExtra', label: 'Las emergencias de otra compañía cuentan como extra', hint: 'Se ven en la hoja, sin subir el porcentaje.' },
 ];
@@ -78,6 +88,7 @@ const COUNTS: readonly { key: CountKey; label: string; hint: string }[] = [
     ListSkeletonComponent,
     NoticeComponent,
     SectionLabelComponent,
+    SegmentedComponent,
     SelectComponent,
     ToggleComponent,
   ],
@@ -167,6 +178,29 @@ const COUNTS: readonly { key: CountKey; label: string; hint: string }[] = [
       <app-list-skeleton class="col-span-full" rows="5" label="Cargando la configuración…" />
     }
 
+    <!-- Quórum de las sesiones (contrato 45) -->
+    <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs col-span-full flex flex-col gap-3 border p-4" aria-labelledby="att-quorum">
+      <app-section-label id="att-quorum">Quórum de las sesiones</app-section-label>
+      <span class="text-caption text-muted-foreground">Antes de la sesión se compara con los que confirmaron; desde el inicio, con los presentes.</span>
+      <div class="grid gap-4 @3xl:grid-cols-2">
+        @for (rule of quorumKinds; track rule.kind) {
+          <div class="flex flex-col gap-2">
+            <span class="text-body font-bold">{{ rule.label }}</span>
+            <app-segmented [label]="'Quórum de ' + rule.label" [options]="quorumModes" [value]="$quorum()[rule.kind].mode" (valueChange)="setQuorumMode(rule.kind, $event)" />
+            @if ($quorum()[rule.kind].mode === 'FIXED') {
+              <app-field label="Presentes mínimos" [for]="'quorum-' + rule.kind">
+                <input app-input mono [id]="'quorum-' + rule.kind" type="number" inputmode="numeric" min="1" max="500" [value]="$quorum()[rule.kind].value" (input)="setQuorumValue(rule.kind, $any($event.target).value)" />
+              </app-field>
+            }
+          </div>
+        }
+      </div>
+      <button app-button type="button" variant="tonal" class="self-start" [loading]="$savingQuorum()" [disabled]="!$quorumDirty()" (click)="saveQuorum()">
+        <app-icon name="save" [size]="20" />
+        Guardar quórum
+      </button>
+    </section>
+
     <!-- Premios por entregar -->
     <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs col-span-full flex flex-col gap-3 border p-4" aria-labelledby="att-due">
       <div class="flex flex-wrap items-end gap-3">
@@ -239,6 +273,7 @@ export class AttendanceSettingsComponent {
   readonly #toast = inject(ToastService);
   readonly #confirm = inject(ConfirmService);
   readonly #structure = inject(TenantStructureService);
+  readonly #meetings = inject(MeetingsApi);
 
   protected readonly counts = COUNTS;
   protected readonly months = MONTH_NAMES;
@@ -248,6 +283,7 @@ export class AttendanceSettingsComponent {
     countEmergencies: true,
     countAcademies: true,
     countNightGuards: true,
+    countMeetings: true,
     drillsAsAcademy: true,
     otherCompanyAsExtra: true,
     periodStartMonth: 1,
@@ -276,12 +312,28 @@ export class AttendanceSettingsComponent {
   });
 
   protected readonly $periods = signal<readonly AttendancePeriod[] | null>(null);
+
+  // ---------- Quórum de las sesiones (contrato 45) ----------
+  protected readonly quorumKinds = [
+    { kind: 'COMPANY_SESSION', label: 'Sesión de compañía' },
+    { kind: 'DIRECTORY_SESSION', label: 'Sesión de directorio' },
+  ] as const;
+  protected readonly quorumModes: SegmentedOption<QuorumMode>[] = [
+    { value: 'HALF_PLUS_ONE', label: 'Mitad más uno' },
+    { value: 'FIXED', label: 'Número fijo' },
+  ];
+  protected readonly $quorum = signal<Record<QuorumKind, QuorumDraft>>({ COMPANY_SESSION: { mode: 'HALF_PLUS_ONE', value: 7 }, DIRECTORY_SESSION: { mode: 'HALF_PLUS_ONE', value: 7 } });
+  readonly #quorumInitial = signal('');
+  #quorumVersion = 0;
+  protected readonly $quorumDirty = computed(() => JSON.stringify(this.$quorum()) !== this.#quorumInitial());
+  protected readonly $savingQuorum = signal(false);
   protected readonly $periodBusy = signal<number | null>(null);
 
   constructor() {
     this.#api.settings().subscribe({ next: (settings) => this.#apply(settings), error: (error) => this.$error.set(errorText(error)) });
     this.#structure.companies().subscribe({ next: (companies) => this.$companies.set(companies.map((c) => ({ id: c.id, number: c.number }))), error: () => undefined });
     this.#loadPeriods();
+    this.#meetings.settings().subscribe({ next: (settings) => this.#applyQuorum(settings), error: () => undefined });
     toObservable(computed(() => [this.$dueCompanyId(), this.#reloadDue()] as const))
       .pipe(
         tap(() => this.$due.set(null)),
@@ -421,6 +473,40 @@ export class AttendanceSettingsComponent {
       },
       error: (error) => this.#toast.show(errorText(error), 'error'),
     });
+  }
+
+  protected setQuorumMode(kind: QuorumKind, mode: QuorumMode) {
+    this.$quorum.update((all) => ({ ...all, [kind]: { ...all[kind], mode } }));
+  }
+
+  protected setQuorumValue(kind: QuorumKind, value: string) {
+    this.$quorum.update((all) => ({ ...all, [kind]: { ...all[kind], value: Math.max(1, Number(value) || 1) } }));
+  }
+
+  protected saveQuorum() {
+    const quorum = this.$quorum();
+    const rule = (draft: QuorumDraft) => (draft.mode === 'FIXED' ? { mode: draft.mode, value: draft.value } : { mode: draft.mode });
+    this.$savingQuorum.set(true);
+    this.#meetings
+      .saveSettings({ quorum: { COMPANY_SESSION: rule(quorum.COMPANY_SESSION), DIRECTORY_SESSION: rule(quorum.DIRECTORY_SESSION) }, version: this.#quorumVersion })
+      .pipe(finalize(() => this.$savingQuorum.set(false)))
+      .subscribe({
+        next: (settings) => {
+          this.#applyQuorum(settings);
+          this.#toast.show('Guardaste el quórum de las sesiones.', 'success');
+        },
+        error: (error) => {
+          this.#toast.show(errorText(error), 'error');
+          if (readApiError(error).code === 'STALE_UPDATE') this.#meetings.settings().subscribe((settings) => this.#applyQuorum(settings));
+        },
+      });
+  }
+
+  #applyQuorum(settings: MeetingSettings) {
+    const draft = (rule: MeetingSettings['quorum']['COMPANY_SESSION']): QuorumDraft => ({ mode: rule?.mode ?? 'HALF_PLUS_ONE', value: rule?.value ?? 7 });
+    this.#quorumVersion = settings.version;
+    this.$quorum.set({ COMPANY_SESSION: draft(settings.quorum.COMPANY_SESSION), DIRECTORY_SESSION: draft(settings.quorum.DIRECTORY_SESSION) });
+    this.#quorumInitial.set(JSON.stringify(this.$quorum()));
   }
 
   #loadPeriods() {
