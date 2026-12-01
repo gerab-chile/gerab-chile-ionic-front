@@ -44,6 +44,11 @@
   }
 </section>
 
+<!-- Contrato 47: mis cargos vigentes, los próximos y el historial. -->
+@if ($positions(); as positions) {
+  <app-person-positions id="my-positions" class="scroll-mt-4" self [positions]="positions" />
+}
+
 <!-- Contrato 44: la hoja de servicios (asistencia, licencias y premios). -->
 <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4 material:border-0 material:shadow-xs" aria-labelledby="service-record-title">
   <app-section-label id="service-record-title">Hoja de servicios</app-section-label>

@@ -10247,6 +10247,875 @@
         ]
       }
     },
+    "/operations/api/positions": {
+      "get": {
+        "description": "Contract 47. By group, with its summary (holders, vacant, acting). With positions:manage of a company: only the positions of company, in its companies.",
+        "operationId": "findAllPositions",
+        "parameters": [
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "description": "Only the positions of company, in that company («Oficialidad»)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "vacantOnly",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A person or a position",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PositionSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the positions",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/positions/{code}": {
+      "get": {
+        "description": "Contract 47. Its seats (holder, acting one, upcoming, conflict), the summary of its permissions and the last 10 lines of its history.",
+        "operationId": "findPosition",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find a position",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/positions/{code}/history": {
+      "get": {
+        "description": "Contract 47. The latest first, with cursor.",
+        "operationId": "findAllPositionHistory",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionHistoryResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of a position",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/positions/{code}/holders": {
+      "post": {
+        "description": "Contract 47. positions:manage of the whole fire department. One holder by unique position and scope (409 SEAT_TAKEN); replace: true («Cambiar») ends the current one the day before. 400 NOT_IN_COMPANY · 400 NO_ACCOUNT. Push POSITION_ASSIGNED. Idempotent by id.",
+        "operationId": "createPositionHolder",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointHolderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Name a holder",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/positions/{code}/actings": {
+      "post": {
+        "description": "Contract 47. With an end (400 ACTING_REQUIRES_END), without crossing another one (409 ACTING_OVERLAPS). positions:manage of a company: only in its company. It gets the permissions of the position only during its period. Push ACTING_ASSIGNED. Idempotent by id.",
+        "operationId": "createPositionActing",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignActingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Name an acting one",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/positions/{code}/permissions": {
+      "get": {
+        "description": "Contract 47. Without the ones of the menu (they go with their module) and the ones of the platform.",
+        "operationId": "findPositionPermissions",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionPermissionsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage` or `roles-permissions:assign-permissions`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The permissions of a position",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage",
+          "roles-permissions:assign-permissions"
+        ]
+      },
+      "put": {
+        "description": "Contract 47. Only the ones that change, with their cap (COMPANY or TENANT). 409 STALE_UPDATE · 409 SELF_LOCKOUT · 403 PERMISSION_NOT_ASSIGNABLE. Applies right away to every holder.",
+        "operationId": "updatePositionPermissions",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePositionPermissionsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionPermissionsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `roles-permissions:assign-permissions`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the permissions of a position",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "roles-permissions:assign-permissions"
+        ]
+      }
+    },
+    "/operations/api/position-assignments/{assignmentId}/ending": {
+      "post": {
+        "description": "Contract 47. «Terminar antes»: its last day. A holder: positions:manage of the whole fire department; an acting one: also of its company. Never deleted.",
+        "operationId": "createPositionAssignmentEnding",
+        "parameters": [
+          {
+            "name": "assignmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndAssignmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End an assignment",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/positions": {
+      "get": {
+        "description": "Contract 47. Current, upcoming and history (also acting ones).",
+        "operationId": "findFirefighterPositions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonPositionsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `positions:manage` or `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The positions of a firefighter",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "positions:manage",
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/me/positions": {
+      "get": {
+        "description": "Contract 47. Current, upcoming and history.",
+        "operationId": "findAllMyPositions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonPositionsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · ACTING_REQUIRES_END · NOT_IN_COMPANY · NO_ACCOUNT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SEAT_TAKEN · ACTING_OVERLAPS · SELF_LOCKOUT · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My positions",
+        "tags": [
+          "Positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/minutes": {
       "get": {
         "description": "Contract 46. The ones of the books of its scope (the directory, only with the scope of all the fire department).",
@@ -27168,6 +28037,10 @@
       "description": ""
     },
     {
+      "name": "Positions",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -41076,7 +41949,8 @@
           "meeting.updated",
           "notice.updated",
           "minutes.updated",
-          "agreement.updated"
+          "agreement.updated",
+          "positions.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -45135,6 +46009,755 @@
           "resting",
           "created",
           "warnings"
+        ]
+      },
+      "PositionLevel": {
+        "type": "string",
+        "enum": [
+          "TENANT",
+          "COMPANY"
+        ]
+      },
+      "PositionGroup": {
+        "type": "string",
+        "enum": [
+          "GENERAL_OFFICERS",
+          "COMPANY_OFFICERS",
+          "OPERATIONAL_FUNCTIONS"
+        ]
+      },
+      "PositionCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "companies": {
+            "type": "number",
+            "description": "Companies (a position of company)"
+          },
+          "filled": {
+            "type": "number",
+            "description": "Seats with a holder"
+          },
+          "vacant": {
+            "type": "number",
+            "description": "Unique positions without a holder"
+          },
+          "acting": {
+            "type": "number",
+            "description": "Seats with an acting one today"
+          },
+          "holders": {
+            "type": "number",
+            "description": "Holders today (a function: «6 operadores asignados»)"
+          },
+          "holderName": {
+            "type": "string",
+            "nullable": true,
+            "description": "A unique position of the fire department: who holds it"
+          }
+        },
+        "required": [
+          "companies",
+          "filled",
+          "vacant",
+          "acting",
+          "holders",
+          "holderName"
+        ]
+      },
+      "PositionSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CAPTAIN"
+          },
+          "name": {
+            "type": "string",
+            "example": "Capitán"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionLevel"
+              }
+            ]
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionGroup"
+              }
+            ]
+          },
+          "unique": {
+            "type": "boolean",
+            "description": "false: a function with several holders"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PositionCountsResponseDto"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "level",
+          "group",
+          "unique",
+          "summary"
+        ]
+      },
+      "OccupantResponseDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string",
+            "nullable": true,
+            "example": "Teniente primero",
+            "description": "Its other position today"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Its last day (included)"
+          },
+          "acting": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The approved minutes that back it (contract 46)"
+          }
+        },
+        "required": [
+          "assignmentId",
+          "firefighterId",
+          "name",
+          "position",
+          "from",
+          "to",
+          "acting",
+          "reason",
+          "minutesId"
+        ]
+      },
+      "SeatResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: the position of the fire department"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "holder": {
+            "nullable": true,
+            "description": "null: vacant (a unique position)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OccupantResponseDto"
+              }
+            ]
+          },
+          "otherHolders": {
+            "description": "Other holders at the same time (data of before): end them by hand",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupantResponseDto"
+            }
+          },
+          "conflict": {
+            "type": "boolean"
+          },
+          "acting": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OccupantResponseDto"
+              }
+            ]
+          },
+          "upcoming": {
+            "description": "Holders and acting ones that start later",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupantResponseDto"
+            }
+          },
+          "holders": {
+            "description": "A function: every holder",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupantResponseDto"
+            }
+          }
+        },
+        "required": [
+          "companyId",
+          "companyNumber",
+          "holder",
+          "otherHolders",
+          "conflict",
+          "acting",
+          "upcoming",
+          "holders"
+        ]
+      },
+      "PermissionGroup": {
+        "type": "string",
+        "enum": [
+          "EMERGENCIES",
+          "FLEET",
+          "PERSONNEL",
+          "MEETINGS_ATTENDANCE",
+          "DIRECTORY",
+          "TREASURY",
+          "SETTINGS"
+        ]
+      },
+      "PermissionSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermissionGroup"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "Material mayor"
+          },
+          "granted": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "group",
+          "label",
+          "granted",
+          "total"
+        ]
+      },
+      "PositionEventKind": {
+        "type": "string",
+        "enum": [
+          "APPOINTED",
+          "REPLACED",
+          "ENDED",
+          "ACTING_ASSIGNED",
+          "ACTING_ENDED",
+          "PERMISSIONS_CHANGED"
+        ]
+      },
+      "PositionHistoryLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionEventKind"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "text": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "companyId",
+          "text",
+          "by",
+          "minutesId"
+        ]
+      },
+      "PositionDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CAPTAIN"
+          },
+          "name": {
+            "type": "string",
+            "example": "Capitán"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionLevel"
+              }
+            ]
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionGroup"
+              }
+            ]
+          },
+          "unique": {
+            "type": "boolean",
+            "description": "false: a function with several holders"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PositionCountsResponseDto"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeatResponseDto"
+            }
+          },
+          "permissionsSummary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionSummaryResponseDto"
+            }
+          },
+          "history": {
+            "description": "The last 10",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionHistoryLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "level",
+          "group",
+          "unique",
+          "summary",
+          "seats",
+          "permissionsSummary",
+          "history"
+        ]
+      },
+      "PositionHistoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionHistoryLineResponseDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AppointHolderRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the assignment (idempotent)"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Required in a position of company"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Its last day (included); without it, no end"
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved minutes (contract 46)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "«Cambiar»: the current holder ends the day before from"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "from"
+        ]
+      },
+      "AppointmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/PositionDetailResponseDto"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "warnings": {
+            "example": [
+              "OTHER_UNIQUE_POSITION"
+            ],
+            "description": "OTHER_UNIQUE_POSITION: it already holds another unique position",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "position",
+          "assignmentId",
+          "warnings"
+        ]
+      },
+      "AssignActingRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the assignment (idempotent)"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Required (400 ACTING_REQUIRES_END); its last day, included"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "Licencia del titular"
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "from",
+          "to"
+        ]
+      },
+      "PermissionScope": {
+        "type": "string",
+        "enum": [
+          "COMPANY",
+          "TENANT"
+        ],
+        "description": "COMPANY: «Su compañía»; TENANT: «Todo el cuerpo» (always in a position of the fire department)"
+      },
+      "PositionPermissionResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "incidents:close"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermissionGroup"
+              }
+            ]
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "scope": {
+            "description": "COMPANY: «Su compañía»; TENANT: «Todo el cuerpo» (always in a position of the fire department)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermissionScope"
+              }
+            ]
+          },
+          "sensitive": {
+            "type": "boolean",
+            "description": "Only marked (decision 6)"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "group",
+          "granted",
+          "scope",
+          "sensitive"
+        ]
+      },
+      "PositionPermissionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionLevel"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionPermissionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "level",
+          "items"
+        ]
+      },
+      "PositionPermissionItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "incidents:close"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "scope": {
+            "default": "COMPANY",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermissionScope"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "granted"
+        ]
+      },
+      "UpdatePositionPermissionsRequestDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Only the ones that change",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionPermissionItemRequestDto"
+            }
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "version"
+        ]
+      },
+      "EndAssignmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "Its last day (included)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "on"
+        ]
+      },
+      "PersonPositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "CAPTAIN"
+          },
+          "name": {
+            "type": "string",
+            "example": "Capitán"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "acting": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "assignmentId",
+          "code",
+          "name",
+          "companyId",
+          "companyNumber",
+          "acting",
+          "from",
+          "to",
+          "reason",
+          "minutesId"
+        ]
+      },
+      "PersonPositionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonPositionResponseDto"
+            }
+          },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonPositionResponseDto"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonPositionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "upcoming",
+          "history"
         ]
       },
       "MinutesBookKind": {

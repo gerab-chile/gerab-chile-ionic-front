@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, finalize, firstValueFrom, forkJoin, Observable, switchMap, tap } from 'rxjs';
+import { PersonPositions, PersonPositionsComponent, PositionsApi } from 'src/app/shared/positions';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { readApiError } from 'src/app/core/utils';
 import {
@@ -23,7 +24,7 @@ import { ConfirmService, HeadingComponent, ListSkeletonComponent, NoticeComponen
  */
 @Component({
   selector: 'app-my-service-record',
-  imports: [AttendanceClaimSheetComponent, HeadingComponent, LeaveRequestSheetComponent, ListSkeletonComponent, NoticeComponent, ServiceRecordViewComponent],
+  imports: [PersonPositionsComponent, AttendanceClaimSheetComponent, HeadingComponent, LeaveRequestSheetComponent, ListSkeletonComponent, NoticeComponent, ServiceRecordViewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid items-start gap-3.5 @2xl:grid-cols-2' },
   template: `
@@ -46,6 +47,9 @@ import { ConfirmService, HeadingComponent, ListSkeletonComponent, NoticeComponen
         (claim)="$claimFor.set($event)"
         (requestLeave)="$leaveOpen.set(true)"
         (withdrawLeave)="withdraw($event)" />
+      @if ($positions(); as positions) {
+        <app-person-positions class="@2xl:col-span-2" self [positions]="positions" />
+      }
     } @else if (!$error()) {
       <app-list-skeleton class="col-span-full" rows="5" label="Cargando tu hoja de servicios…" />
     }
@@ -69,6 +73,10 @@ export class MyServiceRecordComponent {
   protected readonly $leaveOpen = signal(false);
   protected readonly $claimFor = signal<ServiceClaimTarget | null>(null);
 
+  /** Los cargos de la persona (contrato 47). */
+  protected readonly $positions = signal<PersonPositions | null>(null);
+  readonly #positions = inject(PositionsApi);
+
   constructor() {
     toObservable(this.$year)
       .pipe(
@@ -77,6 +85,7 @@ export class MyServiceRecordComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
+    this.#positions.mine().subscribe({ next: (positions) => this.$positions.set(positions), error: () => this.$positions.set(null) });
     registerPullToRefresh(() => firstValueFrom(this.#load(this.$year()), { defaultValue: null }));
   }
 

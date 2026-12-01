@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, numberAttribute, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, combineLatest, EMPTY, finalize, firstValueFrom, forkJoin, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, finalize, firstValueFrom, forkJoin, of, switchMap, tap } from 'rxjs';
+import { PersonPositions, PersonPositionsComponent, PositionsApi } from 'src/app/shared/positions';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { readApiError } from 'src/app/core/utils';
 import { ServiceAct, ServiceRecord, ServiceRecordApi, serviceRecordErrorText, ServiceRecordViewComponent } from 'src/app/shared/service-record';
@@ -13,7 +14,7 @@ import { ButtonComponent, HeadingComponent, IconComponent, ListSkeletonComponent
  */
 @Component({
   selector: 'app-firefighter-record',
-  imports: [ButtonComponent, HeadingComponent, IconComponent, ListSkeletonComponent, NoticeComponent, RouterLink, ServiceRecordViewComponent],
+  imports: [PersonPositionsComponent, ButtonComponent, HeadingComponent, IconComponent, ListSkeletonComponent, NoticeComponent, RouterLink, ServiceRecordViewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid items-start gap-3.5 @2xl:grid-cols-2' },
   template: `
@@ -30,6 +31,9 @@ import { ButtonComponent, HeadingComponent, IconComponent, ListSkeletonComponent
     }
     @if ($record(); as record) {
       <app-service-record-view [record]="record" [acts]="$acts()" [hasMore]="!!$cursor()" [loadingMore]="$loadingMore()" (yearChange)="$year.set($event)" (loadMore)="more()" />
+      @if ($positions(); as positions) {
+        <app-person-positions class="@2xl:col-span-2" [positions]="positions" />
+      }
     } @else if (!$error()) {
       <app-list-skeleton class="col-span-full" rows="5" label="Cargando la hoja de servicios…" />
     }
@@ -49,6 +53,10 @@ export class FirefighterRecordComponent {
   protected readonly $loadingMore = signal(false);
   protected readonly $error = signal<string | null>(null);
 
+  /** Los cargos de la persona (contrato 47). */
+  protected readonly $positions = signal<PersonPositions | null>(null);
+  readonly #positions = inject(PositionsApi);
+
   constructor() {
     toObservable(this.$yearParam)
       .pipe(takeUntilDestroyed())
@@ -60,6 +68,12 @@ export class FirefighterRecordComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
+    toObservable(this.$id)
+      .pipe(
+        switchMap((id) => this.#positions.ofFirefighter(id).pipe(catchError(() => of(null)))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((positions) => this.$positions.set(positions));
     registerPullToRefresh(() => firstValueFrom(this.#load(this.$id(), this.$year()), { defaultValue: null }));
   }
 

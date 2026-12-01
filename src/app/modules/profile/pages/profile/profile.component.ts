@@ -25,6 +25,7 @@ import {
   ToastService,
 } from 'src/ui';
 import { ProfileDto, ProfileService } from './data-access';
+import { PersonPositions, PersonPositionsComponent, PositionsApi } from 'src/app/shared/positions';
 import { AlarmTonesComponent } from './ui/alarm-tones.component';
 import { userStatusLabel } from 'src/app/modules/admin/shared/user-status';
 
@@ -38,6 +39,7 @@ const PASSWORD_SECTION = 'change-password';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AlarmTonesComponent,
+    PersonPositionsComponent,
     RouterLink,
     ReactiveFormsModule,
     HeadingComponent,
@@ -63,6 +65,9 @@ export class ProfileComponent {
   readonly #router = inject(Router);
   readonly #toast = inject(ToastService);
   readonly #fb = inject(FormBuilder).nonNullable;
+  /** «Mis cargos» (contrato 47). Sin voluntario ligado no aparece. */
+  protected readonly $positions = signal<PersonPositions | null>(null);
+  readonly #positionsApi = inject(PositionsApi);
 
   readonly $whoami = this.#whoami.$whoami;
   readonly $profile = signal<ProfileDto | null>(null);
@@ -119,6 +124,7 @@ export class ProfileComponent {
   );
 
   constructor() {
+    this.#positionsApi.mine().subscribe({ next: (positions) => this.$positions.set(positions), error: () => this.$positions.set(null) });
     // «Cambiar contraseña» del menú de la cuenta: lleva a esa sección y deja el foco en la contraseña actual.
     inject(ActivatedRoute)
       .fragment.pipe(takeUntilDestroyed())

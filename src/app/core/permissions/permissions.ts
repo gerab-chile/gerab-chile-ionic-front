@@ -106,6 +106,10 @@ export const PERMISSIONS = {
   MEETINGS: {
     MANAGE: 'meetings:manage',
   },
+  /** Cargos, ocupantes y subrogancias (contrato 47). */
+  POSITIONS: {
+    MANAGE: 'positions:manage',
+  },
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */

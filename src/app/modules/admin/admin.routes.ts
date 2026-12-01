@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { AEDS_ACCESS, HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
 import { AedsComponent } from './pages/aeds/aeds.component';
 import { AttendanceSettingsComponent } from './pages/attendance/attendance-settings.component';
+import { PositionsComponent } from './pages/positions/positions.component';
 import { HydrantsComponent } from './pages/hydrants/hydrants.component';
 import { PremisesComponent } from './pages/premises/premises.component';
 import { ModulesComponent } from './pages/modules/modules.component';
@@ -55,6 +56,13 @@ const routes: Routes = [
     component: AttendanceSettingsComponent,
     canActivate: [permissionGuard],
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
+    // Directorio, cargos y permisos (contrato 47): ocupantes, subrogancias e historial.
+    path: 'positions',
+    component: PositionsComponent,
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.POSITIONS.MANAGE },
   },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

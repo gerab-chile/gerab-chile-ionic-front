@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, interval, startWith } from 'rxjs';
+import { filter, finalize, interval, startWith } from 'rxjs';
+import { RealtimeService } from 'src/app/core/services/realtime';
 import { MeetingsApi } from 'src/app/shared/meetings';
 import { MAIN_TABS, MENU_GROUPS } from 'src/app/core/constants/menu';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
@@ -99,6 +100,19 @@ export class LayoutComponent {
     interval(5 * 60_000)
       .pipe(startWith(0), takeUntilDestroyed())
       .subscribe(() => this.#meetings.refreshPending());
+    // Contrato 47: si me nombran, me subrogan o cambian los permisos de mi cargo, se vuelven a pedir al tiro.
+    const realtime = inject(RealtimeService);
+    realtime.watch({ rooms: () => [realtime.tenantRoom()], types: ['positions.updated'], pollMs: 30 * 60_000 }).pipe(takeUntilDestroyed()).subscribe();
+    realtime.events$
+      .pipe(
+        filter((event) => event.type === 'positions.updated'),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        const affected = (event.data['affectedUserCodes'] as string[] | undefined) ?? [];
+        const me = this.#whoami.$whoami()?.user.code;
+        if (me && affected.includes(me)) this.#whoami.refetch().subscribe();
+      });
   }
 
   /** Grupos con las entradas que el usuario puede ver (los grupos vacíos no se muestran). */

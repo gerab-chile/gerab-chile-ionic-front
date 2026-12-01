@@ -60,6 +60,8 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Inmuebles', icon: 'building-2', route: '/admin/premises', permission: PREMISES_ACCESS },
     // Qué cuenta para la asistencia, los premios, los premios por entregar y el cierre del año (contrato 44).
     { label: 'Asistencia y premios', icon: 'award', route: '/admin/attendance', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    // Directorio, cargos y permisos (contrato 47); el capitán y el director ven la oficialidad de su compañía.
+    { label: 'Cargos', icon: 'users', route: '/admin/positions', permission: PERMISSIONS.POSITIONS.MANAGE },
     { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
     { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
     { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
