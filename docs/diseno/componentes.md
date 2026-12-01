@@ -86,6 +86,7 @@ De dominio (en el módulo que los usa): tarjeta de emergencia en curso, detalle 
 | `app-tpl-command-3col` | Tablet, noche | encabezado de mando + columna + mapa + columna |
 | `app-tpl-ops-3col` | Escritorio, noche | `app-app-header` + lista + centro + detalle |
 | `app-tpl-setup-wizard` | Escritorio y tablet, claro (se adapta al celular) | encabezado con `tablero-claro` + avance + pasos + contenido + ayuda (escritorio-03, «Configura el cuerpo»). Pieza agregada |
+| `app-tpl-print-document` | Papel (carta), tinta sobre blanco en claro y noche | documento impreso del cuerpo: encabezado con insignia y nombre del cuerpo, tipo de documento en rojo y su número en mono, título; con `app-print-field` (datos en recuadros), `app-print-section` (sección numerada), `table[app-print-table]` (tabla en franjas que repite su encabezado en cada hoja) y `app-print-signatures`. `printSheet(…, { footer: true })` agrega «Generado con GERAB · impreso el …» y «Página X de Y» al pie de cada hoja. Actas, citaciones y asistencia. Pieza agregada |
 | `app-tpl-admin-master-detail` | Escritorio, claro | `app-app-header` + tabla + detalle |
 | `app-tpl-split-auth` | Tablet y escritorio | panel de marca (rojo, logo vertical blanco) + formulario |
 

@@ -23,7 +23,10 @@ const ATTENDANCE_PUSH: ReadonlySet<string> = new Set<AttendancePush>(['LEAVE_REQ
 /** Citaciones y comunicados (contrato 45), con tono normal. */
 type MeetingPush = 'MEETING_INVITATION' | 'MEETING_REMINDER' | 'MEETING_CHANGED' | 'MEETING_CANCELLED' | 'NOTICE';
 const MEETING_PUSH: ReadonlySet<string> = new Set<MeetingPush>(['MEETING_INVITATION', 'MEETING_REMINDER', 'MEETING_CHANGED', 'MEETING_CANCELLED', 'NOTICE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush; kind?: string; meetingId?: string; noticeId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+/** Actas y acuerdos (contrato 46), con tono normal. */
+type MinutesPush = 'AGREEMENT_ASSIGNED' | 'AGREEMENT_DUE' | 'AGREEMENTS_OVERDUE_SUMMARY' | 'MINUTES_TO_APPROVE';
+const MINUTES_PUSH: ReadonlySet<string> = new Set<MinutesPush>(['AGREEMENT_ASSIGNED', 'AGREEMENT_DUE', 'AGREEMENTS_OVERDUE_SUMMARY', 'MINUTES_TO_APPROVE']);
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush; kind?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -128,6 +131,8 @@ export class PushService {
       this.#meetings.refreshPending();
       return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de citaciones.', data.type === 'MEETING_CANCELLED' || data.type === 'MEETING_CHANGED' ? 'warning' : 'success');
     }
+    // Contrato 46: acuerdos asignados, por vencer, resumen de vencidos y actas por aprobar. Con su texto.
+    if (data.type && MINUTES_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de actas y acuerdos.', 'warning');
     // Contrato 41: cambió la dirección de la emergencia a la que vas directo. La pantalla de la alerta ya muestra la nueva.
     if (data.type === 'INCIDENT_ADDRESS_CHANGED') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Cambió la dirección de la emergencia.', 'warning');
     // Contrato 40: la contingencia declarada, con otro grado o terminada (a los oficiales). Con su texto.
@@ -185,6 +190,10 @@ export class PushService {
       void this.#router.navigate(['/attendance'], { queryParams: { tab: data.type === 'LEAVE_REQUESTED' ? 'leaves' : 'claims', ...(data.companyId ? { company: data.companyId } : {}) } });
     else if (data.type === 'AWARD_DUE') void this.#router.navigate(['/admin/attendance']);
     else if (data.type && ATTENDANCE_PUSH.has(data.type)) void this.#router.navigate(['/service-record']);
+    // Contrato 46: el responsable ve «Mis acuerdos» en el inicio; quien administra el libro, los acuerdos o el acta.
+    if (data.type === 'AGREEMENT_ASSIGNED' || data.type === 'AGREEMENT_DUE') void this.#router.navigate(['/home']);
+    else if (data.type === 'AGREEMENTS_OVERDUE_SUMMARY') void this.#router.navigate(['/meetings/manage'], { queryParams: { tab: 'agreements' } });
+    else if (data.type === 'MINUTES_TO_APPROVE') void this.#router.navigate(data.minutesId ? ['/meetings/manage/minutes', data.minutesId] : ['/meetings/manage'], data.minutesId ? {} : { queryParams: { tab: 'minutes' } });
     // Contrato 45: la citación o el comunicado; sin id, la pestaña «Citaciones».
     if (data.type === 'NOTICE') void this.#router.navigate(data.noticeId ? ['/notices', data.noticeId] : ['/meetings']);
     else if (data.type && MEETING_PUSH.has(data.type)) void this.#router.navigate(data.meetingId ? ['/meetings', data.meetingId] : ['/meetings']);

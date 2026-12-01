@@ -48,5 +48,7 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'academy.updated',
   'leave.updated',
   'meeting.updated',
-  'notice.updated'
+  'notice.updated',
+  'minutes.updated',
+  'agreement.updated'
 ];

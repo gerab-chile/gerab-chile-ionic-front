@@ -9,6 +9,7 @@ import { MeetingDress } from '../models/meeting-dress';
 import { MeetingKind } from '../models/meeting-kind';
 import { MeetingQuorumResponseDto } from '../models/meeting-quorum-response-dto';
 import { MeetingStatus } from '../models/meeting-status';
+import { MinutesStatus } from '../models/minutes-status';
 import { MyMeetingResponseResponseDto } from '../models/my-meeting-response-response-dto';
 export interface MeetingResponseDto {
   agenda: Array<string>;
@@ -29,6 +30,12 @@ export interface MeetingResponseDto {
    * Who reads, if invited
    */
   me: MyMeetingResponseResponseDto | null;
+
+  /**
+   * Contract 46: its minutes; in /me/meetings only once approved
+   */
+  minutesId: string | null;
+  minutesStatus: MinutesStatus | null;
   place: string | null;
 
   /**

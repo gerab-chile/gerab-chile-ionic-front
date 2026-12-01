@@ -8,6 +8,11 @@ export interface AwardGrantRequestDto {
   minutes?: string;
 
   /**
+   * Contract 46: approved minutes; without minutes, its text («Acta N° 12 · 2026 · 1ª Compañía»)
+   */
+  minutesId?: string;
+
+  /**
    * ATTENDANCE: the year
    */
   periodYear?: number;

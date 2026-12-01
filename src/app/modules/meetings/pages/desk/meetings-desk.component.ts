@@ -14,13 +14,17 @@ import { MeetingEditorComponent } from '../../ui/meeting-editor.component';
 import { MeetingTrackingComponent } from '../../ui/meeting-tracking.component';
 import { NoticesTabComponent } from '../../ui/notices-tab.component';
 import { TemplatesTabComponent } from '../../ui/templates-tab.component';
+import { MinutesTabComponent } from '../../ui/minutes-tab.component';
+import { AgreementsTabComponent } from '../../ui/agreements-tab.component';
 import { SpecialtyOption } from '../../ui/audience-panel.component';
 
-type Tab = 'meetings' | 'notices' | 'templates';
+type Tab = 'meetings' | 'notices' | 'minutes' | 'agreements' | 'templates';
 type Show = 'upcoming' | 'past' | 'drafts';
 const TABS: SegmentedOption<Tab>[] = [
   { value: 'meetings', label: 'Citaciones' },
   { value: 'notices', label: 'Comunicados' },
+  { value: 'minutes', label: 'Actas' },
+  { value: 'agreements', label: 'Acuerdos' },
   { value: 'templates', label: 'Plantillas' },
 ];
 const SHOW: SegmentedOption<Show>[] = [
@@ -37,6 +41,8 @@ const SHOW: SegmentedOption<Show>[] = [
 @Component({
   selector: 'app-meetings-desk',
   imports: [
+    AgreementsTabComponent,
+    MinutesTabComponent,
     ButtonComponent,
     ChipComponent,
     EmptyStateComponent,
@@ -55,7 +61,7 @@ const SHOW: SegmentedOption<Show>[] = [
   host: { class: 'flex flex-col gap-3.5' },
   template: `
     <h1 app-heading>Citaciones</h1>
-    <app-segmented class="w-full @3xl:w-xl" label="Sección" [options]="tabs" [value]="$tab()" (valueChange)="$tab.set($event)" />
+     <app-segmented class="w-full @4xl:w-3xl" label="Sección" [options]="tabs" [value]="$tab()" (valueChange)="$tab.set($event)" />
 
     @if ($error(); as error) {
       <app-notice variant="warning">{{ error }}</app-notice>
@@ -116,6 +122,12 @@ const SHOW: SegmentedOption<Show>[] = [
       }
       @case ('notices') {
         <app-notices-tab [scope]="$scope()" [specialties]="$specialties()" [templates]="$noticeTemplates()" [refresh]="$refresh()" [initial]="$initialNotice" />
+      }
+      @case ('minutes') {
+        <app-minutes-tab [scope]="$scope()" [refresh]="$refresh()" />
+      }
+      @case ('agreements') {
+        <app-agreements-tab [scope]="$scope()" [refresh]="$refresh()" />
       }
       @case ('templates') {
         <app-templates-tab [scope]="$scope()" [refresh]="$refresh()" (use)="useTemplate($event)" (changed)="loadTemplates()" />
@@ -195,7 +207,7 @@ export class MeetingsDeskComponent {
       });
 
     this.#realtime
-      .watch({ rooms: () => [this.#realtime.tenantRoom()], types: ['meeting.updated', 'notice.updated'], pollMs: 60_000 })
+      .watch({ rooms: () => [this.#realtime.tenantRoom()], types: ['meeting.updated', 'notice.updated', 'minutes.updated', 'agreement.updated'], pollMs: 60_000 })
       .pipe(skip(1), takeUntilDestroyed())
       .subscribe(() => {
         // Mientras se edita no se recarga: el editor tiene su propia copia con `version`.

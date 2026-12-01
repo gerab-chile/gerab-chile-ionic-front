@@ -8,6 +8,11 @@ export interface AwardGrantResponseDto {
   id: string;
   kind: AwardKind;
   minutes: string | null;
+
+  /**
+   * Contract 46: the approved minutes of the reference
+   */
+  minutesId: string | null;
   name: string;
   periodYear: number | null;
 }

@@ -58,6 +58,12 @@ import { ButtonComponent, HeadingComponent, IconComponent, ListSkeletonComponent
         }
       </section>
 
+      @if (meeting.minutesId) {
+        <a app-button variant="tonal" class="self-start" [routerLink]="['/meetings/minutes', meeting.minutesId]">
+          <app-icon name="file-text" [size]="20" />
+          Ver acta
+        </a>
+      }
       @if (meeting.agenda.length) {
         <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs flex flex-col gap-2 border p-4" aria-labelledby="meeting-agenda">
           <app-section-label id="meeting-agenda">Tabla</app-section-label>

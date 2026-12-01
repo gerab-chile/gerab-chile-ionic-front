@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MinutesApi, minutesErrorText } from 'src/app/shared/minutes';
 import { catchError, combineLatest, EMPTY, finalize, Observable, switchMap } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
@@ -17,22 +18,29 @@ import {
   MeetingsApi,
   meetingWhen,
   quorumText,
+  SESSION_KINDS,
 } from 'src/app/shared/meetings';
 import { GuardPerson, NightGuardApi } from 'src/app/shared/night-guard';
 import { NoteSheetComponent, NoteSheetRequest, printSheet, ROLL_STATUS } from 'src/app/shared/service-record';
 import {
   ButtonComponent,
   ChipComponent,
-  CrestComponent,
   FieldComponent,
   FormSheetComponent,
   IconComponent,
   NoticeComponent,
+  PrintFieldComponent,
+  PrintSectionComponent,
+  PrintSignaturesComponent,
+  PrintTableComponent,
+  PrintTdComponent,
+  PrintTrComponent,
   SegmentedComponent,
   SegmentedOption,
   SelectComponent,
   StatComponent,
   ToastService,
+  TplPrintDocumentComponent,
 } from 'src/ui';
 
 type Filter = 'all' | 'going' | 'notGoing' | 'pending';
@@ -44,7 +52,7 @@ type Filter = 'all' | 'going' | 'notGoing' | 'pending';
  */
 @Component({
   selector: 'app-meeting-tracking',
-  imports: [ButtonComponent, ChipComponent, CrestComponent, FieldComponent, FormSheetComponent, IconComponent, NoteSheetComponent, NoticeComponent, RouterLink, SegmentedComponent, SelectComponent, StatComponent],
+  imports: [ButtonComponent, ChipComponent, FieldComponent, FormSheetComponent, IconComponent, NoteSheetComponent, NoticeComponent, PrintFieldComponent, PrintSectionComponent, PrintSignaturesComponent, PrintTableComponent, PrintTdComponent, PrintTrComponent, RouterLink, SegmentedComponent, SelectComponent, StatComponent, TplPrintDocumentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3.5' },
   template: `
@@ -103,6 +111,19 @@ type Filter = 'all' | 'going' | 'notGoing' | 'pending';
             Agregar a alguien
           </button>
         }
+        @if (isSession(meeting)) {
+          @if (meeting.minutesId) {
+            <a app-button variant="tonal" [routerLink]="['/meetings/manage/minutes', meeting.minutesId]">
+              <app-icon name="file-text" [size]="20" />
+              Ver acta
+            </a>
+          } @else {
+            <button app-button type="button" variant="tonal" [loading]="$busy() === 'minutes'" (click)="draftMinutes()">
+              <app-icon name="file-text" [size]="20" />
+              Redactar acta
+            </button>
+          }
+        }
         <button app-button type="button" variant="tonal" (click)="print()">
           <app-icon name="printer" [size]="20" />
           Imprimir citación
@@ -159,33 +180,40 @@ type Filter = 'all' | 'going' | 'notGoing' | 'pending';
 
     <!-- Hoja para imprimir: no se ve en pantalla; print() la copia a un iframe. -->
     <div #sheet class="hidden">
-      <div class="bg-qr-paper text-qr-ink flex flex-col gap-4 p-10">
-        <div class="flex items-center gap-3">
-          <app-crest [src]="$crestUrl()" [name]="$tenantName()" [size]="56" />
-          <span class="font-display text-card-title font-bold uppercase">{{ $tenantName() }}</span>
+      <app-tpl-print-document
+        [tenantName]="$tenantName()"
+        [crestUrl]="$crestUrl()"
+        [unit]="$unit()"
+        docType="Citación"
+        [codeMono]="false"
+        [code]="kind(meeting)"
+        [title]="meeting.title"
+        [subtitle]="meeting.mandatory ? 'Asistencia obligatoria · cuenta para la hoja de servicios' : null">
+        <div printMeta class="grid grid-cols-2 gap-2">
+          <app-print-field label="Fecha">{{ longDate(meeting) }}</app-print-field>
+          <app-print-field label="Hora" mono>{{ hours(meeting) }}</app-print-field>
+          <app-print-field label="Lugar">{{ meeting.place || '—' }}</app-print-field>
+          <app-print-field label="Tenida">{{ dress(meeting) || '—' }}</app-print-field>
         </div>
-        <span class="font-display text-screen-title font-bold">Citación</span>
-        <span class="text-body-lg font-bold">{{ meeting.title }}</span>
-        <span class="text-body">{{ kind(meeting) }} · {{ longWhen(meeting) }}</span>
-        @if (meeting.place) {
-          <span class="text-body">Lugar: {{ meeting.place }}</span>
-        }
-        @if (meeting.dress) {
-          <span class="text-body">Tenida: {{ dress(meeting) }}</span>
-        }
         @if (meeting.agenda.length) {
-          <span class="text-body font-bold">Tabla</span>
-          <ol class="text-body list-decimal pl-6">
-            @for (point of meeting.agenda; track $index) {
-              <li>{{ point }}</li>
-            }
-          </ol>
+          <app-print-section label="Tabla">
+            <table app-print-table>
+              <tbody>
+                @for (point of meeting.agenda; track $index) {
+                  <tr app-print-tr>
+                    <td app-print-td class="text-qr-accent w-8 font-mono font-bold">{{ $index + 1 }}</td>
+                    <td app-print-td>{{ point }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </app-print-section>
         }
-        @if (meeting.convokedBy.name) {
-          <span class="text-body mt-6">{{ meeting.convokedBy.name }}</span>
+        @if (meeting.asksConfirmation) {
+          <p class="text-print-muted">Confirma tu asistencia en la app, en «Citaciones», con «Voy» o «No puedo».</p>
         }
-        <span class="text-caption mt-6">Generado con GERAB</span>
-      </div>
+        <app-print-signatures [signers]="[{ name: meeting.convokedBy.name ?? '', role: 'Cita' }]" />
+      </app-tpl-print-document>
     </div>
   `,
 })
@@ -194,6 +222,8 @@ export class MeetingTrackingComponent {
   readonly #people = inject(NightGuardApi);
   readonly #toast = inject(ToastService);
   readonly #whoami = inject(WhoamiService);
+  readonly #minutes = inject(MinutesApi);
+  readonly #router = inject(Router);
 
   readonly $meeting = input.required<Meeting>({ alias: 'meeting' });
   /** Sube con cada aviso en vivo: vuelve a pedir los citados. */
@@ -261,8 +291,24 @@ export class MeetingTrackingComponent {
     if (person) this.#run('add', this.#api.addInvitees(this.$meeting().id, [person.id]), `Agregaste a ${person.name}. Le llega la invitación.`, () => this.$adding.set(false));
   }
 
+  protected draftMinutes() {
+    if (this.$busy()) return;
+    this.$busy.set('minutes');
+    this.#minutes
+      .create(this.$meeting().id)
+      .pipe(finalize(() => this.$busy.set(null)))
+      .subscribe({
+        next: (minutes) => void this.#router.navigate(['/meetings/manage/minutes', minutes.id]),
+        error: (error) => {
+          const { code, status, details } = readApiError(error);
+          if (code === 'MINUTES_EXISTS' && details['minutesId']) return void this.#router.navigate(['/meetings/manage/minutes', details['minutesId']]);
+          this.#toast.show(minutesErrorText(code, status, details), 'error');
+        },
+      });
+  }
+
   protected print() {
-    printSheet(this.sheet()?.nativeElement.firstElementChild, `Citación · ${this.$meeting().title}`);
+    printSheet(this.sheet()?.nativeElement.firstElementChild, `Citación · ${this.$meeting().title}`, { footer: true });
   }
 
   #run(key: string, request: Observable<unknown>, success: string, done?: () => void) {
@@ -282,11 +328,25 @@ export class MeetingTrackingComponent {
   }
 
   protected when = meetingWhen;
-  protected longWhen = (meeting: Meeting) => `${longDay(meeting.startsAt)} a las ${clockOf(meeting.startsAt)}`;
+  protected longDate = (meeting: Meeting) => longDay(meeting.startsAt).replace(/^./, (c) => c.toUpperCase());
+  protected hours = (meeting: Meeting) => `${clockOf(meeting.startsAt)}${meeting.endsAt ? ' a ' + clockOf(meeting.endsAt) : ''}`;
+  /** «1ª Compañía», el directorio o todo el cuerpo, bajo el nombre del cuerpo. */
+  protected $unit = computed(() => {
+    const audience = this.$meeting().audience;
+    if (audience.scope === 'DIRECTORY') return 'Directorio';
+    if (audience.scope === 'ALL') return 'Todo el cuerpo';
+    return this.#companyLabel();
+  });
+  readonly #companyLabel = computed(() => {
+    const numbers = (this.$invitees() ?? []).map((i) => i.companyNumber);
+    const unique = [...new Set(numbers)].sort((a, b) => a - b);
+    return unique.length ? unique.map((n) => `${n}ª`).join(', ') + ' Compañía' : null;
+  });
   protected kind = (meeting: Meeting) => KIND_LABEL[meeting.kind];
   protected dress = (meeting: Meeting) => (meeting.dress ? DRESS_LABEL[meeting.dress] : '');
   protected status = (meeting: Meeting) => MEETING_STATUS[meeting.status];
   protected quorum = quorumText;
+  protected isSession = (meeting: Meeting) => SESSION_KINDS.has(meeting.kind);
   protected answer = (invitee: Invitee) => answerTag(invitee.response);
   protected roll = (invitee: Invitee) => ROLL_STATUS[invitee.attendance!];
 }

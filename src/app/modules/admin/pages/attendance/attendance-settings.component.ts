@@ -5,6 +5,7 @@ import { AwardRequestDto } from 'src/app/core/api/operations/models';
 import { readApiError } from 'src/app/core/utils';
 import { TenantStructureService } from 'src/app/modules/tenant-setup/data-access';
 import { MeetingSettings, MeetingsApi } from 'src/app/shared/meetings';
+import { MinutesApi, MinutesSummary } from 'src/app/shared/minutes';
 import {
   AttendancePeriod,
   AttendanceSettings,
@@ -257,9 +258,21 @@ const COUNTS: readonly { key: CountKey; label: string; hint: string }[] = [
         <app-field label="Fecha de entrega" for="grant-date">
           <input app-input id="grant-date" type="date" enterkeyhint="next" [max]="today" [value]="$grantedOn()" (input)="$grantedOn.set($any($event.target).value)" />
         </app-field>
+        @if ($approvedMinutes().length) {
+          <app-field label="Acta aprobada (opcional)" for="grant-minutes-id">
+            <select app-select id="grant-minutes-id" [value]="$minutesId()" (change)="$minutesId.set($any($event.target).value)">
+              <option value="">Sin acta de GERAB</option>
+              @for (minutes of $approvedMinutes(); track minutes.id) {
+                <option [value]="minutes.id">Acta N° {{ minutes.number }} · {{ minutes.year }} · {{ minutes.book.label }}</option>
+              }
+            </select>
+          </app-field>
+        }
+        @if (!$minutesId()) {
         <app-field label="Acta (opcional)" for="grant-minutes" hint="Por ejemplo: Sesión de directorio N° 12.">
           <input app-input id="grant-minutes" autocomplete="off" maxlength="120" enterkeyhint="send" [value]="$minutes()" (input)="$minutes.set($any($event.target).value)" />
         </app-field>
+        }
       </form>
       <ng-container sheetActions>
         <button app-button type="button" variant="outline" (click)="$grantOpen.set(false)">Volver</button>
@@ -274,6 +287,7 @@ export class AttendanceSettingsComponent {
   readonly #confirm = inject(ConfirmService);
   readonly #structure = inject(TenantStructureService);
   readonly #meetings = inject(MeetingsApi);
+  readonly #minutesApi = inject(MinutesApi);
 
   protected readonly counts = COUNTS;
   protected readonly months = MONTH_NAMES;
@@ -306,6 +320,8 @@ export class AttendanceSettingsComponent {
   protected readonly $grantedOn = signal(isoDay());
   protected readonly $minutes = signal('');
   protected readonly $granting = signal(false);
+  protected readonly $minutesId = signal('');
+  protected readonly $approvedMinutes = signal<readonly MinutesSummary[]>([]);
   protected readonly $grantDescription = computed(() => {
     const selected = [...this.$selected().values()];
     return selected.length === 1 ? `${selected[0].firefighterName} · ${awardName(selected[0].name, selected[0].periodYear)}` : `${selected.length} premios. Queda en la hoja de servicios de cada uno.`;
@@ -432,6 +448,9 @@ export class AttendanceSettingsComponent {
   protected openGrant() {
     this.$grantedOn.set(isoDay());
     this.$minutes.set('');
+    this.$minutesId.set('');
+    // Contrato 46: las actas aprobadas, para elegirla en vez de escribirla.
+    this.#minutesApi.list({ status: 'APPROVED' }).subscribe({ next: (list) => this.$approvedMinutes.set([...list].sort((a, b) => b.year - a.year || b.number - a.number)), error: () => undefined });
     this.$grantOpen.set(true);
   }
 
@@ -441,7 +460,7 @@ export class AttendanceSettingsComponent {
     const minutes = this.$minutes().trim();
     this.$granting.set(true);
     this.#api
-      .grantAwards(selected.map((e) => ({ firefighterId: e.firefighterId, awardId: e.awardId, grantedOn: this.$grantedOn(), ...(e.periodYear ? { periodYear: e.periodYear } : {}), ...(minutes ? { minutes } : {}) })))
+      .grantAwards(selected.map((e) => ({ firefighterId: e.firefighterId, awardId: e.awardId, grantedOn: this.$grantedOn(), ...(e.periodYear ? { periodYear: e.periodYear } : {}), ...(this.$minutesId() ? { minutesId: this.$minutesId() } : minutes ? { minutes } : {}) })))
       .pipe(finalize(() => this.$granting.set(false)))
       .subscribe({
         next: (results) => {

@@ -10247,6 +10247,1657 @@
         ]
       }
     },
+    "/operations/api/minutes": {
+      "get": {
+        "description": "Contract 46. The ones of the books of its scope (the directory, only with the scope of all the fire department).",
+        "operationId": "findAllMinutes",
+        "parameters": [
+          {
+            "name": "bookKind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MinutesBookKind"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MinutesStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MinutesSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 46. From a sent or held session: its agenda as points and «Varios». 409 MINUTES_EXISTS { details: { minutesId } } · 409 NUMBER_TAKEN · 400 NOT_A_SESSION. Idempotent by id.",
+        "operationId": "createMinutes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMinutesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Write the minutes of a session",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}": {
+      "get": {
+        "description": "Contract 46. With the points, the agreements, the attendance (live in a draft, frozen when the drafting closes), the approval, the errata and the log.",
+        "operationId": "findMinutes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      },
+      "patch": {
+        "description": "Contract 46. Number, opening, closing, who presides and the secretary, with version (409 STALE_UPDATE { details: { version, current } }). 409 MINUTES_LOCKED · 409 NUMBER_TAKEN.",
+        "operationId": "updateMinutes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMinutesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit the header",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/historic": {
+      "post": {
+        "description": "Contract 46. Approved, with its file, without a session, attendance nor agreements. 409 NUMBER_TAKEN.",
+        "operationId": "createHistoricMinutes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHistoricMinutesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload historic minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/attachments": {
+      "post": {
+        "description": "Contract 46. PDF or image up to 10 MB in the signed folder minutes_files; then PUT …/signed-file or POST /minutes/historic.",
+        "operationId": "createMinutesAttachment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinutesAttachmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload URL of a minutes file",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/items/{itemId}": {
+      "put": {
+        "description": "Contract 46. Without version it is added; with it, it is edited (409 STALE_UPDATE with the current point). The autosave. 409 MINUTES_LOCKED.",
+        "operationId": "upsertMinutesItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutMinutesItemRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a point",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/agreements/{agreementId}": {
+      "put": {
+        "description": "Contract 46. Without version it is created (push AGREEMENT_ASSIGNED); with it, it is edited. An owner: a firefighter or a role. 409 MINUTES_LOCKED · 409 STALE_UPDATE.",
+        "operationId": "upsertMinutesAgreement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agreementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutAgreementRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save an agreement",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/signed-file": {
+      "put": {
+        "description": "Contract 46. Only approved (409 MINUTES_NOT_APPROVED). Another one replaces it; the old one stays in the log.",
+        "operationId": "updateMinutesSignedFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinutesSignedFileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload the signed minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/closing": {
+      "post": {
+        "description": "Contract 46. DRAFT → PENDING_APPROVAL: needs the roll closed (409 ROLL_NOT_CLOSED) and freezes the attendance. Idempotent.",
+        "operationId": "createMinutesClosing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close the drafting",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/drafting-reopening": {
+      "post": {
+        "description": "Contract 46. PENDING_APPROVAL → DRAFT: the attendance is read again. Idempotent.",
+        "operationId": "createMinutesDraftingReopening",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Back to drafting",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/approval": {
+      "post": {
+        "description": "Contract 46. In a later session of the same book that already started (or starts in 30 min). 400 APPROVAL_SESSION_INVALID { details: { reason } }.",
+        "operationId": "createMinutesApproval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinutesApprovalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve the minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/errata": {
+      "post": {
+        "description": "Contract 46. Only approved (409 MINUTES_NOT_APPROVED). Idempotent by id.",
+        "operationId": "createMinutesErrata",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinutesErrataRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an errata",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/minutes/{id}/voiding": {
+      "post": {
+        "description": "Contract 46. From any state; its pending agreements are discarded and the session can have other minutes. Idempotent.",
+        "operationId": "createMinutesVoiding",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidMinutesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Void the minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/agreements": {
+      "get": {
+        "description": "Contract 46. Of the books of its scope, with filters.",
+        "operationId": "findAllAgreements",
+        "parameters": [
+          {
+            "name": "bookKind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MinutesBookKind"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AgreementStatus"
+            }
+          },
+          {
+            "name": "ownerFirefighterId",
+            "required": false,
+            "in": "query",
+            "description": "Directly or by its position today",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgreementResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the agreements",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/agreements/{id}": {
+      "patch": {
+        "description": "Contract 46. Also once approved; push AGREEMENT_ASSIGNED. 409 STALE_UPDATE.",
+        "operationId": "updateAgreement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAgreementRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the date or the owner",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage"
+        ]
+      }
+    },
+    "/operations/api/agreements/{id}/status": {
+      "post": {
+        "description": "Contract 46. Who manages the book: DONE, DISCARDED or PENDING; its owner (directly or by its position): only DONE.",
+        "operationId": "createAgreementStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementStatusRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `meetings:manage` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close or reopen an agreement",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "meetings:manage",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/agreements": {
+      "get": {
+        "description": "Contract 46. The pending ones where I am the owner, directly or by my position today.",
+        "operationId": "findAllMyAgreements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAgreementsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My agreements",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/minutes/{id}": {
+      "get": {
+        "description": "Contract 46. For the invitees of its session, without the log.",
+        "operationId": "findMyMinutes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinutesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · NOT_A_SESSION · APPROVAL_SESSION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MINUTES_EXISTS · MINUTES_LOCKED · NUMBER_TAKEN · STALE_UPDATE · ROLL_NOT_CLOSED · MINUTES_NOT_APPROVED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read approved minutes",
+        "tags": [
+          "Minutes"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/meetings": {
       "get": {
         "description": "Contract 45. The ones of its scope, the newest first (up to 200).",
@@ -25513,6 +27164,10 @@
       "description": ""
     },
     {
+      "name": "Minutes",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -39419,7 +41074,9 @@
           "academy.updated",
           "leave.updated",
           "meeting.updated",
-          "notice.updated"
+          "notice.updated",
+          "minutes.updated",
+          "agreement.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -43480,13 +45137,111 @@
           "warnings"
         ]
       },
-      "MeetingStatus": {
+      "MinutesBookKind": {
+        "type": "string",
+        "enum": [
+          "DIRECTORY",
+          "COMPANY"
+        ]
+      },
+      "MinutesStatus": {
         "type": "string",
         "enum": [
           "DRAFT",
-          "SENT",
-          "HELD",
-          "CANCELLED"
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "VOIDED"
+        ]
+      },
+      "MinutesBookResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesBookKind"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "1ª Compañía"
+          }
+        },
+        "required": [
+          "kind",
+          "companyId",
+          "label"
+        ]
+      },
+      "MinutesSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "book": {
+            "$ref": "#/components/schemas/MinutesBookResponseDto"
+          },
+          "number": {
+            "type": "number"
+          },
+          "year": {
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesStatus"
+              }
+            ]
+          },
+          "historic": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "example": "Sesión ordinaria de compañía"
+          },
+          "heldAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "pendingAgreements": {
+            "type": "number"
+          },
+          "overdueAgreements": {
+            "type": "number"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "meetingId",
+          "book",
+          "number",
+          "year",
+          "status",
+          "historic",
+          "title",
+          "heldAt",
+          "pendingAgreements",
+          "overdueAgreements",
+          "version"
         ]
       },
       "MeetingKind": {
@@ -43498,6 +45253,988 @@
           "CEREMONY",
           "FUNERAL",
           "OTHER"
+        ]
+      },
+      "MinutesSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingKind"
+              }
+            ]
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "place": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "startsAt",
+          "place"
+        ]
+      },
+      "MinutesPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "nullable": true,
+            "example": "Director de compañía"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "position"
+        ]
+      },
+      "MinutesQuorumResponseDto": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "number"
+          },
+          "reached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "required",
+          "reached"
+        ]
+      },
+      "MinutesAttendanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "invited": {
+            "type": "number"
+          },
+          "present": {
+            "type": "number"
+          },
+          "excused": {
+            "type": "number"
+          },
+          "absent": {
+            "type": "number"
+          },
+          "quorum": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesQuorumResponseDto"
+              }
+            ]
+          },
+          "rollClosed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "invited",
+          "present",
+          "excused",
+          "absent",
+          "quorum",
+          "rollClosed"
+        ]
+      },
+      "MinutesItemKind": {
+        "type": "string",
+        "enum": [
+          "AGENDA",
+          "ADDED",
+          "MISCELLANEOUS"
+        ]
+      },
+      "AgreementOwnerKind": {
+        "type": "string",
+        "enum": [
+          "FIREFIGHTER",
+          "ROLE"
+        ]
+      },
+      "AgreementOwnerResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgreementOwnerKind"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "ROLE: who holds it today"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tesorero de compañía"
+          },
+          "roleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "COMPANY_TREASURER"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vacant": {
+            "type": "boolean",
+            "description": "ROLE without a holder today"
+          }
+        },
+        "required": [
+          "kind",
+          "firefighterId",
+          "name",
+          "position",
+          "roleCode",
+          "companyId",
+          "vacant"
+        ]
+      },
+      "AgreementStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "DONE",
+          "DISCARDED"
+        ]
+      },
+      "AgreementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutesNumber": {
+            "type": "number",
+            "example": 12
+          },
+          "minutesYear": {
+            "type": "number",
+            "example": 2026
+          },
+          "minutesStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesStatus"
+              }
+            ]
+          },
+          "book": {
+            "$ref": "#/components/schemas/MinutesBookResponseDto"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "12-3"
+          },
+          "text": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/AgreementOwnerResponseDto"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgreementStatus"
+              }
+            ]
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "dueText": {
+            "type": "string",
+            "example": "Vence en 3 días"
+          },
+          "closedNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "minutesId",
+          "minutesNumber",
+          "minutesYear",
+          "minutesStatus",
+          "book",
+          "itemId",
+          "code",
+          "text",
+          "owner",
+          "dueOn",
+          "status",
+          "overdue",
+          "dueText",
+          "closedNote",
+          "closedAt",
+          "version"
+        ]
+      },
+      "MinutesItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "description": "What was treated"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesItemKind"
+              }
+            ]
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "agreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgreementResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "order",
+          "title",
+          "notes",
+          "kind",
+          "removed",
+          "version",
+          "agreements"
+        ]
+      },
+      "MinutesApprovalResponseDto": {
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meetingTitle": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "meetingId",
+          "meetingTitle",
+          "approvedAt",
+          "notes"
+        ]
+      },
+      "MinutesVoidResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "reason"
+        ]
+      },
+      "MinutesErrataResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "at",
+          "by"
+        ]
+      },
+      "MinutesFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL (contract 29); renew with GET /files/{fileId}/url"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "contentType": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "url",
+          "urlExpiresAt",
+          "contentType",
+          "name"
+        ]
+      },
+      "MinutesLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "at",
+          "by"
+        ]
+      },
+      "MinutesResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: historic"
+          },
+          "book": {
+            "$ref": "#/components/schemas/MinutesBookResponseDto"
+          },
+          "number": {
+            "type": "number",
+            "example": 12
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesStatus"
+              }
+            ]
+          },
+          "historic": {
+            "type": "boolean"
+          },
+          "meeting": {
+            "$ref": "#/components/schemas/MinutesSessionResponseDto"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "presidedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesPersonResponseDto"
+              }
+            ]
+          },
+          "secretary": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesPersonResponseDto"
+              }
+            ]
+          },
+          "attendance": {
+            "nullable": true,
+            "description": "Live in a draft; frozen when the drafting closes",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesAttendanceResponseDto"
+              }
+            ]
+          },
+          "rollChangedAfterClose": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinutesItemResponseDto"
+            }
+          },
+          "approval": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesApprovalResponseDto"
+              }
+            ]
+          },
+          "voided": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesVoidResponseDto"
+              }
+            ]
+          },
+          "errata": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinutesErrataResponseDto"
+            }
+          },
+          "signedFile": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesFileResponseDto"
+              }
+            ]
+          },
+          "pendingAgreements": {
+            "type": "number"
+          },
+          "log": {
+            "description": "Empty in /me/minutes",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinutesLogLineResponseDto"
+            }
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "meetingId",
+          "book",
+          "number",
+          "year",
+          "status",
+          "historic",
+          "meeting",
+          "openedAt",
+          "closedAt",
+          "presidedBy",
+          "secretary",
+          "attendance",
+          "rollChangedAfterClose",
+          "items",
+          "approval",
+          "voided",
+          "errata",
+          "signedFile",
+          "pendingAgreements",
+          "log",
+          "version"
+        ]
+      },
+      "CreateMinutesRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A DIRECTORY_SESSION or a COMPANY_SESSION of one company, sent or held"
+          },
+          "number": {
+            "type": "number",
+            "description": "Without it, the next one of the book and the year"
+          }
+        },
+        "required": [
+          "id",
+          "meetingId"
+        ]
+      },
+      "MinutesBookRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesBookKind"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "With COMPANY"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreateHistoricMinutesRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book": {
+            "$ref": "#/components/schemas/MinutesBookRequestDto"
+          },
+          "number": {
+            "type": "number"
+          },
+          "year": {
+            "type": "number"
+          },
+          "heldOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Sesión ordinaria de compañía"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "From POST /minutes/attachments, already uploaded"
+          }
+        },
+        "required": [
+          "id",
+          "book",
+          "number",
+          "year",
+          "heldOn",
+          "title",
+          "fileId"
+        ]
+      },
+      "MinutesFileContentType": {
+        "type": "string",
+        "enum": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
+      "MinutesAttachmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesFileContentType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "maximum": 10485760
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes",
+          "name"
+        ]
+      },
+      "MinutesUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "UpdateMinutesRequestDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "presidedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "secretaryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "PutMinutesItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Required to add a point"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "What was treated"
+          },
+          "order": {
+            "type": "number"
+          },
+          "removed": {
+            "type": "boolean",
+            "description": "Nothing is deleted: a point is removed"
+          },
+          "version": {
+            "type": "number",
+            "description": "Without it, it is created"
+          }
+        }
+      },
+      "AgreementRoleRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "COMPANY_TREASURER"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: the role of all the fire department"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PutAgreementRequestDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "ownerFirefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A firefighter (or ownerRole, not both)"
+          },
+          "ownerRole": {
+            "$ref": "#/components/schemas/AgreementRoleRequestDto"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "version": {
+            "type": "number",
+            "description": "Without it, it is created"
+          }
+        },
+        "required": [
+          "itemId",
+          "text",
+          "dueOn"
+        ]
+      },
+      "MinutesSignedFileRequestDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "From POST /minutes/attachments, already uploaded"
+          }
+        },
+        "required": [
+          "fileId"
+        ]
+      },
+      "MinutesApprovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A later session of the same book"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "meetingId"
+        ]
+      },
+      "MinutesErrataRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "VoidMinutesRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "UpdateAgreementRequestDto": {
+        "type": "object",
+        "properties": {
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "ownerFirefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerRole": {
+            "$ref": "#/components/schemas/AgreementRoleRequestDto"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "AgreementStatusRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Its owner: only DONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgreementStatus"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "MyAgreementsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "PENDING, mine directly or by my position",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgreementResponseDto"
+            }
+          },
+          "overdue": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "overdue"
+        ]
+      },
+      "MeetingStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "SENT",
+          "HELD",
+          "CANCELLED"
         ]
       },
       "MeetingDress": {
@@ -43820,6 +46557,20 @@
             "type": "string",
             "nullable": true
           },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 46: its minutes; in /me/meetings only once approved"
+          },
+          "minutesStatus": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinutesStatus"
+              }
+            ]
+          },
           "version": {
             "type": "number",
             "example": 3
@@ -43848,6 +46599,8 @@
           "sentAt",
           "cancelledAt",
           "cancelReason",
+          "minutesId",
+          "minutesStatus",
           "version"
         ]
       },
@@ -45410,6 +48163,12 @@
             "type": "string",
             "nullable": true,
             "example": "Sesión de directorio N° 12"
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 46: the approved minutes of the reference"
           }
         },
         "required": [
@@ -45419,7 +48178,8 @@
           "kind",
           "periodYear",
           "grantedOn",
-          "minutes"
+          "minutes",
+          "minutesId"
         ]
       },
       "AwardDueResponseDto": {
@@ -46677,6 +49437,11 @@
             "type": "string",
             "maxLength": 200,
             "example": "Sesión de directorio N° 12"
+          },
+          "minutesId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 46: approved minutes; without minutes, its text («Acta N° 12 · 2026 · 1ª Compañía»)"
           }
         },
         "required": [

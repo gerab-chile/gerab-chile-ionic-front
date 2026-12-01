@@ -11,3 +11,4 @@ export * from './tpl-ops-3col';
 export * from './tpl-fullscreen-alert';
 export * from './tpl-station-screen';
 export * from './tpl-tablet-unit';
+export * from './tpl-print-document';

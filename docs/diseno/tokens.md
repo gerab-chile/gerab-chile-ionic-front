@@ -36,6 +36,7 @@ La central y las tablets deben forzar `.dark` (no dependen de la preferencia del
 | `--success-muted` | `bg-success-muted` | #DDEFE3 | #173226 | Fondo de estado disponible |
 | `--chart` | `bg-chart`, `stroke-chart` | #1F5FBF | #4F8FEA | Serie de los gráficos (columnas y líneas). Validado con la guía de dataviz: banda de luminosidad y contraste 3:1 sobre `card`. Token agregado |
 | `--qr-ink` / `--qr-paper` / `--qr-accent` | `fill-qr-ink`, `bg-qr-paper`, `fill-qr-accent` | #161616 / #FFFFFF / #B3161B | iguales | Códigos QR (`app-qr-code`): siempre oscuro sobre claro, también en modo noche, para que cualquier cámara los lea; las marcas de las esquinas en el rojo GERAB (contraste 6,5:1 sobre blanco). Token agregado |
+| `--print-muted` / `--print-rule` / `--print-band` | `text-print-muted`, `border-print-rule`, `bg-print-band` | #5C5A55 / #D6D2CA / #F4F2EE | iguales | Documentos impresos (`app-print-document`: actas, citaciones, asistencia), siempre sobre `qr-paper`: texto secundario (contraste 6,8:1), líneas y bandas de encabezado. Token agregado |
 | `--warning` | `text-warning` | #7A4F00 | #F2A33A | En ruta, pendiente, falta algo |
 | `--warning-muted` | `bg-warning-muted` | #FBEBC4 | #33270F | Fondo de aviso |
 | `--info` | `text-info` | #1F5FBF | #6FA8FF | 0-9 fuera del cuartel, mi ubicación, ruta |

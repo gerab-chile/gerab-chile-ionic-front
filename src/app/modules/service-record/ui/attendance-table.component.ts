@@ -23,7 +23,12 @@ import {
 import {
   ButtonComponent,
   ChipComponent,
-  CrestComponent,
+  PrintFieldComponent,
+  PrintTableComponent,
+  PrintTdComponent,
+  PrintThComponent,
+  PrintTrComponent,
+  TplPrintDocumentComponent,
   EmptyStateComponent,
   FieldComponent,
   IconButtonComponent,
@@ -67,7 +72,12 @@ const KIND_COLUMNS: readonly { kind: ServiceActKind; label: string }[] = [
   imports: [
     ButtonComponent,
     ChipComponent,
-    CrestComponent,
+    PrintFieldComponent,
+    PrintTableComponent,
+    PrintTdComponent,
+    PrintThComponent,
+    PrintTrComponent,
+    TplPrintDocumentComponent,
     EmptyStateComponent,
     FieldComponent,
     IconButtonComponent,
@@ -189,48 +199,58 @@ const KIND_COLUMNS: readonly { kind: ServiceActKind; label: string }[] = [
 
     <!-- Hoja para imprimir: no se ve en pantalla; print() la copia a un iframe. -->
     <div #sheet class="hidden">
-      <div class="bg-qr-paper text-qr-ink flex flex-col gap-4 p-8">
-        <div class="flex items-center gap-3">
-          <app-crest [src]="$crestUrl()" [name]="$tenantName()" [size]="48" />
-          <div class="flex flex-col">
-            <span class="font-display text-card-title font-bold uppercase">{{ $tenantName() }}</span>
-            <span class="text-body">Asistencia · {{ $company()?.number }}ª Compañía {{ $company()?.name }} · {{ $printPeriod() }}</span>
-          </div>
+      <app-tpl-print-document
+        [tenantName]="$tenantName()"
+        [crestUrl]="$crestUrl()"
+        [unit]="$company() ? $company()!.number + 'ª Compañía · ' + $company()!.name : null"
+        docType="Asistencia"
+        [code]="$printPeriod()"
+        title="Asistencia por voluntario"
+        [subtitle]="$printFilters()">
+        <div printMeta class="grid grid-cols-4 gap-2">
+          <app-print-field label="Voluntarios" mono>{{ $rows()?.length ?? 0 }}</app-print-field>
+          <app-print-field label="Asistencia promedio" mono>{{ $average() }}</app-print-field>
+          <app-print-field label="Bajo el mínimo" mono>{{ $below() }}</app-print-field>
+          <app-print-field label="Período">{{ $printPeriod() }}</app-print-field>
         </div>
-        <table class="text-caption w-full border-collapse text-left">
+        <table app-print-table>
           <thead>
-            <tr class="border-qr-ink border-b">
-              <th class="py-1 pr-2">N° reg.</th>
-              <th class="py-1 pr-2">Voluntario</th>
-              <th class="py-1 pr-2">Calidad</th>
-              <th class="py-1 pr-2 text-right">%</th>
-              <th class="py-1 pr-2 text-right">Asistió / oblig.</th>
+            <tr>
+              <th app-print-th>N° reg.</th>
+              <th app-print-th>Voluntario</th>
+              <th app-print-th>Calidad</th>
+              <th app-print-th class="text-right">%</th>
+              <th app-print-th class="text-right">Asistió</th>
               @for (column of kinds; track column.kind) {
-                <th class="py-1 pr-2 text-right">{{ column.label }}</th>
+                <th app-print-th class="text-right">{{ column.label }}</th>
               }
-              <th class="py-1 pr-2 text-right">Licencia</th>
-              <th class="py-1 text-right">Extra</th>
+              <th app-print-th class="text-right">Licencia</th>
+              <th app-print-th class="text-right">Extra</th>
             </tr>
           </thead>
           <tbody>
             @for (row of $rows() ?? []; track row.firefighterId) {
-              <tr class="border-qr-ink border-b">
-                <td class="py-1 pr-2 font-mono">{{ row.registryNumber ?? '' }}</td>
-                <td class="py-1 pr-2">{{ row.name }}{{ row.belowTarget ? ' · bajo el mínimo' : '' }}</td>
-                <td class="py-1 pr-2">{{ membership(row.membershipType) }}</td>
-                <td class="py-1 pr-2 text-right font-mono">{{ rate(row.rate) }}</td>
-                <td class="py-1 pr-2 text-right font-mono">{{ row.attended }}/{{ row.required }}</td>
+              <tr app-print-tr>
+                <td app-print-td class="font-mono whitespace-nowrap">{{ row.registryNumber ?? '' }}</td>
+                <td app-print-td>
+                  <span class="block whitespace-nowrap">{{ row.name }}</span>
+                  @if (row.belowTarget) {
+                    <span class="text-qr-accent text-micro block font-bold">Bajo el mínimo</span>
+                  }
+                </td>
+                <td app-print-td>{{ membership(row.membershipType) }}</td>
+                <td app-print-td class="text-right font-mono font-bold whitespace-nowrap">{{ rate(row.rate) }}</td>
+                <td app-print-td class="text-right font-mono">{{ row.attended }}/{{ row.required }}</td>
                 @for (column of kinds; track column.kind) {
-                  <td class="py-1 pr-2 text-right font-mono">{{ kindCell(row, column.kind) }}</td>
+                  <td app-print-td class="text-right font-mono">{{ kindCell(row, column.kind) }}</td>
                 }
-                <td class="py-1 pr-2 text-right font-mono">{{ row.excused }}</td>
-                <td class="py-1 text-right font-mono">{{ row.extra }}</td>
+                <td app-print-td class="text-right font-mono">{{ row.excused }}</td>
+                <td app-print-td class="text-right font-mono">{{ row.extra }}</td>
               </tr>
             }
           </tbody>
         </table>
-        <span class="text-caption">Impreso el {{ $today() }} · Generado con GERAB</span>
-      </div>
+      </app-tpl-print-document>
     </div>
   `,
 })
@@ -271,6 +291,16 @@ export class AttendanceTableComponent {
     const anchor = this.$anchor();
     return this.$mode() === 'month' ? `${MONTH_NAMES[anchor.getMonth()]} ${anchor.getFullYear()}` : String(anchor.getFullYear());
   });
+  protected readonly $printFilters = computed(() => {
+    const parts = [this.$membership() === 'ACTIVE' ? 'Solo activos' : this.$membership() === 'HONORARY' ? 'Solo honorarios' : 'Activos y honorarios'];
+    if (this.$belowTarget()) parts.push('solo bajo el mínimo');
+    return parts.join(' · ');
+  });
+  protected readonly $average = computed(() => {
+    const rates = (this.$rows() ?? []).map((r) => r.rate).filter((r): r is number => r !== null);
+    return rates.length ? rateText(rates.reduce((a, b) => a + b, 0) / rates.length) : '—';
+  });
+  protected readonly $below = computed(() => (this.$rows() ?? []).filter((r) => r.belowTarget).length);
   protected readonly $printPeriod = computed(() => (this.$mode() === 'range' ? rangeText(this.$from(), this.$to()) : this.$periodLabel()));
 
   constructor() {
@@ -325,7 +355,7 @@ export class AttendanceTableComponent {
   }
 
   protected print() {
-    printSheet(this.sheet()?.nativeElement.firstElementChild, `Asistencia ${this.$company()?.number ?? ''}ª Compañía · ${this.$printPeriod()}`);
+    printSheet(this.sheet()?.nativeElement.firstElementChild, `Asistencia ${this.$company()?.number ?? ''}ª Compañía · ${this.$printPeriod()}`, { footer: true, landscape: true });
   }
 
   protected rate = rateText;
