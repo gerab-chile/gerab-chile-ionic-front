@@ -118,6 +118,10 @@ export const PERMISSIONS = {
   LEARNING: {
     MANAGE: 'learning:manage',
   },
+  /** Inventario y prendas de cargo (contrato 50): entregar, bodegas, inspecciones y reportes de la compañía. */
+  EQUIPMENT: {
+    MANAGE: 'equipment:manage',
+  },
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */

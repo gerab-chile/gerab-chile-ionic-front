@@ -1,4 +1,10 @@
 import {
+  LucideShirt,
+  LucideHardHat,
+  LucideWarehouse,
+  LucideArrowLeftRight,
+  LucideRuler,
+  LucidePenLine,
   LucideEyeOff,
   LucideChevronUp,
   LucideZoomIn,
@@ -141,6 +147,12 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideShirt,
+      LucideHardHat,
+      LucideWarehouse,
+      LucideArrowLeftRight,
+      LucideRuler,
+      LucidePenLine,
       LucideZoomIn,
       LucideZoomOut,
       LucideBookOpen,

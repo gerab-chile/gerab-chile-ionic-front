@@ -12,5 +12,7 @@ export const IMPORT_TEMPLATE_RESOURCE: ImportTemplateResource[] = [
   'HYDRANTS',
   'AEDS',
   'COURSES',
-  'COURSE_RECORDS'
+  'COURSE_RECORDS',
+  'EQUIPMENT_ITEMS',
+  'EQUIPMENT_UNITS'
 ];

@@ -27,6 +27,9 @@ const routes: Routes = [
       // Cursos y certificaciones (contrato 48).
       { path: 'my-courses', loadChildren: () => import('../courses/courses.routes').then((m) => m.MY_COURSES_ROUTES) },
       { path: 'company-courses', loadChildren: () => import('../courses/courses.routes').then((m) => m.COMPANY_COURSES_ROUTES) },
+      // Inventario y prendas de cargo (contrato 50).
+      { path: 'my-equipment', loadChildren: () => import('../equipment/equipment.routes').then((m) => m.MY_EQUIPMENT_ROUTES) },
+      { path: 'company-equipment', loadChildren: () => import('../equipment/equipment.routes').then((m) => m.COMPANY_EQUIPMENT_ROUTES) },
       // Citaciones y comunicados (contrato 45).
       { path: 'meetings', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.MEETING_ROUTES) },
       { path: 'notices', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.NOTICE_ROUTES) },

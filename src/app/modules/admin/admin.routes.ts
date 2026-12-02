@@ -81,6 +81,13 @@ const routes: Routes = [
     canActivate: [permissionGuard],
     data: { permission: PERMISSIONS.LEARNING.MANAGE },
   },
+  {
+    // El catálogo de equipo, los juegos de tallas y los avisos (contrato 50).
+    path: 'equipment',
+    loadComponent: () => import('./pages/equipment/equipment-admin.component').then((m) => m.EquipmentAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
   { path: 'learning/:courseId', component: LearningContentComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.LEARNING.MANAGE } },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

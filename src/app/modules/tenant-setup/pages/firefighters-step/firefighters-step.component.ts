@@ -293,9 +293,11 @@ export class FirefightersStepComponent {
 
   setActive(firefighter: FirefighterDto, active: boolean) {
     this.#firefighters.setActive(firefighter.id, active).subscribe({
-      next: () => {
+      next: (saved) => {
         this.$sheet.set(null);
-        this.#toast.show(active ? `${this.fullName(firefighter)} reactivado.` : `${this.fullName(firefighter)} desactivado. Su historia queda.`);
+        const pieces = saved.equipmentAssigned ?? 0;
+        if (!active && pieces) this.#toast.show(`${this.fullName(firefighter)} desactivado. Tiene ${pieces} ${pieces === 1 ? 'pieza' : 'piezas'} de equipo asignadas: pídele la devolución.`, 'warning');
+        else this.#toast.show(active ? `${this.fullName(firefighter)} reactivado.` : `${this.fullName(firefighter)} desactivado. Su historia queda.`);
         this.list.reload();
         this.catalog.reload();
       },

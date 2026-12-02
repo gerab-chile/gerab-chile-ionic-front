@@ -41,6 +41,8 @@ const COMPANY: SideNavGroup = {
     { label: 'Citar y comunicar', icon: 'megaphone', route: '/meetings/manage', permission: PERMISSIONS.MEETINGS.MANAGE },
     // Cursos y certificaciones de la compañía (contrato 48).
     { label: 'Cursos', icon: 'graduation-cap', route: '/company-courses', permission: PERMISSIONS.COURSES.MANAGE },
+    // Prendas de cargo, bodegas, inspecciones y reportes (contrato 50).
+    { label: 'Equipo', icon: 'hard-hat', route: '/company-equipment', permission: PERMISSIONS.EQUIPMENT.MANAGE },
   ],
 };
 
@@ -68,6 +70,8 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Catálogo de cursos', icon: 'graduation-cap', route: '/admin/courses', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // El material de estudio de cada curso (contrato 49).
     { label: 'Estudio de cursos', icon: 'book-open', route: '/admin/learning', permission: PERMISSIONS.LEARNING.MANAGE },
+    // El catálogo de equipo con vida útil, inspección y tallas, los juegos de tallas y los ajustes (contrato 50).
+    { label: 'Catálogo de equipo', icon: 'shirt', route: '/admin/equipment', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     { label: 'Roles', icon: 'shield-check', route: '/admin/roles', permission: [PERMISSIONS.ROLES.SEE, PERMISSIONS.ROLES.GET_ALL] },
     { label: 'Permisos', icon: 'key-round', route: '/admin/permissions', permission: [PERMISSIONS.PERMISSIONS.SEE, PERMISSIONS.PERMISSIONS.GET_ALL] },
     { label: 'Módulos', icon: 'layout-grid', route: '/admin/modules', permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] },
@@ -80,7 +84,7 @@ const ACCOUNT: SideNavGroup = {
 };
 
 /** «Mi hoja de servicios» (contrato 44): en el menú, sin sumar una pestaña al celular. */
-const ACCOUNT_MENU: SideNavGroup = { ...ACCOUNT, items: [...ACCOUNT.items, { label: 'Mi hoja de servicios', icon: 'clipboard-list', route: '/service-record' }, { label: 'Mis cursos', icon: 'graduation-cap', route: '/my-courses' }] };
+const ACCOUNT_MENU: SideNavGroup = { ...ACCOUNT, items: [...ACCOUNT.items, { label: 'Mi hoja de servicios', icon: 'clipboard-list', route: '/service-record' }, { label: 'Mis cursos', icon: 'graduation-cap', route: '/my-courses' }, { label: 'Mi equipo', icon: 'hard-hat', route: '/my-equipment' }] };
 
 export const MENU_GROUPS: SideNavGroup[] = [DISPATCH_CENTER, OPERATION, COMPANY, ADMINISTRATION, ACCOUNT_MENU];
 

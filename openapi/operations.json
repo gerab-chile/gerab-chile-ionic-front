@@ -1355,7 +1355,7 @@
     },
     "/operations/api/firefighters/{id}/deactivate": {
       "post": {
-        "description": "Nothing is deleted. Its driver qualifications end today. Idempotent",
+        "description": "Nothing is deleted. Its driver qualifications end today. Idempotent. Contract 50: equipmentAssigned, the equipment it still has (it does not block)",
         "operationId": "deactivateFirefighter",
         "parameters": [
           {
@@ -1373,7 +1373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FirefighterResponseDto"
+                  "$ref": "#/components/schemas/DeactivatedFirefighterResponseDto"
                 }
               }
             }
@@ -15563,6 +15563,3050 @@
         "x-required-permissions": [
           "learning:manage",
           "courses:manage"
+        ]
+      }
+    },
+    "/operations/api/me/equipment": {
+      "get": {
+        "description": "Contract 50. «Mi equipo»: my pieces with their expiry and next inspection, what I have by quantity, what I miss of the basic equipment, my sizes and my receipts.",
+        "operationId": "findMyEquipment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonEquipmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/equipment-sizes": {
+      "put": {
+        "description": "Contract 50. One size by set (GET /equipment-size-sets); only the sets sent change.",
+        "operationId": "updateMyEquipmentSizes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquipmentSizesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonEquipmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My sizes",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/equipment-reports": {
+      "post": {
+        "description": "Contract 50. Damaged, contaminated, does not fit, lost or other, with a note and a photo. Push EQUIPMENT_REPORTED to who manages my company. Idempotent by id.",
+        "operationId": "createMyEquipmentReport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReportResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReportResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a problem of my equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/equipment": {
+      "get": {
+        "description": "Contract 50. The same of «Mi equipo»; assignedCount before retiring it («Pídele la devolución»).",
+        "operationId": "findFirefighterEquipment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonEquipmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage` or `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment of a firefighter",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage",
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/equipment-sizes": {
+      "put": {
+        "description": "Contract 50. One size by set.",
+        "operationId": "updateFirefighterEquipmentSizes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquipmentSizesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonEquipmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The sizes of a firefighter",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/equipment-deliveries": {
+      "post": {
+        "description": "Contract 50. One receipt, all or nothing. With pin: signed; without it: «por firmar». Push EQUIPMENT_DELIVERED. SIZE_MISMATCH goes in warnings. 422 INVALID_PIN · PIN_NOT_SET; 429 PIN_LOCKED.",
+        "operationId": "createFirefighterEquipmentDelivery",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentDeliveryRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReceiptResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReceiptResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_PIN { remainingAttempts } · PIN_NOT_SET (422: the session stays)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { scope, lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deliver, return or exchange equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/firefighters/{id}/equipment-movements": {
+      "get": {
+        "description": "Contract 50. Deliveries and returns, the newest first.",
+        "operationId": "findFirefighterEquipmentMovements",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentMovementViewResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage` or `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment history of a firefighter",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage",
+          "personnel:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/equipment": {
+      "get": {
+        "description": "Contract 50. «EPP por voluntario»: a row by firefighter, a column by item of the basic equipment (and itemIds), each cell with its worst status, size and inspection. retired: «Por devolver».",
+        "operationId": "findCompanyEquipment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemIds",
+            "required": false,
+            "in": "query",
+            "description": "More columns besides the basic equipment (comma separated or repeated)",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "onlyAlerts",
+            "required": false,
+            "in": "query",
+            "description": "Only the rows with something expired, expiring, missing, to inspect or reported",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "retired",
+            "required": false,
+            "in": "query",
+            "description": "«Por devolver»: the people retired that still have equipment",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyEquipmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment of a company",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/equipment/export": {
+      "get": {
+        "description": "Contract 50. The table of GET /companies/{id}/equipment: UTF-8 with BOM, separator «;».",
+        "operationId": "exportCompanyEquipment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemIds",
+            "required": false,
+            "in": "query",
+            "description": "More columns besides the basic equipment (comma separated or repeated)",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "onlyAlerts",
+            "required": false,
+            "in": "query",
+            "description": "Only the rows with something expired, expiring, missing, to inspect or reported",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "retired",
+            "required": false,
+            "in": "query",
+            "description": "«Por devolver»: the people retired that still have equipment",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment of a company in CSV",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/equipment/stock": {
+      "get": {
+        "description": "Contract 50. The stores of its stations and its vehicles: by quantity, and the pieces by size, expiring and in repair.",
+        "operationId": "findCompanyEquipmentStock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentStockPlaceResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The inventory of a company",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/equipment/stock/export": {
+      "get": {
+        "description": "Contract 50. The stores and vehicles of GET /companies/{id}/equipment/stock: UTF-8 with BOM, separator «;».",
+        "operationId": "exportCompanyEquipmentStock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The inventory of a company in CSV",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/equipment/inspections": {
+      "get": {
+        "description": "Contract 50. The pieces of its people, stations and vehicles to inspect in the month, and the overdue ones.",
+        "operationId": "findCompanyEquipmentInspections",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM; this month by default. The overdue ones always come",
+            "schema": {
+              "example": "2026-12",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentUnitResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The inspections of a company",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/companies/{id}/equipment/reports": {
+      "get": {
+        "description": "Contract 50. The open ones first.",
+        "operationId": "findCompanyEquipmentReports",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EquipmentReportStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentReportResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The equipment reports of a company",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/equipment": {
+      "get": {
+        "description": "Contract 50. version 0: never saved (the defaults).",
+        "operationId": "findEquipmentSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The settings of the equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "equipment:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 50. With version (409 STALE_UPDATE): the days of «por vencer» (30 to 365) and the summaries.",
+        "operationId": "updateEquipmentSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquipmentSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the settings of the equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-items/import": {
+      "post": {
+        "description": "Contract 50. Template GET /import-templates/EQUIPMENT_ITEMS. dryRun: true only checks; false saves everything or nothing (422 IMPORT_HAS_ERRORS). A name that exists updates the item.",
+        "operationId": "importEquipmentItems",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportEquipmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentImportResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMPORT_HAS_ERRORS (dryRun false): nothing saved, details: { created: 0, updated: 0, errors }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the catalog of equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-photos": {
+      "post": {
+        "description": "Contract 50. JPEG, PNG or WEBP up to 10 MB in the signed folder equipment_photos; then photoFileId in the report or the inspection.",
+        "operationId": "createEquipmentPhotoUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentPhotoUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload URL of a photo",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-receipts/{id}": {
+      "get": {
+        "description": "Contract 50. To print with the template of the fire department: the number, the lines with their sizes and serials, who delivers, who receives and the signature. For its firefighter or who manages its company.",
+        "operationId": "findEquipmentReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A delivery receipt",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-receipts/{id}/signature": {
+      "post": {
+        "description": "Contract 50. With the PIN of the firefighter (its phone, or the one of who manages its company). 422 INVALID_PIN { remainingAttempts } · PIN_NOT_SET; 429 PIN_LOCKED; 409 RECEIPT_ALREADY_SIGNED.",
+        "operationId": "createEquipmentReceiptSignature",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentPinRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond` or `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_PIN { remainingAttempts } · PIN_NOT_SET (422: the session stays)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "PIN_LOCKED { scope, lockedUntil }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign a receipt",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "alerts:respond",
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-receipts-in": {
+      "post": {
+        "description": "Contract 50. Purchase or donation into the store of a station: a quantity, or pieces by serial. Idempotent by id.",
+        "operationId": "createEquipmentIntake",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentIntakeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOperationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Receive equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-transfers": {
+      "post": {
+        "description": "Contract 50. Between stores and vehicles; a vehicle keeps its equipment of contract 10 up to date (and its line in its history). Idempotent by id.",
+        "operationId": "createEquipmentTransfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentTransferRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOperationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Transfer equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-repairs": {
+      "post": {
+        "description": "Contract 50. Pieces (wherever they are), or a quantity of a store that stays not available. Idempotent by id.",
+        "operationId": "createEquipmentRepair",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentRepairRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOperationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send equipment to repair",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-repairs/returns": {
+      "post": {
+        "description": "Contract 50. To the station it left (or returnStationId). Idempotent by id.",
+        "operationId": "createEquipmentRepairReturn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentRepairReturnRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOperationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Back from repair",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-retirements": {
+      "post": {
+        "description": "Contract 50. With its reason: expired, damaged, contaminated, lost or other. Idempotent by id.",
+        "operationId": "createEquipmentRetirement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentRetirementRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOperationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retire equipment",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-units": {
+      "get": {
+        "description": "Contract 50. Of the companies it manages, by station, vehicle, item, person or status.",
+        "operationId": "findAllEquipmentUnits",
+        "parameters": [
+          {
+            "name": "stationId",
+            "required": false,
+            "in": "query",
+            "description": "In its store, or in repair coming back to it",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "firefighterId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/EquipmentStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentUnitResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The pieces by serial",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-units/import": {
+      "post": {
+        "description": "Contract 50. Template GET /import-templates/EQUIPMENT_UNITS: in the store of a station (by name) or assigned by RUT. dryRun: true only checks; false saves everything or nothing (422 IMPORT_HAS_ERRORS).",
+        "operationId": "importEquipmentUnits",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportEquipmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentImportResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMPORT_HAS_ERRORS (dryRun false): nothing saved, details: { created: 0, updated: 0, errors }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the pieces by serial",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-units/{id}": {
+      "get": {
+        "description": "Contract 50. Its card with its history (deliveries, transfers, repairs) and its inspections. For who manages its company or who has it.",
+        "operationId": "findEquipmentUnit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentUnitDetailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A piece",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage",
+          "alerts:respond"
+        ]
+      },
+      "put": {
+        "description": "Contract 50. With version: serial, size, brand, model, dates and the expiry by hand. Where it is changes by the movements.",
+        "operationId": "updateEquipmentUnit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquipmentUnitRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentUnitResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct a piece",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-units/{id}/inspections": {
+      "post": {
+        "description": "Contract 50. PASS, REPAIR (to repair) or RETIRE (retired); the next inspection is calculated. Idempotent by id.",
+        "operationId": "createEquipmentUnitInspection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentInspectionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInspectionResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInspectionResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inspect a piece",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-inspections": {
+      "post": {
+        "description": "Contract 50. «Registrar a varias»: each item idempotent by its id; the ones with a problem go in skipped.",
+        "operationId": "createEquipmentInspections",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentInspectionsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentBatchInspectionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inspect several pieces",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-reports/{id}/resolution": {
+      "post": {
+        "description": "Contract 50. It records what was done (the exchange or the repair go by their routes). Push EQUIPMENT_REPORT_RESOLVED. Again: the same.",
+        "operationId": "createEquipmentReportResolution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveEquipmentReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentReportResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `equipment:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve a report",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "equipment:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-size-sets": {
+      "get": {
+        "description": "Contract 50. «Ropa», «Calzado»…; the archived ones at the end.",
+        "operationId": "findAllEquipmentSizeSets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentSizeSetResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `equipment:manage` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The size sets",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "equipment:manage",
+          "alerts:respond"
+        ]
+      },
+      "post": {
+        "description": "Contract 50. Idempotent by id; the name is unique (409 DUPLICATE_VALUE).",
+        "operationId": "createEquipmentSizeSet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEquipmentSizeSetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSizeSetResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSizeSetResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a size set",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-size-sets/{id}": {
+      "put": {
+        "description": "Contract 50. With version; a size in use can not leave the list.",
+        "operationId": "updateEquipmentSizeSet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquipmentSizeSetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSizeSetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a size set",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-size-sets/{id}/archive": {
+      "post": {
+        "description": "Contract 50. Not offered anymore; what uses it stays.",
+        "operationId": "createEquipmentSizeSetArchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSizeSetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a size set",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/equipment-size-sets/{id}/restore": {
+      "post": {
+        "description": "Contract 50.",
+        "operationId": "createEquipmentSizeSetRestore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentSizeSetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR · FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED · FILE_NOT_UPLOADED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · EQUIPMENT_ITEM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UNIT_NOT_AVAILABLE · SERIAL_DUPLICATE · NOT_ENOUGH_STOCK { available } · ITEM_ARCHIVED · RECEIPT_ALREADY_SIGNED · STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore a size set",
+        "tags": [
+          "Equipment inventory"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
         ]
       }
     },
@@ -30766,7 +33810,7 @@
             }
           },
           "409": {
-            "description": "DUPLICATE_VALUE",
+            "description": "DUPLICATE_VALUE · ITEM_IN_USE (contract 50: tracking with stock) · STALE_UPDATE (with version)",
             "content": {
               "application/json": {
                 "schema": {
@@ -30903,6 +33947,16 @@
           },
           "404": {
             "description": "VEHICLE_NOT_FOUND or EQUIPMENT_ITEM_NOT_FOUND (not in the catalog or archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ITEM_TRACKED_BY_UNIT (contract 50): the pieces by serial move by transfer",
             "content": {
               "application/json": {
                 "schema": {
@@ -33647,6 +36701,10 @@
       "description": ""
     },
     {
+      "name": "Equipment inventory",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -35147,7 +38205,9 @@
           "HYDRANTS",
           "AEDS",
           "COURSES",
-          "COURSE_RECORDS"
+          "COURSE_RECORDS",
+          "EQUIPMENT_ITEMS",
+          "EQUIPMENT_UNITS"
         ]
       },
       "ImportTemplateResponseDto": {
@@ -35672,6 +38732,133 @@
             "description": "Account of the firefighter (auth.users of this fire department). null unlinks it"
           }
         }
+      },
+      "DeactivatedFirefighterResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userCode": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Account (auth.users); null = no account yet (step 7)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan"
+          },
+          "fatherLastName": {
+            "type": "string",
+            "example": "Pérez"
+          },
+          "motherLastName": {
+            "type": "string",
+            "example": "Soto",
+            "nullable": true
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "membershipType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MembershipType"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "rut": {
+            "type": "string",
+            "example": "12.345.678-5",
+            "nullable": true,
+            "description": "Sensitive: null when sensitiveHidden"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+56912345678",
+            "nullable": true,
+            "description": "Sensitive"
+          },
+          "licenseClass": {
+            "example": "F",
+            "nullable": true,
+            "description": "Sensitive",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseClass"
+              }
+            ]
+          },
+          "licenseExpiresOn": {
+            "type": "string",
+            "example": "2027-05-01",
+            "format": "date",
+            "nullable": true,
+            "description": "Sensitive"
+          },
+          "joinedOn": {
+            "type": "string",
+            "example": "2016-03-12",
+            "format": "date",
+            "nullable": true,
+            "description": "Contract 44: the date of joining"
+          },
+          "registryNumber": {
+            "type": "string",
+            "example": "1-0452",
+            "nullable": true,
+            "description": "Contract 44: the number of the registry"
+          },
+          "sensitiveHidden": {
+            "type": "boolean",
+            "description": "true: the user lacks personnel:see-sensitive for this company (show «Oculto»)"
+          },
+          "qualifications": {
+            "description": "Current and future driver qualifications",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualificationResponseDto"
+            }
+          },
+          "specialties": {
+            "description": "Contract 16: of the catalog, with their expiry (valid false: expired)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirefighterSpecialtyResponseDto"
+            }
+          },
+          "equipmentAssigned": {
+            "type": "number",
+            "example": 7,
+            "description": "Contract 50: the pieces of equipment it still has («Tiene 7 piezas de equipo asignadas. Pídele la devolución.»)"
+          }
+        },
+        "required": [
+          "id",
+          "userCode",
+          "name",
+          "fatherLastName",
+          "motherLastName",
+          "companyId",
+          "membershipType",
+          "active",
+          "rut",
+          "phone",
+          "licenseClass",
+          "licenseExpiresOn",
+          "joinedOn",
+          "registryNumber",
+          "sensitiveHidden",
+          "qualifications",
+          "specialties",
+          "equipmentAssigned"
+        ]
       },
       "ImportFirefighterRowRequestDto": {
         "type": "object",
@@ -47586,7 +50773,8 @@
           "agreement.updated",
           "positions.updated",
           "course.updated",
-          "learning.updated"
+          "learning.updated",
+          "equipment.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -55972,6 +59160,2457 @@
           "courseId",
           "rows",
           "materials"
+        ]
+      },
+      "EquipmentPersonSizeResponseDto": {
+        "type": "object",
+        "properties": {
+          "sizeSetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeSet": {
+            "type": "string",
+            "example": "Ropa"
+          },
+          "size": {
+            "type": "string",
+            "example": "L"
+          }
+        },
+        "required": [
+          "sizeSetId",
+          "sizeSet",
+          "size"
+        ]
+      },
+      "EquipmentTracking": {
+        "type": "string",
+        "enum": [
+          "QUANTITY",
+          "UNIT"
+        ]
+      },
+      "EquipmentItemRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Chaquetón estructural"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "example": "EPP"
+          },
+          "unit": {
+            "type": "string",
+            "example": "unidad"
+          },
+          "tracking": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentTracking"
+              }
+            ]
+          },
+          "personal": {
+            "type": "boolean",
+            "description": "Prenda de cargo (EPP)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "unit",
+          "tracking",
+          "personal"
+        ]
+      },
+      "EquipmentStatus": {
+        "type": "string",
+        "enum": [
+          "VALID",
+          "EXPIRING",
+          "EXPIRED",
+          "NO_EXPIRY"
+        ],
+        "description": "In the time zone of the fire department"
+      },
+      "EquipmentInspectionStatus": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "DUE_SOON",
+          "OVERDUE",
+          "NOT_REQUIRED"
+        ],
+        "description": "DUE_SOON: 30 days or less"
+      },
+      "EquipmentLocation": {
+        "type": "string",
+        "enum": [
+          "STATION",
+          "VEHICLE",
+          "FIREFIGHTER",
+          "REPAIR",
+          "RETIRED"
+        ]
+      },
+      "EquipmentPlaceKind": {
+        "type": "string",
+        "enum": [
+          "STATION",
+          "VEHICLE",
+          "FIREFIGHTER",
+          "OUTSIDE"
+        ]
+      },
+      "EquipmentPlaceResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 1ª"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "EquipmentRetireReason": {
+        "type": "string",
+        "enum": [
+          "EXPIRED",
+          "DAMAGED",
+          "CONTAMINATED",
+          "LOST",
+          "OTHER"
+        ]
+      },
+      "EquipmentReportKind": {
+        "type": "string",
+        "enum": [
+          "DAMAGED",
+          "CONTAMINATED",
+          "DOES_NOT_FIT",
+          "LOST",
+          "OTHER"
+        ]
+      },
+      "EquipmentOpenReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReportKind"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "createdAt"
+        ]
+      },
+      "EquipmentUnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item": {
+            "$ref": "#/components/schemas/EquipmentItemRefResponseDto"
+          },
+          "serial": {
+            "type": "string",
+            "example": "LION-2021-004512"
+          },
+          "size": {
+            "type": "string",
+            "nullable": true,
+            "example": "L"
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "manufacturedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "inServiceOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "assignedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "When the person received it"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last valid day (included); null: it does not expire"
+          },
+          "expiresOnOverridden": {
+            "type": "boolean",
+            "description": "expiresOn was corrected by hand"
+          },
+          "status": {
+            "description": "In the time zone of the fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentStatus"
+              }
+            ]
+          },
+          "daysToExpire": {
+            "type": "number",
+            "nullable": true,
+            "example": 1612
+          },
+          "lastInspectionOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "nextInspectionOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "inspection": {
+            "description": "DUE_SOON: 30 days or less",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentInspectionStatus"
+              }
+            ]
+          },
+          "location": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentLocation"
+              }
+            ]
+          },
+          "place": {
+            "nullable": true,
+            "description": "In REPAIR: the station it comes back to",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceResponseDto"
+              }
+            ]
+          },
+          "retiredOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "retireReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentRetireReason"
+              }
+            ]
+          },
+          "openReport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentOpenReportResponseDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unitId",
+          "item",
+          "serial",
+          "size",
+          "brand",
+          "model",
+          "manufacturedOn",
+          "inServiceOn",
+          "assignedOn",
+          "expiresOn",
+          "expiresOnOverridden",
+          "status",
+          "daysToExpire",
+          "lastInspectionOn",
+          "nextInspectionOn",
+          "inspection",
+          "location",
+          "place",
+          "retiredOn",
+          "retireReason",
+          "openReport",
+          "version"
+        ]
+      },
+      "EquipmentPersonQuantityResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Guantes estructurales"
+          },
+          "unit": {
+            "type": "string",
+            "example": "par"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "assignedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "openReport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentOpenReportResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "unit",
+          "quantity",
+          "assignedOn",
+          "openReport"
+        ]
+      },
+      "EquipmentMissingResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Esclavina (monja)"
+          }
+        },
+        "required": [
+          "itemId",
+          "name"
+        ]
+      },
+      "EquipmentReceiptKind": {
+        "type": "string",
+        "enum": [
+          "DELIVERY",
+          "RETURN",
+          "EXCHANGE"
+        ]
+      },
+      "EquipmentReceiptSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "example": "2026-0012"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReceiptKind"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "false: «por firmar»"
+          },
+          "lines": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "at",
+          "signed",
+          "lines"
+        ]
+      },
+      "PersonEquipmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentPersonSizeResponseDto"
+            }
+          },
+          "items": {
+            "description": "The pieces by serial",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentUnitResponseDto"
+            }
+          },
+          "quantities": {
+            "description": "What it has by quantity",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentPersonQuantityResponseDto"
+            }
+          },
+          "missingBasic": {
+            "description": "«Te falta»: the basic equipment it does not have (active ones)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentMissingResponseDto"
+            }
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentReceiptSummaryResponseDto"
+            }
+          },
+          "assignedCount": {
+            "type": "number",
+            "description": "«Tiene 7 piezas de equipo asignadas»"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "active",
+          "sizes",
+          "items",
+          "quantities",
+          "missingBasic",
+          "receipts",
+          "assignedCount"
+        ]
+      },
+      "EquipmentSizeRequestDto": {
+        "type": "object",
+        "properties": {
+          "sizeSetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "size": {
+            "type": "string",
+            "example": "L",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "sizeSetId",
+          "size"
+        ]
+      },
+      "UpdateEquipmentSizesRequestDto": {
+        "type": "object",
+        "properties": {
+          "sizes": {
+            "description": "Only the sets sent change",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSizeRequestDto"
+            }
+          }
+        },
+        "required": [
+          "sizes"
+        ]
+      },
+      "CreateEquipmentReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: the same id again returns the same report"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A piece of mine; or itemId for what I have by quantity"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReportKind"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "photoFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "POST /equipment-photos, already uploaded"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "EquipmentReportPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "EquipmentMovementItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "EquipmentPhotoResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Renew the URL with GET /files/{fileId}/url"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL of 10 minutes"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "url",
+          "urlExpiresAt"
+        ]
+      },
+      "EquipmentReportStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "RESOLVED"
+        ]
+      },
+      "EquipmentReportResolution": {
+        "type": "string",
+        "enum": [
+          "EXCHANGED",
+          "REPAIRED",
+          "RETIRED",
+          "NO_ACTION"
+        ]
+      },
+      "EquipmentReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighter": {
+            "$ref": "#/components/schemas/EquipmentReportPersonResponseDto"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item": {
+            "$ref": "#/components/schemas/EquipmentMovementItemResponseDto"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serial": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReportKind"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "photo": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPhotoResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReportStatus"
+              }
+            ]
+          },
+          "resolution": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReportResolution"
+              }
+            ]
+          },
+          "resolutionNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolvedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "firefighter",
+          "companyId",
+          "item",
+          "unitId",
+          "serial",
+          "kind",
+          "note",
+          "photo",
+          "status",
+          "resolution",
+          "resolutionNote",
+          "resolvedBy",
+          "resolvedAt",
+          "createdAt"
+        ]
+      },
+      "EquipmentReportResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "report": {
+            "$ref": "#/components/schemas/EquipmentReportResponseDto"
+          }
+        },
+        "required": [
+          "created",
+          "report"
+        ]
+      },
+      "EquipmentLineDirection": {
+        "type": "string",
+        "enum": [
+          "OUT",
+          "IN"
+        ],
+        "description": "OUT: delivered to the person; IN: returned"
+      },
+      "EquipmentDeliveryLineRequestDto": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "description": "OUT: delivered to the person; IN: returned",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentLineDirection"
+              }
+            ]
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A piece by serial"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An item by quantity, with quantity"
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The store it leaves or comes back to; the one of the company by default"
+          }
+        },
+        "required": [
+          "direction"
+        ]
+      },
+      "CreateEquipmentDeliveryRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the receipt (of the client, idempotent)"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReceiptKind"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentDeliveryLineRequestDto"
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "pin": {
+            "type": "string",
+            "nullable": true,
+            "description": "The PIN of the firefighter: signed now. Without it: «por firmar»"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "lines"
+        ]
+      },
+      "EquipmentReceiptCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "1ª Bomba Valparaíso"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "EquipmentReceiptPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "registryNumber"
+        ]
+      },
+      "EquipmentReceiptLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serial": {
+            "type": "string",
+            "nullable": true
+          },
+          "size": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentLineDirection"
+              }
+            ]
+          }
+        },
+        "required": [
+          "itemId",
+          "itemName",
+          "unitId",
+          "serial",
+          "size",
+          "quantity",
+          "direction"
+        ]
+      },
+      "EquipmentReceiptResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "example": "2026-0012"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReceiptKind"
+              }
+            ]
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "company": {
+            "$ref": "#/components/schemas/EquipmentReceiptCompanyResponseDto"
+          },
+          "firefighter": {
+            "$ref": "#/components/schemas/EquipmentReceiptPersonResponseDto"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "warnings": {
+            "example": [
+              "SIZE_MISMATCH"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deliveredBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "signed": {
+            "type": "boolean"
+          },
+          "signedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentReceiptLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "tenantName",
+          "company",
+          "firefighter",
+          "note",
+          "warnings",
+          "deliveredBy",
+          "deliveredAt",
+          "signed",
+          "signedAt",
+          "lines"
+        ]
+      },
+      "EquipmentReceiptResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/EquipmentReceiptResponseDto"
+          }
+        },
+        "required": [
+          "created",
+          "receipt"
+        ]
+      },
+      "InventoryMovementKind": {
+        "type": "string",
+        "enum": [
+          "RECEIVE",
+          "DELIVER",
+          "RETURN",
+          "TRANSFER",
+          "REPAIR_OUT",
+          "REPAIR_BACK",
+          "RETIRE",
+          "ADJUST"
+        ]
+      },
+      "EquipmentMovementViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InventoryMovementKind"
+              }
+            ]
+          },
+          "item": {
+            "$ref": "#/components/schemas/EquipmentMovementItemResponseDto"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serial": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "from": {
+            "nullable": true,
+            "description": "null: from outside (purchase)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceResponseDto"
+              }
+            ]
+          },
+          "to": {
+            "nullable": true,
+            "description": "null: outside (repair, retired)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceResponseDto"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "operationId",
+          "kind",
+          "item",
+          "unitId",
+          "serial",
+          "quantity",
+          "from",
+          "to",
+          "reason",
+          "note",
+          "receiptId",
+          "occurredAt",
+          "by"
+        ]
+      },
+      "EquipmentColumnResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "basic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "basic"
+        ]
+      },
+      "EquipmentCellStatus": {
+        "type": "string",
+        "enum": [
+          "VALID",
+          "EXPIRING",
+          "EXPIRED",
+          "NO_EXPIRY",
+          "MISSING",
+          "NOT_ASSIGNED"
+        ],
+        "description": "The worst of its pieces"
+      },
+      "EquipmentCellResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "The worst of its pieces",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentCellStatus"
+              }
+            ]
+          },
+          "size": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "description": "How many pieces or how much it has"
+          },
+          "inspection": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentInspectionStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "itemId",
+          "status",
+          "size",
+          "unitId",
+          "quantity",
+          "inspection"
+        ]
+      },
+      "EquipmentRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registryNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentCellResponseDto"
+            }
+          },
+          "missing": {
+            "type": "number",
+            "description": "Basic items missing"
+          },
+          "alerts": {
+            "type": "number",
+            "description": "Missing, expiring, expired, to inspect or reported"
+          },
+          "assignedCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "registryNumber",
+          "active",
+          "cells",
+          "missing",
+          "alerts",
+          "assignedCount"
+        ]
+      },
+      "CompanyEquipmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentColumnResponseDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentRowResponseDto"
+            }
+          }
+        },
+        "required": [
+          "companyId",
+          "columns",
+          "rows"
+        ]
+      },
+      "EquipmentSizeCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string",
+            "nullable": true
+          },
+          "available": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "size",
+          "available"
+        ]
+      },
+      "EquipmentStockLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tracking": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentTracking"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "There (the pieces in repair apart)"
+          },
+          "unavailable": {
+            "type": "number",
+            "description": "By quantity: not available (in repair or marked in the vehicle)"
+          },
+          "unitsBySize": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSizeCountResponseDto"
+            }
+          },
+          "expiring": {
+            "type": "number",
+            "description": "Pieces expiring or expired"
+          },
+          "inRepair": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "tracking",
+          "unit",
+          "quantity",
+          "unavailable",
+          "unitsBySize",
+          "expiring",
+          "inRepair"
+        ]
+      },
+      "EquipmentStockPlaceResponseDto": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentStockLineResponseDto"
+            }
+          }
+        },
+        "required": [
+          "placeId",
+          "kind",
+          "name",
+          "lines"
+        ]
+      },
+      "EquipmentSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "expiringDays": {
+            "type": "number",
+            "example": 90
+          },
+          "notifyCompany": {
+            "type": "boolean"
+          },
+          "inspectionSummary": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "description": "0: never saved (the defaults)"
+          }
+        },
+        "required": [
+          "expiringDays",
+          "notifyCompany",
+          "inspectionSummary",
+          "version"
+        ]
+      },
+      "UpdateEquipmentSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "0: never saved"
+          },
+          "expiringDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 365,
+            "example": 90
+          },
+          "notifyCompany": {
+            "type": "boolean",
+            "description": "The daily summary of expiring and expired to who manages each company"
+          },
+          "inspectionSummary": {
+            "type": "boolean",
+            "description": "The summary of the inspections the day 1"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ImportEquipmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "description": "true: only checks; false: saves everything or nothing (422 IMPORT_HAS_ERRORS)"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The rows of the template, by field; «row» for the errors"
+          }
+        },
+        "required": [
+          "dryRun",
+          "rows"
+        ]
+      },
+      "EquipmentImportErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number"
+          },
+          "field": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "EquipmentImportResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number"
+          },
+          "updated": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentImportErrorResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "created",
+          "updated",
+          "errors"
+        ]
+      },
+      "EquipmentPhotoContentType": {
+        "type": "string",
+        "enum": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
+      "EquipmentPhotoUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPhotoContentType"
+              }
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 812345,
+            "description": "Up to 10 MB (400 FILE_TOO_LARGE { maxBytes })"
+          },
+          "name": {
+            "type": "string",
+            "example": "chaqueton.jpg",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes",
+          "name"
+        ]
+      },
+      "EquipmentUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "EquipmentPinRequestDto": {
+        "type": "object",
+        "properties": {
+          "pin": {
+            "type": "string",
+            "example": "4821",
+            "description": "The PIN of the firefighter (the one of the kiosk and the report)"
+          }
+        },
+        "required": [
+          "pin"
+        ]
+      },
+      "EquipmentNewUnitRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client"
+          },
+          "serial": {
+            "type": "string",
+            "example": "LION-2021-004512",
+            "maxLength": 60
+          },
+          "size": {
+            "type": "string",
+            "nullable": true,
+            "example": "L",
+            "description": "One of the size set of the item"
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "manufacturedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "inServiceOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Without it, the day it is first delivered"
+          }
+        },
+        "required": [
+          "id",
+          "serial"
+        ]
+      },
+      "CreateEquipmentIntakeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "description": "By quantity"
+          },
+          "units": {
+            "description": "By piece",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentNewUnitRequestDto"
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Compra 2026, factura 1234"
+          }
+        },
+        "required": [
+          "id",
+          "stationId",
+          "itemId"
+        ]
+      },
+      "EquipmentOperationResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean",
+            "description": "false: the same id again"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentMovementViewResponseDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "operationId",
+          "movements"
+        ]
+      },
+      "EquipmentPlaceRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "STATION or VEHICLE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "CreateEquipmentTransferRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "from": {
+            "$ref": "#/components/schemas/EquipmentPlaceRequestDto"
+          },
+          "to": {
+            "$ref": "#/components/schemas/EquipmentPlaceRequestDto"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "itemId"
+        ]
+      },
+      "CreateEquipmentRepairRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "unitIds": {
+            "description": "Pieces; or stationId, itemId and quantity",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "CreateEquipmentRepairReturnRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "unitIds": {
+            "description": "Pieces; or stationId, itemId and quantity",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "returnStationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Pieces: another station than the one they left"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "CreateEquipmentRetirementRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "unitIds": {
+            "description": "Pieces; or stationId, itemId and quantity",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentRetireReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ]
+      },
+      "EquipmentInspectionResult": {
+        "type": "string",
+        "enum": [
+          "PASS",
+          "REPAIR",
+          "RETIRE"
+        ]
+      },
+      "EquipmentInspectionViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentInspectionResult"
+              }
+            ]
+          },
+          "inspectedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "photo": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPhotoResponseDto"
+              }
+            ]
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "inspectedOn",
+          "note",
+          "photo",
+          "by"
+        ]
+      },
+      "EquipmentUnitDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item": {
+            "$ref": "#/components/schemas/EquipmentItemRefResponseDto"
+          },
+          "serial": {
+            "type": "string",
+            "example": "LION-2021-004512"
+          },
+          "size": {
+            "type": "string",
+            "nullable": true,
+            "example": "L"
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "manufacturedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "inServiceOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "assignedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "When the person received it"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last valid day (included); null: it does not expire"
+          },
+          "expiresOnOverridden": {
+            "type": "boolean",
+            "description": "expiresOn was corrected by hand"
+          },
+          "status": {
+            "description": "In the time zone of the fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentStatus"
+              }
+            ]
+          },
+          "daysToExpire": {
+            "type": "number",
+            "nullable": true,
+            "example": 1612
+          },
+          "lastInspectionOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "nextInspectionOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "inspection": {
+            "description": "DUE_SOON: 30 days or less",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentInspectionStatus"
+              }
+            ]
+          },
+          "location": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentLocation"
+              }
+            ]
+          },
+          "place": {
+            "nullable": true,
+            "description": "In REPAIR: the station it comes back to",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentPlaceResponseDto"
+              }
+            ]
+          },
+          "retiredOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "retireReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentRetireReason"
+              }
+            ]
+          },
+          "openReport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentOpenReportResponseDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "history": {
+            "description": "The newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentMovementViewResponseDto"
+            }
+          },
+          "inspections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentInspectionViewResponseDto"
+            }
+          }
+        },
+        "required": [
+          "unitId",
+          "item",
+          "serial",
+          "size",
+          "brand",
+          "model",
+          "manufacturedOn",
+          "inServiceOn",
+          "assignedOn",
+          "expiresOn",
+          "expiresOnOverridden",
+          "status",
+          "daysToExpire",
+          "lastInspectionOn",
+          "nextInspectionOn",
+          "inspection",
+          "location",
+          "place",
+          "retiredOn",
+          "retireReason",
+          "openReport",
+          "version",
+          "history",
+          "inspections"
+        ]
+      },
+      "UpdateEquipmentUnitRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "serial": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "size": {
+            "type": "string",
+            "nullable": true
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "manufacturedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "inServiceOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expiresOnOverride": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The expiry by hand (it rules over the catalog); null: calculated again"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CreateEquipmentInspectionRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "result": {
+            "description": "REPAIR sends it to repair; RETIRE retires it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentInspectionResult"
+              }
+            ]
+          },
+          "inspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Today by default"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "photoFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "retireReason": {
+            "nullable": true,
+            "description": "With RETIRE (DAMAGED by default)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentRetireReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "result"
+        ]
+      },
+      "EquipmentInspectionResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "unit": {
+            "description": "With its next inspection",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentUnitResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "created",
+          "unit"
+        ]
+      },
+      "EquipmentBatchInspectionItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "result": {
+            "description": "REPAIR sends it to repair; RETIRE retires it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentInspectionResult"
+              }
+            ]
+          },
+          "inspectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Today by default"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "photoFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "retireReason": {
+            "nullable": true,
+            "description": "With RETIRE (DAMAGED by default)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentRetireReason"
+              }
+            ]
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "unitId"
+        ]
+      },
+      "CreateEquipmentInspectionsRequestDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentBatchInspectionItemRequestDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "EquipmentSkippedInspectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "UNIT_NOT_AVAILABLE",
+            "description": "NOT_FOUND · PERMISSION_DENIED · UNIT_NOT_AVAILABLE · ID_CONFLICT"
+          }
+        },
+        "required": [
+          "id",
+          "unitId",
+          "code"
+        ]
+      },
+      "EquipmentBatchInspectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "existing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSkippedInspectionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "existing",
+          "skipped"
+        ]
+      },
+      "ResolveEquipmentReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentReportResolution"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "resolution"
+        ]
+      },
+      "EquipmentSizeSetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ropa"
+          },
+          "sizes": {
+            "example": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sizes",
+          "archived",
+          "version"
+        ]
+      },
+      "CreateEquipmentSizeSetRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client (idempotent)"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ropa",
+            "maxLength": 40
+          },
+          "sizes": {
+            "example": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ],
+            "description": "In order, distinct",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sizes"
+        ]
+      },
+      "EquipmentSizeSetResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "sizeSet": {
+            "$ref": "#/components/schemas/EquipmentSizeSetResponseDto"
+          }
+        },
+        "required": [
+          "created",
+          "sizeSet"
+        ]
+      },
+      "UpdateEquipmentSizeSetRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "sizes": {
+            "description": "A size in use can not leave the list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version"
         ]
       },
       "CreateLearningAttemptRequestDto": {
@@ -73110,6 +78749,36 @@
           "maintenanceRequested"
         ]
       },
+      "EquipmentItemSizeSetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ropa"
+          },
+          "sizes": {
+            "example": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sizes"
+        ]
+      },
       "EquipmentItemResponseDto": {
         "type": "object",
         "properties": {
@@ -73138,6 +78807,46 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "tracking": {
+            "description": "QUANTITY (as contract 10) or UNIT: each piece by serial",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentTracking"
+              }
+            ]
+          },
+          "personal": {
+            "type": "boolean",
+            "description": "Prenda de cargo (EPP): delivered to a person"
+          },
+          "lifeMonths": {
+            "type": "number",
+            "nullable": true,
+            "example": 120,
+            "description": "From the manufacture (or the service); null: it does not expire"
+          },
+          "inspectionMonths": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Only UNIT; null: without inspection"
+          },
+          "sizeSet": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentItemSizeSetResponseDto"
+              }
+            ]
+          },
+          "basic": {
+            "type": "boolean",
+            "description": "Basic equipment of every active firefighter"
+          },
+          "version": {
+            "type": "number",
+            "description": "For 409 STALE_UPDATE (PATCH with version)"
           }
         },
         "required": [
@@ -73146,7 +78855,14 @@
           "category",
           "unit",
           "quickReport",
-          "archivedAt"
+          "archivedAt",
+          "tracking",
+          "personal",
+          "lifeMonths",
+          "inspectionMonths",
+          "sizeSet",
+          "basic",
+          "version"
         ]
       },
       "CreateEquipmentItemRequestDto": {
@@ -73172,6 +78888,44 @@
           "quickReport": {
             "type": "boolean",
             "description": "Reported the most (cylinders, motor pumps, hoses): first and with big − / + buttons"
+          },
+          "tracking": {
+            "description": "QUANTITY by default; UNIT: each piece by serial (409 ITEM_IN_USE to change it with stock)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentTracking"
+              }
+            ]
+          },
+          "personal": {
+            "type": "boolean",
+            "description": "Prenda de cargo (EPP): delivered to a person"
+          },
+          "lifeMonths": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 360,
+            "example": 120,
+            "description": "From the manufacture (or the service); null: it does not expire"
+          },
+          "inspectionMonths": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 60,
+            "example": 12,
+            "description": "Only UNIT"
+          },
+          "sizeSetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The size set (GET /equipment-size-sets)"
+          },
+          "basic": {
+            "type": "boolean",
+            "description": "Basic equipment of every active firefighter (only personal)"
           }
         },
         "required": [
@@ -73205,6 +78959,48 @@
           "archived": {
             "type": "boolean",
             "description": "true archives it (not offered to new vehicles); false brings it back"
+          },
+          "tracking": {
+            "description": "QUANTITY by default; UNIT: each piece by serial (409 ITEM_IN_USE to change it with stock)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentTracking"
+              }
+            ]
+          },
+          "personal": {
+            "type": "boolean",
+            "description": "Prenda de cargo (EPP): delivered to a person"
+          },
+          "lifeMonths": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 360,
+            "example": 120,
+            "description": "From the manufacture (or the service); null: it does not expire"
+          },
+          "inspectionMonths": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 60,
+            "example": 12,
+            "description": "Only UNIT"
+          },
+          "sizeSetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The size set (GET /equipment-size-sets)"
+          },
+          "basic": {
+            "type": "boolean",
+            "description": "Basic equipment of every active firefighter (only personal)"
+          },
+          "version": {
+            "type": "number",
+            "description": "Contract 50: with it, 409 STALE_UPDATE if someone else changed the item"
           }
         }
       },

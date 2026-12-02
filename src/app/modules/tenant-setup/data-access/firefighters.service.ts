@@ -41,8 +41,9 @@ export class FirefightersService {
     return this.#api.invoke(updateFirefighter, { id: firefighterId, body: input });
   }
   /** Desactivar termina hoy sus habilitaciones; la historia queda. */
-  setActive(firefighterId: string, active: boolean): Observable<FirefighterDto> {
-    return this.#api.invoke(active ? reactivateFirefighter : deactivateFirefighter, { id: firefighterId });
+  /** Contrato 50: al desactivar trae `equipmentAssigned`, las piezas de equipo que aún tiene (no bloquea). */
+  setActive(firefighterId: string, active: boolean): Observable<FirefighterDto & { equipmentAssigned?: number }> {
+    return active ? this.#api.invoke(reactivateFirefighter, { id: firefighterId }) : this.#api.invoke(deactivateFirefighter, { id: firefighterId });
   }
   /** Avisos LICENSE_EXPIRED / LICENSE_MISSING: se guarda igual. `validTo` es exclusivo; `null` = sin término. */
   addQualification(firefighterId: string, vehicleId: string, validFrom: string, validTo: string | null): Observable<WithWarnings<DriverQualificationDto>> {
