@@ -24,6 +24,9 @@ const routes: Routes = [
       // La hoja de servicios del voluntario y la asistencia de la compañía (contrato 44).
       { path: 'service-record', loadChildren: () => import('../service-record/service-record.routes').then((m) => m.SERVICE_RECORD_ROUTES) },
       { path: 'attendance', loadChildren: () => import('../service-record/service-record.routes').then((m) => m.ATTENDANCE_ROUTES) },
+      // Cursos y certificaciones (contrato 48).
+      { path: 'my-courses', loadChildren: () => import('../courses/courses.routes').then((m) => m.MY_COURSES_ROUTES) },
+      { path: 'company-courses', loadChildren: () => import('../courses/courses.routes').then((m) => m.COMPANY_COURSES_ROUTES) },
       // Citaciones y comunicados (contrato 45).
       { path: 'meetings', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.MEETING_ROUTES) },
       { path: 'notices', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.NOTICE_ROUTES) },

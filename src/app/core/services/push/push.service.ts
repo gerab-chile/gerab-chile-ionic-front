@@ -30,7 +30,13 @@ const MINUTES_PUSH: ReadonlySet<string> = new Set<MinutesPush>(['AGREEMENT_ASSIG
 /** Cargos y subrogancias (contrato 47), con tono normal. */
 type PositionPush = 'POSITION_ASSIGNED' | 'ACTING_ASSIGNED' | 'ACTING_ENDING' | 'POSITION_VACANT';
 const POSITION_PUSH: ReadonlySet<string> = new Set<PositionPush>(['POSITION_ASSIGNED', 'ACTING_ASSIGNED', 'ACTING_ENDING', 'POSITION_VACANT']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush; kind?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+/** Cursos y certificaciones (contrato 48), con tono normal. */
+type CoursePush = 'COURSE_EXPIRING' | 'COURSE_EXPIRED' | 'COURSE_TO_VALIDATE' | 'COURSE_VALIDATED' | 'COURSES_MONTHLY_SUMMARY';
+const COURSE_PUSH: ReadonlySet<string> = new Set<CoursePush>(['COURSE_EXPIRING', 'COURSE_EXPIRED', 'COURSE_TO_VALIDATE', 'COURSE_VALIDATED', 'COURSES_MONTHLY_SUMMARY']);
+/** Estudio de los cursos (contrato 49): llevan `courseId` y abren el curso para estudiar. */
+type LearningPush = 'LEARNING_ASSIGNED' | 'LEARNING_DUE' | 'LEARNING_MATERIAL_UPDATED' | 'LEARNING_REMINDER' | 'LEARNING_PASSED';
+const LEARNING_PUSH: ReadonlySet<string> = new Set<LearningPush>(['LEARNING_ASSIGNED', 'LEARNING_DUE', 'LEARNING_MATERIAL_UPDATED', 'LEARNING_REMINDER', 'LEARNING_PASSED']);
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush; kind?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -143,6 +149,9 @@ export class PushService {
       this.#whoami.refetch().subscribe();
       return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de cargos.', data.type === 'POSITION_VACANT' || data.type === 'ACTING_ENDING' ? 'warning' : 'success');
     }
+    // Contrato 48: cursos por vencer, vencidos, por validar, revisados y el resumen mensual. Con su texto.
+    if (data.type && LEARNING_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de estudio.', data.type === 'LEARNING_DUE' || data.type === 'LEARNING_MATERIAL_UPDATED' ? 'warning' : 'success');
+    if (data.type && COURSE_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de cursos.', data.type === 'COURSE_EXPIRED' || data.type === 'COURSE_EXPIRING' ? 'warning' : 'success');
     // Contrato 41: cambió la dirección de la emergencia a la que vas directo. La pantalla de la alerta ya muestra la nueva.
     if (data.type === 'INCIDENT_ADDRESS_CHANGED') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Cambió la dirección de la emergencia.', 'warning');
     // Contrato 40: la contingencia declarada, con otro grado o terminada (a los oficiales). Con su texto.
@@ -207,6 +216,13 @@ export class PushService {
     // Contrato 47: la vacante abre el cargo; lo demás, «Mis cargos» en el perfil.
     if (data.type === 'POSITION_VACANT') void this.#router.navigate(['/admin/positions'], data.roleCode ? { queryParams: { code: data.roleCode } } : {});
     else if (data.type && POSITION_PUSH.has(data.type)) void this.#router.navigate(['/profile'], { fragment: 'my-positions' });
+    // Contrato 48: lo del voluntario abre «Mis cursos»; lo de la compañía, «Cursos» (por validar o la tabla).
+    if (data.type === 'COURSE_TO_VALIDATE') void this.#router.navigate(['/company-courses'], { queryParams: { tab: 'pending' } });
+    else if (data.type === 'COURSES_MONTHLY_SUMMARY' || (data.type === 'COURSE_EXPIRED' && data.companyId && !data.firefighterCourseId)) void this.#router.navigate(['/company-courses']);
+    else if (data.type && COURSE_PUSH.has(data.type)) void this.#router.navigate(['/my-courses']);
+    // Contrato 49: el curso para estudiar; sin id, «Mis cursos › Estudiar».
+    if (data.type === 'LEARNING_PASSED') void this.#router.navigate(['/my-courses']);
+    else if (data.type && LEARNING_PUSH.has(data.type)) void this.#router.navigate(data.courseId ? ['/my-courses/study', data.courseId] : ['/my-courses'], data.courseId ? {} : { queryParams: { tab: 'study' } });
     // Contrato 45: la citación o el comunicado; sin id, la pestaña «Citaciones».
     if (data.type === 'NOTICE') void this.#router.navigate(data.noticeId ? ['/notices', data.noticeId] : ['/meetings']);
     else if (data.type && MEETING_PUSH.has(data.type)) void this.#router.navigate(data.meetingId ? ['/meetings', data.meetingId] : ['/meetings']);

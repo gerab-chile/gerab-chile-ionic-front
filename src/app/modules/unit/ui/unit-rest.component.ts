@@ -27,7 +27,7 @@ import { UnitMapComponent } from './unit-map.component';
       </div>
 
       @if (state.vehicle.status === 'OUT_OF_SERVICE') {
-        <app-notice variant="warning" title="Fuera de servicio">{{ state.vehicle.outOfServiceReason ?? 'Sin motivo informado.' }}</app-notice>
+        <app-notice variant="warning" icon="truck" title="Fuera de servicio">{{ state.vehicle.outOfServiceReason ?? 'Sin motivo informado.' }}</app-notice>
       }
 
       <ul class="flex flex-col gap-3">
@@ -54,7 +54,7 @@ import { UnitMapComponent } from './unit-map.component';
             </button>
           </li>
         } @empty {
-          <li><app-notice variant="warning">No hay maquinistas habilitados para {{ state.vehicle.code }}. Se habilitan en el paso «Carros» de la configuración.</app-notice></li>
+          <li><app-notice variant="warning" icon="truck">No hay maquinistas habilitados para {{ state.vehicle.code }}. Se habilitan en el paso «Carros» de la configuración.</app-notice></li>
         }
       </ul>
 

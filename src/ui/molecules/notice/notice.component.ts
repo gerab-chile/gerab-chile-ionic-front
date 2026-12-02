@@ -5,7 +5,7 @@ import { IconComponent } from '../../atoms';
 export type NoticeVariant = 'warning' | 'critical' | 'success' | 'info';
 
 const VARIANTS: Record<NoticeVariant, { box: string; icon: string; name: string }> = {
-  warning: { box: 'bg-warning-muted border-warning/40', icon: 'text-warning', name: 'truck' },
+  warning: { box: 'bg-warning-muted border-warning/40', icon: 'text-warning', name: 'circle-alert' },
   critical: { box: 'bg-primary-muted border-accent/40', icon: 'text-accent', name: 'triangle-alert' },
   success: { box: 'bg-success-muted border-success/40', icon: 'text-success', name: 'circle-check' },
   info: { box: 'bg-info-muted border-info/40', icon: 'text-info', name: 'info' },

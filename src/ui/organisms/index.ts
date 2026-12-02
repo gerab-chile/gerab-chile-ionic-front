@@ -10,3 +10,4 @@ export * from './import-review';
 export * from './central-header';
 export * from './map';
 export * from './unit-header';
+export * from './pdf-viewer';

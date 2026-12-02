@@ -205,7 +205,7 @@
     @if ($sheet()?.vehicle; as vehicle) {
       <div class="border-border flex flex-col gap-3 border-t pt-4">
         @if (vehicle.status === 'OUT_OF_SERVICE') {
-          <app-notice variant="warning" title="Fuera de servicio">{{ vehicle.outOfServiceReason }}</app-notice>
+          <app-notice variant="warning" icon="truck" title="Fuera de servicio">{{ vehicle.outOfServiceReason }}</app-notice>
           <div><button app-button type="button" variant="tonal" (click)="returnToService(vehicle)">Volver al servicio</button></div>
         } @else {
           <app-field label="Dejar fuera de servicio" for="vehicle-oos" hint="Escribe el motivo: panne, mantención, revisión técnica." [error]="fieldError('outOfServiceReason')">

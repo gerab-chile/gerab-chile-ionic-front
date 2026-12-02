@@ -73,7 +73,7 @@ const FIREFIGHTER_COLUMNS = {
   specialties: ['especialidades', 'especialidad'],
 };
 /** Contrato 16 · una especialidad del voluntario mientras se edita (`validTo` vacío: sin vencimiento). */
-type FirefighterSpecialtyDraft = Readonly<{ specialtyId: string; name: string; validTo: string }>;
+type FirefighterSpecialtyDraft = Readonly<{ specialtyId: string; name: string; validTo: string; source?: 'MANUAL' | 'COURSE' }>;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Paso 4 · Voluntarios y habilitaciones de maquinista por carro (contrato 02, etapa C). */
@@ -251,7 +251,7 @@ export class FirefightersStepComponent {
     if (firefighter?.sensitiveHidden) this.form.controls.rut.disable();
     else this.form.controls.rut.enable();
     this.qualificationForm.reset({ vehicleId: '', validFrom: today() });
-    this.$ffSpecialties.set((firefighter?.specialties ?? []).map((s) => ({ specialtyId: s.id, name: s.name, validTo: s.validTo ?? '' })));
+    this.$ffSpecialties.set((firefighter?.specialties ?? []).map((s) => ({ specialtyId: s.id, name: s.name, validTo: s.validTo ?? '', source: s.source })));
     this.#initialSpecialties = JSON.stringify(this.$ffSpecialties());
     this.$specialtyToAdd.set('');
     this.$error.set(null);

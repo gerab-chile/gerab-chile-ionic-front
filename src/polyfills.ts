@@ -50,3 +50,13 @@ import 'zone.js' // Included with Angular CLI.
 /***************************************************************************************************
  * APPLICATION IMPORTS
  */
+
+/**
+ * `Promise.try` (ES2025): lo usa pdf.js 6 (vista previa de PDF, contrato 49). La `Promise` de zone.js no lo trae, ni los
+ * WebView de Android más antiguos. Va después de zone.js para que quede sobre su `Promise`.
+ */
+type PromiseWithTry = PromiseConstructor & { try?: <T>(fn: (...args: unknown[]) => T | PromiseLike<T>, ...args: unknown[]) => Promise<T> };
+const promiseCtor = Promise as PromiseWithTry;
+if (typeof promiseCtor.try !== 'function') {
+  promiseCtor.try = <T>(fn: (...args: unknown[]) => T | PromiseLike<T>, ...args: unknown[]) => new Promise<T>((resolve) => resolve(fn(...args)));
+}

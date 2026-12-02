@@ -1,4 +1,9 @@
 import {
+  LucideEyeOff,
+  LucideChevronUp,
+  LucideZoomIn,
+  LucideZoomOut,
+  LucideBookOpen,
   LucideSend,
   LucidePaperclip,
   LucideAward,
@@ -136,6 +141,9 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideZoomIn,
+      LucideZoomOut,
+      LucideBookOpen,
       LucideSend,
       LucidePaperclip,
       LucideAward,
@@ -202,6 +210,8 @@ export function provideAppIcons() {
       LucideUpload,
       LucideDownload,
       LucideChevronDown,
+      LucideEyeOff,
+      LucideChevronUp,
       LucideUser,
       LucideUsers,
       LucideVolume2,

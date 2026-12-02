@@ -110,6 +110,14 @@ export const PERMISSIONS = {
   POSITIONS: {
     MANAGE: 'positions:manage',
   },
+  /** Validar y registrar cursos de la compañía (contrato 48). */
+  COURSES: {
+    MANAGE: 'courses:manage',
+  },
+  /** Estudio de los cursos (contrato 49): lecciones, material, publicar y asignar en todo el cuerpo. */
+  LEARNING: {
+    MANAGE: 'learning:manage',
+  },
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */

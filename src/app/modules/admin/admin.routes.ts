@@ -3,6 +3,9 @@ import { AEDS_ACCESS, HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_AC
 import { AedsComponent } from './pages/aeds/aeds.component';
 import { AttendanceSettingsComponent } from './pages/attendance/attendance-settings.component';
 import { PositionsComponent } from './pages/positions/positions.component';
+import { CoursesCatalogComponent } from './pages/courses/courses-catalog.component';
+import { LearningContentComponent } from './pages/courses/content/learning-content.component';
+import { LearningSpacesComponent } from './pages/courses/content/learning-spaces.component';
 import { HydrantsComponent } from './pages/hydrants/hydrants.component';
 import { PremisesComponent } from './pages/premises/premises.component';
 import { ModulesComponent } from './pages/modules/modules.component';
@@ -64,6 +67,21 @@ const routes: Routes = [
     canActivate: [permissionGuard],
     data: { permission: PERMISSIONS.POSITIONS.MANAGE },
   },
+  {
+    // El catálogo de cursos y los avisos de vencimiento (contrato 48).
+    path: 'courses',
+    component: CoursesCatalogComponent,
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
+    // El material de estudio de cada curso (contrato 49).
+    path: 'learning',
+    component: LearningSpacesComponent,
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.LEARNING.MANAGE },
+  },
+  { path: 'learning/:courseId', component: LearningContentComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.LEARNING.MANAGE } },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];
 
