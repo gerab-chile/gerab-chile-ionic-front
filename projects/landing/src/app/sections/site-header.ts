@@ -69,6 +69,7 @@ export class SiteHeader {
     { href: '#problema', label: 'El problema' },
     { href: '#como-funciona', label: 'Cómo funciona' },
     { href: '#modulos', label: 'Módulos' },
+    { href: '#administracion', label: 'Administración' },
     { href: '#claves', label: 'Claves' },
     { href: '#hoja-de-ruta', label: 'Hoja de ruta' },
     { href: '#preguntas', label: 'Preguntas' },

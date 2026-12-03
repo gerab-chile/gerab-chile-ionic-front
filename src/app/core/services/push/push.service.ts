@@ -38,7 +38,9 @@ type LearningPush = 'LEARNING_ASSIGNED' | 'LEARNING_DUE' | 'LEARNING_MATERIAL_UP
 const LEARNING_PUSH: ReadonlySet<string> = new Set<LearningPush>(['LEARNING_ASSIGNED', 'LEARNING_DUE', 'LEARNING_MATERIAL_UPDATED', 'LEARNING_REMINDER', 'LEARNING_PASSED']);
 type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_EXPIRED' | 'EQUIPMENT_INSPECTION_DUE' | 'EQUIPMENT_REPORTED' | 'EQUIPMENT_REPORT_RESOLVED';
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush; kind?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
+const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -153,6 +155,8 @@ export class PushService {
     }
     // Contrato 48: cursos por vencer, vencidos, por validar, revisados y el resumen mensual. Con su texto.
     if (data.type && LEARNING_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de estudio.', data.type === 'LEARNING_DUE' || data.type === 'LEARNING_MATERIAL_UPDATED' ? 'warning' : 'success');
+    // Contrato 51: pagos de cuotas informados y revisados, recordatorio de cuotas y rendiciones por vencer. Con su texto.
+    if (data.type && TREASURY_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de tesorería.', data.type === 'DUES_PAYMENT_CONFIRMED' ? 'success' : 'warning');
     // Contrato 50: equipo entregado, por vencer, vencido, inspecciones del mes y problemas reportados. Con su texto.
     if (data.type && EQUIPMENT_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de equipo.', data.type === 'EQUIPMENT_DELIVERED' || data.type === 'EQUIPMENT_REPORT_RESOLVED' ? 'success' : 'warning');
     if (data.type && COURSE_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de cursos.', data.type === 'COURSE_EXPIRED' || data.type === 'COURSE_EXPIRING' ? 'warning' : 'success');
@@ -227,6 +231,10 @@ export class PushService {
     // Contrato 49: el curso para estudiar; sin id, «Mis cursos › Estudiar».
     if (data.type === 'LEARNING_PASSED') void this.#router.navigate(['/my-courses']);
     else if (data.type && LEARNING_PUSH.has(data.type)) void this.#router.navigate(data.courseId ? ['/my-courses/study', data.courseId] : ['/my-courses'], data.courseId ? {} : { queryParams: { tab: 'study' } });
+    // Contrato 51: lo del tesorero abre la tesorería (pagos por revisar o el fondo); lo del voluntario, «Mis cuotas».
+    if (data.type === 'DUES_PAYMENT_REPORTED') void this.#router.navigate(['/treasury'], { queryParams: { tab: 'dues', ...(data.treasuryId ? { treasury: data.treasuryId } : {}) } });
+    else if (data.type === 'FUND_REPORT_DUE') void this.#router.navigate(data.fundId ? ['/treasury/funds', data.fundId] : ['/treasury'], data.fundId ? {} : { queryParams: { tab: 'funds' } });
+    else if (data.type && TREASURY_PUSH.has(data.type)) void this.#router.navigate(['/my-dues']);
     // Contrato 50: lo del voluntario abre «Mi equipo»; lo de la compañía, «Equipo» en su pestaña.
     if (data.type === 'EQUIPMENT_REPORTED') void this.#router.navigate(['/company-equipment'], { queryParams: { tab: 'reports', ...(data.companyId ? { company: data.companyId } : {}) } });
     else if (data.type === 'EQUIPMENT_INSPECTION_DUE') void this.#router.navigate(['/company-equipment'], { queryParams: { tab: 'inspections', ...(data.month ? { month: data.month } : {}), ...(data.companyId ? { company: data.companyId } : {}) } });

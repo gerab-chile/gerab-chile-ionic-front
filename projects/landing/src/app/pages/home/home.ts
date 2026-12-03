@@ -5,6 +5,7 @@ import { Contact } from '../../sections/contact';
 import { Faq } from '../../sections/faq';
 import { Hero } from '../../sections/hero';
 import { HowItWorks } from '../../sections/how-it-works';
+import { Management } from '../../sections/management';
 import { Modules } from '../../sections/modules';
 import { Origin } from '../../sections/origin';
 import { Problem } from '../../sections/problem';
@@ -26,6 +27,7 @@ import { startLandingEffects } from '../../ui/effects';
     Problem,
     HowItWorks,
     Modules,
+    Management,
     Codes,
     Capacity,
     Roadmap,
@@ -48,6 +50,7 @@ import { startLandingEffects } from '../../ui/effects';
       <lnd-problem />
       <lnd-how-it-works />
       <lnd-modules />
+      <lnd-management />
       <lnd-codes />
       <lnd-capacity />
       <lnd-roadmap />

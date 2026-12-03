@@ -88,6 +88,13 @@ const routes: Routes = [
     canActivate: [permissionGuard],
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
+  {
+    // Ajustes de la tesorería, categorías y todas las tesorerías (contrato 51).
+    path: 'treasury',
+    loadComponent: () => import('./pages/treasury/treasury-admin.component').then((m) => m.TreasuryAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
   { path: 'learning/:courseId', component: LearningContentComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.LEARNING.MANAGE } },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

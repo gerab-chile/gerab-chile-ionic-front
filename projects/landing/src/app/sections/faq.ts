@@ -57,6 +57,10 @@ export class Faq {
       a: 'Sí. Partimos de la plantilla del Consejo de Comandantes de la Región Metropolitana y cada cuerpo ajusta sus claves, subclaves y lo que hace cada una al despacharse.',
     },
     {
+      q: '¿Sirve también para la administración?',
+      a: 'Sí. La hoja de servicios, las citaciones y actas, los cargos, los cursos, el equipo personal y la tesorería usan los mismos datos de las emergencias, así que la asistencia y los vencimientos se calculan solos.',
+    },
+    {
       q: '¿Hay que comprar equipos?',
       a: 'No para empezar. Funciona en los celulares de los voluntarios, en un computador para la central y en tablets Android para los carros.',
     },

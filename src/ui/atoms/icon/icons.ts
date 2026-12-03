@@ -1,4 +1,9 @@
 import {
+  LucideWallet,
+  LucideBanknote,
+  LucideReceipt,
+  LucideLockKeyhole,
+  LucideLockOpen,
   LucideShirt,
   LucideHardHat,
   LucideWarehouse,
@@ -147,6 +152,11 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideWallet,
+      LucideBanknote,
+      LucideReceipt,
+      LucideLockKeyhole,
+      LucideLockOpen,
       LucideShirt,
       LucideHardHat,
       LucideWarehouse,

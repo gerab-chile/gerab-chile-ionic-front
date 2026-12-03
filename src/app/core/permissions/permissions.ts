@@ -122,6 +122,11 @@ export const PERMISSIONS = {
   EQUIPMENT: {
     MANAGE: 'equipment:manage',
   },
+  /** Tesorería y rendiciones (contrato 51): `see` es de solo lectura (director, capitán, superintendente). */
+  TREASURY: {
+    MANAGE: 'treasury:manage',
+    SEE: 'treasury:see',
+  },
 } as const;
 
 /** Quién abre el tablero de una búsqueda (`GET /incidents/{id}/search`, contrato 24). */

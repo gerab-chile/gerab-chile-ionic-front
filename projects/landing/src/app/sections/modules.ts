@@ -92,7 +92,7 @@ export class Modules {
     { value: 1, unit: 'toque', text: 'para salir a una emergencia, en el celular o en la tablet.' },
     { value: 20, unit: 's', text: 'para el SMS de respaldo si el voluntario no confirma la alarma.' },
     { value: 150, unit: 'm', text: 'radio para avisar de un llamado duplicado en la última hora.' },
-    { value: 10, unit: 'módulos', text: 'en la primera versión, de la configuración del cuerpo al parte.' },
+    { value: 16, unit: 'módulos', text: 'de la configuración del cuerpo al parte, la hoja de servicios y la tesorería.' },
   ];
   /** Íconos de trazo (Lucide), como trazados SVG. */
   protected readonly modules: readonly Module[] = [
@@ -101,7 +101,7 @@ export class Modules {
       name: 'Central de alarmas',
       wide: true,
       title: 'Varias emergencias a la vista',
-      text: 'Mapa con carros y grifos, bitácora en tiempo real, avisos a Carabineros y SAMU (1-x) y cierre operativo, en una pantalla pensada para la noche.',
+      text: 'Mapa con carros y grifos, bitácora en tiempo real, avisos a Carabineros y SAMU (1-x), contingencia con llamado general y un enlace seguro para las instituciones, en una pantalla pensada para la noche.',
       icon: [
         'M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
         'M8 21h8M12 17v4M6 13l3-3 3 2 5-5',
@@ -127,21 +127,21 @@ export class Modules {
       code: 'M5',
       name: 'Cuartel',
       title: 'Marcador del cuartel',
-      text: 'Kiosko con PIN o QR y pantalla de quién puede sacar cada carro.',
+      text: 'Kiosko con PIN o QR, guardia nocturna y pantalla de quién puede sacar cada carro.',
       icon: ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z', 'M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3'],
     },
     {
       code: 'M6',
       name: 'Carro',
       title: 'Tablet del carro',
-      text: 'Salida, claves 6-x, GPS, botón a Waze y bitácora que funciona sin señal.',
+      text: 'Salida, claves 6-x, GPS, ruta, grifos y desfibriladores cercanos, ficha del lugar y bitácora que funciona sin señal.',
       icon: ['M3 17V7h11v10M14 10h4l3 4v3h-7', 'M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
     },
     {
       code: 'M7 · M8',
       name: 'Mando y parte',
-      title: 'Oficial y parte en PDF',
-      text: 'Toma de datos con fotos, validación de bitácoras y parte firmado.',
+      title: 'Puesto de mando y parte en PDF',
+      text: 'Tablero de mando, mapa táctico, control de personal y de ERA, MAYDAY, y el parte firmado con su revisión posterior.',
       icon: ['M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'],
     },
     {

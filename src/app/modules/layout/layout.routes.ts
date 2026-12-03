@@ -30,6 +30,9 @@ const routes: Routes = [
       // Inventario y prendas de cargo (contrato 50).
       { path: 'my-equipment', loadChildren: () => import('../equipment/equipment.routes').then((m) => m.MY_EQUIPMENT_ROUTES) },
       { path: 'company-equipment', loadChildren: () => import('../equipment/equipment.routes').then((m) => m.COMPANY_EQUIPMENT_ROUTES) },
+      // Tesorería, cuotas y rendiciones (contrato 51).
+      { path: 'my-dues', loadChildren: () => import('../treasury/treasury.routes').then((m) => m.MY_DUES_ROUTES) },
+      { path: 'treasury', loadChildren: () => import('../treasury/treasury.routes').then((m) => m.TREASURY_ROUTES) },
       // Citaciones y comunicados (contrato 45).
       { path: 'meetings', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.MEETING_ROUTES) },
       { path: 'notices', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.NOTICE_ROUTES) },

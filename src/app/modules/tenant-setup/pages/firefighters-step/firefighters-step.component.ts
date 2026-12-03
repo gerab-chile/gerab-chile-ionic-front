@@ -296,7 +296,12 @@ export class FirefightersStepComponent {
       next: (saved) => {
         this.$sheet.set(null);
         const pieces = saved.equipmentAssigned ?? 0;
-        if (!active && pieces) this.#toast.show(`${this.fullName(firefighter)} desactivado. Tiene ${pieces} ${pieces === 1 ? 'pieza' : 'piezas'} de equipo asignadas: pídele la devolución.`, 'warning');
+        const owed = saved.duesOwed?.months ? saved.duesOwed : null;
+        const pending = [
+          pieces ? `tiene ${pieces} ${pieces === 1 ? 'pieza' : 'piezas'} de equipo asignadas: pídele la devolución` : null,
+          owed ? `debe ${owed.months} ${owed.months === 1 ? 'mes' : 'meses'} de cuota ($${owed.amount.toLocaleString('es-CL')})` : null,
+        ].filter(Boolean);
+        if (!active && pending.length) this.#toast.show(`${this.fullName(firefighter)} desactivado. Ojo: ${pending.join('; ')}.`, 'warning');
         else this.#toast.show(active ? `${this.fullName(firefighter)} reactivado.` : `${this.fullName(firefighter)} desactivado. Su historia queda.`);
         this.list.reload();
         this.catalog.reload();
