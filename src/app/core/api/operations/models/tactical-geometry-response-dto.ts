@@ -7,6 +7,6 @@ export interface TacticalGeometryResponseDto {
   /**
    * Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one closed ring, 3 to 100 vertices)
    */
-  coordinates: (Array<number> | Array<Array<number>> | Array<Array<Array<number>>>);
+  coordinates: (Array<number> | Array<Array<number>> | Array<Array<Array<number>>> | Array<Array<Array<Array<number>>>>);
   type: TacticalGeometryType;
 }

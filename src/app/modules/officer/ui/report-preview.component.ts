@@ -1,3 +1,4 @@
+import { hectaresText } from 'src/app/shared/wildfire/wildfire';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FUEL_LABELS, thousands } from 'src/app/modules/unit/data-access/vehicle-tablet.labels';
 import { DrillBannerComponent, HeadingComponent, IconComponent, SectionLabelComponent } from 'src/ui';
@@ -37,6 +38,10 @@ import { ReportContent } from '../data-access';
       </p>
       @if (content.commander; as commander) {
         <p class="text-body">A cargo: {{ commander.roleName ? commander.roleName + ' ' : '' }}{{ commander.name }} · desde {{ time(commander.since) }}</p>
+      }
+      <!-- Contrato 52: la superficie del incendio forestal, como irá en el PDF. -->
+      @if (content.wildfire; as wildfire) {
+        <p class="text-body"><b>Superficie afectada:</b> {{ hectares(wildfire.hectares) }} (al {{ time(wildfire.perimeterAt) }}){{ wildfire.controlledAt ? ' · controlado ' + time(wildfire.controlledAt) : '' }}</p>
       }
     </div>
 
@@ -112,6 +117,7 @@ import { ReportContent } from '../data-access';
 })
 export class ReportPreviewComponent {
   readonly $content = input.required<ReportContent>({ alias: 'content' });
+  protected readonly hectares = hectaresText;
 
   protected readonly $times = computed(() => {
     const times = this.$content().times;

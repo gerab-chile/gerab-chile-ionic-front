@@ -5,8 +5,8 @@ import { TacticalGeometryType } from '../models/tactical-geometry-type';
 export interface TacticalGeometryRequestDto {
 
   /**
-   * Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one ring, 3 to 100 vertices)
+   * Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one ring, 3 to 100 vertices; 500 in the perimeter and the evacuation zones of a wildfire) · MultiPolygon (only PERIMETER): [[[[lng, lat], …]], …] (up to 20 polygons of one ring, 2,000 vertices in all)
    */
-  coordinates: (Array<number> | Array<Array<number>> | Array<Array<Array<number>>>);
+  coordinates: (Array<number> | Array<Array<number>> | Array<Array<Array<number>>> | Array<Array<Array<Array<number>>>>);
   type: TacticalGeometryType;
 }

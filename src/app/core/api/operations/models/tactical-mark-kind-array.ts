@@ -17,5 +17,12 @@ export const TACTICAL_MARK_KIND: TacticalMarkKind[] = [
   'STAGING',
   'SIDES',
   'AREA',
-  'NOTE'
+  'NOTE',
+  'LOOKOUT',
+  'ESCAPE_ROUTE',
+  'SAFETY_ZONE',
+  'FIRE_FRONT',
+  'PERIMETER',
+  'EVACUATION_ZONE',
+  'MEETING_POINT'
 ];

@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import { createTacticalMark, deleteIncidentWind, deleteTacticalMark, findIncidentTacticalMap, updateIncidentWind, updateTacticalMark } from 'src/app/core/api/operations/functions';
 import { withEtag } from 'src/app/core/interceptor';
-import { TacticalMap, TacticalMark, TacticalMarkDraft, TacticalWindInput, toGeoJson } from './tactical-map';
+import { markFields, TacticalMap, TacticalMark, TacticalMarkDraft, TacticalWindInput, toGeoJson } from './tactical-map';
 
 /**
  * El mapa táctico con sesión de usuario (contrato 32): la central (`dispatch-center:operate`) y el oficial
@@ -19,14 +19,7 @@ export class TacticalMapApi {
 
   /** Nueva sin `version`; con ella, edita (`409 STALE_TACTICAL_MARK` si otra persona la cambió antes). */
   save(incidentId: string, draft: TacticalMarkDraft): Observable<TacticalMark> {
-    const fields = {
-      geometry: toGeoJson(draft.geometry),
-      label: draft.label,
-      detail: draft.detail,
-      floor: draft.floor,
-      ...(draft.kind === 'VICTIM' ? { victimStatus: draft.victimStatus } : {}),
-      ...(draft.kind === 'SIDES' ? { bearingDegrees: draft.bearingDegrees } : {}),
-    };
+    const fields = { geometry: toGeoJson(draft.geometry), ...markFields(draft) };
     if (draft.version === undefined) return this.#api.invoke(createTacticalMark, { id: incidentId, body: { id: draft.id, kind: draft.kind, ...fields } });
     return this.#api.invoke(updateTacticalMark, { id: incidentId, markId: draft.id, body: { version: draft.version, ...fields } });
   }

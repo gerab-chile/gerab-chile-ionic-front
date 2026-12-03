@@ -17,6 +17,7 @@ import {
   UnitHydrants,
   UnitStore,
   UnitTacticalMap,
+  UnitWildfire,
   UnitCommandBoard,
   UnitPersonnel,
   TabletDispatch,
@@ -26,6 +27,7 @@ import { incidentTitle } from 'src/app/shared/drills';
 import { nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { TacticalMapComponent } from 'src/app/shared/tactical-map';
+import { UnitWildfireAlertComponent } from '../../ui/unit-wildfire-alert.component';
 import { commandModeLabel } from 'src/app/shared/command';
 import { CommandBoardComponent, taskText } from 'src/app/shared/command-board';
 import { PersonnelBoardComponent, personnelSummary, PersonnelSummaryComponent } from 'src/app/shared/personnel';
@@ -53,6 +55,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     HeadingComponent,
     IconComponent,
     TacticalMapComponent,
+    UnitWildfireAlertComponent,
     CommandBoardComponent,
     PersonnelBoardComponent,
     PersonnelSummaryComponent,
@@ -201,6 +204,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
                 [hydrants]="$tacticalHydrants()"
                 [aeds]="$tacticalAeds()"
                 [vehiclePoints]="$vehiclePoints()"
+                [wildfire]="wildfire.$wildfire()"
                 [writer]="$view() === 'on-scene' ? tactical.writer : null"
                 (hydrantClick)="catalog.select($event)"
                 (aedClick)="aedCatalog.select($event)" />
@@ -252,6 +256,9 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
       </app-tpl-tablet-unit>
     }
 
+    <!-- Contrato 52: la alerta forestal encima de todo, con su tono, hasta «Visto». -->
+    <app-unit-wildfire-alert />
+
     <app-unit-event-sheet
       [kind]="$sheet()"
       [crew]="dispatch?.crew ?? []"
@@ -289,6 +296,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           [hydrants]="$tacticalHydrants()"
           [aeds]="$tacticalAeds()"
           [vehiclePoints]="$vehiclePoints()"
+          [wildfire]="wildfire.$wildfire()"
           [writer]="$view() === 'on-scene' ? tactical.writer : null"
           (hydrantClick)="catalog.select($event)"
           (aedClick)="aedCatalog.select($event)" />
@@ -400,6 +408,7 @@ export class UnitHomeComponent {
 
   /** Contrato 32: el mapa táctico a pantalla completa; en ruta solo se mira (decisión 1). */
   protected readonly tactical = inject(UnitTacticalMap);
+  protected readonly wildfire = inject(UnitWildfire);
   protected readonly $incidentTitle = computed(() => {
     const incident = this.$dispatch()?.incident;
     return incident ? incidentTitle(incident.number, incident.isDrill) : '';

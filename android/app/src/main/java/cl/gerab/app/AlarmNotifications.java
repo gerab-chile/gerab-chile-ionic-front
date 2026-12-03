@@ -25,6 +25,8 @@ import java.util.Map;
 final class AlarmNotifications {
 
     private static final String AVISOS = "gerab_avisos";
+    /** Contrato 52: la alerta forestal suena distinta del MAYDAY (tono de dos pitidos, en su propio canal). */
+    private static final String FORESTAL = "gerab_alerta_forestal";
     /** Un canal por tono: en Android el sonido es del canal y no se cambia después de crearlo. */
     private static final String[][] TONES = {
         {"SIREN", "gerab_alarma_sirena", "Alarma · riesgo vital", "alarm_siren"},
@@ -51,6 +53,10 @@ final class AlarmNotifications {
                 break;
             case "GENERAL_CALL":
                 generalCall(context, data);
+                break;
+            case "WILDFIRE_ALERT":
+                // Contrato 52: cambio de viento o ruta de escape en riesgo, a pantalla completa hasta abrirla.
+                fullScreen(context, data, "Alerta forestal", "wildfire:" + data.get("alertId"), FORESTAL);
                 break;
             case "MAYDAY":
                 // Contrato 36: el MAYDAY declarado suena como una alarma de riesgo vital, a pantalla completa.
@@ -111,19 +117,19 @@ final class AlarmNotifications {
 
     /** MAYDAY: canal de la sirena, a pantalla completa y con el sonido repetido hasta abrirlo. */
     private static void mayday(Context context, Map<String, String> data) {
-        fullScreen(context, data, "MAYDAY · bombero en peligro", "mayday:" + data.get("maydayId"));
+        fullScreen(context, data, "MAYDAY · bombero en peligro", "mayday:" + data.get("maydayId"), TONES[0][1]);
     }
 
     /** Contrato 40: el llamado general suena como una alarma, a pantalla completa, hasta tocarlo. */
     private static void generalCall(Context context, Map<String, String> data) {
-        fullScreen(context, data, "Llamado general", "general-call:" + data.get("generalCallId"));
+        fullScreen(context, data, "Llamado general", "general-call:" + data.get("generalCallId"), TONES[0][1]);
     }
 
-    private static void fullScreen(Context context, Map<String, String> data, String fallbackTitle, String tag) {
+    private static void fullScreen(Context context, Map<String, String> data, String fallbackTitle, String tag, String channelId) {
         String title = data.get("title") != null ? data.get("title") : fallbackTitle;
         String body = String.valueOf(data.get("body") != null ? data.get("body") : "");
         PendingIntent open = openIntent(context, data);
-        Notification notification = new NotificationCompat.Builder(context, TONES[0][1])
+        Notification notification = new NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_alarm)
             .setContentTitle(title)
             .setContentText(body)
@@ -200,6 +206,14 @@ final class AlarmNotifications {
             channel.setBypassDnd(true);
             manager.createNotificationChannel(channel);
         }
+        NotificationChannel forestal = new NotificationChannel(FORESTAL, "Alerta forestal", NotificationManager.IMPORTANCE_HIGH);
+        forestal.setDescription("Cambio de viento y rutas de escape en riesgo en un incendio forestal.");
+        forestal.setSound(Uri.parse("android.resource://" + context.getPackageName() + "/raw/alarm_double"), alarm);
+        forestal.enableVibration(true);
+        forestal.setVibrationPattern(new long[] {0, 300, 150, 300, 600, 300, 150, 300});
+        forestal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        forestal.setBypassDnd(true);
+        manager.createNotificationChannel(forestal);
         NotificationChannel avisos = new NotificationChannel(AVISOS, "Avisos", NotificationManager.IMPORTANCE_HIGH);
         avisos.setDescription("Preavisos y alarmas mientras estás 0-8.");
         manager.createNotificationChannel(avisos);

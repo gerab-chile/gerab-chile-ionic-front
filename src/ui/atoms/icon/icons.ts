@@ -1,4 +1,8 @@
 import {
+  LucideRoute,
+  LucidePlane,
+  LucideThermometer,
+  LucideRadioTower,
   LucideWallet,
   LucideBanknote,
   LucideReceipt,
@@ -152,6 +156,10 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideRoute,
+      LucidePlane,
+      LucideThermometer,
+      LucideRadioTower,
       LucideWallet,
       LucideBanknote,
       LucideReceipt,

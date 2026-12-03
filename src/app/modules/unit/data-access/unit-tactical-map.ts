@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, exhaustMap, Observable, of } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
-import { TacticalMap, TacticalMapWriter, TacticalMark, toGeoJson } from 'src/app/shared/tactical-map';
+import { markFields, TacticalMap, TacticalMapWriter, TacticalMark, toGeoJson } from 'src/app/shared/tactical-map';
 import { UnitOutbox } from './unit-outbox';
 import { UnitStore } from './unit.store';
 import { VehicleTabletApi } from './vehicle-tablet.api';
@@ -48,7 +48,7 @@ export class UnitTacticalMap {
       } else if (event.type === 'TACTICAL_MARK_REMOVED') {
         marks = marks.filter((mark) => mark.id !== event.markId);
       } else if (event.type === 'WIND_REPORTED') {
-        wind = { fromDegrees: event.fromDegrees, speedKmh: event.speedKmh, observedAt: event.occurredAt, reportedBy: vehicle };
+        wind = { fromDegrees: event.fromDegrees, speedKmh: event.speedKmh, gustKmh: event.gustKmh ?? null, temperatureC: event.temperatureC ?? null, humidityPct: event.humidityPct ?? null, observedAt: event.occurredAt, reportedBy: vehicle };
       }
     }
     return { ...saved.map, marks, wind };
@@ -57,16 +57,7 @@ export class UnitTacticalMap {
   /** Marcar desde la tablet: va a la cola (también sin señal), así que siempre termina bien. */
   readonly writer: TacticalMapWriter = {
     save: (draft) => {
-      const mark: TabletTacticalMark = {
-        id: draft.id,
-        kind: draft.kind,
-        geometry: toGeoJson(draft.geometry),
-        label: draft.label,
-        detail: draft.detail,
-        floor: draft.floor,
-        ...(draft.kind === 'VICTIM' ? { victimStatus: draft.victimStatus } : {}),
-        ...(draft.kind === 'SIDES' ? { bearingDegrees: draft.bearingDegrees } : {}),
-      };
+      const mark: TabletTacticalMark = { id: draft.id, kind: draft.kind, geometry: toGeoJson(draft.geometry), ...markFields(draft) };
       return this.#emit(() => this.#store.event({ type: 'TACTICAL_MARK_SAVED', mark }));
     },
     remove: (mark) => this.#emit(() => this.#store.event({ type: 'TACTICAL_MARK_REMOVED', markId: mark.id })),
@@ -144,6 +135,13 @@ function pendingMark(input: TabletTacticalMark, current: TacticalMark | undefine
     updatedBy: vehicle,
     updatedAt: at,
     version: current?.version ?? 0,
+    lookout: (input.lookout as TacticalMark['lookout']) ?? null,
+    escapeRoute: (input.escapeRoute as TacticalMark['escapeRoute']) ?? null,
+    safetyZone: (input.safetyZone as TacticalMark['safetyZone']) ?? null,
+    fireFront: input.fireFront ?? null,
+    evacuation: (input.evacuation as TacticalMark['evacuation']) ?? null,
+    meetingPoint: (input.meetingPoint as TacticalMark['meetingPoint']) ?? null,
+    waterSource: (input.waterSource as TacticalMark['waterSource']) ?? null,
   };
 }
 

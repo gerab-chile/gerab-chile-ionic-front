@@ -1,8 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
-import { ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SegmentedComponent, SegmentedOption, SelectComponent, TacticalMarkComponent } from 'src/ui';
+import {
+  ButtonComponent,
+  CheckboxComponent,
+  ChoiceChipComponent,
+  FieldComponent,
+  FormSheetComponent,
+  IconComponent,
+  InputComponent,
+  NoticeComponent,
+  SegmentedComponent,
+  SegmentedOption,
+  SelectComponent,
+  TacticalMarkComponent,
+} from 'src/ui';
 import {
   compassText,
+  EVACUATION_IN_CHARGE_LABELS,
+  EVACUATION_STATUS_LABELS,
+  EvacuationInCharge,
+  EvacuationStatus,
+  FIRE_FRONT_INTENSITY_LABELS,
+  FireFrontIntensity,
   floorText,
   markTitle,
   TACTICAL_KINDS,
@@ -14,6 +33,8 @@ import {
   VICTIM_STATUS_LABELS,
   VICTIM_STATUSES,
   VictimStatus,
+  WATER_SOURCE_KIND_LABELS,
+  WaterSourceKind,
   WIND_DIRECTIONS,
 } from './tactical-map';
 
@@ -32,7 +53,15 @@ const PLACEHOLDERS: Record<TacticalMarkKind, string> = {
   SIDES: 'Por ejemplo: casa de 2 pisos',
   AREA: 'Por ejemplo: zona de exclusión',
   NOTE: 'Lo que quieres que vean todos',
+  PERIMETER: 'Por ejemplo: perímetro 14:20',
+  FIRE_FRONT: 'Por ejemplo: frente norte',
+  LOOKOUT: 'Por ejemplo: vigía cerro',
+  ESCAPE_ROUTE: 'Por ejemplo: R-1 por el camino',
+  SAFETY_ZONE: 'Por ejemplo: Z-1 cancha',
+  EVACUATION_ZONE: 'Texto interno (opcional)',
+  MEETING_POINT: 'Texto interno (opcional)',
 };
+const NUMBER_FIELDS = { inputmode: 'numeric', min: 0 } as const;
 /** Tipos que se marcan en un piso. */
 const WITH_FLOOR: readonly TacticalMarkKind[] = ['FIRE', 'HAZARD', 'VICTIM', 'ACCESS', 'NOTE'];
 const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
@@ -44,7 +73,7 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
  */
 @Component({
   selector: 'app-tactical-mark-sheet',
-  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SegmentedComponent, SelectComponent, TacticalMarkComponent],
+  imports: [ButtonComponent, CheckboxComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SegmentedComponent, SelectComponent, TacticalMarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -78,6 +107,82 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
               <p class="text-caption text-muted-foreground">Normalmente, hacia la calle. B, C y D siguen como el reloj.</p>
             </fieldset>
           }
+          @switch (context.kind) {
+            @case ('FIRE_FRONT') {
+              <div class="flex flex-col gap-2">
+                <span class="text-body font-bold">Intensidad</span>
+                <app-segmented label="Intensidad del frente" [options]="intensityOptions" [value]="$intensity()" (valueChange)="$intensity.set($event)" />
+              </div>
+            }
+            @case ('LOOKOUT') {
+              <app-field label="Canal de radio (opcional)" for="tactical-radio">
+                <input app-input mono id="tactical-radio" maxlength="20" autocomplete="off" [value]="$radio()" (input)="$radio.set($any($event.target).value)" />
+              </app-field>
+            }
+            @case ('ESCAPE_ROUTE') {
+              <app-field label="Lleva a la zona segura (opcional)" for="tactical-safety-zone">
+                <select app-select id="tactical-safety-zone" (change)="$safetyZoneId.set($any($event.target).value)">
+                  <option value="">Sin zona elegida</option>
+                  @for (zone of $safetyZones(); track zone.id) {
+                    <option [value]="zone.id" [selected]="$safetyZoneId() === zone.id">{{ zone.label }}</option>
+                  }
+                </select>
+              </app-field>
+            }
+            @case ('SAFETY_ZONE') {
+              <app-field label="Para cuántas personas (opcional)" for="tactical-capacity">
+                <input app-input mono id="tactical-capacity" type="number" [attr.inputmode]="numbers.inputmode" [min]="numbers.min" [value]="$capacity()" (input)="$capacity.set($any($event.target).value)" />
+              </app-field>
+            }
+            @case ('EVACUATION_ZONE') {
+              <app-field label="Nombre del sector" for="tactical-place" hint="Se ve en el enlace público. Por ejemplo: Villa Los Robles.">
+                <input app-input id="tactical-place" maxlength="80" autocomplete="off" [value]="$placeName()" (input)="$placeName.set($any($event.target).value)" />
+              </app-field>
+              <div class="flex flex-col gap-2">
+                <span class="text-body font-bold">Estado</span>
+                <app-segmented label="Estado de la evacuación" [options]="evacuationOptions" [value]="$evacStatus()" (valueChange)="$evacStatus.set($event)" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <app-field label="Viviendas (aprox.)" for="tactical-homes">
+                  <input app-input mono id="tactical-homes" type="number" [attr.inputmode]="numbers.inputmode" [min]="numbers.min" [value]="$homes()" (input)="$homes.set($any($event.target).value)" />
+                </app-field>
+                <app-field label="A cargo" for="tactical-in-charge">
+                  <select app-select id="tactical-in-charge" (change)="$inCharge.set($any($event.target).value)">
+                    <option value="">Sin definir</option>
+                    @for (option of inChargeOptions; track option.value) {
+                      <option [value]="option.value" [selected]="$inCharge() === option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </app-field>
+                <app-field label="No quieren salir" for="tactical-refusing">
+                  <input app-input mono id="tactical-refusing" type="number" [attr.inputmode]="numbers.inputmode" [min]="numbers.min" [value]="$refusing()" (input)="$refusing.set($any($event.target).value)" />
+                </app-field>
+                <app-field label="Necesitan ayuda para salir" for="tactical-needs-help">
+                  <input app-input mono id="tactical-needs-help" type="number" [attr.inputmode]="numbers.inputmode" [min]="numbers.min" [value]="$needsHelp()" (input)="$needsHelp.set($any($event.target).value)" />
+                </app-field>
+              </div>
+            }
+            @case ('MEETING_POINT') {
+              <app-field label="Nombre del lugar" for="tactical-place" hint="Se ve en el enlace público. Por ejemplo: Escuela Básica 12.">
+                <input app-input id="tactical-place" maxlength="80" autocomplete="off" [value]="$placeName()" (input)="$placeName.set($any($event.target).value)" />
+              </app-field>
+              <app-field label="Capacidad (opcional)" for="tactical-capacity">
+                <input app-input mono id="tactical-capacity" type="number" [attr.inputmode]="numbers.inputmode" [min]="numbers.min" [value]="$capacity()" (input)="$capacity.set($any($event.target).value)" />
+              </app-field>
+              <app-checkbox [checked]="$shelter()" (checkedChange)="$shelter.set($event)">Es albergue</app-checkbox>
+            }
+            @case ('WATER_SOURCE') {
+              <app-field label="Tipo (opcional)" for="tactical-water-kind">
+                <select app-select id="tactical-water-kind" (change)="$waterKind.set($any($event.target).value)">
+                  <option value="">Sin tipo</option>
+                  @for (option of waterOptions; track option.value) {
+                    <option [value]="option.value" [selected]="$waterKind() === option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </app-field>
+              <app-checkbox [checked]="$inUse()" (checkedChange)="$inUse.set($event)">Se está usando</app-checkbox>
+            }
+          }
           <app-field [label]="context.kind === 'NOTE' ? 'Texto' : 'Texto (opcional)'" for="tactical-label" hint="Sin nombres ni RUT.">
             <input app-input id="tactical-label" maxlength="60" [placeholder]="placeholder()" [value]="$label()" (input)="$label.set($any($event.target).value)" />
           </app-field>
@@ -107,6 +212,10 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
             @if (mark?.detail) {
               <dt class="text-muted-foreground">Detalle</dt>
               <dd>{{ mark?.detail }}</dd>
+            }
+            @for (line of $readLines(); track line.term) {
+              <dt class="text-muted-foreground">{{ line.term }}</dt>
+              <dd>{{ line.value }}</dd>
             }
             @if (mark?.bearingDegrees !== null && mark?.bearingDegrees !== undefined) {
               <dt class="text-muted-foreground">Frente (A)</dt>
@@ -150,6 +259,8 @@ export class TacticalMarkSheetComponent {
   readonly $saving = input(false, { alias: 'saving' });
   /** Lo que respondió el backend al guardar, en palabras. */
   readonly $error = input<string | null>(null, { alias: 'error' });
+  /** Las zonas seguras del mapa, para elegir adónde lleva una ruta de escape (contrato 52). */
+  readonly $safetyZones = input<readonly Readonly<{ id: string; label: string }>[]>([], { alias: 'safetyZones' });
   readonly $submitted = output<TacticalMarkDraft>({ alias: 'submitted' });
   readonly $remove = output<TacticalMark>({ alias: 'remove' });
   /** Volver al mapa para ubicarla de nuevo. */
@@ -161,6 +272,26 @@ export class TacticalMarkSheetComponent {
   protected readonly floorName = floorText;
   protected readonly compass = compassText;
   protected readonly victimOptions: SegmentedOption<VictimStatus>[] = VICTIM_STATUSES.map((value) => ({ value, label: VICTIM_STATUS_LABELS[value] }));
+  protected readonly numbers = NUMBER_FIELDS;
+  protected readonly intensityOptions: SegmentedOption<FireFrontIntensity>[] = (['LOW', 'MEDIUM', 'HIGH'] as const).map((value) => ({ value, label: FIRE_FRONT_INTENSITY_LABELS[value] }));
+  protected readonly evacuationOptions: SegmentedOption<EvacuationStatus>[] = (['PENDING', 'IN_PROGRESS', 'DONE'] as const).map((value) => ({ value, label: EVACUATION_STATUS_LABELS[value] }));
+  protected readonly inChargeOptions = (Object.keys(EVACUATION_IN_CHARGE_LABELS) as EvacuationInCharge[]).map((value) => ({ value, label: EVACUATION_IN_CHARGE_LABELS[value] }));
+  protected readonly waterOptions = (Object.keys(WATER_SOURCE_KIND_LABELS) as WaterSourceKind[]).map((value) => ({ value, label: WATER_SOURCE_KIND_LABELS[value] }));
+
+  // Contrato 52: los datos propios de las marcas forestales.
+  protected readonly $intensity = signal<FireFrontIntensity>('MEDIUM');
+  protected readonly $radio = signal('');
+  protected readonly $safetyZoneId = signal('');
+  protected readonly $capacity = signal('');
+  protected readonly $placeName = signal('');
+  protected readonly $evacStatus = signal<EvacuationStatus>('PENDING');
+  protected readonly $homes = signal('');
+  protected readonly $inCharge = signal<EvacuationInCharge | ''>('');
+  protected readonly $refusing = signal('');
+  protected readonly $needsHelp = signal('');
+  protected readonly $shelter = signal(false);
+  protected readonly $waterKind = signal<WaterSourceKind | ''>('');
+  protected readonly $inUse = signal(false);
 
   protected readonly $label = signal('');
   protected readonly $detail = signal('');
@@ -188,7 +319,36 @@ export class TacticalMarkSheetComponent {
     const created = `Marcó ${mark.createdBy ?? 'alguien'} a las ${clockTime(mark.createdAt)}`;
     return mark.updatedAt !== mark.createdAt && mark.updatedBy ? `${created} · cambió ${mark.updatedBy} a las ${clockTime(mark.updatedAt)}` : created;
   });
-  protected readonly $valid = computed(() => this.$context()?.kind !== 'NOTE' || !!this.$label().trim());
+  protected readonly $valid = computed(() => {
+    const kind = this.$context()?.kind;
+    if (kind === 'NOTE') return !!this.$label().trim();
+    if (kind === 'EVACUATION_ZONE' || kind === 'MEETING_POINT') return !!this.$placeName().trim();
+    return true;
+  });
+  /** Lo propio de una marca forestal, para leerla sin editar. */
+  protected readonly $readLines = computed(() => {
+    const mark = this.$context()?.mark;
+    if (!mark) return [];
+    const lines: { term: string; value: string }[] = [];
+    if (mark.fireFront) lines.push({ term: 'Intensidad', value: FIRE_FRONT_INTENSITY_LABELS[mark.fireFront.intensity] });
+    if (mark.lookout?.radioChannel) lines.push({ term: 'Canal', value: mark.lookout.radioChannel });
+    if (mark.escapeRoute?.safetyZoneMarkId) lines.push({ term: 'Lleva a', value: this.$safetyZones().find((z) => z.id === mark.escapeRoute?.safetyZoneMarkId)?.label ?? 'Una zona segura' });
+    if (mark.safetyZone?.capacity) lines.push({ term: 'Capacidad', value: `${mark.safetyZone.capacity} personas` });
+    if (mark.evacuation) {
+      const e = mark.evacuation;
+      lines.push({ term: 'Sector', value: e.placeName }, { term: 'Estado', value: EVACUATION_STATUS_LABELS[e.status] });
+      if (e.homes) lines.push({ term: 'Viviendas', value: String(e.homes) });
+      if (e.inCharge) lines.push({ term: 'A cargo', value: EVACUATION_IN_CHARGE_LABELS[e.inCharge] });
+      if (e.refusing) lines.push({ term: 'No quieren salir', value: String(e.refusing) });
+      if (e.needsHelp) lines.push({ term: 'Necesitan ayuda', value: String(e.needsHelp) });
+    }
+    if (mark.meetingPoint) {
+      lines.push({ term: 'Lugar', value: mark.meetingPoint.placeName + (mark.meetingPoint.shelter ? ' (albergue)' : '') });
+      if (mark.meetingPoint.capacity) lines.push({ term: 'Capacidad', value: `${mark.meetingPoint.capacity} personas` });
+    }
+    if (mark.waterSource?.kind) lines.push({ term: 'Tipo', value: WATER_SOURCE_KIND_LABELS[mark.waterSource.kind] + (mark.waterSource.inUse ? ' · en uso' : '') });
+    return lines;
+  });
 
   constructor() {
     // Al abrir otra marca (o la misma ya movida) se cargan sus datos.
@@ -202,6 +362,19 @@ export class TacticalMarkSheetComponent {
       this.$victimStatus.set(mark?.victimStatus ?? 'POSSIBLE');
       // Se elige entre 8 rumbos: uno guardado con otro ángulo se muestra en el más cercano.
       this.$bearing.set((Math.round((mark?.bearingDegrees ?? 0) / 45) * 45) % 360);
+      this.$intensity.set(mark?.fireFront?.intensity ?? 'MEDIUM');
+      this.$radio.set(mark?.lookout?.radioChannel ?? '');
+      this.$safetyZoneId.set(mark?.escapeRoute?.safetyZoneMarkId ?? '');
+      this.$capacity.set(String(mark?.safetyZone?.capacity ?? mark?.meetingPoint?.capacity ?? ''));
+      this.$placeName.set(mark?.evacuation?.placeName ?? mark?.meetingPoint?.placeName ?? '');
+      this.$evacStatus.set(mark?.evacuation?.status ?? 'PENDING');
+      this.$homes.set(String(mark?.evacuation?.homes ?? ''));
+      this.$inCharge.set(mark?.evacuation?.inCharge ?? '');
+      this.$refusing.set(String(mark?.evacuation?.refusing ?? ''));
+      this.$needsHelp.set(String(mark?.evacuation?.needsHelp ?? ''));
+      this.$shelter.set(!!mark?.meetingPoint?.shelter);
+      this.$waterKind.set(mark?.waterSource?.kind ?? '');
+      this.$inUse.set(!!mark?.waterSource?.inUse);
     });
   }
 
@@ -219,6 +392,39 @@ export class TacticalMarkSheetComponent {
       victimStatus: context.kind === 'VICTIM' ? this.$victimStatus() : null,
       bearingDegrees: context.kind === 'SIDES' ? this.$bearing() : null,
       ...(context.mark ? { version: context.mark.version } : {}),
+      ...this.#extras(context.kind),
     });
+  }
+
+  /** Lo propio de cada tipo forestal (contrato 52). */
+  #extras(kind: TacticalMarkKind) {
+    const count = (value: string) => (value.trim() === '' ? null : Math.max(0, Math.round(Number(value))) || 0);
+    switch (kind) {
+      case 'FIRE_FRONT':
+        return { fireFront: { intensity: this.$intensity() } };
+      case 'LOOKOUT':
+        return { lookout: { radioChannel: this.$radio().trim() || null } };
+      case 'ESCAPE_ROUTE':
+        return { escapeRoute: { safetyZoneMarkId: this.$safetyZoneId() || null } };
+      case 'SAFETY_ZONE':
+        return { safetyZone: { capacity: count(this.$capacity()) } };
+      case 'EVACUATION_ZONE':
+        return {
+          evacuation: {
+            placeName: this.$placeName().trim(),
+            status: this.$evacStatus(),
+            homes: count(this.$homes()),
+            inCharge: this.$inCharge() || null,
+            refusing: count(this.$refusing()),
+            needsHelp: count(this.$needsHelp()),
+          },
+        };
+      case 'MEETING_POINT':
+        return { meetingPoint: { placeName: this.$placeName().trim(), capacity: count(this.$capacity()), shelter: this.$shelter() } };
+      case 'WATER_SOURCE':
+        return { waterSource: { kind: this.$waterKind() || null, inUse: this.$inUse() } };
+      default:
+        return {};
+    }
   }
 }

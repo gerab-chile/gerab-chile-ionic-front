@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { readApiError } from 'src/app/core/utils';
@@ -20,10 +20,13 @@ import {
   MapShape,
   NoticeComponent,
   TacticalMarkComponent,
+  SelectComponent,
   WindBadgeComponent,
 } from 'src/ui';
+import { AIR_KIND_LABELS, circleRing, liveDropZones, riskyMarkIds, Wildfire } from '../wildfire/wildfire';
 import {
   connectionShapes,
+  DrawableGeometryType,
   fromGeoJson,
   GEOMETRY_LABELS,
   geometryFromPoints,
@@ -33,7 +36,7 @@ import {
   TACTICAL_LAYERS,
   tacticalErrorText,
   tacticalSymbol,
-  TacticalGeometryType,
+  TacticalGeometry,
   TacticalLayer,
   TacticalMap,
   TacticalMark,
@@ -41,6 +44,8 @@ import {
   TacticalMarkKind,
   TacticalWindInput,
   toMapShapes,
+  WILDFIRE_KIND_ORDER,
+  WILDFIRE_LAYERS,
   WIND_DIRECTIONS,
   windText,
 } from './tactical-map';
@@ -54,13 +59,16 @@ export type TacticalMapWriter = Readonly<{
   save: (draft: TacticalMarkDraft) => Observable<unknown>;
   remove: (mark: TacticalMark) => Observable<unknown>;
   wind: (wind: TacticalWindInput | null) => Observable<unknown>;
+  /** «Registrar descarga» de un medio aéreo (contrato 52). La tablet del carro no la tiene. */
+  drop?: (airAssetId: string, point: MapPoint) => Observable<unknown>;
 }>;
 
-type Picking = Readonly<{ kind: TacticalMarkKind; type: TacticalGeometryType; points: readonly MapPoint[]; mark: TacticalMark | null }>;
+/** Lo que se está dibujando. El perímetro puede tener varios focos: `rings` son las áreas ya cerradas. */
+type Picking = Readonly<{ kind: TacticalMarkKind; type: DrawableGeometryType; points: readonly MapPoint[]; rings: readonly (readonly MapPoint[])[]; mark: TacticalMark | null }>;
 
 const LAYERS_KEY = 'gerab-tactical-layers';
-const ALL_LAYERS = TACTICAL_LAYERS.map((layer) => layer.key);
-const PICK_TEXT: Record<TacticalGeometryType, string> = {
+const ALL_LAYERS = [...TACTICAL_LAYERS, ...WILDFIRE_LAYERS].map((layer) => layer.key);
+const PICK_TEXT: Record<DrawableGeometryType, string> = {
   Point: 'Toca el mapa donde va la marca.',
   LineString: 'Toca el mapa punto por punto para trazar la línea. Mínimo 2.',
   Polygon: 'Toca el mapa punto por punto siguiendo el borde del área. Mínimo 3.',
@@ -75,7 +83,7 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
  */
 @Component({
   selector: 'app-tactical-map',
-  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, TacticalMarkComponent, TacticalMarkSheetComponent, WindBadgeComponent],
+  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SelectComponent, TacticalMarkComponent, TacticalMarkSheetComponent, WindBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block overflow-hidden' },
   template: `
@@ -84,7 +92,7 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
       [tilesUrl]="tilesUrl"
       [dark]="$dark()"
       [center]="$center()"
-      [zoom]="17"
+      [zoom]="$active() ? 14 : 17"
       [fit]="false"
       [label]="$label()"
       [markers]="$markersShown()"
@@ -103,19 +111,19 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
 
     <!-- Las capas en una fila que se desliza (en el celular no caben todas). Al lado, los botones de zoom del mapa. -->
     <div class="absolute top-3 right-14 left-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Capas del mapa">
-      @for (layer of layers; track layer.key) {
+      @for (layer of $layerList(); track layer.key) {
         <button app-choice-chip class="shrink-0 shadow" [class.bg-card]="!$layers().has(layer.key)" [selected]="$layers().has(layer.key)" (click)="toggle(layer.key)">{{ layer.label }}</button>
       }
     </div>
 
     @if ($layers().has('WIND')) {
-      @let wind = $map()?.wind;
+      @let wind = $wind();
       <button
         app-wind-badge
         class="absolute right-3 bottom-10"
         [fromDegrees]="wind?.fromDegrees ?? null"
         [text]="wind ? windText(wind) : 'Viento sin informar'"
-        [detail]="wind ? (wind.reportedBy ? wind.reportedBy + ' · ' : '') + clock(wind.observedAt) : null"
+        [detail]="wind ? wind.detail : null"
         [disabled]="!$canEdit()"
         [attr.aria-label]="(wind ? windText(wind) : 'Viento sin informar') + ($canEdit() ? '. Toca para informarlo' : '')"
         (click)="openWind()"></button>
@@ -133,6 +141,9 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
             @if (picking.type !== 'Point') {
               <span class="text-muted-foreground"> · {{ picking.points.length }} {{ picking.points.length === 1 ? 'punto' : 'puntos' }}</span>
             }
+            @if (picking.rings.length) {
+              <span class="text-muted-foreground"> · {{ picking.rings.length }} {{ picking.rings.length === 1 ? 'foco listo' : 'focos listos' }}</span>
+            }
           </p>
         </div>
         <div class="flex flex-wrap justify-end gap-2">
@@ -142,25 +153,46 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
               <app-icon name="undo-2" [size]="20" />
               Deshacer
             </button>
-            <button app-button type="button" [disabled]="!ready(picking)" (click)="finishPick()">
+            @if (picking.kind === 'PERIMETER') {
+              <button app-button type="button" variant="outline" [disabled]="!ready(picking)" (click)="nextRing()">
+                <app-icon name="plus" [size]="20" />
+                Otro foco
+              </button>
+            }
+            <button app-button type="button" [disabled]="!ready(picking) && !picking.rings.length" (click)="finishPick()">
               <app-icon name="check" [size]="20" />
               Listo
             </button>
           }
         </div>
       </div>
+    } @else if ($dropping()) {
+      <div class="bg-card text-card-foreground border-border absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-2xl border p-4 shadow-lg md:right-auto md:max-w-md" role="status">
+        <p class="text-body"><strong>Descarga aérea.</strong> Toca el mapa donde cayó el agua.</p>
+        <div class="flex justify-end">
+          <button app-button type="button" variant="text" (click)="$dropping.set(false)">Cancelar</button>
+        </div>
+      </div>
     } @else if ($canEdit()) {
-      <button app-button type="button" size="lg" class="absolute bottom-3 left-3 shadow-lg" (click)="$choosing.set(true)">
-        <app-icon name="map-pin" [size]="22" />
-        Marcar en el mapa
-      </button>
+      <div class="absolute bottom-3 left-3 flex flex-wrap gap-2">
+        <button app-button type="button" size="lg" class="shadow-lg" (click)="$choosing.set(true)">
+          <app-icon name="map-pin" [size]="22" />
+          Marcar en el mapa
+        </button>
+        @if ($activeAir().length && $writer()?.drop) {
+          <button app-button type="button" size="lg" variant="tonal" class="shadow-lg" (click)="startDrop()">
+            <app-icon name="plane" [size]="22" />
+            Registrar descarga
+          </button>
+        }
+      </div>
     } @else if ($map()?.frozen) {
       <app-notice class="absolute bottom-3 left-3 max-w-md shadow" variant="info">La emergencia está cerrada: el mapa ya no cambia.</app-notice>
     }
 
     <app-form-sheet [open]="$choosing()" title="¿Qué quieres marcar?" (dismiss)="$choosing.set(false)">
       <ul class="flex flex-col gap-2">
-        @for (kind of kindOrder; track kind) {
+        @for (kind of $kindOrder(); track kind) {
           <li>
             <div class="border-border flex flex-col gap-2 rounded-xl border p-3">
               <div class="flex items-center gap-3">
@@ -176,7 +208,7 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
               </div>
               <div class="flex flex-wrap gap-2">
                 @for (type of kinds[kind].geometries; track type) {
-                  <button app-button type="button" [variant]="$first ? 'tonal' : 'outline'" [attr.aria-label]="kinds[kind].label + ': ' + geometryLabels[type]" (click)="startPick(kind, type)">{{ geometryLabels[type] }}</button>
+                  <button app-button type="button" [variant]="$first ? 'tonal' : 'outline'" [attr.aria-label]="kinds[kind].label + ': ' + (kind === 'PERIMETER' && $perimeter() ? 'Actualizar' : geometryLabels[type])" (click)="startPick(kind, type)">{{ kind === 'PERIMETER' && $perimeter() ? 'Actualizar' : geometryLabels[type] }}</button>
                 }
               </div>
             </div>
@@ -188,7 +220,27 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
       </ng-container>
     </app-form-sheet>
 
-    <app-tactical-mark-sheet [context]="$context()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
+    <app-tactical-mark-sheet [context]="$context()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
+
+    <app-form-sheet [open]="!!$dropPoint()" title="Registrar descarga" description="Queda una zona de no ingreso por unos minutos." (dismiss)="$dropPoint.set(null)">
+      <app-field label="Medio aéreo" for="tactical-air-asset">
+        <select app-select id="tactical-air-asset" (change)="$dropAsset.set($any($event.target).value)">
+          @for (asset of $activeAir(); track asset.id) {
+            <option [value]="asset.id" [selected]="$dropAsset() === asset.id">{{ airKind(asset.kind) }} {{ asset.callSign }}</option>
+          }
+        </select>
+      </app-field>
+      @if ($error(); as error) {
+        <app-notice variant="critical">{{ error }}</app-notice>
+      }
+      <ng-container sheetActions>
+        <button app-button type="button" variant="outline" (click)="$dropPoint.set(null)">Cancelar</button>
+        <button app-button type="button" [loading]="$saving()" [disabled]="!$dropAsset()" (click)="saveDrop()">
+          <app-icon name="check" [size]="20" />
+          Registrar
+        </button>
+      </ng-container>
+    </app-form-sheet>
 
     <app-form-sheet [open]="$windOpen()" title="Viento" description="De dónde viene, como lo dice la radio." (dismiss)="$windOpen.set(false)">
       <fieldset class="flex flex-col gap-2">
@@ -202,6 +254,20 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
       <app-field label="Velocidad (km/h)" for="tactical-wind-speed">
         <input app-input mono id="tactical-wind-speed" type="number" inputmode="numeric" min="0" max="200" [value]="$windSpeed()" (input)="$windSpeed.set($any($event.target).value)" />
       </app-field>
+      @if ($active()) {
+        <div class="grid grid-cols-3 gap-3">
+          <app-field label="Ráfagas (km/h)" for="tactical-wind-gust">
+            <input app-input mono id="tactical-wind-gust" type="number" inputmode="numeric" min="0" max="250" [value]="$windGust()" (input)="$windGust.set($any($event.target).value)" />
+          </app-field>
+          <app-field label="Temperatura (°C)" for="tactical-wind-temp">
+            <input app-input mono id="tactical-wind-temp" type="number" inputmode="numeric" min="-20" max="60" [value]="$windTemp()" (input)="$windTemp.set($any($event.target).value)" />
+          </app-field>
+          <app-field label="Humedad (%)" for="tactical-wind-humidity">
+            <input app-input mono id="tactical-wind-humidity" type="number" inputmode="numeric" min="0" max="100" [value]="$windHumidity()" (input)="$windHumidity.set($any($event.target).value)" />
+          </app-field>
+        </div>
+        <p class="text-caption text-muted-foreground">El viento de terreno manda sobre el del servicio del clima por 30 minutos.</p>
+      }
       @if ($error(); as error) {
         <app-notice variant="critical">{{ error }}</app-notice>
       }
@@ -213,7 +279,7 @@ const PICK_TEXT: Record<TacticalGeometryType, string> = {
       }
       <ng-container sheetActions>
         <button app-button type="button" variant="outline" (click)="$windOpen.set(false)">Cancelar</button>
-        <button app-button type="button" [disabled]="!$windValid()" [loading]="$saving()" (click)="saveWind({ fromDegrees: $windFrom()!, speedKmh: +$windSpeed() })">
+        <button app-button type="button" [disabled]="!$windValid()" [loading]="$saving()" (click)="saveWind(windInput())">
           <app-icon name="check" [size]="20" />
           Guardar
         </button>
@@ -236,20 +302,46 @@ export class TacticalMapComponent {
   readonly $vehiclePoints = input<ReadonlyMap<string, MapPoint>>(new Map(), { alias: 'vehiclePoints' });
   /** Sin `writer` el mapa solo se mira (la tablet en ruta, quien no puede marcar). */
   readonly $writer = input<TacticalMapWriter | null>(null, { alias: 'writer' });
+  /** El modo forestal (contrato 52): capas, tipos, viento vigente, cono, zonas de no ingreso y lo que está en riesgo. */
+  readonly $wildfire = input<Wildfire | null>(null, { alias: 'wildfire' });
+  /** Una versión pasada del perímetro (línea de tiempo), dibujada aparte. */
+  readonly $perimeterPreview = input<TacticalGeometry | null>(null, { alias: 'perimeterPreview' });
   readonly $markerClick = output<string>({ alias: 'markerClick' });
   readonly $hydrantClick = output<string>({ alias: 'hydrantClick' });
   readonly $aedClick = output<string>({ alias: 'aedClick' });
 
   protected readonly tilesUrl = environment.mapTilesUrl;
-  protected readonly layers = TACTICAL_LAYERS;
   protected readonly kinds = TACTICAL_KINDS;
-  protected readonly kindOrder = TACTICAL_KIND_ORDER;
+  protected readonly airKind = (kind: keyof typeof AIR_KIND_LABELS) => AIR_KIND_LABELS[kind];
   protected readonly geometryLabels = GEOMETRY_LABELS;
   protected readonly pickText = PICK_TEXT;
   protected readonly directions = WIND_DIRECTIONS;
   protected readonly windText = windText;
   protected readonly clock = clockTime;
   protected readonly ready = (picking: Picking) => geometryReady(picking.type, picking.points);
+  protected readonly $now = signal(Date.now());
+  protected readonly $active = computed(() => !!this.$wildfire()?.mode.active);
+  protected readonly $layerList = computed(() => (this.$active() ? [...TACTICAL_LAYERS, ...WILDFIRE_LAYERS] : TACTICAL_LAYERS));
+  protected readonly $kindOrder = computed(() => (this.$active() ? WILDFIRE_KIND_ORDER : TACTICAL_KIND_ORDER.filter((kind) => !TACTICAL_KINDS[kind].wildfire)));
+  protected readonly $perimeter = computed(() => this.$map()?.marks.find((mark) => mark.kind === 'PERIMETER') ?? null);
+  protected readonly $safetyZones = computed(() => (this.$map()?.marks ?? []).filter((mark) => mark.kind === 'SAFETY_ZONE').map((mark) => ({ id: mark.id, label: mark.label ?? 'Zona segura' })));
+  protected readonly $activeAir = computed(() => (this.$wildfire()?.airAssets ?? []).filter((asset) => !asset.releasedAt));
+  /** El viento que se muestra: con el modo forestal, el vigente (terreno o servicio del clima); si no, el de terreno. */
+  protected readonly $wind = computed(() => {
+    const effective = this.$active() ? this.$wildfire()?.weather.effective : null;
+    if (effective) {
+      const source = effective.source === 'FIELD' ? 'Terreno' : 'Servicio del clima';
+      return { ...effective, detail: `${source} · ${clockTime(effective.observedAt)}` };
+    }
+    const wind = this.$map()?.wind;
+    return wind ? { ...wind, detail: (wind.reportedBy ? wind.reportedBy + ' · ' : '') + clockTime(wind.observedAt) } : null;
+  });
+  protected readonly $dropping = signal(false);
+  protected readonly $dropPoint = signal<MapPoint | null>(null);
+  protected readonly $dropAsset = signal('');
+  protected readonly $windGust = signal('');
+  protected readonly $windTemp = signal('');
+  protected readonly $windHumidity = signal('');
   protected readonly symbolOf = (kind: TacticalMarkKind) => tacticalSymbol(kind, 'POSSIBLE');
 
   protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
@@ -275,7 +367,10 @@ export class TacticalMapComponent {
   protected readonly $shapes = computed<MapShape[]>(() => {
     const map = this.$map();
     if (!map) return [];
-    const shapes = toMapShapes(map.marks, this.$layers(), this.$selectedId());
+    const wildfire = this.$active() ? this.$wildfire() : null;
+    const shapes = [...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now()))];
+    // Los focos ya cerrados del perímetro que se está dibujando.
+    (this.$picking()?.rings ?? []).forEach((ring, index) => shapes.push({ id: `draft-ring-${index}`, geometry: { type: 'Polygon', ring }, tone: 'accent', dashed: true }));
     if (!this.$layers().has('HYDRANTS')) return shapes;
     const hydrants = new Map(this.$hydrants().map((hydrant) => [hydrant.id, hydrant.point]));
     const connections = connectionShapes(
@@ -285,6 +380,36 @@ export class TacticalMapComponent {
     );
     return [...connections, ...shapes];
   });
+
+  constructor() {
+    const timer = setInterval(() => this.$now.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** Lo del modo forestal que no son marcas: el cono de avance, las zonas de no ingreso, las fuentes permanentes y la línea de tiempo. */
+  #wildfireShapes(wildfire: Wildfire | null): MapShape[] {
+    if (!wildfire) return [];
+    const layers = this.$layers();
+    const shapes: MapShape[] = [];
+    if (layers.has('WIND'))
+      for (const cone of wildfire.spreadCones) {
+        const geometry = fromGeoJson(cone.geometry);
+        if (geometry.type === 'Polygon') shapes.push({ id: `cone-${cone.fromMarkId}`, geometry, tone: 'warning', dashed: true, label: 'Avance según el viento · ayuda visual, no es una predicción' });
+      }
+    if (layers.has('AIR'))
+      for (const zone of liveDropZones(wildfire, this.$now())) {
+        const center = { lng: zone.point.coordinates[0], lat: zone.point.coordinates[1] };
+        shapes.push({ id: `drop-${zone.id}`, geometry: { type: 'Polygon', ring: circleRing(center, zone.radiusM) }, tone: 'info', hatch: true, symbol: 'DROP_ZONE', label: `Descarga ${zone.callSign} · no ingresar hasta las ${clockTime(zone.until)}` });
+      }
+    if (layers.has('WATER'))
+      for (const source of wildfire.waterSources)
+        shapes.push({ id: `water-${source.id}`, geometry: { type: 'Point', point: { lng: source.point.coordinates[0], lat: source.point.coordinates[1] } }, tone: 'info', symbol: 'WATER_SOURCE', label: source.name });
+    const preview = this.$perimeterPreview();
+    if (preview && (preview.type === 'Polygon' || preview.type === 'MultiPolygon'))
+      for (const [index, ring] of (preview.type === 'Polygon' ? [preview.ring] : preview.rings).entries())
+        shapes.push({ id: `preview-${index}`, geometry: { type: 'Polygon', ring }, tone: 'inactive', dashed: true, label: index === 0 ? 'Perímetro anterior' : undefined });
+    return shapes;
+  }
 
   protected toggle(layer: TacticalLayer) {
     this.$layers.update((current) => {
@@ -299,15 +424,46 @@ export class TacticalMapComponent {
     });
   }
 
-  protected startPick(kind: TacticalMarkKind, type: TacticalGeometryType) {
+  protected startPick(kind: TacticalMarkKind, type: DrawableGeometryType) {
     this.$choosing.set(false);
     this.$error.set(null);
     // La capa de lo que se marca se enciende: si no, la marca nueva no se vería.
     if (!this.$layers().has(TACTICAL_KINDS[kind].layer)) this.toggle(TACTICAL_KINDS[kind].layer);
-    this.$picking.set({ kind, type, points: [], mark: null });
+    // Hay un solo perímetro: se vuelve a dibujar el que está (queda su historia).
+    const perimeter = kind === 'PERIMETER' ? this.$perimeter() : null;
+    this.$picking.set({ kind, type, points: [], rings: [], mark: perimeter });
+  }
+
+  protected startDrop() {
+    this.$error.set(null);
+    if (!this.$layers().has('AIR')) this.toggle('AIR');
+    this.$dropAsset.set(this.$activeAir()[0]?.id ?? '');
+    this.$dropping.set(true);
+  }
+
+  protected saveDrop() {
+    const point = this.$dropPoint();
+    const drop = this.$writer()?.drop;
+    if (!point || !drop || !this.$dropAsset()) return;
+    this.#run(() => drop(this.$dropAsset(), point), () => this.$dropPoint.set(null));
+  }
+
+  protected windInput(): TacticalWindInput {
+    const optional = (value: string) => (value.trim() === '' ? null : Number(value));
+    return { fromDegrees: this.$windFrom()!, speedKmh: +this.$windSpeed(), gustKmh: optional(this.$windGust()), temperatureC: optional(this.$windTemp()), humidityPct: optional(this.$windHumidity()) };
+  }
+
+  /** El perímetro con varios focos: cierra el área que se dibuja y empieza otra. */
+  protected nextRing() {
+    this.$picking.update((picking) => (picking && geometryReady(picking.type, picking.points) ? { ...picking, rings: [...picking.rings, picking.points], points: [] } : picking));
   }
 
   protected pick(point: MapPoint) {
+    if (this.$dropping()) {
+      this.$dropping.set(false);
+      this.$dropPoint.set(point);
+      return;
+    }
     const picking = this.$picking();
     if (!picking) return;
     const next = { ...picking, points: [...picking.points, point] };
@@ -325,9 +481,12 @@ export class TacticalMapComponent {
 
   protected finishPick() {
     const picking = this.$picking();
-    if (!picking || !geometryReady(picking.type, picking.points)) return;
+    if (!picking) return;
+    const rings = geometryReady(picking.type, picking.points) ? [...picking.rings, picking.points] : picking.rings;
+    if (!rings.length && !geometryReady(picking.type, picking.points)) return;
     this.$picking.set(null);
-    this.$context.set({ kind: picking.kind, geometry: geometryFromPoints(picking.type, picking.points), mark: picking.mark });
+    const geometry: TacticalGeometry = rings.length > 1 ? { type: 'MultiPolygon', rings } : geometryFromPoints(picking.type, rings[0] ?? picking.points);
+    this.$context.set({ kind: picking.kind, geometry, mark: picking.mark });
   }
 
   protected cancelPick() {
@@ -357,7 +516,8 @@ export class TacticalMapComponent {
     const context = this.$context();
     if (!context?.mark) return;
     this.$context.set(null);
-    this.$picking.set({ kind: context.kind, type: context.geometry.type, points: [], mark: context.mark });
+    const type: DrawableGeometryType = context.geometry.type === 'MultiPolygon' ? 'Polygon' : context.geometry.type;
+    this.$picking.set({ kind: context.kind, type, points: [], rings: [], mark: context.mark });
   }
 
   protected save(draft: TacticalMarkDraft) {
@@ -375,6 +535,9 @@ export class TacticalMapComponent {
     this.$error.set(null);
     this.$windFrom.set(wind ? Math.round(wind.fromDegrees / 45) * 45 % 360 : null);
     this.$windSpeed.set(wind ? String(wind.speedKmh) : '');
+    this.$windGust.set(wind?.gustKmh ? String(wind.gustKmh) : '');
+    this.$windTemp.set(wind?.temperatureC !== null && wind?.temperatureC !== undefined ? String(wind.temperatureC) : '');
+    this.$windHumidity.set(wind?.humidityPct !== null && wind?.humidityPct !== undefined ? String(wind.humidityPct) : '');
     this.$windOpen.set(true);
   }
 

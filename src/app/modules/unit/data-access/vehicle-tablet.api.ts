@@ -1,6 +1,7 @@
 import { Observable } from 'rxjs';
 import { Aed } from 'src/app/shared/aeds';
 import { TacticalMap } from 'src/app/shared/tactical-map/tactical-map';
+import { Wildfire } from 'src/app/shared/wildfire/wildfire';
 import { CommandBoard } from 'src/app/shared/command-board/command-board';
 import { Personnel } from 'src/app/shared/personnel/personnel';
 import { Hydrant } from 'src/app/shared/hydrants';
@@ -69,4 +70,6 @@ export abstract class VehicleTabletApi {
   /** `GET /vehicle-tablet/incidents/{id}/personnel` (contrato 35): todo en el puesto de mando, su gente en otro carro. `null` si no cambió (304). */
   abstract personnel(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; personnel: Personnel }> | null>;
   abstract tacticalMap(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; map: TacticalMap }> | null>;
+  /** `GET /vehicle-tablet/incidents/{id}/wildfire` con `If-None-Match` (contrato 52): `null` si no cambió (304). */
+  abstract wildfire(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; wildfire: Wildfire }> | null>;
 }

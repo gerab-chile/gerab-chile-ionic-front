@@ -9,5 +9,6 @@ import { TacticalGeometryType } from './tactical-geometry-type';
 export const TACTICAL_GEOMETRY_TYPE: TacticalGeometryType[] = [
   'Point',
   'LineString',
-  'Polygon'
+  'Polygon',
+  'MultiPolygon'
 ];

@@ -89,6 +89,13 @@ const routes: Routes = [
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
   {
+    // Fuentes de agua permanentes y ajustes de las alertas del modo forestal (contrato 52).
+    path: 'wildfire',
+    loadComponent: () => import('./pages/wildfire/wildfire-admin.component').then((m) => m.WildfireAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
+  },
+  {
     // Ajustes de la tesorería, categorías y todas las tesorerías (contrato 51).
     path: 'treasury',
     loadComponent: () => import('./pages/treasury/treasury-admin.component').then((m) => m.TreasuryAdminComponent),

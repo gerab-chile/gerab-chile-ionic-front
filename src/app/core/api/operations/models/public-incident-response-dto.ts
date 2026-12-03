@@ -9,6 +9,7 @@ import { PublicMilestoneResponseDto } from '../models/public-milestone-response-
 import { PublicTotalsResponseDto } from '../models/public-totals-response-dto';
 import { PublicTypeResponseDto } from '../models/public-type-response-dto';
 import { PublicVehicleResponseDto } from '../models/public-vehicle-response-dto';
+import { PublicWildfireResponseDto } from '../models/public-wildfire-response-dto';
 import { PublicZoneResponseDto } from '../models/public-zone-response-dto';
 export interface PublicIncidentResponseDto {
   address: PublicAddressResponseDto;
@@ -27,5 +28,10 @@ export interface PublicIncidentResponseDto {
   totals: PublicTotalsResponseDto;
   type: PublicTypeResponseDto | null;
   vehicles: Array<PublicVehicleResponseDto>;
+
+  /**
+   * Contract 52: the perimeter, the evacuation and the meeting points of a wildfire (null without the wildfire mode)
+   */
+  wildfire: PublicWildfireResponseDto | null;
   zones: Array<PublicZoneResponseDto>;
 }

@@ -155,6 +155,12 @@ export class UnitStore {
     else if (input.type === 'HYDRANT_STATUS_REPORTED' || input.type === 'AED_STATUS_REPORTED') void this.#outbox.enqueue({ id: crypto.randomUUID(), occurredAt: new Date().toISOString(), ...input });
   }
 
+  /** Un evento con su propio id: la alerta forestal calculada sin señal usa el id de la alerta (contrato 52). */
+  eventWithId(id: string, input: EventInput) {
+    const dispatch = this.$dispatch();
+    if (dispatch) void this.#outbox.enqueue({ ...this.#base(dispatch.dispatchId), ...input, id } as VehicleTabletEvent);
+  }
+
   setOperator(firefighterId: string) {
     const dispatch = this.$dispatch();
     if (!dispatch) return;

@@ -8816,7 +8816,7 @@
     },
     "/operations/api/incidents/{id}/tactical-marks": {
       "post": {
-        "description": "The geometry of its kind (FIRE, HAZARD, STAGING: Point or Polygon; ACCESS, BLOCKED: Point or LineString; AREA: Polygon; the rest: Point), every point at 10 km or less of the emergency. victimStatus only and always in VICTIM, bearingDegrees only and always in SIDES, label always in NOTE. Up to 200 marks alive. A line TACTICAL_MARK_PLACED in the log and tactical-map.updated. The tablet uses its batch (TACTICAL_MARK_SAVED).",
+        "description": "The geometry of its kind (FIRE, HAZARD, STAGING: Point or Polygon; ACCESS, BLOCKED: Point or LineString; AREA: Polygon; the rest: Point), every point at 10 km or less of the emergency. victimStatus only and always in VICTIM, bearingDegrees only and always in SIDES, label always in NOTE. Up to 200 marks alive. A line TACTICAL_MARK_PLACED in the log and tactical-map.updated. The tablet uses its batch (TACTICAL_MARK_SAVED). Contract 52, only with the wildfire mode active: LOOKOUT (Point, lookout), ESCAPE_ROUTE (LineString, escapeRoute), SAFETY_ZONE (Point or Polygon, safetyZone), FIRE_FRONT (LineString, fireFront required), PERIMETER (Polygon or MultiPolygon, one alive: update it with PUT; each version keeps its hectares), EVACUATION_ZONE (Polygon, evacuation required) and MEETING_POINT (Point, meetingPoint required); WATER_SOURCE takes waterSource. With the mode active every point at 30 km or less, and the perimeter and the evacuation zones up to 2,000 km².",
         "operationId": "createTacticalMark",
         "parameters": [
           {
@@ -8880,7 +8880,7 @@
             }
           },
           "404": {
-            "description": "The emergency does not exist or is of another fire department",
+            "description": "The emergency does not exist or is of another fire department · WATER_SOURCE_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -8890,7 +8890,7 @@
             }
           },
           "409": {
-            "description": "INCIDENT_CLOSED · ID_CONFLICT (the id with another content or of another emergency)",
+            "description": "INCIDENT_CLOSED · ID_CONFLICT (the id with another content or of another emergency) · WILDFIRE_NOT_ACTIVE (a kind of the wildfire without the mode) · PERIMETER_EXISTS { markId }",
             "content": {
               "application/json": {
                 "schema": {
@@ -8989,7 +8989,7 @@
             }
           },
           "404": {
-            "description": "TACTICAL_MARK_NOT_FOUND (also removed or of another emergency), or the emergency",
+            "description": "TACTICAL_MARK_NOT_FOUND (also removed or of another emergency), or the emergency · WATER_SOURCE_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -15563,6 +15563,1563 @@
         "x-required-permissions": [
           "learning:manage",
           "courses:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire": {
+      "put": {
+        "description": "Contract 52. «Modo forestal»: what a person chose wins over the type (a 10-2 with the specialty WILDLAND turns it on alone). The same value again: nothing. A line WILDFIRE_MODE_CHANGED, wildfire.updated { part: MODE } and, when it is turned on, the weather after the commit.",
+        "operationId": "updateIncidentWildfire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWildfireModeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn the wildfire mode on or off",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "get": {
+        "description": "Contract 52. The wind (of the field and of the service) with the next hours, the hectares and their growth, the cones of spread, LACES, the evacuation, the aerial means and the zones of no entry, the alerts of the last 12 hours and the permanent water sources at 30 km. With If-None-Match: 304. Ask again after wildfire.updated or wildfire.alert (room incident).",
+        "operationId": "findIncidentWildfire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The panel of the wildfire",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire/perimeters": {
+      "get": {
+        "description": "Contract 52. Every version with its hectares by real time (up to 500, the newest), for the slider of the map.",
+        "operationId": "findAllWildfirePerimeters",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "From (the beginning by default)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Until (now by default)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WildfirePerimeterVersionResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of the perimeter",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire/alerts/{alertId}/acknowledgements": {
+      "post": {
+        "description": "Contract 52. Once per person or tablet of the command post: again, 204 too. The first one leaves the line WILDFIRE_ALERT_ACKNOWLEDGED. The tablet of a vehicle: WILDFIRE_ALERT_ACKNOWLEDGED of its batch.",
+        "operationId": "createWildfireAlertAcknowledgement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done (also again)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Visto» of an alert",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/air-assets": {
+      "post": {
+        "description": "Contract 52. Its arrival (now by default) with a line AIR_ASSET_ARRIVED. Idempotent by id. Only with the wildfire mode active.",
+        "operationId": "createAirAsset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAirAssetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AirAssetResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AirAssetResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register an aerial mean",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/air-drops": {
+      "post": {
+        "description": "Contract 52. «Registrar descarga»: the line AIR_DROP_REGISTERED and a zone of no entry of dropNoEntryRadiusM for dropNoEntryMinutes (100 m, 10 minutes by default) that expires alone. Idempotent by id.",
+        "operationId": "createAirDrop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAirDropRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DropZoneResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DropZoneResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_GEOMETRY { reason } (OUT_OF_RANGE, TOO_FAR: more than 30 km) · LOCATION_OUTSIDE_CHILE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a drop",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/air-assets/{id}": {
+      "put": {
+        "description": "Contract 52. With version.",
+        "operationId": "updateAirAsset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAirAssetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AirAssetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an aerial mean",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/air-assets/{id}/release": {
+      "post": {
+        "description": "Contract 52. A line AIR_ASSET_RELEASED; then it takes no more drops (409 AIR_ASSET_RELEASED).",
+        "operationId": "createAirAssetRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseAirAssetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AirAssetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The withdrawal of an aerial mean",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/air-drops/{id}/clear": {
+      "post": {
+        "description": "Contract 52. Before it expires. Again: 204.",
+        "operationId": "createAirDropClear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done (also again)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a zone of no entry",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/water-sources": {
+      "get": {
+        "description": "Contract 52. Reservoirs, pools, tanks, rivers, rural hydrants and loading points of the helicopter of the fire department. With If-None-Match: 304; water-sources.updated in the room hydrants:<tenantId>.",
+        "operationId": "findAllWaterSources",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "required": false,
+            "in": "query",
+            "description": "Also the archived ones",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaterSourceResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage` or `hydrants:manage` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The permanent water sources",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage",
+          "hydrants:manage",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "post": {
+        "description": "Contract 52. Idempotent by id.",
+        "operationId": "createWaterSource",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWaterSourceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterSourceResultResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterSourceResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_GEOMETRY { reason } (OUT_OF_RANGE, TOO_FAR: more than 30 km) · LOCATION_OUTSIDE_CHILE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a permanent water source",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/water-sources/{id}": {
+      "put": {
+        "description": "Contract 52. With version.",
+        "operationId": "updateWaterSource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWaterSourceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterSourceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_GEOMETRY { reason } (OUT_OF_RANGE, TOO_FAR: more than 30 km) · LOCATION_OUTSIDE_CHILE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a permanent water source",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/water-sources/{id}/archive": {
+      "post": {
+        "description": "Contract 52. It stops showing; never deleted.",
+        "operationId": "createWaterSourceArchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterSourceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a permanent water source",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/water-sources/{id}/restore": {
+      "post": {
+        "description": "Contract 52.",
+        "operationId": "createWaterSourceRestore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterSourceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `hydrants:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore a permanent water source",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "hydrants:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/wildfire": {
+      "get": {
+        "description": "Contract 52. The thresholds of the notice of change of the wind, the distances of risk, the zone of no entry and who receives the push of an alert. version 0: never saved (the defaults).",
+        "operationId": "findWildfireSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The settings of the wildfire mode",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 52. With version; they rule at once (not frozen per emergency). tenant-settings.updated { section: WILDFIRE, version }.",
+        "operationId": "updateWildfireSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWildfireSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE (turn on the wildfire mode) · INCIDENT_CLOSED · ID_CONFLICT · AIR_ASSET_RELEASED · STALE_AIR_ASSET { version, airAsset } · STALE_WATER_SOURCE { version, waterSource } · STALE_WILDFIRE_SETTINGS { version, settings }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the settings of the wildfire mode",
+        "tags": [
+          "Wildfire"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/incidents/{incidentId}/wildfire": {
+      "get": {
+        "description": "Contract 52. Only an emergency where its vehicle was dispatched. The same as GET /incidents/{id}/wildfire (acknowledgedByMe: of this tablet). Keep the last answer for the alert offline.",
+        "operationId": "findVehicleTabletWildfire",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · WILDFIRE_ALERT_NOT_FOUND · AIR_ASSET_NOT_FOUND · AIR_DROP_NOT_FOUND · WATER_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The panel of the wildfire of the emergency of the vehicle (the tablet)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/water-sources": {
+      "get": {
+        "description": "Contract 52. The same as GET /water-sources, to keep offline. With If-None-Match: 304.",
+        "operationId": "findVehicleTabletWaterSources",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaterSourceResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The permanent water sources (the tablet)",
+        "tags": [
+          "Vehicle tablet (device)"
         ]
       }
     },
@@ -42236,6 +43793,10 @@
       "description": ""
     },
     {
+      "name": "Wildfire",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -52068,6 +53629,41 @@
           "coordinator"
         ]
       },
+      "WildfireSource": {
+        "type": "string",
+        "enum": [
+          "TYPE",
+          "MANUAL"
+        ],
+        "description": "TYPE: the type asks WILDLAND; MANUAL: a person chose it (it wins)"
+      },
+      "WildfireModeResponseDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "description": "TYPE: the type asks WILDLAND; MANUAL: a person chose it (it wins)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "active",
+          "since",
+          "source"
+        ]
+      },
       "MissingPersonFindingOutcome": {
         "type": "string",
         "enum": [
@@ -52411,6 +54007,15 @@
               }
             ]
           },
+          "wildfire": {
+            "nullable": true,
+            "description": "Contract 52: the wildfire mode (null: it never had it)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireModeResponseDto"
+              }
+            ]
+          },
           "findings": {
             "description": "Contract 26: the current finding of each record, with its result",
             "type": "array",
@@ -52459,6 +54064,7 @@
           "missingPersons",
           "searchSummary",
           "majorEvent",
+          "wildfire",
           "findings"
         ]
       },
@@ -52557,7 +54163,15 @@
           "ADDRESS_CHANGED",
           "SHARE_LINK_CREATED",
           "SHARE_LINK_UPDATED",
-          "SHARE_LINK_REVOKED"
+          "SHARE_LINK_REVOKED",
+          "WILDFIRE_MODE_CHANGED",
+          "PERIMETER_UPDATED",
+          "EVACUATION_STATUS_CHANGED",
+          "WILDFIRE_ALERT_RAISED",
+          "WILDFIRE_ALERT_ACKNOWLEDGED",
+          "AIR_ASSET_ARRIVED",
+          "AIR_ASSET_RELEASED",
+          "AIR_DROP_REGISTERED"
         ]
       },
       "IncidentEventCategory": {
@@ -56332,7 +57946,10 @@
           "course.updated",
           "learning.updated",
           "equipment.updated",
-          "treasury.updated"
+          "treasury.updated",
+          "wildfire.updated",
+          "wildfire.alert",
+          "water-sources.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -58936,7 +60553,14 @@
           "STAGING",
           "SIDES",
           "AREA",
-          "NOTE"
+          "NOTE",
+          "LOOKOUT",
+          "ESCAPE_ROUTE",
+          "SAFETY_ZONE",
+          "FIRE_FRONT",
+          "PERIMETER",
+          "EVACUATION_ZONE",
+          "MEETING_POINT"
         ]
       },
       "TacticalGeometryType": {
@@ -58944,7 +60568,8 @@
         "enum": [
           "Point",
           "LineString",
-          "Polygon"
+          "Polygon",
+          "MultiPolygon"
         ]
       },
       "TacticalGeometryResponseDto": {
@@ -58986,6 +60611,21 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
               }
             ]
           }
@@ -59003,6 +60643,205 @@
           "RESCUED"
         ],
         "description": "Only in VICTIM"
+      },
+      "LookoutResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Canal 3"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "vehicleId",
+          "radioChannel"
+        ]
+      },
+      "EscapeRouteResponseDto": {
+        "type": "object",
+        "properties": {
+          "safetyZoneMarkId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "safetyZoneMarkId"
+        ]
+      },
+      "SafetyZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "number",
+            "nullable": true,
+            "example": 40
+          }
+        },
+        "required": [
+          "capacity"
+        ]
+      },
+      "FireFrontIntensity": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ]
+      },
+      "FireFrontResponseDto": {
+        "type": "object",
+        "properties": {
+          "intensity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireFrontIntensity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "intensity"
+        ]
+      },
+      "EvacuationStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "IN_PROGRESS",
+          "DONE"
+        ]
+      },
+      "EvacuationInCharge": {
+        "type": "string",
+        "enum": [
+          "FIREFIGHTERS",
+          "POLICE",
+          "MUNICIPALITY",
+          "OTHER"
+        ]
+      },
+      "EvacuationResponseDto": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string",
+            "example": "Villa Los Robles"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationStatus"
+              }
+            ]
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true,
+            "example": 60
+          },
+          "inCharge": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationInCharge"
+              }
+            ]
+          },
+          "refusing": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "needsHelp": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          }
+        },
+        "required": [
+          "placeName",
+          "status",
+          "homes",
+          "inCharge",
+          "refusing",
+          "needsHelp"
+        ]
+      },
+      "MeetingPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string",
+            "example": "Escuela D-41"
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true,
+            "example": 300
+          },
+          "shelter": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "placeName",
+          "capacity",
+          "shelter"
+        ]
+      },
+      "WaterSourceKind": {
+        "type": "string",
+        "enum": [
+          "RESERVOIR",
+          "POOL",
+          "TANK",
+          "RIVER",
+          "RURAL_HYDRANT",
+          "HELICOPTER_LOADING",
+          "OTHER"
+        ]
+      },
+      "WaterSourceMarkResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceKind"
+              }
+            ]
+          },
+          "inUse": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "waterSourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "inUse",
+          "waterSourceId"
+        ]
       },
       "TacticalMarkResponseDto": {
         "type": "object",
@@ -59059,6 +60898,69 @@
             "example": 200,
             "description": "Only in SIDES: where side A faces (0 north, clockwise)"
           },
+          "lookout": {
+            "nullable": true,
+            "description": "Contract 52: only in LOOKOUT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookoutResponseDto"
+              }
+            ]
+          },
+          "escapeRoute": {
+            "nullable": true,
+            "description": "Contract 52: only in ESCAPE_ROUTE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EscapeRouteResponseDto"
+              }
+            ]
+          },
+          "safetyZone": {
+            "nullable": true,
+            "description": "Contract 52: only in SAFETY_ZONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafetyZoneResponseDto"
+              }
+            ]
+          },
+          "fireFront": {
+            "nullable": true,
+            "description": "Contract 52: only in FIRE_FRONT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireFrontResponseDto"
+              }
+            ]
+          },
+          "evacuation": {
+            "nullable": true,
+            "description": "Contract 52: only in EVACUATION_ZONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationResponseDto"
+              }
+            ]
+          },
+          "meetingPoint": {
+            "nullable": true,
+            "description": "Contract 52: only in MEETING_POINT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingPointResponseDto"
+              }
+            ]
+          },
+          "waterSource": {
+            "nullable": true,
+            "description": "Contract 52: only in WATER_SOURCE (optional)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceMarkResponseDto"
+              }
+            ]
+          },
           "createdBy": {
             "type": "string",
             "nullable": true,
@@ -59094,6 +60996,13 @@
           "floor",
           "victimStatus",
           "bearingDegrees",
+          "lookout",
+          "escapeRoute",
+          "safetyZone",
+          "fireFront",
+          "evacuation",
+          "meetingPoint",
+          "waterSource",
           "createdBy",
           "updatedBy",
           "createdAt",
@@ -59113,6 +61022,24 @@
             "type": "number",
             "example": 15
           },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 30,
+            "description": "Contract 52"
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "example": 31,
+            "description": "Contract 52"
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 25,
+            "description": "Contract 52"
+          },
           "observedAt": {
             "format": "date-time",
             "type": "string"
@@ -59126,6 +61053,9 @@
         "required": [
           "fromDegrees",
           "speedKmh",
+          "gustKmh",
+          "temperatureC",
+          "humidityPct",
           "observedAt",
           "reportedBy"
         ]
@@ -59231,7 +61161,7 @@
             ]
           },
           "coordinates": {
-            "description": "Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one ring, 3 to 100 vertices)",
+            "description": "Point: [lng, lat] · LineString: [[lng, lat], …] (2 to 100) · Polygon: [[[lng, lat], …]] (one ring, 3 to 100 vertices; 500 in the perimeter and the evacuation zones of a wildfire) · MultiPolygon (only PERIMETER): [[[[lng, lat], …]], …] (up to 20 polygons of one ring, 2,000 vertices in all)",
             "oneOf": [
               {
                 "type": "array",
@@ -59259,6 +61189,21 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
               }
             ]
           }
@@ -59267,6 +61212,170 @@
           "type",
           "coordinates"
         ]
+      },
+      "LookoutRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The firefighter who is the lookout"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Or the vehicle"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "Canal 3"
+          }
+        }
+      },
+      "EscapeRouteRequestDto": {
+        "type": "object",
+        "properties": {
+          "safetyZoneMarkId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The SAFETY_ZONE alive of the emergency it leads to"
+          }
+        }
+      },
+      "SafetyZoneRequestDto": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000,
+            "example": 40,
+            "description": "People, approximate"
+          }
+        }
+      },
+      "FireFrontRequestDto": {
+        "type": "object",
+        "properties": {
+          "intensity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireFrontIntensity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "intensity"
+        ]
+      },
+      "EvacuationRequestDto": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Villa Los Robles",
+            "description": "The name of the place: it goes to the public link (never names of people)"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationStatus"
+              }
+            ]
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000,
+            "example": 60,
+            "description": "Homes, approximate"
+          },
+          "inCharge": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationInCharge"
+              }
+            ]
+          },
+          "refusing": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 999,
+            "description": "People who do not want to leave (a count, never names)"
+          },
+          "needsHelp": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 999,
+            "description": "People who need help to leave (a count; one with an address: a VICTIM mark)"
+          }
+        },
+        "required": [
+          "placeName",
+          "status"
+        ]
+      },
+      "MeetingPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Escuela D-41",
+            "description": "It goes to the public link"
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000,
+            "example": 300
+          },
+          "shelter": {
+            "type": "boolean",
+            "example": true,
+            "description": "A shelter (albergue)"
+          }
+        },
+        "required": [
+          "placeName"
+        ]
+      },
+      "WaterSourceMarkRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceKind"
+              }
+            ]
+          },
+          "inUse": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "It is being used"
+          },
+          "waterSourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The permanent water source of the fire department (GET /water-sources)"
+          }
+        }
       },
       "CreateTacticalMarkRequestDto": {
         "type": "object",
@@ -59317,6 +61426,69 @@
             "maximum": 359,
             "example": 200,
             "description": "Required in SIDES, only there: where side A faces (0 north, clockwise)"
+          },
+          "lookout": {
+            "nullable": true,
+            "description": "Contract 52: only in LOOKOUT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookoutRequestDto"
+              }
+            ]
+          },
+          "escapeRoute": {
+            "nullable": true,
+            "description": "Contract 52: only in ESCAPE_ROUTE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EscapeRouteRequestDto"
+              }
+            ]
+          },
+          "safetyZone": {
+            "nullable": true,
+            "description": "Contract 52: only in SAFETY_ZONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafetyZoneRequestDto"
+              }
+            ]
+          },
+          "fireFront": {
+            "nullable": true,
+            "description": "Contract 52: required in FIRE_FRONT, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireFrontRequestDto"
+              }
+            ]
+          },
+          "evacuation": {
+            "nullable": true,
+            "description": "Contract 52: required in EVACUATION_ZONE, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationRequestDto"
+              }
+            ]
+          },
+          "meetingPoint": {
+            "nullable": true,
+            "description": "Contract 52: required in MEETING_POINT, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingPointRequestDto"
+              }
+            ]
+          },
+          "waterSource": {
+            "nullable": true,
+            "description": "Contract 52: optional in WATER_SOURCE, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceMarkRequestDto"
+              }
+            ]
           },
           "id": {
             "type": "string",
@@ -59388,6 +61560,69 @@
             "example": 200,
             "description": "Required in SIDES, only there: where side A faces (0 north, clockwise)"
           },
+          "lookout": {
+            "nullable": true,
+            "description": "Contract 52: only in LOOKOUT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookoutRequestDto"
+              }
+            ]
+          },
+          "escapeRoute": {
+            "nullable": true,
+            "description": "Contract 52: only in ESCAPE_ROUTE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EscapeRouteRequestDto"
+              }
+            ]
+          },
+          "safetyZone": {
+            "nullable": true,
+            "description": "Contract 52: only in SAFETY_ZONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafetyZoneRequestDto"
+              }
+            ]
+          },
+          "fireFront": {
+            "nullable": true,
+            "description": "Contract 52: required in FIRE_FRONT, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireFrontRequestDto"
+              }
+            ]
+          },
+          "evacuation": {
+            "nullable": true,
+            "description": "Contract 52: required in EVACUATION_ZONE, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationRequestDto"
+              }
+            ]
+          },
+          "meetingPoint": {
+            "nullable": true,
+            "description": "Contract 52: required in MEETING_POINT, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingPointRequestDto"
+              }
+            ]
+          },
+          "waterSource": {
+            "nullable": true,
+            "description": "Contract 52: optional in WATER_SOURCE, only there",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceMarkRequestDto"
+              }
+            ]
+          },
           "version": {
             "type": "number",
             "example": 3,
@@ -59414,6 +61649,28 @@
             "minimum": 0,
             "maximum": 200,
             "example": 15
+          },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 400,
+            "example": 40,
+            "description": "Contract 52: the gusts"
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -40,
+            "maximum": 60,
+            "example": 31
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "example": 25
           },
           "observedAt": {
             "type": "string",
@@ -64718,6 +66975,1342 @@
           "courseId",
           "rows",
           "materials"
+        ]
+      },
+      "SetWildfireModeRequestDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "example": true,
+            "description": "true: «Modo forestal»; false: off. What a person chose wins over the type"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "example": "Pastizal que llega a viviendas"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "WeatherStatus": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "UNAVAILABLE",
+          "DISABLED"
+        ],
+        "description": "UNAVAILABLE or DISABLED: «Sin datos del servicio del clima. Informa el viento a mano.»"
+      },
+      "WindSource": {
+        "type": "string",
+        "enum": [
+          "FORECAST",
+          "FIELD"
+        ],
+        "description": "FIELD while it has 30 minutes or less (the setting), else FORECAST"
+      },
+      "WildfireEffectiveWindResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDegrees": {
+            "type": "number",
+            "example": 225,
+            "description": "From where it comes"
+          },
+          "speedKmh": {
+            "type": "number",
+            "example": 22
+          },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 40
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "example": 31.2
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 28
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "description": "FIELD while it has 30 minutes or less (the setting), else FORECAST",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WindSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fromDegrees",
+          "speedKmh",
+          "gustKmh",
+          "temperatureC",
+          "humidityPct",
+          "observedAt",
+          "source"
+        ]
+      },
+      "WildfireFieldWindResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDegrees": {
+            "type": "number",
+            "example": 225,
+            "description": "From where it comes"
+          },
+          "speedKmh": {
+            "type": "number",
+            "example": 22
+          },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 40
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "example": 31.2
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 28
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reportedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          }
+        },
+        "required": [
+          "fromDegrees",
+          "speedKmh",
+          "gustKmh",
+          "temperatureC",
+          "humidityPct",
+          "observedAt",
+          "reportedBy"
+        ]
+      },
+      "WildfireWindResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDegrees": {
+            "type": "number",
+            "example": 225,
+            "description": "From where it comes"
+          },
+          "speedKmh": {
+            "type": "number",
+            "example": 22
+          },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 40
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "example": 31.2
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 28
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDegrees",
+          "speedKmh",
+          "gustKmh",
+          "temperatureC",
+          "humidityPct",
+          "observedAt"
+        ]
+      },
+      "ForecastHourResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fromDegrees": {
+            "type": "number",
+            "example": 240
+          },
+          "speedKmh": {
+            "type": "number",
+            "example": 20
+          },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 38
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 26
+          }
+        },
+        "required": [
+          "at",
+          "fromDegrees",
+          "speedKmh",
+          "gustKmh",
+          "humidityPct"
+        ]
+      },
+      "WildfireWeatherResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "UNAVAILABLE or DISABLED: «Sin datos del servicio del clima. Informa el viento a mano.»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeatherStatus"
+              }
+            ]
+          },
+          "failedSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "attribution": {
+            "type": "string",
+            "nullable": true,
+            "example": "Datos del clima: Open-Meteo.com",
+            "description": "Shown next to the data of the service, with a link (CC BY 4.0)"
+          },
+          "effective": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireEffectiveWindResponseDto"
+              }
+            ]
+          },
+          "field": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireFieldWindResponseDto"
+              }
+            ]
+          },
+          "forecast": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireWindResponseDto"
+              }
+            ]
+          },
+          "nextHours": {
+            "description": "The next 6 hours (informative)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastHourResponseDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "failedSince",
+          "attribution",
+          "effective",
+          "field",
+          "forecast",
+          "nextHours"
+        ]
+      },
+      "WildfirePerimeterSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "markId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hectares": {
+            "type": "number",
+            "example": 128.4
+          },
+          "hectaresOneHourAgo": {
+            "type": "number",
+            "nullable": true,
+            "example": 105.3,
+            "description": "The last version of 60 minutes ago or more"
+          },
+          "growthLastHour": {
+            "type": "number",
+            "nullable": true,
+            "example": 23.1
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "minutesSinceUpdate": {
+            "type": "number",
+            "example": 12
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "«Perímetro sin actualizar hace 75 min» (perimeterStaleMinutes)"
+          }
+        },
+        "required": [
+          "markId",
+          "hectares",
+          "hectaresOneHourAgo",
+          "growthLastHour",
+          "updatedAt",
+          "minutesSinceUpdate",
+          "stale"
+        ]
+      },
+      "WildfireConeResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromMarkId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The front (or the perimeter without fronts)"
+          },
+          "geometry": {
+            "description": "«Ayuda visual, no es una predicción»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fromMarkId",
+          "geometry"
+        ]
+      },
+      "LacesItem": {
+        "type": "string",
+        "enum": [
+          "LOOKOUT",
+          "ESCAPE_ROUTE",
+          "SAFETY_ZONE"
+        ],
+        "description": "«Sin vigía», «Sin rutas de escape», «Sin zona segura»"
+      },
+      "WildfireLacesResponseDto": {
+        "type": "object",
+        "properties": {
+          "lookouts": {
+            "type": "number",
+            "example": 1
+          },
+          "escapeRoutes": {
+            "type": "number",
+            "example": 2
+          },
+          "safetyZones": {
+            "type": "number",
+            "example": 1
+          },
+          "missing": {
+            "type": "array",
+            "description": "«Sin vigía», «Sin rutas de escape», «Sin zona segura»",
+            "items": {
+              "$ref": "#/components/schemas/LacesItem"
+            }
+          }
+        },
+        "required": [
+          "lookouts",
+          "escapeRoutes",
+          "safetyZones",
+          "missing"
+        ]
+      },
+      "WildfireEvacuationResponseDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "number",
+            "example": 1
+          },
+          "inProgress": {
+            "type": "number",
+            "example": 1
+          },
+          "done": {
+            "type": "number",
+            "example": 2
+          },
+          "homes": {
+            "type": "number",
+            "example": 140
+          },
+          "refusing": {
+            "type": "number",
+            "example": 3
+          },
+          "needsHelp": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "pending",
+          "inProgress",
+          "done",
+          "homes",
+          "refusing",
+          "needsHelp"
+        ]
+      },
+      "AirAssetKind": {
+        "type": "string",
+        "enum": [
+          "HELICOPTER",
+          "AIRPLANE"
+        ]
+      },
+      "AirAssetAgency": {
+        "type": "string",
+        "enum": [
+          "CONAF",
+          "AIR_FORCE",
+          "PRIVATE",
+          "OTHER"
+        ]
+      },
+      "AirAssetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirAssetKind"
+              }
+            ]
+          },
+          "agency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirAssetAgency"
+              }
+            ]
+          },
+          "agencyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "callSign": {
+            "type": "string",
+            "example": "HC-12"
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "drops": {
+            "type": "number",
+            "example": 4
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "kind",
+          "agency",
+          "agencyName",
+          "callSign",
+          "arrivedAt",
+          "releasedAt",
+          "drops",
+          "version"
+        ]
+      },
+      "WildfirePointResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "Point",
+            "description": "Always Point (GeoJSON)"
+          },
+          "coordinates": {
+            "example": [
+              -71.62,
+              -33.05
+            ],
+            "description": "[lng, lat]",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "DropZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "airAssetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "callSign": {
+            "type": "string",
+            "example": "HC-12"
+          },
+          "point": {
+            "$ref": "#/components/schemas/WildfirePointResponseDto"
+          },
+          "radiusM": {
+            "type": "number",
+            "example": 100
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Hide it at this time (no event when it expires)"
+          }
+        },
+        "required": [
+          "id",
+          "airAssetId",
+          "callSign",
+          "point",
+          "radiusM",
+          "occurredAt",
+          "until"
+        ]
+      },
+      "WildfireAlertKind": {
+        "type": "string",
+        "enum": [
+          "WIND_SHIFT",
+          "SAFETY_AT_RISK",
+          "THIRTY_RULE"
+        ]
+      },
+      "WildfireThreat": {
+        "type": "string",
+        "enum": [
+          "PERIMETER",
+          "FIRE_FRONT",
+          "WIND"
+        ]
+      },
+      "WildfireAlertSource": {
+        "type": "string",
+        "enum": [
+          "SYSTEM",
+          "TABLET"
+        ]
+      },
+      "WildfireAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireAlertKind"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "La ruta de escape R-2 está a 180 m del frente"
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "SAFETY_AT_RISK: the route or the zone (red on the map)"
+          },
+          "threat": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireThreat"
+              }
+            ]
+          },
+          "distanceM": {
+            "type": "number",
+            "nullable": true,
+            "example": 180
+          },
+          "raisedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireAlertSource"
+              }
+            ]
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "description": "Someone marked «Visto»"
+          },
+          "acknowledgedByMe": {
+            "type": "boolean",
+            "description": "Who asks (the person or the tablet) marked «Visto»"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "markId",
+          "threat",
+          "distanceM",
+          "raisedAt",
+          "source",
+          "acknowledged",
+          "acknowledgedByMe"
+        ]
+      },
+      "WaterSourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Tranque Los Maitenes"
+          },
+          "point": {
+            "$ref": "#/components/schemas/WildfirePointResponseDto"
+          },
+          "capacityM3": {
+            "type": "number",
+            "nullable": true,
+            "example": 5000
+          },
+          "accessNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "helicopterLoading": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "point",
+          "capacityM3",
+          "accessNotes",
+          "helicopterLoading",
+          "archived",
+          "version"
+        ]
+      },
+      "WildfireDistancesResponseDto": {
+        "type": "object",
+        "properties": {
+          "riskDistanceM": {
+            "type": "number",
+            "example": 300
+          },
+          "windRiskDistanceM": {
+            "type": "number",
+            "example": 1000
+          }
+        },
+        "required": [
+          "riskDistanceM",
+          "windRiskDistanceM"
+        ]
+      },
+      "WildfireResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/WildfireModeResponseDto"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/WildfireWeatherResponseDto"
+          },
+          "perimeter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfirePerimeterSummaryResponseDto"
+              }
+            ]
+          },
+          "spreadCones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireConeResponseDto"
+            }
+          },
+          "laces": {
+            "$ref": "#/components/schemas/WildfireLacesResponseDto"
+          },
+          "evacuation": {
+            "$ref": "#/components/schemas/WildfireEvacuationResponseDto"
+          },
+          "airAssets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AirAssetResponseDto"
+            }
+          },
+          "dropZones": {
+            "description": "The zones of no entry in force",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DropZoneResponseDto"
+            }
+          },
+          "alerts": {
+            "description": "The ones of the last 12 hours",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireAlertResponseDto"
+            }
+          },
+          "waterSources": {
+            "description": "The permanent ones at 30 km or less",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterSourceResponseDto"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/WildfireDistancesResponseDto"
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "The emergency is CLOSED"
+          }
+        },
+        "required": [
+          "incidentId",
+          "mode",
+          "weather",
+          "perimeter",
+          "spreadCones",
+          "laces",
+          "evacuation",
+          "airAssets",
+          "dropZones",
+          "alerts",
+          "waterSources",
+          "settings",
+          "frozen"
+        ]
+      },
+      "WildfirePerimeterVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 4
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/TacticalGeometryResponseDto"
+          },
+          "hectares": {
+            "type": "number",
+            "example": 128.4
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "savedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          }
+        },
+        "required": [
+          "version",
+          "geometry",
+          "hectares",
+          "savedAt",
+          "savedBy"
+        ]
+      },
+      "CreateAirAssetRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirAssetKind"
+              }
+            ]
+          },
+          "agency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirAssetAgency"
+              }
+            ]
+          },
+          "agencyName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "example": "Forestal Arauco"
+          },
+          "callSign": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "HC-12"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The arrival (now by default)"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again answers 200"
+          }
+        },
+        "required": [
+          "kind",
+          "agency",
+          "callSign",
+          "id"
+        ]
+      },
+      "AirAssetResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean",
+            "description": "false: the same id again"
+          },
+          "airAsset": {
+            "$ref": "#/components/schemas/AirAssetResponseDto"
+          }
+        },
+        "required": [
+          "created",
+          "airAsset"
+        ]
+      },
+      "WildfirePointRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "Point",
+            "description": "Always Point (GeoJSON)"
+          },
+          "coordinates": {
+            "example": [
+              -71.62,
+              -33.05
+            ],
+            "description": "[lng, lat]",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "CreateAirDropRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again answers 200"
+          },
+          "airAssetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "description": "Where it dropped (30 km or less of the emergency)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfirePointRequestDto"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When (now by default)"
+          }
+        },
+        "required": [
+          "id",
+          "airAssetId",
+          "point"
+        ]
+      },
+      "DropZoneResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean",
+            "description": "false: the same id again"
+          },
+          "dropZone": {
+            "$ref": "#/components/schemas/DropZoneResponseDto"
+          }
+        },
+        "required": [
+          "created",
+          "dropZone"
+        ]
+      },
+      "UpdateAirAssetRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirAssetKind"
+              }
+            ]
+          },
+          "agency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AirAssetAgency"
+              }
+            ]
+          },
+          "agencyName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "example": "Forestal Arauco"
+          },
+          "callSign": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "HC-12"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The arrival (now by default)"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Another one is 409 STALE_AIR_ASSET { version, airAsset }"
+          }
+        },
+        "required": [
+          "kind",
+          "agency",
+          "callSign",
+          "version"
+        ]
+      },
+      "ReleaseAirAssetRequestDto": {
+        "type": "object",
+        "properties": {
+          "releasedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The withdrawal (now by default)"
+          }
+        }
+      },
+      "CreateWaterSourceRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Tranque Los Maitenes"
+          },
+          "latitude": {
+            "type": "number",
+            "example": -33.05
+          },
+          "longitude": {
+            "type": "number",
+            "example": -71.62
+          },
+          "capacityM3": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "example": 5000,
+            "description": "Cubic meters, approximate"
+          },
+          "accessNotes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "example": "Portón con candado, llave en la 3ª"
+          },
+          "helicopterLoading": {
+            "type": "boolean",
+            "example": true,
+            "description": "A loading point of the helicopter"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again answers 200"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "latitude",
+          "longitude",
+          "helicopterLoading",
+          "id"
+        ]
+      },
+      "WaterSourceResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean",
+            "description": "false: the same id again"
+          },
+          "waterSource": {
+            "$ref": "#/components/schemas/WaterSourceResponseDto"
+          }
+        },
+        "required": [
+          "created",
+          "waterSource"
+        ]
+      },
+      "UpdateWaterSourceRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterSourceKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Tranque Los Maitenes"
+          },
+          "latitude": {
+            "type": "number",
+            "example": -33.05
+          },
+          "longitude": {
+            "type": "number",
+            "example": -71.62
+          },
+          "capacityM3": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "example": 5000,
+            "description": "Cubic meters, approximate"
+          },
+          "accessNotes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "example": "Portón con candado, llave en la 3ª"
+          },
+          "helicopterLoading": {
+            "type": "boolean",
+            "example": true,
+            "description": "A loading point of the helicopter"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Another one is 409 STALE_WATER_SOURCE { version, waterSource }"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "latitude",
+          "longitude",
+          "helicopterLoading",
+          "version"
+        ]
+      },
+      "WildfireAlertRecipient": {
+        "type": "string",
+        "enum": [
+          "COMMAND_OFFICERS",
+          "CREWS",
+          "DISPATCHERS"
+        ]
+      },
+      "WildfireSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "windRotationDegrees": {
+            "type": "number",
+            "example": 45
+          },
+          "windSpeedIncreaseKmh": {
+            "type": "number",
+            "example": 15
+          },
+          "gustThresholdKmh": {
+            "type": "number",
+            "example": 40
+          },
+          "thirtyRuleEnabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "riskDistanceM": {
+            "type": "number",
+            "example": 300
+          },
+          "windRiskDistanceM": {
+            "type": "number",
+            "example": 1000
+          },
+          "fieldWindPriorityMinutes": {
+            "type": "number",
+            "example": 30
+          },
+          "perimeterStaleMinutes": {
+            "type": "number",
+            "example": 60
+          },
+          "dropNoEntryRadiusM": {
+            "type": "number",
+            "example": 100
+          },
+          "dropNoEntryMinutes": {
+            "type": "number",
+            "example": 10
+          },
+          "alertPushRecipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireAlertRecipient"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "0: never saved (the defaults)"
+          },
+          "weatherServiceEnabled": {
+            "type": "boolean",
+            "description": "A weather service is configured (else «Sin servicio del clima»)"
+          }
+        },
+        "required": [
+          "windRotationDegrees",
+          "windSpeedIncreaseKmh",
+          "gustThresholdKmh",
+          "thirtyRuleEnabled",
+          "riskDistanceM",
+          "windRiskDistanceM",
+          "fieldWindPriorityMinutes",
+          "perimeterStaleMinutes",
+          "dropNoEntryRadiusM",
+          "dropNoEntryMinutes",
+          "alertPushRecipients",
+          "version",
+          "weatherServiceEnabled"
+        ]
+      },
+      "UpdateWildfireSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "The version read (0: never saved); another one is 409 STALE_WILDFIRE_SETTINGS"
+          },
+          "windRotationDegrees": {
+            "type": "number",
+            "minimum": 15,
+            "maximum": 180,
+            "example": 45
+          },
+          "windSpeedIncreaseKmh": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 60,
+            "example": 15
+          },
+          "gustThresholdKmh": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 120,
+            "example": 40
+          },
+          "thirtyRuleEnabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "riskDistanceM": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 2000,
+            "example": 300
+          },
+          "windRiskDistanceM": {
+            "type": "number",
+            "minimum": 200,
+            "maximum": 5000,
+            "example": 1000
+          },
+          "fieldWindPriorityMinutes": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 120,
+            "example": 30
+          },
+          "perimeterStaleMinutes": {
+            "type": "number",
+            "minimum": 15,
+            "maximum": 240,
+            "example": 60
+          },
+          "dropNoEntryRadiusM": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 500,
+            "example": 100
+          },
+          "dropNoEntryMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 60,
+            "example": 10
+          },
+          "alertPushRecipients": {
+            "type": "array",
+            "example": [
+              "COMMAND_OFFICERS",
+              "CREWS"
+            ],
+            "description": "Who else receives the push of an alert (the commander always)",
+            "items": {
+              "$ref": "#/components/schemas/WildfireAlertRecipient"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "windRotationDegrees",
+          "windSpeedIncreaseKmh",
+          "gustThresholdKmh",
+          "thirtyRuleEnabled",
+          "riskDistanceM",
+          "windRiskDistanceM",
+          "fieldWindPriorityMinutes",
+          "perimeterStaleMinutes",
+          "dropNoEntryRadiusM",
+          "dropNoEntryMinutes",
+          "alertPushRecipients"
         ]
       },
       "DuesMonthStatus": {
@@ -75802,6 +79395,102 @@
           "at"
         ]
       },
+      "PublicEvacuationZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string",
+            "example": "Villa Los Robles",
+            "description": "The name of the place (never of people)"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EvacuationStatus"
+              }
+            ]
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true,
+            "example": 60
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/PublicGeometryResponseDto"
+          }
+        },
+        "required": [
+          "placeName",
+          "status",
+          "homes",
+          "geometry"
+        ]
+      },
+      "PublicMeetingPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string",
+            "example": "Escuela D-41"
+          },
+          "shelter": {
+            "type": "boolean",
+            "description": "A shelter (albergue)"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/PublicGeometryResponseDto"
+          }
+        },
+        "required": [
+          "placeName",
+          "shelter",
+          "geometry"
+        ]
+      },
+      "PublicWildfireResponseDto": {
+        "type": "object",
+        "properties": {
+          "hectares": {
+            "type": "number",
+            "nullable": true,
+            "example": 128.4
+          },
+          "perimeterAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the perimeter was drawn"
+          },
+          "perimeter": {
+            "nullable": true,
+            "description": "Polygon or MultiPolygon",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicGeometryResponseDto"
+              }
+            ]
+          },
+          "evacuationZones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicEvacuationZoneResponseDto"
+            }
+          },
+          "meetingPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMeetingPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "hectares",
+          "perimeterAt",
+          "perimeter",
+          "evacuationZones",
+          "meetingPoints"
+        ]
+      },
       "PublicIncidentResponseDto": {
         "type": "object",
         "properties": {
@@ -75876,6 +79565,15 @@
             "items": {
               "$ref": "#/components/schemas/PublicMilestoneResponseDto"
             }
+          },
+          "wildfire": {
+            "nullable": true,
+            "description": "Contract 52: the perimeter, the evacuation and the meeting points of a wildfire (null without the wildfire mode)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicWildfireResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -75891,7 +79589,8 @@
           "totals",
           "zones",
           "agencies",
-          "milestones"
+          "milestones",
+          "wildfire"
         ]
       },
       "PublicShareLinkResponseDto": {
@@ -84371,6 +88070,30 @@
           "caption"
         ]
       },
+      "ReportWildfireResponseDto": {
+        "type": "object",
+        "properties": {
+          "hectares": {
+            "type": "number",
+            "example": 128.4
+          },
+          "perimeterAt": {
+            "type": "string",
+            "example": "2026-12-03T17:20:00.000Z",
+            "description": "When the last perimeter was drawn"
+          },
+          "controlledAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "The control (6-7)"
+          }
+        },
+        "required": [
+          "hectares",
+          "perimeterAt",
+          "controlledAt"
+        ]
+      },
       "IncidentReportContentResponseDto": {
         "type": "object",
         "properties": {
@@ -84466,6 +88189,15 @@
             "items": {
               "$ref": "#/components/schemas/ReportPhotoResponseDto"
             }
+          },
+          "wildfire": {
+            "nullable": true,
+            "description": "Contract 52: the area of the last perimeter of a wildfire (null or absent without one; absent in the reports signed before)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportWildfireResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -85758,6 +89490,36 @@
           "unavailableByReason"
         ]
       },
+      "TabletWildfireAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireAlertKind"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "La ruta de escape R-2 está a 180 m del frente"
+          },
+          "raisedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "raisedAt"
+        ]
+      },
       "VehicleTabletStateResponseDto": {
         "type": "object",
         "properties": {
@@ -85841,6 +89603,22 @@
                 "$ref": "#/components/schemas/MajorEventRefResponseDto"
               }
             ]
+          },
+          "wildfire": {
+            "nullable": true,
+            "description": "Contract 52: the wildfire mode of the emergency of its dispatch (null: never)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireModeResponseDto"
+              }
+            ]
+          },
+          "wildfireAlerts": {
+            "description": "Contract 52: the alerts of the last 12 hours this tablet did not mark «Visto» (full screen until «Visto», with WILDFIRE_ALERT_ACKNOWLEDGED)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabletWildfireAlertResponseDto"
+            }
           }
         },
         "required": [
@@ -85855,7 +89633,9 @@
           "equipment",
           "shiftChangeAt",
           "contingency",
-          "majorEvent"
+          "majorEvent",
+          "wildfire",
+          "wildfireAlerts"
         ]
       },
       "UpdateVehicleTabletDriverRequestDto": {
@@ -86133,7 +89913,9 @@
           "MAYDAY_UPDATED",
           "MAYDAY_RESCUE_SENT",
           "MAYDAY_LOCATED",
-          "MAYDAY_RESOLVED"
+          "MAYDAY_RESOLVED",
+          "WILDFIRE_ALERT_ACKNOWLEDGED",
+          "WILDFIRE_ALERT_RAISED"
         ]
       },
       "CrewInputRequestDto": {
@@ -86219,6 +90001,49 @@
           "kind",
           "title",
           "severity"
+        ]
+      },
+      "TabletWildfireAlertRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "Only SAFETY_AT_RISK (the tablet does not compute the others)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireAlertKind"
+              }
+            ]
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The escape route or the safety zone at risk"
+          },
+          "threat": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireThreat"
+              }
+            ]
+          },
+          "threatMarkId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "FIRE_FRONT: the front"
+          },
+          "distanceM": {
+            "type": "number",
+            "minimum": 0,
+            "example": 180,
+            "description": "Meters, as the tablet computed it"
+          }
+        },
+        "required": [
+          "kind",
+          "markId",
+          "threat",
+          "distanceM"
         ]
       },
       "VehicleTabletEventRequestDto": {
@@ -86544,6 +90369,40 @@
                 "$ref": "#/components/schemas/MaydayOutcome"
               }
             ]
+          },
+          "gustKmh": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 400,
+            "description": "Contract 52 · WIND_REPORTED (optional): the gusts"
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -40,
+            "maximum": 60,
+            "description": "Contract 52 · WIND_REPORTED (optional)"
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Contract 52 · WIND_REPORTED (optional)"
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 52 · WILDFIRE_ALERT_ACKNOWLEDGED: the alert («Visto» of this tablet, once)"
+          },
+          "alert": {
+            "description": "Contract 52 · WILDFIRE_ALERT_RAISED: the alert the tablet computed offline. The id of the event is the id of the alert; if the backend already has one open for that pair, CREATED with the warning ALERT_DUPLICATE and details.alertId (the one to use)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletWildfireAlertRequestDto"
+              }
+            ]
           }
         },
         "required": [
@@ -86602,7 +90461,10 @@
           "INVALID_PERSONNEL_FIELDS",
           "MAYDAY_NOT_FOUND",
           "MAYDAY_CLOSED",
-          "INVALID_MAYDAY_FIELDS"
+          "INVALID_MAYDAY_FIELDS",
+          "WILDFIRE_NOT_ACTIVE",
+          "WILDFIRE_ALERT_NOT_FOUND",
+          "PERIMETER_EXISTS"
         ],
         "description": "With REJECTED"
       },
@@ -86637,7 +90499,8 @@
           "RATE_RECALCULATED",
           "LATE_CONFIRMATION",
           "PERSON_NOT_IN_CHECK",
-          "ALREADY_IN_MAYDAY"
+          "ALREADY_IN_MAYDAY",
+          "ALERT_DUPLICATE"
         ]
       },
       "VehicleTabletEventResultResponseDto": {

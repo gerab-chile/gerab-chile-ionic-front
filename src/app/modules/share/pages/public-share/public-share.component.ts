@@ -13,7 +13,8 @@ import {
   PublicVehicleStatus,
   shareClock,
 } from 'src/app/shared/share-links';
-import { fromGeoJson, TacticalMark } from 'src/app/shared/tactical-map';
+import { EVACUATION_STATUS_LABELS, fromGeoJson, shapeGeometries, TacticalMark } from 'src/app/shared/tactical-map';
+import { hectaresText } from 'src/app/shared/wildfire/wildfire';
 import { BrandComponent, ChipComponent, CrestComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MapMarkerTone, MapShape, NoticeComponent, SectionLabelComponent, SkeletonComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 
@@ -121,6 +122,31 @@ type State = 'loading' | 'ready' | 'unavailable';
                   <p class="text-body text-muted-foreground inline-flex items-center gap-1.5"><app-icon name="map-pin-off" [size]="18" />Todavía sin punto en el mapa.</p>
                 }
               </section>
+
+              @if (incident.wildfire; as wildfire) {
+                <section class="flex flex-col gap-2" aria-labelledby="public-wildfire-title">
+                  <app-section-label id="public-wildfire-title">Incendio forestal</app-section-label>
+                  @if (wildfire.hectares !== null) {
+                    <p class="text-body-lg"><b>{{ hectares(wildfire.hectares) }}</b>{{ wildfire.perimeterAt ? ' · perímetro de las ' + clock(wildfire.perimeterAt) : '' }}</p>
+                  }
+                  @if (wildfire.evacuationZones.length) {
+                    <ul class="flex flex-col gap-1.5" aria-label="Zonas de evacuación">
+                      @for (zone of wildfire.evacuationZones; track $index) {
+                        <li class="text-body flex min-h-10 items-center gap-2">
+                          <app-icon name="house" [size]="18" class="text-muted-foreground" />
+                          <span class="grow">{{ zone.placeName }}{{ zone.homes ? ' · ' + zone.homes + ' viviendas' : '' }}</span>
+                          <app-chip [variant]="zone.status === 'DONE' ? 'success' : zone.status === 'IN_PROGRESS' ? 'info' : 'warning'">
+                            <app-icon [name]="zone.status === 'DONE' ? 'circle-check' : zone.status === 'IN_PROGRESS' ? 'hourglass' : 'circle-alert'" [size]="14" />{{ evacuationLabels[zone.status] }}
+                          </app-chip>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (wildfire.meetingPoints.length) {
+                    <p class="text-body"><b>Puntos de encuentro:</b> {{ meetingText(wildfire.meetingPoints) }}</p>
+                  }
+                </section>
+              }
 
               <section class="flex flex-col gap-2" aria-labelledby="public-vehicles-title">
                 <app-section-label id="public-vehicles-title">Carros · {{ $totals() }}</app-section-label>
@@ -245,14 +271,32 @@ export class PublicShareComponent {
     return markers;
   });
 
-  protected readonly $shapes = computed<MapShape[]>(() =>
-    (this.$data()?.incident.zones ?? []).map((zone, index) => ({
-      id: `zone-${index}`,
-      geometry: fromGeoJson(zone.geometry as TacticalMark['geometry']),
-      label: zone.label,
-      ...PUBLIC_ZONE_STYLE[zone.kind],
-    })),
-  );
+  protected readonly $shapes = computed<MapShape[]>(() => {
+    const incident = this.$data()?.incident;
+    if (!incident) return [];
+    const geometry = (g: unknown) => shapeGeometries(fromGeoJson(g as TacticalMark['geometry']));
+    const shapes: MapShape[] = incident.zones.flatMap((zone, index) => geometry(zone.geometry).map((g, part) => ({ id: `zone-${index}-${part}`, geometry: g, label: part ? undefined : zone.label, ...PUBLIC_ZONE_STYLE[zone.kind] })));
+    // Contrato 52: el perímetro, las zonas de evacuación con su estado y los puntos de encuentro.
+    const wildfire = incident.wildfire;
+    if (!wildfire) return shapes;
+    if (wildfire.perimeter)
+      geometry(wildfire.perimeter).forEach((g, part) => shapes.push({ id: `perimeter-${part}`, geometry: g, tone: 'accent', hatch: true, symbol: part ? undefined : 'PERIMETER', label: part ? undefined : `Perímetro · ${hectaresText(wildfire.hectares)}` }));
+    wildfire.evacuationZones.forEach((zone, index) =>
+      geometry(zone.geometry).forEach((g, part) =>
+        shapes.push({ id: `evac-${index}-${part}`, geometry: g, tone: zone.status === 'DONE' ? 'success' : zone.status === 'IN_PROGRESS' ? 'info' : 'warning', hatch: zone.status !== 'DONE', symbol: part ? undefined : 'EVACUATION_ZONE', label: part ? undefined : `${zone.placeName} · ${EVACUATION_STATUS_LABELS[zone.status]}` }),
+      ),
+    );
+    wildfire.meetingPoints.forEach((point, index) =>
+      geometry(point.geometry).forEach((g) => shapes.push({ id: `meeting-${index}`, geometry: g, tone: 'success', symbol: 'MEETING_POINT', label: `${point.placeName}${point.shelter ? ' · albergue' : ''}` })),
+    );
+    return shapes;
+  });
+  protected readonly evacuationLabels = EVACUATION_STATUS_LABELS;
+  protected readonly hectares = hectaresText;
+
+  protected meetingText(points: readonly { placeName: string; shelter: boolean }[]): string {
+    return points.map((p) => p.placeName + (p.shelter ? ' (albergue)' : '')).join(', ');
+  }
 
   #timer: ReturnType<typeof setTimeout> | null = null;
 

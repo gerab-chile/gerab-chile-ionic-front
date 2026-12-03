@@ -9,6 +9,7 @@ import { ReportPhotoResponseDto } from '../models/report-photo-response-dto';
 import { ReportTimesResponseDto } from '../models/report-times-response-dto';
 import { ReportTypeResponseDto } from '../models/report-type-response-dto';
 import { ReportVehicleResponseDto } from '../models/report-vehicle-response-dto';
+import { ReportWildfireResponseDto } from '../models/report-wildfire-response-dto';
 export interface IncidentReportContentResponseDto {
   address: ReportAddressResponseDto;
   commander: ReportCommanderResponseDto | null;
@@ -38,5 +39,10 @@ export interface IncidentReportContentResponseDto {
   timeZone: string;
   times: ReportTimesResponseDto;
   vehicles: Array<ReportVehicleResponseDto>;
+
+  /**
+   * Contract 52: the area of the last perimeter of a wildfire (null or absent without one; absent in the reports signed before)
+   */
+  wildfire?: ReportWildfireResponseDto | null;
   year: number;
 }

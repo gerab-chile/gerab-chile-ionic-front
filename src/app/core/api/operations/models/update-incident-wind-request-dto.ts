@@ -9,8 +9,15 @@ export interface UpdateIncidentWindRequestDto {
   fromDegrees: number;
 
   /**
+   * Contract 52: the gusts
+   */
+  gustKmh?: number | null;
+  humidityPct?: number | null;
+
+  /**
    * When it was observed (now by default)
    */
   observedAt?: string;
   speedKmh: number;
+  temperatureC?: number | null;
 }

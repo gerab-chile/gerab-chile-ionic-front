@@ -7,7 +7,22 @@ export interface TacticalWindResponseDto {
    * From where it comes (225 = from the southwest, «SO»)
    */
   fromDegrees: number;
+
+  /**
+   * Contract 52
+   */
+  gustKmh: number | null;
+
+  /**
+   * Contract 52
+   */
+  humidityPct: number | null;
   observedAt: string;
   reportedBy: string | null;
   speedKmh: number;
+
+  /**
+   * Contract 52
+   */
+  temperatureC: number | null;
 }

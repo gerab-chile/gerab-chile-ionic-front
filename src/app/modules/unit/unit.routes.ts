@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { HttpVehicleTabletApi, UnitAeds, UnitDeviceStore, UnitHydrants, UnitOutbox, UnitStore, UnitTacticalMap, UnitCommandBoard, UnitPersonnel, VehicleTabletApi } from './data-access';
+import { HttpVehicleTabletApi, UnitAeds, UnitDeviceStore, UnitHydrants, UnitOutbox, UnitStore, UnitTacticalMap, UnitCommandBoard, UnitPersonnel, UnitWildfire, VehicleTabletApi } from './data-access';
 import { UnitCheckComponent } from './pages/check/unit-check.component';
 import { UnitCloseComponent } from './pages/close/unit-close.component';
 import { UnitEquipmentComponent } from './pages/equipment/unit-equipment.component';
@@ -37,7 +37,7 @@ const routes: Routes = [
       {
         path: '',
         canActivate: [pairedGuard],
-        providers: [UnitOutbox, UnitStore, UnitHydrants, UnitAeds, UnitTacticalMap, UnitCommandBoard, UnitPersonnel],
+        providers: [UnitOutbox, UnitStore, UnitHydrants, UnitAeds, UnitTacticalMap, UnitCommandBoard, UnitPersonnel, UnitWildfire],
         children: [
           { path: '', pathMatch: 'full', canActivate: [checkedGuard], component: UnitHomeComponent },
           { path: 'check', component: UnitCheckComponent },

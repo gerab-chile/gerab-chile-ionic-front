@@ -9,6 +9,7 @@ import {
   CloseEquipmentRequestDto,
   CloseSignerResponseDto,
   CreateTacticalMarkRequestDto,
+  TabletWildfireAlertRequestDto,
   CreateVehicleLogCloseRequestDto,
   CrewCandidateResponseDto,
   CrewMemberResponseDto,
@@ -118,6 +119,7 @@ export type TabletFieldNote = Readonly<TabletFieldNoteRequestDto>;
 
 /** Contrato 32: una marca del mapa táctico desde la tablet; gana el último cambio por `occurredAt`. */
 export type TabletTacticalMark = Readonly<CreateTacticalMarkRequestDto>;
+export type TabletWildfireAlertInput = Readonly<TabletWildfireAlertRequestDto>;
 
 /** Lo común de cada evento: lo crea la tablet con su id y su hora real, y sale en lote. */
 type EventBase = Readonly<{ id: string; occurredAt: string; dispatchId: string; reportedBy?: string }>;
@@ -155,7 +157,10 @@ export type VehicleTabletEvent =
     | Readonly<{ type: 'FIELD_NOTE'; fieldNote: TabletFieldNote }>
     | Readonly<{ type: 'TACTICAL_MARK_SAVED'; mark: TabletTacticalMark }>
     | Readonly<{ type: 'TACTICAL_MARK_REMOVED'; markId: string }>
-    | Readonly<{ type: 'WIND_REPORTED'; fromDegrees: number; speedKmh: number }>
+    | Readonly<{ type: 'WIND_REPORTED'; fromDegrees: number; speedKmh: number; gustKmh?: number | null; temperatureC?: number | null; humidityPct?: number | null }>
+    /** Contrato 52: «Visto» a una alerta forestal y la alerta calculada en la tablet sin señal (el id del evento es el de la alerta). */
+    | Readonly<{ type: 'WILDFIRE_ALERT_ACKNOWLEDGED'; alertId: string }>
+    | Readonly<{ type: 'WILDFIRE_ALERT_RAISED'; alert: TabletWildfireAlertInput }>
     | Readonly<{ type: 'TAKE_COMMAND'; firefighterId: string }>
   ));
 

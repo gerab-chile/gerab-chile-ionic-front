@@ -154,6 +154,10 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'Mapa: quitar una marca';
     case 'WIND_REPORTED':
       return windText(event);
+    case 'WILDFIRE_ALERT_ACKNOWLEDGED':
+      return 'Alerta forestal: visto';
+    case 'WILDFIRE_ALERT_RAISED':
+      return `Alerta forestal: zona en riesgo a ${Math.round(event.alert.distanceM)} m`;
     case 'TAKE_COMMAND':
       return 'Toma el mando (7-0)';
     case 'TASK_ASSIGNED':

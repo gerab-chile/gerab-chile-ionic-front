@@ -60,6 +60,8 @@ const ADMINISTRATION: SideNavGroup = {
     },
     // Catastro de grifos (contratos 20 y 22): también para quien hace las rondas, con solo hydrants:manage.
     { label: 'Grifos', icon: 'droplet', route: '/admin/hydrants', permission: HYDRANTS_ACCESS },
+    // Fuentes de agua permanentes y alertas del modo forestal (contrato 52).
+    { label: 'Modo forestal', icon: 'flame', route: '/admin/wildfire', permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
     // Desfibriladores (contrato 31): también para quien solo los carga, con aeds:manage.
     { label: 'Desfibriladores', icon: 'heart-pulse', route: '/admin/aeds', permission: AEDS_ACCESS },
     // Fichas del lugar para la tarjeta de ataque y notas desde terreno por revisar (contrato 30).

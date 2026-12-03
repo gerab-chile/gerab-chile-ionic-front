@@ -18,6 +18,7 @@ import { MaydayOutcome } from '../models/mayday-outcome';
 import { MaydayRequestDto } from '../models/mayday-request-dto';
 import { TabletFieldNoteRequestDto } from '../models/tablet-field-note-request-dto';
 import { TabletRadioCodeAction } from '../models/tablet-radio-code-action';
+import { TabletWildfireAlertRequestDto } from '../models/tablet-wildfire-alert-request-dto';
 import { VehicleTabletEventType } from '../models/vehicle-tablet-event-type';
 export interface VehicleTabletEventRequestDto {
 
@@ -35,6 +36,16 @@ export interface VehicleTabletEventRequestDto {
    * AED_STATUS_REPORTED: AVAILABLE or OUT_OF_SERVICE (the note in note)
    */
   aedStatus?: AedStatus;
+
+  /**
+   * Contract 52 · WILDFIRE_ALERT_RAISED: the alert the tablet computed offline. The id of the event is the id of the alert; if the backend already has one open for that pair, CREATED with the warning ALERT_DUPLICATE and details.alertId (the one to use)
+   */
+  alert?: TabletWildfireAlertRequestDto;
+
+  /**
+   * Contract 52 · WILDFIRE_ALERT_ACKNOWLEDGED: the alert («Visto» of this tablet, once)
+   */
+  alertId?: string;
 
   /**
    * COMMAND_TRANSFERRED
@@ -115,6 +126,16 @@ export interface VehicleTabletEventRequestDto {
    * ORG_GROUP_REMOVED
    */
   groupId?: string;
+
+  /**
+   * Contract 52 · WIND_REPORTED (optional): the gusts
+   */
+  gustKmh?: number | null;
+
+  /**
+   * Contract 52 · WIND_REPORTED (optional)
+   */
+  humidityPct?: number | null;
 
   /**
    * HYDRANT_CONNECTED: the code written by hand (a hydrant not in the catalog). Optional with hydrantId
@@ -236,6 +257,11 @@ export interface VehicleTabletEventRequestDto {
    * TASK_ASSIGNED
    */
   task?: BoardTaskRequestDto;
+
+  /**
+   * Contract 52 · WIND_REPORTED (optional)
+   */
+  temperatureC?: number | null;
 
   /**
    * NOTE

@@ -22,6 +22,7 @@ import { NearbyAedsResponseDto } from '../models/nearby-aeds-response-dto';
 import { NearbyHydrantsResponseDto } from '../models/nearby-hydrants-response-dto';
 import { ResponderCompanyResponseDto } from '../models/responder-company-response-dto';
 import { SearchSummaryResponseDto } from '../models/search-summary-response-dto';
+import { WildfireModeResponseDto } from '../models/wildfire-mode-response-dto';
 export interface IncidentDetailResponseDto {
 
   /**
@@ -150,5 +151,10 @@ export interface IncidentDetailResponseDto {
    * Confirmed or preliminary
    */
   type: IncidentSummaryTypeResponseDto | null;
+
+  /**
+   * Contract 52: the wildfire mode (null: it never had it)
+   */
+  wildfire: WildfireModeResponseDto | null;
   year: number;
 }

@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
+  findVehicleTabletWildfire,
   createKioskPairingRequest,
   createVehicleLogClose,
   createVehicleTabletDeviceCheck,
@@ -27,6 +28,7 @@ import { VehicleTabletEventRequestDto } from 'src/app/core/api/operations/models
 import { withEtag, withKioskToken } from 'src/app/core/interceptor';
 import { Aed } from 'src/app/shared/aeds';
 import { TacticalMap } from 'src/app/shared/tactical-map/tactical-map';
+import { Wildfire } from 'src/app/shared/wildfire/wildfire';
 import { CommandBoard } from 'src/app/shared/command-board/command-board';
 import { Personnel } from 'src/app/shared/personnel/personnel';
 import { Hydrant } from 'src/app/shared/hydrants';
@@ -158,6 +160,13 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
   tacticalMap(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; map: TacticalMap }> | null> {
     return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletTacticalMap, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
       map((response) => ({ etag: response.headers.get('ETag'), map: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
+  }
+
+  wildfire(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; wildfire: Wildfire }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletWildfire, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), wildfire: response.body })),
       catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
     );
   }

@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { tap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { AedsStore, nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
-import { aedMarkState, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, TopBarComponent, SKELETONS } from 'src/ui';
+import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
+import { aedMarkState, ButtonComponent, FormSheetComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, TopBarComponent, SKELETONS } from 'src/ui';
 import { OfficerPanelStore } from '../../data-access';
 
 const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'warning', ON_SCENE: 'alarm', LEAVING_SCENE: 'neutral', IN_STATION: 'success', OUT_OF_SERVICE: 'inactive' };
@@ -17,12 +19,30 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
  */
 @Component({
   selector: 'app-officer-map',
-  imports: [...SKELETONS, NoticeComponent, TacticalMapComponent, TopBarComponent],
-  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore],
+  imports: [...SKELETONS, ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, TacticalMapComponent, TopBarComponent, WildfirePanelComponent],
+  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
     <app-top-bar title="Mapa táctico" backLabel="Panel" (back)="back()" />
+    <!-- Contrato 52: la alerta forestal pendiente arriba, y el panel en una hoja. -->
+    @if (wildfire.$pending()[0]; as alert) {
+      <app-notice class="mx-3 mt-2" variant="critical" icon="triangle-alert" title="Alerta forestal">
+        <span class="flex flex-wrap items-center gap-2">
+          <span class="grow">{{ alert.text }}</span>
+          <button app-button type="button" variant="outline" (click)="acknowledge(alert.id)">
+            <app-icon name="check" [size]="18" />
+            Visto
+          </button>
+        </span>
+      </app-notice>
+    }
+    <div class="flex items-center gap-2 px-3 py-2">
+      <button app-button type="button" [variant]="wildfire.$active() ? 'tonal' : 'text'" (click)="$panelOpen.set(true)">
+        <app-icon name="flame" [size]="20" />
+        {{ wildfire.$active() ? 'Forestal · ' + $hectares() : 'Modo forestal' }}
+      </button>
+    </div>
     @if ($center(); as center) {
       <app-tactical-map
         class="min-h-0 flex-1"
@@ -33,12 +53,20 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
         [hydrants]="$hydrants()"
         [aeds]="$aeds()"
         [vehiclePoints]="$vehiclePoints()"
+        [wildfire]="wildfire.$wildfire()"
+        [perimeterPreview]="wildfire.$preview()"
         [writer]="writer" />
     } @else if (store.$panel()) {
       <app-notice class="m-4" variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
     } @else {
       <div class="flex-1 p-4" role="status"><span class="sr-only">Cargando el mapa…</span><app-skeleton size="3xl" shape="card" /></div>
     }
+    <app-form-sheet [open]="$panelOpen()" title="Modo forestal" [autofocus]="false" (dismiss)="$panelOpen.set(false)">
+      <app-wildfire-panel editable />
+      <ng-container sheetActions>
+        <button app-button type="button" variant="outline" (click)="$panelOpen.set(false)">Cerrar</button>
+      </ng-container>
+    </app-form-sheet>
   `,
 })
 export class OfficerMapComponent {
@@ -46,11 +74,16 @@ export class OfficerMapComponent {
   readonly #route = inject(ActivatedRoute);
   readonly store = inject(OfficerPanelStore);
   protected readonly tactical = inject(TacticalMapStore);
+  protected readonly wildfire = inject(WildfireStore);
+  readonly #wildfireApi = inject(WildfireApi);
+  protected readonly $panelOpen = signal(false);
+  protected readonly $hectares = computed(() => hectaresText(this.wildfire.$wildfire()?.perimeter?.hectares ?? null));
   /** El oficial marca con la API (`incidents:command`); la hoja muestra el error si no se pudo. */
   protected readonly writer: TacticalMapWriter = {
     save: (draft) => this.tactical.save(draft),
     remove: (mark) => this.tactical.remove(mark.id),
     wind: (wind) => this.tactical.wind(wind),
+    drop: (airAssetId, point) => this.#wildfireApi.drop(this.incidentId(), airAssetId, point).pipe(tap(() => this.wildfire.reload())),
   };
 
   readonly incidentId = input.required<string>();
@@ -98,6 +131,11 @@ export class OfficerMapComponent {
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.wildfire.connect(this.incidentId()));
+  }
+
+  protected acknowledge(alertId: string) {
+    this.wildfire.acknowledge(alertId).subscribe({ error: () => undefined });
   }
 
   back() {

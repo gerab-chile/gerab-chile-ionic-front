@@ -8,8 +8,10 @@ import { PendingCloseResponseDto } from '../models/pending-close-response-dto';
 import { QualifiedDriverResponseDto } from '../models/qualified-driver-response-dto';
 import { TabletDispatchResponseDto } from '../models/tablet-dispatch-response-dto';
 import { TabletVehicleResponseDto } from '../models/tablet-vehicle-response-dto';
+import { TabletWildfireAlertResponseDto } from '../models/tablet-wildfire-alert-response-dto';
 import { VehicleDriverResponseDto } from '../models/vehicle-driver-response-dto';
 import { VehicleEquipmentItemResponseDto } from '../models/vehicle-equipment-item-response-dto';
+import { WildfireModeResponseDto } from '../models/wildfire-mode-response-dto';
 export interface VehicleTabletStateResponseDto {
 
   /**
@@ -59,4 +61,14 @@ export interface VehicleTabletStateResponseDto {
    */
   timeZone: string;
   vehicle: TabletVehicleResponseDto;
+
+  /**
+   * Contract 52: the wildfire mode of the emergency of its dispatch (null: never)
+   */
+  wildfire: WildfireModeResponseDto | null;
+
+  /**
+   * Contract 52: the alerts of the last 12 hours this tablet did not mark «Visto» (full screen until «Visto», with WILDFIRE_ALERT_ACKNOWLEDGED)
+   */
+  wildfireAlerts: Array<TabletWildfireAlertResponseDto>;
 }

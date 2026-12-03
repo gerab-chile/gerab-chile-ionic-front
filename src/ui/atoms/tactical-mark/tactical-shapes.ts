@@ -1,4 +1,22 @@
-import { LucideBan, LucideDroplets, LucideFlag, LucideFlame, LucideLogIn, LucideMessageSquareText, LucideSquareDashed, LucideTriangleAlert, LucideTruck, LucideUser, LucideUserCheck } from '@lucide/angular';
+import {
+  LucideBan,
+  LucideDroplets,
+  LucideEye,
+  LucideFlag,
+  LucideFlame,
+  LucideHouse,
+  LucideLogIn,
+  LucideMessageSquareText,
+  LucidePlane,
+  LucideRoute,
+  LucideShieldCheck,
+  LucideSquareDashed,
+  LucideTriangleAlert,
+  LucideTruck,
+  LucideUser,
+  LucideUserCheck,
+  LucideUsers,
+} from '@lucide/angular';
 import type { LucideIconData, LucideIconNode } from '@lucide/angular';
 
 /**
@@ -18,7 +36,16 @@ export type TacticalSymbol =
   | 'COMMAND_POST'
   | 'STAGING'
   | 'AREA'
-  | 'NOTE';
+  | 'NOTE'
+  // Contrato 52 (modo forestal).
+  | 'LOOKOUT'
+  | 'ESCAPE_ROUTE'
+  | 'SAFETY_ZONE'
+  | 'FIRE_FRONT'
+  | 'PERIMETER'
+  | 'EVACUATION_ZONE'
+  | 'MEETING_POINT'
+  | 'DROP_ZONE';
 
 /** `fill` e `ink` son tokens de color (variables CSS sin `--`); `icon` es el nombre registrado en icons.ts. */
 export type TacticalShape = Readonly<{ icon: string; data: LucideIconData; fill: string; ink: string; dashed?: boolean }>;
@@ -36,6 +63,14 @@ export const TACTICAL_SHAPES: Record<TacticalSymbol, TacticalShape> = {
   STAGING: { icon: 'truck', data: LucideTruck.icon, fill: 'inactive', ink: 'background' },
   AREA: { icon: 'square-dashed', data: LucideSquareDashed.icon, fill: 'card', ink: 'foreground', dashed: true },
   NOTE: { icon: 'message-square-text', data: LucideMessageSquareText.icon, fill: 'card', ink: 'foreground' },
+  LOOKOUT: { icon: 'eye', data: LucideEye.icon, fill: 'foreground', ink: 'background' },
+  ESCAPE_ROUTE: { icon: 'route', data: LucideRoute.icon, fill: 'success', ink: 'background' },
+  SAFETY_ZONE: { icon: 'shield-check', data: LucideShieldCheck.icon, fill: 'success', ink: 'background' },
+  FIRE_FRONT: { icon: 'flame', data: LucideFlame.icon, fill: 'warning', ink: 'background' },
+  PERIMETER: { icon: 'square-dashed', data: LucideSquareDashed.icon, fill: 'accent', ink: 'background' },
+  EVACUATION_ZONE: { icon: 'house', data: LucideHouse.icon, fill: 'warning', ink: 'background' },
+  MEETING_POINT: { icon: 'users', data: LucideUsers.icon, fill: 'success', ink: 'background' },
+  DROP_ZONE: { icon: 'plane', data: LucidePlane.icon, fill: 'info', ink: 'background' },
 };
 
 /** SVG de la placa con los colores ya resueltos (el mapa la dibuja como imagen, sin clases). */

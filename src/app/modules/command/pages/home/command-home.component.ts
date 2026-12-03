@@ -20,6 +20,9 @@ import {
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
+import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
+import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
+import { tap } from 'rxjs';
 import {
   aedMarkState,
   ButtonComponent,
@@ -68,8 +71,9 @@ const INACTIVE_MS = 30 * 60_000;
     TacticalMapComponent,
     TplTabletUnitComponent,
     UnitHeaderComponent,
+    WildfirePanelComponent,
   ],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -102,11 +106,28 @@ const INACTIVE_MS = 30 * 60_000;
               Compartir
             </button>
           }
+          <!-- Contrato 52: el modo forestal. -->
+          <button app-button type="button" [variant]="wildfire.$active() ? 'tonal' : 'text'" (click)="$wildfireOpen.set(true)">
+            <app-icon name="flame" [size]="20" />
+            {{ wildfire.$active() ? 'Forestal · ' + $hectares() : 'Modo forestal' }}
+          </button>
           <button app-button type="button" variant="text" (click)="toIncidents()">Emergencias</button>
         </ng-container>
       </app-unit-header>
 
       <app-officer-mayday [incidentId]="incidentId()" />
+
+      @if (wildfire.$pending()[0]; as alert) {
+        <app-notice variant="critical" icon="triangle-alert" title="Alerta forestal">
+          <span class="flex flex-wrap items-center justify-between gap-3">
+            {{ alert.text }}
+            <button app-button type="button" variant="outline" (click)="acknowledgeWildfire(alert.id)">
+              <app-icon name="check" [size]="20" />
+              Visto
+            </button>
+          </span>
+        </app-notice>
+      }
 
       @for (rejection of $rejections(); track $index) {
         <app-notice variant="warning" dismissible (dismissed)="outbox.dismissRejections()">«{{ rejection.label }}» no se registró: {{ rejectionText(rejection.code) }}</app-notice>
@@ -162,6 +183,8 @@ const INACTIVE_MS = 30 * 60_000;
               [hydrants]="$hydrants()"
               [aeds]="$aeds()"
               [vehiclePoints]="$vehiclePoints()"
+              [wildfire]="wildfire.$wildfire()"
+              [perimeterPreview]="wildfire.$preview()"
               [writer]="writer" />
           } @else {
             <app-notice boardMap variant="warning" icon="map-pin-off">
@@ -211,6 +234,20 @@ const INACTIVE_MS = 30 * 60_000;
         </div>
       </div>
     }
+    @if ($wildfireOpen()) {
+      <div class="bg-background fixed inset-0 z-40 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="command-wildfire-title">
+        <header class="border-border flex items-center gap-3 border-b px-4 py-2">
+          <h2 id="command-wildfire-title" app-heading level="card-title" class="grow">Modo forestal · {{ $heading() }}</h2>
+          <button app-button type="button" variant="outline" (click)="$wildfireOpen.set(false)">
+            <app-icon name="x" [size]="20" />
+            Cerrar
+          </button>
+        </header>
+        <div class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-y-auto p-4">
+          <app-wildfire-panel [editable]="panel.$isCommander()" />
+        </div>
+      </div>
+    }
     <app-incident-location-sheet [target]="$locationTarget()" (saved)="$locationTarget.set(null); panel.refresh()" (dismiss)="$locationTarget.set(null)" />
     <app-share-links-sheet [incidentId]="$shareOpen() ? incidentId() : null" (dismiss)="$shareOpen.set(false)" />
   `,
@@ -230,6 +267,11 @@ export class CommandHomeComponent {
   protected readonly board = inject(CommandBoardStore);
   readonly #personnel = inject(PersonnelStore);
   protected readonly tactical = inject(TacticalMapStore);
+  protected readonly wildfire = inject(WildfireStore);
+  readonly #wildfireApi = inject(WildfireApi);
+  readonly #tone = inject(AlarmToneService);
+  protected readonly $wildfireOpen = signal(false);
+  protected readonly $hectares = computed(() => hectaresText(this.wildfire.$wildfire()?.perimeter?.hectares ?? null));
 
   readonly incidentId = input.required<string>();
 
@@ -307,10 +349,15 @@ export class CommandHomeComponent {
 
   // ---------- Mapa táctico: las marcas por la API del oficial; grifos y DEA, los cercanos que trae la emergencia ----------
 
+  protected acknowledgeWildfire(alertId: string) {
+    this.wildfire.acknowledge(alertId).subscribe({ error: () => undefined });
+  }
+
   protected readonly writer: TacticalMapWriter = {
     save: (draft) => this.tactical.save(draft),
     remove: (mark) => this.tactical.remove(mark.id),
     wind: (wind) => this.tactical.wind(wind),
+    drop: (airAssetId, point) => this.#wildfireApi.drop(this.incidentId(), airAssetId, point).pipe(tap(() => this.wildfire.reload())),
   };
   protected readonly $center = computed(() => this.panel.$panel()?.incident.location ?? null);
   protected readonly $hydrants = computed<MapHydrant[]>(() => {
@@ -349,6 +396,15 @@ export class CommandHomeComponent {
     effect(() => this.board.connect(this.incidentId()));
     effect(() => this.#personnel.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.wildfire.connect(this.incidentId()));
+    // Contrato 52: cada alerta forestal nueva suena una vez (dos pitidos, distinto del MAYDAY).
+    const heard = new Set<string>();
+    effect(() => {
+      const fresh = this.wildfire.$pending().filter((alert) => !heard.has(alert.id));
+      if (!fresh.length) return;
+      fresh.forEach((alert) => heard.add(alert.id));
+      void this.#tone.play('DOUBLE', { repeat: false });
+    });
     // Sin señal no se cierra sola: no habría cómo verificar el PIN para volver a entrar.
     let lastUse = Date.now();
     const used = () => (lastUse = Date.now());
