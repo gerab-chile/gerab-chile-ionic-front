@@ -1,26 +1,33 @@
-// Build de Netlify para los cuatro sitios: landing y app, cada uno en production (rama master) y develop.
-// Uso (en netlify.toml): node scripts/netlify-build.mjs app | landing
+// Build de Netlify para los dos proyectos del mismo repo, con un solo netlify.toml:
+// - gerab-app: la app (app.gerab.cl). Es el valor por defecto.
+// - gerab-landing: la landing (gerab.cl), con la variable de entorno GERAB_TARGET=landing en ese proyecto.
+// Cada uno publica production desde master y develop como branch deploy (develop--gerab-app.netlify.app y
+// develop--gerab-landing.netlify.app).
+// Uso: node scripts/netlify-build.mjs [app | landing]  (sin argumento usa GERAB_TARGET, y si no, app)
 // El ambiente sale de la rama que publica Netlify (variable BRANCH): master → production; cualquier otra → develop.
-// Así sirve igual si la rama develop es la de producción de su propio sitio (dev.gerab.cl, app-dev.gerab.cl) o un
-// branch deploy. GERAB_ENV=production|develop lo fuerza.
+// GERAB_ENV=production|develop lo fuerza. El resultado queda en dist/netlify, que es lo que publica netlify.toml.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, rmSync, writeFileSync } from 'node:fs';
 
-const target = process.argv[2];
+const target = process.argv[2] ?? process.env.GERAB_TARGET ?? 'app';
 if (target !== 'app' && target !== 'landing') {
-  console.error('Uso: node scripts/netlify-build.mjs app | landing');
+  console.error('Uso: node scripts/netlify-build.mjs [app | landing] (o GERAB_TARGET=app | landing)');
   process.exit(1);
 }
 
 const env = process.env.GERAB_ENV ?? (process.env.BRANCH === 'master' ? 'production' : 'develop');
 const project = target === 'app' ? 'main' : 'landing';
 const configuration = env === 'production' ? 'production' : target === 'app' ? 'development' : 'develop';
-const out = `dist/${project}/browser`;
+const built = `dist/${project}/browser`;
+const out = 'dist/netlify';
 
 console.log(`GERAB · ${target} · ambiente ${env} (rama ${process.env.BRANCH ?? 'local'}) · ng build ${project} --configuration ${configuration}`);
 execFileSync('npx', ['ng', 'build', project, '--configuration', configuration], { stdio: 'inherit' });
 
-// La landing manda /api al backend de su ambiente (mismo origen, sin CORS).
+rmSync(out, { recursive: true, force: true });
+cpSync(built, out, { recursive: true });
+
+// La landing manda /api al backend de su ambiente (mismo origen, sin CORS). Va antes que las reglas de netlify.toml.
 if (target === 'landing') copyFileSync(`projects/landing/_redirects.${env}`, `${out}/_redirects`);
 
 // Develop no se indexa en buscadores.
