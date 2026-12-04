@@ -70,7 +70,7 @@ type Phase = Readonly<{
           </article>
           }
         </div>
-        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 21 de noviembre de 2026.</p>
+        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 2 de diciembre de 2026.</p>
       </div>
     </section>
   `,
@@ -82,23 +82,23 @@ export class Roadmap {
       tag: 'FASE 0',
       title: 'Base',
       text: 'Plataforma, aislamiento por cuerpo, cargos con alcance y archivos seguros.',
-      done: 23,
+      done: 27,
       total: 28,
-      pct: 82,
+      pct: 96,
       items: [
         ['App en Android, iOS y web', true],
         ['Cada cuerpo aislado', true],
         ['Cargos y subrogancias', true],
-        ['Correos con la marca', false],
+        ['Correos con la marca', true],
       ],
     },
     {
       tag: 'FASE 1',
       title: 'Núcleo operativo',
       text: 'De la recepción del llamado al parte firmado, más la búsqueda de personas.',
-      done: 36,
-      total: 46,
-      pct: 78,
+      done: 43,
+      total: 49,
+      pct: 88,
       items: [
         ['Central en tiempo real', true],
         ['Alarma y 0-9 / 0-8', true],
@@ -111,23 +111,25 @@ export class Roadmap {
       tag: 'FASE 2',
       title: 'Diferenciadores',
       text: 'Seguridad del bombero, mapa táctico, central inteligente y red entre cuerpos.',
-      planned: 22,
-      pct: 0,
+      done: 14,
+      total: 29,
+      pct: 48,
       items: [
-        ['Control de personal y ERA', false],
-        ['MAYDAY', false],
+        ['Control de personal y ERA', true],
+        ['MAYDAY', true],
         ['Bitácora desde la radio con IA', false],
-        ['Tarjeta de ataque', false],
+        ['Tarjeta de ataque', true],
       ],
     },
     {
       tag: 'FASE 3',
       title: 'Administración e inteligencia',
       text: 'Directorio, informes para el municipio, predicción y equipos conectados al cuartel.',
-      planned: 21,
-      pct: 0,
+      done: 7,
+      total: 22,
+      pct: 32,
       items: [
-        ['Citaciones y actas', false],
+        ['Citaciones y actas', true],
         ['Informe municipal', false],
         ['Focos de calor', false],
         ['Cuartel conectado', false],
