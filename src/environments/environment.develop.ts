@@ -1,4 +1,4 @@
-// TODO: URL del backend de desarrollo de Gerab.
+// Backend de develop.
 const baseUrl = 'https://api-dev.gerab.cl';
 
 export const environment = {
@@ -8,8 +8,8 @@ export const environment = {
   authApiUrl: `${baseUrl}/auth/api`,
   operationsApiUrl: `${baseUrl}/operations/api`,
   apiUrl: `${baseUrl}/api`,
-  // Origen de la landing (gerab.cl).
-  publicSiteUrl: 'https://develop--gerab.netlify.app',
+  // Origen de la landing (dev.gerab.cl en develop).
+  publicSiteUrl: 'https://dev.gerab.cl',
   // Mapa base (Protomaps, .pmtiles). null: aún no está publicado en este ambiente (CloudFront, T-031).
   mapTilesUrl: null as string | null,
   // Centro del mapa sin cuarteles con punto (Malalhue, cuerpo piloto).

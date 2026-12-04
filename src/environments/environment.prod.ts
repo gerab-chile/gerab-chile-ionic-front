@@ -1,4 +1,4 @@
-// TODO: URL del backend de producción de Gerab.
+// Backend de producción.
 const baseUrl = 'https://api.gerab.cl';
 
 export const environment = {

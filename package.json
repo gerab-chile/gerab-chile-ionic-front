@@ -22,6 +22,7 @@
     "build:app": "ng build main",
     "build:landing": "ng build landing",
     "build:landing:dev": "ng build landing --configuration development",
+    "build:landing:develop": "ng build landing --configuration develop",
     "build:app:dev": "ng build main --configuration development",
     "start:app": "ng serve main --open",
     "build:mobile": "ng build main && cap sync",

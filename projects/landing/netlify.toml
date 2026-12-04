@@ -1,18 +1,9 @@
-# GERAB Landing (gerab.cl)
-# Base directory de Netlify: raíz del repositorio
-# Publicación: dist/landing/browser
-
+# GERAB Landing: gerab.cl (rama master) y dev.gerab.cl (rama develop).
+# En Netlify: Base directory vacío (raíz del repositorio) y Package directory = projects/landing, para que lea este
+# archivo. El ambiente lo decide scripts/netlify-build.mjs según la rama; también copia el _redirects de la API.
 [build]
-command = "npm run build:landing"
+command = "node scripts/netlify-build.mjs landing"
 publish = "dist/landing/browser"
 
 [build.environment]
 NODE_VERSION = "22"
-
-# Desarrollo: rama develop
-[context.develop]
-command = "npm run build:landing && cp projects/landing/_redirects.develop dist/landing/browser/_redirects"
-
-# Producción
-[context.production]
-command = "npm run build:landing && cp projects/landing/_redirects.production dist/landing/browser/_redirects"

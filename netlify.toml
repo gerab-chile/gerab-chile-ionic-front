@@ -1,23 +1,11 @@
-# GERAB App (app.gerab.cl)
+# GERAB App: app.gerab.cl (rama master) y app-dev.gerab.cl (rama develop).
+# Base directory de Netlify: raíz del repositorio. El ambiente lo decide scripts/netlify-build.mjs según la rama.
 [build]
-command = "npm run build"
+command = "node scripts/netlify-build.mjs app"
 publish = "dist/main/browser"
-
-[context.production]
-command = "npm run build -- --configuration production"
-
-[context.develop]
-command = "npm run build -- --configuration development"
 
 [build.environment]
 NODE_VERSION = "22"
-
-# TODO: backend de Gerab (descomentar cuando exista y se quiera servir por el mismo origen)
-# [[redirects]]
-# from = "/api/*"
-# to = "https://api.gerab.cl/api/:splat"
-# status = 200
-# force = true
 
 # Rutas de Angular: debe permanecer al final
 [[redirects]]
