@@ -1,6 +1,6 @@
 # GERAB en Netlify: un solo archivo para los dos proyectos del repo (Base directory vacío en ambos).
 # - gerab-app: la app. Producción (master) en app.gerab.cl; develop como branch deploy en develop--gerab-app.netlify.app.
-# - gerab-landing: la landing, con la variable de entorno GERAB_TARGET=landing. Producción (master) en gerab.cl; develop
+# - gerab-landing: la landing (se reconoce por el nombre del proyecto). Producción (master) en gerab.cl; develop
 #   en develop--gerab-landing.netlify.app.
 # scripts/netlify-build.mjs elige qué compilar (GERAB_TARGET) y el ambiente (la rama), y deja el resultado en dist/netlify.
 [build]
