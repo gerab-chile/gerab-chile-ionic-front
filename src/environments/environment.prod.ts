@@ -1,7 +1,7 @@
 import type { AppEnvironmentName } from './environment-name';
 
 // Backend de producción.
-const baseUrl = 'https://api.gerab.cl';
+const baseUrl = 'https://neo4027l61.execute-api.us-east-1.amazonaws.com';
 
 export const environment = {
   // Ambiente (docs/diseno/marca.md · Anexo A): de él salen la banda, el favicon, el título y el color de la barra.
