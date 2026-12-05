@@ -1,8 +1,12 @@
+import type { AppEnvironmentName } from './environment-name';
+
 // This file can be replaced during build by using the `fileReplacements` array.
 // `ng build` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
+  // Ambiente (docs/diseno/marca.md · Anexo A): de él salen la banda, el favicon, el título y el color de la barra.
+  name: 'local' as AppEnvironmentName,
   production: false,
   baseUrl: 'http://localhost:3000',
   // Bases de las APIs (en producción cambian por ambiente).

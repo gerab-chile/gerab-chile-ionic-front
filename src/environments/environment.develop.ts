@@ -1,7 +1,11 @@
+import type { AppEnvironmentName } from './environment-name';
+
 // Backend de develop.
 const baseUrl = 'https://xe3qt83qi4.execute-api.us-east-1.amazonaws.com';
 
 export const environment = {
+  // Ambiente (docs/diseno/marca.md · Anexo A): de él salen la banda, el favicon, el título y el color de la barra.
+  name: 'develop' as AppEnvironmentName,
   production: true,
   baseUrl,
   // Bases de las APIs (en producción cambian por ambiente).

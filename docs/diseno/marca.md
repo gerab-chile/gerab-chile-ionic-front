@@ -72,3 +72,22 @@ En la interfaz operativa: sin emojis, sin signos de exclamación y sin lenguaje 
 ## Efecto vidrio
 
 Solo en la web comercial (`projects/landing`) y nunca sobre el logo. La central de alarmas usa fondo carbón, alto contraste y sin transparencias.
+
+## Identidad por ambiente (Anexo A)
+
+Fuente: `marca/ambientes/GERAB-Anexo-A-Ambientes.pdf`, con sus íconos en `marca/ambientes/logos/`. Una prueba nunca debe parecer una emergencia real: develop y local se reconocen en un segundo, no solo por el color (también por la franja de peligro y el texto «DEV» o «LOCAL»), y **producción no cambia**: es la identidad de este manual.
+
+| | Producción | Develop | Local |
+| --- | --- | --- | --- |
+| Para qué | Uso real de los cuerpos | Pruebas del equipo y demostraciones | Computador de cada desarrollador |
+| Ícono | `gerab-icono-rojo` | `gerab-icono-develop` (64 px o menos: `-simple`) | el de develop |
+| Favicon | `favicon.ico` | `favicon-develop.ico` | el de develop |
+| Título de la pestaña | `GERAB · …` | `[DEV] GERAB · …` | `[LOCAL] GERAB · …` |
+| theme-color | #B3161B | #1F5FA6 (azul develop) | #1F5FA6 |
+| Banda de ambiente | no existe | «AMBIENTE DEVELOP · DATOS DE PRUEBA» (teléfono: «DEVELOP») | «AMBIENTE LOCAL · DATOS DE PRUEBA» (teléfono: «LOCAL») |
+| Nombre bajo el ícono (app nativa) | GERAB | GERAB DEV | GERAB LOCAL |
+
+- El azul develop (`--color-env-develop`, #1F5FA6) no es de la paleta de marca: solo identifica develop y local, y no se imprime.
+- **Banda de ambiente** (`app-environment-band`): siempre visible, en todas las pantallas, sin botón para cerrarla; arriba de todo (bajo la barra de estado en el teléfono), 20 px en el teléfono y 24 px desde `md`, en carbón sobre diagonales amarillas (`bg-hazard`).
+- Todo sale de un solo valor, `environment.name` (`'local' | 'develop' | 'production'`) en `src/environments`, para que banda, favicon, título y theme-color nunca queden desalineados. Lo aplica `applyEnvironmentIdentity` (`src/app/core/services/environment-identity`) antes de que arranque Angular.
+- **Pendiente fuera de la web:** app nativa con nombre «GERAB DEV», identificador `cl.gerab.app.dev` e íconos develop (flavor de Android y esquema de iOS); en el backend, el prefijo «[DEV]» en push, correos y SMS, el remitente «GERAB DEV», la marca de agua «DOCUMENTO DE PRUEBA · SIN VALIDEZ» con el pie «Generado con GERAB · DEVELOP» en los PDF, y una lista de destinatarios permitidos para que develop nunca avise a voluntarios reales.

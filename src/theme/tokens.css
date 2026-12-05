@@ -97,6 +97,18 @@
   --color-signal: #3CCB7F;
 }
 
+/*
+ * Identidad por ambiente (Anexo A del manual de marca, docs/diseno/marca.md): solo develop y local, nunca producción.
+ * El azul no es de la paleta de marca: solo identifica develop (theme-color e íconos). La banda de ambiente va en
+ * carbón sobre diagonales amarillas (bg-hazard), que se distinguen también en escala de grises.
+ */
+@theme {
+  --color-env-develop: #1F5FA6;
+  --color-env-hazard: #F2B705;
+  --color-env-hazard-2: #DDA600;
+  --color-env-hazard-ink: #161616;
+}
+
 @layer base {
   :root {
     --background: #F4F1EA; --foreground: #161616;

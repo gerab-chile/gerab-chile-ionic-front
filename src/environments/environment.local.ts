@@ -1,4 +1,7 @@
+import type { AppEnvironmentName } from './environment-name';
 export const environment = {
+  // Ambiente (docs/diseno/marca.md · Anexo A): de él salen la banda, el favicon, el título y el color de la barra.
+  name: 'local' as AppEnvironmentName,
   production: true,
   baseUrl: 'http://localhost:3000',
   // Bases de las APIs (en producción cambian por ambiente).

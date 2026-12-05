@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { NgxSonnerToaster } from 'ngx-sonner';
-import { ConfirmDialogComponent, ToastComponent } from 'src/ui';
+import { ConfirmDialogComponent, EnvironmentBandComponent, ToastComponent } from 'src/ui';
+import { environment } from 'src/environments/environment';
 import { NativeService } from './core/services/native';
 import { PushService } from './core/services/push';
 import { AuthService } from './modules/auth/pages/data-access';
@@ -12,13 +13,15 @@ import { ResponsiveHelperComponent } from './shared/components/responsive-helper
   selector: 'app-root',
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent, ConfirmDialogComponent],
+  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent, ConfirmDialogComponent, EnvironmentBandComponent],
 })
 export class AppComponent {
   readonly themeService = inject(ThemeService);
   readonly #native = inject(NativeService);
   readonly #push = inject(PushService);
   readonly #auth = inject(AuthService);
+  /** Develop y local muestran la banda de ambiente; producción, nunca (Anexo A). */
+  protected readonly envBand = environment.name === 'production' ? null : environment.name;
 
   constructor() {
     this.#native.init();

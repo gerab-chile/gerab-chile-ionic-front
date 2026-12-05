@@ -47,6 +47,14 @@ La central y las tablets deben forzar `.dark` (no dependen de la preferencia del
 
 Todas las combinaciones de texto cumplen 4,5:1 (el ámbar de texto pequeño en claro es #7A4F00).
 
+**Identidad por ambiente (Anexo A, solo develop y local; iguales en claro y noche).** Tokens agregados:
+
+| Token | Clase | Valor | Uso |
+| --- | --- | --- | --- |
+| `--color-env-develop` | `bg-env-develop` | #1F5FA6 | Azul develop: theme-color e íconos de develop. No es de la paleta de marca |
+| `--color-env-hazard` / `--color-env-hazard-2` | `bg-hazard` (utilidad) | #F2B705 / #DDA600 | Diagonales amarillas de la banda de ambiente |
+| `--color-env-hazard-ink` | `text-env-hazard-ink` | #161616 | Texto de la banda sobre el amarillo (contraste mayor a 9:1) |
+
 ## Tipografía
 
 | Token | Clase | Valor |

@@ -17,6 +17,10 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { RouteReuseStrategy } from '@angular/router';
 import { FilesService } from './app/core/services/files';
 import { SIGNED_URL_RENEWER } from './ui';
+import { applyEnvironmentIdentity } from './app/core/services/environment-identity';
+
+// Develop y local se distinguen de producción antes del primer pintado (Anexo A del manual de marca).
+applyEnvironmentIdentity(environment.name);
 
 if (environment.production) {
   enableProdMode();

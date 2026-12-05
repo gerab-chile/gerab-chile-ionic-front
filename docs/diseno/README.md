@@ -6,6 +6,7 @@ Esta carpeta es la fuente de verdad del diseño de la app. Claude y el equipo la
 | --- | --- | --- |
 | `marca.md` | Reglas de marca resumidas del manual: logos, color, tipografía, voz y convivencia con el cuerpo | Siempre que una pantalla muestre logo, color o texto |
 | `marca/` | Manual oficial en PDF, logos en SVG y PNG, fuentes TTF con su licencia | Para copiar los archivos originales al proyecto |
+| `marca/ambientes/` | Anexo A del manual: identidad por ambiente (develop y local) e íconos develop | Al tocar el favicon, el título, los íconos o lo que distingue develop de producción |
 | `tokens.md` | Tokens de diseño y el bloque listo para `src/styles.css` (Tailwind 4) | Al tocar estilos, temas o crear componentes |
 | `componentes.md` | Inventario de atomic design (átomos, moléculas, organismos, plantillas) y reglas por nivel | Antes de crear o modificar algo en `src/ui` |
 | `pantallas.md` | Índice de mockups: qué pantalla es, para quién y qué plantilla usa | Antes de construir una pantalla |

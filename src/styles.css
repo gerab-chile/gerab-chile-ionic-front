@@ -154,9 +154,10 @@
   }
 }
 
-/* Áreas seguras del teléfono (notch, barra de gestos). */
+/* Áreas seguras del teléfono (notch, barra de gestos). Con la banda de ambiente, la banda ocupa el área segura de
+   arriba y el resto de la app parte bajo ella (--safe-top en 0). */
 @utility pt-safe {
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
 }
 
 @utility pb-safe {
@@ -164,7 +165,43 @@
 }
 
 @utility top-safe {
-  top: max(1rem, env(safe-area-inset-top));
+  top: max(1rem, var(--safe-top));
+}
+
+/*
+ * Banda de ambiente (Anexo A · A5): en develop y local, siempre visible arriba de todo, 20 px en el teléfono y 24 px
+ * desde md, bajo la barra de estado. La app (ion-app) parte bajo la banda; su transform hace que lo fijo de la app
+ * (hojas, modales, paneles a pantalla completa) también quede bajo la banda y no detrás. En producción no existe.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top);
+  --env-band-h: 0px;
+}
+
+html.has-env-band {
+  --safe-top: 0px;
+  --env-band-h: calc(20px + env(safe-area-inset-top));
+}
+
+@media (min-width: 48rem) {
+  html.has-env-band {
+    --env-band-h: calc(24px + env(safe-area-inset-top));
+  }
+}
+
+html.has-env-band ion-app {
+  top: var(--env-band-h);
+  transform: translateZ(0);
+  --ion-safe-area-top: 0px;
+}
+
+@utility h-env-band {
+  height: var(--env-band-h);
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility bg-hazard {
+  background-image: repeating-linear-gradient(-45deg, var(--color-env-hazard) 0 10px, var(--color-env-hazard-2) 10px 20px);
 }
 
 @utility dropdown-content {

@@ -34,6 +34,7 @@ La interfaz se arma en seis niveles. Cada nivel usa solo piezas del nivel anteri
 | `app-time` | hora, cronómetro, cuenta regresiva | en vivo, detenido | Encabezados, bitácora, código SMS |
 | `app-heading` | `alarm-code`, `alarm-title`, `screen-title`, `card-title` | — | Títulos |
 | `app-section-label` | etiqueta en mayúsculas | — | «MI DISPONIBILIDAD» |
+| `app-environment-band` | `develop`, `local`: carbón sobre diagonales amarillas (`bg-hazard`), texto largo desde `md` y corto en el teléfono | siempre visible, no se cierra | Raíz de la app en develop y local, nunca en producción (Anexo A del manual, `marca.md`). Pieza agregada |
 | `app-input` | texto, RUT, número, kilometraje, multilínea | foco, error, deshabilitado, válido | Ingreso, nueva emergencia, cierre de bitácora |
 | `app-toggle` | interruptor (verde en iOS, rojo con check en Android) | activado, desactivado, deshabilitado | Permisos, preferencias |
 | `app-checkbox` | casilla | marcada, vacía, indeterminada | Material menor, «Dato crítico» |
