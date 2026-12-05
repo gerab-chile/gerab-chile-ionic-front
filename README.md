@@ -116,5 +116,6 @@ Límites del backend actual (no se pueden resolver desde el front):
 
 ## Pendientes
 
+
 - URLs reales del backend en `src/environments/*` y `projects/landing/_redirects.*` (marcadas con `TODO`).
-- Diseño: pantallas que faltan según `docs/diseno/pantallas.md` (inicio completo, alarma, disponibilidad, panel del oficial, tablets y central); íconos y splash nativos desde `src/assets/brand`.
+- Diseño: pantallas que faltan según `docs/diseno/pantallas.md` (inicio completo, alarma, disponibilidad, panel del oficial, tablets y central); íconos y splash nativos desde `src/assets/brand`
