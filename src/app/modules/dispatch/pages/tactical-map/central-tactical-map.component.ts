@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, exhaustMap, merge, Subject } from 'rxjs';
@@ -10,8 +10,10 @@ import { incidentTitle } from 'src/app/shared/drills';
 import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
+import { firstValueFrom } from 'rxjs';
+import { labelSectorAreas, CENTRAL_EVENT_TYPES, TASK_FORCE_REJECTION_LABELS, TASK_FORCE_WARNING_LABELS, TaskForceApi, TaskForceComponent, TaskForceEventInput, taskForceErrorText, TaskForceStore } from 'src/app/shared/task-force';
 import { tap } from 'rxjs';
-import { ButtonComponent, CentralHeaderComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, SKELETONS } from 'src/ui';
+import { ButtonComponent, CentralHeaderComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, SegmentedComponent, SegmentedOption, SKELETONS, ToastService } from 'src/ui';
 import { DispatchBoardApi, IncidentDetail } from '../../data-access';
 
 const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'warning', ON_SCENE: 'alarm', LEAVING_SCENE: 'neutral', IN_STATION: 'success', OUT_OF_SERVICE: 'inactive' };
@@ -24,8 +26,8 @@ const POLL_MS = 10_000;
  */
 @Component({
   selector: 'app-central-tactical-map',
-  imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, IconComponent, NoticeComponent, TacticalMapComponent, WildfirePanelComponent],
-  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore],
+  imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, IconComponent, NoticeComponent, SegmentedComponent, TacticalMapComponent, TaskForceComponent, WildfirePanelComponent],
+  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-background text-foreground flex h-dvh flex-col' },
   template: `
@@ -44,7 +46,7 @@ const POLL_MS = 10_000;
             class="rounded-card border-border min-h-96 flex-1 border"
             [label]="'Mapa táctico de la ' + title(incident)"
             [center]="location"
-            [map]="tactical.$map()"
+            [map]="$map()"
             [markers]="$markers()"
             [hydrants]="$hydrants()"
             [aeds]="$aeds()"
@@ -52,9 +54,31 @@ const POLL_MS = 10_000;
             [wildfire]="wildfire.$wildfire()"
             [perimeterPreview]="wildfire.$preview()"
             [writer]="writer" />
-          <!-- Contrato 52: el panel forestal al lado del mapa. -->
-          <aside class="bg-card border-border rounded-card flex shrink-0 flex-col overflow-y-auto border p-4 lg:w-96" aria-label="Modo forestal">
-            <app-wildfire-panel editable />
+          <!-- Contrato 52: el panel forestal al lado del mapa. Contrato 53: la fuerza de tarea, en la otra pestaña. -->
+          <aside class="bg-card border-border rounded-card flex shrink-0 flex-col gap-4 overflow-y-auto border p-4" [class]="$panel() === 'task-force' ? 'lg:w-1/2' : 'lg:w-96'" [attr.aria-label]="$panel() === 'task-force' ? 'Fuerza de tarea' : 'Modo forestal'">
+            <app-segmented label="Panel" [options]="panels" [value]="$panel()" (valueChange)="$panel.set($event)" />
+            @if ($panel() === 'task-force') {
+              @if (taskForce.$taskForce(); as tf) {
+                <app-task-force
+                  layout="stacked"
+                  [taskForce]="tf"
+                  [incidentId]="incidentId()"
+                  [fetchedAt]="taskForce.$fetchedAt()"
+                  [now]="$now()"
+                  [editable]="incident.status !== 'CLOSED'"
+                  [central]="true"
+                  [areas]="$areas()"
+                  [send]="sendTaskForce"
+                  (checkIn)="checkIn($event)"
+                  (unitPage)="unitPage($event.unitId, $event.open)" />
+              } @else if (taskForce.$failed()) {
+                <app-notice variant="critical">No pudimos abrir la fuerza de tarea. Revisa la conexión.</app-notice>
+              } @else {
+                <div role="status"><span class="sr-only">Cargando la fuerza de tarea…</span><app-skeleton size="3xl" shape="card" /></div>
+              }
+            } @else {
+              <app-wildfire-panel editable />
+            }
           </aside>
         } @else {
           <app-notice variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
@@ -76,8 +100,22 @@ export class CentralTacticalMapComponent {
   protected readonly tactical = inject(TacticalMapStore);
   protected readonly wildfire = inject(WildfireStore);
   readonly #wildfireApi = inject(WildfireApi);
+  protected readonly taskForce = inject(TaskForceStore);
+  readonly #taskForceApi = inject(TaskForceApi);
+  readonly #toast = inject(ToastService);
 
   readonly incidentId = input.required<string>();
+  /** `?view=task-force` abre la fuerza de tarea (desde «Mando en terreno» de la central). */
+  readonly view = input<string | undefined>();
+
+  protected readonly panels: SegmentedOption<'wildfire' | 'task-force'>[] = [
+    { value: 'wildfire', label: 'Modo forestal' },
+    { value: 'task-force', label: 'Fuerza de tarea' },
+  ];
+  protected readonly $panel = signal<'wildfire' | 'task-force'>('wildfire');
+  protected readonly $now = signal(new Date());
+  protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.taskForce.$taskForce()));
+  protected readonly $areas = computed(() => (this.tactical.$map()?.marks ?? []).filter((mark) => mark.kind === 'AREA').map((mark) => ({ id: mark.id, label: mark.label || 'Zona de trabajo' })));
 
   protected readonly $incident = signal<IncidentDetail | null>(null);
   protected readonly $failed = signal(false);
@@ -122,6 +160,12 @@ export class CentralTacticalMapComponent {
   constructor() {
     effect(() => this.tactical.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
+    effect(() => this.taskForce.connect(this.incidentId()));
+    effect(() => {
+      if (this.view() === 'task-force') this.$panel.set('task-force');
+    });
+    const clock = setInterval(() => this.$now.set(new Date()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
     // La emergencia (carros y su posición) se vuelve a pedir con cada aviso de su sala.
     // El input se lee después de crearse la pantalla: el primer pedido sale cuando ya se conoce la emergencia.
     const id = signal<string | null>(null);
@@ -145,6 +189,30 @@ export class CentralTacticalMapComponent {
         takeUntilDestroyed(),
       )
       .subscribe((incident) => this.$incident.set(incident));
+  }
+
+  /** La central manda por su propio lote, en línea; lo rechazado se avisa (sin relevos ni cambio de turno). */
+  protected readonly sendTaskForce = async (event: TaskForceEventInput): Promise<string | null> => {
+    if (!CENTRAL_EVENT_TYPES.has(event.type)) return null;
+    const id = crypto.randomUUID();
+    try {
+      const [result] = await firstValueFrom(this.#taskForceApi.events(this.incidentId(), [{ id, occurredAt: new Date().toISOString(), event }]));
+      if (result?.status === 'REJECTED') this.#toast.show(`No se registró: ${TASK_FORCE_REJECTION_LABELS[result.code ?? ''] ?? 'el backend lo rechazó'}.`, 'error');
+      for (const warning of result?.warnings ?? []) if (TASK_FORCE_WARNING_LABELS[warning]) this.#toast.show(TASK_FORCE_WARNING_LABELS[warning], 'warning');
+      this.taskForce.refresh();
+      return result?.status === 'REJECTED' ? null : id;
+    } catch (error) {
+      this.#toast.show(taskForceErrorText(error), 'error');
+      return null;
+    }
+  };
+
+  protected checkIn(action: 'create' | 'close') {
+    this.taskForce.checkIn(action).subscribe({ error: (error: unknown) => this.#toast.show(taskForceErrorText(error), 'error') });
+  }
+
+  protected unitPage(unitId: string, open: boolean) {
+    this.taskForce.unitPage(unitId, open).subscribe({ error: (error: unknown) => this.#toast.show(taskForceErrorText(error), 'error') });
   }
 
   protected title(incident: IncidentDetail): string {

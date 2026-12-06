@@ -1,3 +1,4 @@
+import type { TaskForce } from 'src/app/shared/task-force/task-force';
 import { Observable } from 'rxjs';
 import { Aed } from 'src/app/shared/aeds';
 import { TacticalMap } from 'src/app/shared/tactical-map/tactical-map';
@@ -69,6 +70,8 @@ export abstract class VehicleTabletApi {
   abstract commandBoard(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; board: CommandBoard }> | null>;
   /** `GET /vehicle-tablet/incidents/{id}/personnel` (contrato 35): todo en el puesto de mando, su gente en otro carro. `null` si no cambió (304). */
   abstract personnel(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; personnel: Personnel }> | null>;
+  /** Contrato 53: la fuerza de tarea; el puesto de mando ve todo, otro carro solo su sector y su tripulación. */
+  abstract taskForce(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; taskForce: TaskForce }> | null>;
   abstract tacticalMap(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; map: TacticalMap }> | null>;
   /** `GET /vehicle-tablet/incidents/{id}/wildfire` con `If-None-Match` (contrato 52): `null` si no cambió (304). */
   abstract wildfire(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; wildfire: Wildfire }> | null>;

@@ -34,7 +34,7 @@ import {
   UnitTaskKind,
 } from './command-board';
 
-type View = 'board' | 'org';
+type View = 'board' | 'org' | 'taskForce';
 interface TaskDraft { unit: BoardUnit; kind: UnitTaskKind | null; label: string; detail: string; sector: string; groupId: string }
 interface RequestDraft { kind: CommandRequestKind; agencyCode: string; detail: string }
 
@@ -111,11 +111,16 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
         Hay gente con ERA adentro y ningún carro con la tarea «Equipo de rescate». Asígnala para tenerlo listo si hay un MAYDAY.
       </app-notice>
     }
-    @if ($showOrg()) {
-      <app-segmented class="shrink-0" label="Vista del tablero" [options]="views" [value]="$view()" (valueChange)="$view.set($event)" />
+    @if ($views().length > 1) {
+      <app-segmented class="shrink-0" label="Vista del tablero" [options]="$views()" [value]="$view()" (valueChange)="$view.set($event)" />
     }
 
-    @if ($view() === 'org' && $showOrg()) {
+    <!-- Contrato 53: la fuerza de tarea (sectores, unidades externas y relevos) la proyecta la pantalla. -->
+    <div class="flex flex-col" [hidden]="$view() !== 'taskForce' || !$taskForce()">
+      <ng-content select="[boardTaskForce]" />
+    </div>
+    @if ($view() === 'taskForce' && $taskForce()) {
+    } @else if ($view() === 'org' && $showOrg()) {
       <app-board-org-chart class="max-w-3xl" [board]="board" [editable]="$editable()" [suggested]="board.command.effectiveSci !== 'FULL'" (send)="$send.emit($event)" />
     } @else {
       <div [class]="$layout() === 'columns' ? 'grid min-h-0 flex-1 gap-5 lg:grid-cols-[22rem_1fr_22rem]' : 'flex flex-col gap-6'">
@@ -296,10 +301,17 @@ export class CommandBoardComponent {
   protected readonly sectors = SECTORS;
   protected readonly tiles = MILESTONE_TILES.filter((tile) => ['PERSON_RESCUED', 'CONTROLLED', 'EXTINGUISHED', 'WITHDRAWAL'].includes(tile.type));
   protected readonly briefingItems = BRIEFING_ITEMS;
-  protected readonly views: SegmentedOption<View>[] = [
-    { value: 'board', label: 'Tablero' },
-    { value: 'org', label: 'Organigrama y reporte' },
-  ];
+  /** La pantalla proyecta la fuerza de tarea (`[boardTaskForce]`, contrato 53). */
+  readonly $taskForce = input(false, { alias: 'taskForce' });
+  protected readonly $views = computed<SegmentedOption<View>[]>(() => {
+    const summary = this.$board().taskForce;
+    const alerts = summary ? summary.pendingCheckIns + summary.reliefDue : 0;
+    return [
+      { value: 'board', label: 'Tablero' },
+      ...(this.$taskForce() ? [{ value: 'taskForce' as const, label: alerts ? `Fuerza de tarea · ${alerts}` : 'Fuerza de tarea' }] : []),
+      ...(this.$showOrg() ? [{ value: 'org' as const, label: 'Organigrama y reporte' }] : []),
+    ];
+  });
 
   protected readonly $view = signal<View>('board');
   protected readonly $task = signal<TaskDraft | null>(null);

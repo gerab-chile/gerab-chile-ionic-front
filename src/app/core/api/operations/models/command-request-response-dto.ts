@@ -33,5 +33,10 @@ export interface CommandRequestResponseDto {
   note: string | null;
   requestedAt: string;
   requestedBy: string | null;
+
+  /**
+   * Contract 53: the sector that needs it
+   */
+  sectorId: string | null;
   status: CommandRequestStatus;
 }

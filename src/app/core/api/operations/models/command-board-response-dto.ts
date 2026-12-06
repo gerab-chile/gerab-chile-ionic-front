@@ -11,6 +11,7 @@ import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { OrgChartResponseDto } from '../models/org-chart-response-dto';
 import { PersonnelSummaryResponseDto } from '../models/personnel-summary-response-dto';
 import { ReassessmentResponseDto } from '../models/reassessment-response-dto';
+import { TaskForceSummaryResponseDto } from '../models/task-force-summary-response-dto';
 export interface CommandBoardResponseDto {
   command: IncidentCommandResponseDto;
   commander: IncidentCommanderResponseDto | null;
@@ -52,6 +53,11 @@ export interface CommandBoardResponseDto {
    * Contract 36: «Sin equipo de rescate designado»: an entry with ERA open and no vehicle with the task RAPID_INTERVENTION
    */
   rescueTeamMissing: boolean;
+
+  /**
+   * Contract 53: the task force (the detail: GET …/task-force)
+   */
+  taskForce: TaskForceSummaryResponseDto;
 
   /**
    * Every dispatch, also the ones that left (the front hides IN_STATION)

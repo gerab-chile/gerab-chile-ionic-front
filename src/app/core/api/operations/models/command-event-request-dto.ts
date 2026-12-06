@@ -9,10 +9,12 @@ import { BoardOrgPositionRequestDto } from '../models/board-org-position-request
 import { BoardTaskRequestDto } from '../models/board-task-request-dto';
 import { CommandEventType } from '../models/command-event-type';
 import { EraEntryRequestDto } from '../models/era-entry-request-dto';
+import { ExternalUnitConfirmationRequestDto } from '../models/external-unit-confirmation-request-dto';
 import { IncidentMilestoneType } from '../models/incident-milestone-type';
 import { MaydayFieldsRequestDto } from '../models/mayday-fields-request-dto';
 import { MaydayOutcome } from '../models/mayday-outcome';
 import { MaydayRequestDto } from '../models/mayday-request-dto';
+import { TaskForceFieldsRequestDto } from '../models/task-force-fields-request-dto';
 export interface CommandEventRequestDto {
 
   /**
@@ -46,9 +48,29 @@ export interface CommandEventRequestDto {
   entryId?: string;
 
   /**
+   * Contract 53 · ACCOUNTABILITY_STARTED: the external units of the check (without it: the ones in zone)
+   */
+  expectedExternalUnitIds?: Array<string>;
+
+  /**
    * ACCOUNTABILITY_STARTED: the list the screen showed (it stays fixed)
    */
   expectedFirefighterIds?: Array<string>;
+
+  /**
+   * Contract 53 · TASK_ASSIGNED and TASK_CLEARED: an external unit instead of a dispatch
+   */
+  externalUnitId?: string;
+
+  /**
+   * Contract 53 · MAYDAY_DECLARED and MAYDAY_UPDATED: the external units named
+   */
+  externalUnitIds?: Array<string>;
+
+  /**
+   * Contract 53 · ACCOUNTABILITY_CONFIRMED: «5 de 5» of external units
+   */
+  externalUnits?: Array<ExternalUnitConfirmationRequestDto>;
 
   /**
    * MAYDAY_LOCATED: that person (without it: everyone)
@@ -141,6 +163,11 @@ export interface CommandEventRequestDto {
   task?: BoardTaskRequestDto;
 
   /**
+   * Contract 53 · SECTOR_*, RELIEF_*, UNIT_RELIEVED, EXTERNAL_UNIT_* and OPERATIONAL_PERIOD_SET: the data of the event
+   */
+  taskForce?: TaskForceFieldsRequestDto;
+
+  /**
    * With NOTE
    */
   text?: string;
@@ -152,7 +179,7 @@ export interface CommandEventRequestDto {
   type: CommandEventType;
 
   /**
-   * Contract 34 · TASK_ASSIGNED and TASK_CLEARED: the dispatch of the unit
+   * Contract 34 · TASK_ASSIGNED and TASK_CLEARED: the dispatch of the unit (or externalUnitId)
    */
   unitDispatchId?: string;
 

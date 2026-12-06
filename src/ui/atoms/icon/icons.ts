@@ -1,4 +1,6 @@
 import {
+  LucideShield,
+  LucideArrowRightLeft,
   LucideRoute,
   LucidePlane,
   LucideThermometer,
@@ -294,6 +296,9 @@ export function provideAppIcons() {
       LucideLifeBuoy,
       LucideHourglass,
       LucideCoffee,
+      // Contrato 53: sector contenido y «Mover a…» / relevo en la fuerza de tarea.
+      LucideShield,
+      LucideArrowRightLeft,
       LucideGraduationCap,
       LucideListChecks,
       LucideMoon,

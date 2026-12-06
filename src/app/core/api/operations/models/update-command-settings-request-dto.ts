@@ -17,9 +17,19 @@ export interface UpdateCommandSettingsRequestDto {
   fullSciInDrills: boolean;
 
   /**
+   * Contract 53: a rest of at least N minutes starts a new shift (a shorter one only pauses); without it, the current one stays
+   */
+  minRestMinutes?: number;
+
+  /**
    * Contract 34: without it, the current one stays
    */
   reassessmentIntervalMinutes?: number;
+
+  /**
+   * Contract 53: the relief after N hours in the field; without it, the current one stays
+   */
+  reliefHours?: number;
   sciLevel: SciLevel;
 
   /**

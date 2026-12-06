@@ -66,6 +66,16 @@ export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_E
   MAYDAY_NOT_FOUND: 'Ese MAYDAY no existe.',
   MAYDAY_CLOSED: 'Ese MAYDAY ya terminó.',
   INVALID_MAYDAY_FIELDS: 'Faltaban datos del MAYDAY o un texto era muy largo.',
+  // Contrato 53: fuerza de tarea.
+  SECTOR_NOT_FOUND: 'Ese sector ya no existe.',
+  SECTOR_CLOSED: 'El sector está cerrado.',
+  SECTOR_NOT_EMPTY: 'El sector todavía tiene unidades: muévelas antes de cerrarlo.',
+  UNIT_NOT_IN_INCIDENT: 'Esa unidad ya no está en la emergencia.',
+  EXTERNAL_UNIT_NOT_FOUND: 'Esa unidad externa ya no existe.',
+  EXTERNAL_UNIT_RELEASED: 'La unidad ya se retiró.',
+  RELIEF_NOT_FOUND: 'Ese descanso ya terminó.',
+  NOT_SECTOR_LEADER: 'Solo el jefe de ese sector o quien está a cargo puede cambiarlo.',
+  INVALID_TASK_FORCE_FIELDS: 'Faltaban datos o un texto era muy largo.',
 };
 
 const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {

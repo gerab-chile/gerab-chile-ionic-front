@@ -21,7 +21,8 @@ export type MaydayFields = Readonly<MaydayFieldsRequestDto>;
  */
 export type MaydayEventInput =
   | Readonly<{ type: 'MAYDAY_DECLARED'; mayday: MaydayInput }>
-  | Readonly<{ type: 'MAYDAY_UPDATED'; maydayId: string; maydayFields: MaydayFields }>
+  // Contrato 53: también nombra unidades externas (`externalUnitIds`, en el evento).
+  | Readonly<{ type: 'MAYDAY_UPDATED'; maydayId: string; maydayFields: MaydayFields; externalUnitIds?: string[] }>
   | Readonly<{ type: 'MAYDAY_LOCATED'; maydayId: string; firefighterId?: string }>
   | Readonly<{ type: 'MAYDAY_RESCUE_SENT'; maydayId: string; rescueDispatchIds: string[] }>
   | Readonly<{ type: 'MAYDAY_RESOLVED'; maydayId: string; outcome: MaydayOutcome; note?: string }>;
@@ -162,6 +163,8 @@ export function applyPendingMaydays(maydays: readonly Mayday[], pending: readonl
           declaredBy: author,
           source: 'OFFICER',
           people: ids.map((id) => person(id, at)),
+          // Contrato 53: las unidades externas se ven cuando el backend las confirma (con su sigla).
+          externalUnits: [],
           unknownCount: input.unknownCount ?? 0,
           situation: input.situation ?? null,
           access: input.access ?? null,

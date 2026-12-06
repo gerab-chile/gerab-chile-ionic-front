@@ -18,9 +18,19 @@ export interface CommandSettingsResponseDto {
   fullSciInDrills: boolean;
 
   /**
+   * Contract 53: a rest of at least N minutes starts a new shift
+   */
+  minRestMinutes: number;
+
+  /**
    * Contract 34: the command reassesses every N minutes
    */
   reassessmentIntervalMinutes: number;
+
+  /**
+   * Contract 53: the relief after N hours in the field
+   */
+  reliefHours: number;
 
   /**
    * NONE: no SCI words · TRAINING: in training · FORMAL: formal SCI

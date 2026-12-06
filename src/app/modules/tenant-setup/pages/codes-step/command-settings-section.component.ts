@@ -14,6 +14,8 @@ type Draft = Readonly<{
   commanderDevices: readonly CommanderDeviceValue[];
   commandVehicleIds: readonly string[];
   reassessmentIntervalMinutes: number;
+  reliefHours: number;
+  minRestMinutes: number;
 }>;
 
 const POLL_MS = 5 * 60_000;
@@ -94,6 +96,24 @@ const POLL_MS = 5 * 60_000;
         </select>
       </app-field>
 
+      <!-- Contrato 53: relevo de la gente en terreno (fuerza de tarea). -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-field label="Relevo a las" for="relief-hours" hint="Aviso de relevo por horas en terreno. «Relevo pronto» una hora antes.">
+          <select app-select id="relief-hours" [disabled]="!$canManage()" (change)="patch({ reliefHours: +$any($event.target).value })">
+            @for (hours of reliefHours; track hours) {
+              <option [value]="hours" [selected]="draft.reliefHours === hours">{{ hours }} horas</option>
+            }
+          </select>
+        </app-field>
+        <app-field label="Descanso que reinicia el turno" for="min-rest" hint="Uno más corto solo pausa las horas en terreno.">
+          <select app-select id="min-rest" [disabled]="!$canManage()" (change)="patch({ minRestMinutes: +$any($event.target).value })">
+            @for (minutes of restMinutes; track minutes) {
+              <option [value]="minutes" [selected]="draft.minRestMinutes === minutes">{{ restLabel(minutes) }}</option>
+            }
+          </select>
+        </app-field>
+      </div>
+
       @if ($problem(); as problem) {
         <app-notice variant="critical">{{ problem }}</app-notice>
       }
@@ -134,6 +154,15 @@ export class CommandSettingsSectionComponent {
   protected readonly levels = SCI_LEVELS;
   protected readonly devices = COMMANDER_DEVICES;
   protected readonly intervals = [5, 10, 15, 20, 25, 30];
+  /** Contrato 53: relevo de 4 a 24 horas y descanso que reinicia el turno de 30 minutos a 8 horas. */
+  protected readonly reliefHours = [4, 6, 8, 10, 12, 14, 16, 18, 20, 24];
+  protected readonly restMinutes = [30, 45, 60, 90, 120, 180, 240, 360, 480];
+
+  protected restLabel(minutes: number): string {
+    if (minutes < 60) return `${minutes} minutos`;
+    const hours = minutes / 60;
+    return hours === 1 ? '1 hora' : `${hours.toLocaleString('es-CL')} horas`;
+  }
   protected readonly typeLabels: Record<string, string> = VEHICLE_TYPE_LABELS;
 
   readonly #saved = signal<CommandSettings | null>(null);
@@ -259,6 +288,8 @@ export class CommandSettingsSectionComponent {
       parts.push(codes.length ? `comandancia: ${codes.join(', ')}` : 'sin carros de comandancia');
     }
     if (before.reassessmentIntervalMinutes !== after.reassessmentIntervalMinutes) parts.push(`reevaluar cada ${after.reassessmentIntervalMinutes} min`);
+    if (before.reliefHours !== after.reliefHours) parts.push(`relevo a las ${after.reliefHours} h`);
+    if (before.minRestMinutes !== after.minRestMinutes) parts.push(`descanso de ${this.restLabel(after.minRestMinutes)}`);
     return parts.join(' · ') || 'sin cambios visibles';
   }
 
@@ -278,6 +309,8 @@ function toDraft(command: CommandSettings): Draft {
     commanderDevices: command.commanderDevices,
     commandVehicleIds: command.commandVehicleIds,
     reassessmentIntervalMinutes: command.reassessmentIntervalMinutes ?? 10,
+    reliefHours: command.reliefHours ?? 12,
+    minRestMinutes: command.minRestMinutes ?? 60,
   };
 }
 
@@ -290,5 +323,7 @@ function normalize(draft: Draft) {
     commanderDevices: COMMANDER_DEVICES.map((device) => device.value).filter((value) => draft.commanderDevices.includes(value)),
     commandVehicleIds: [...draft.commandVehicleIds].sort(),
     reassessmentIntervalMinutes: draft.reassessmentIntervalMinutes,
+    reliefHours: draft.reliefHours,
+    minRestMinutes: draft.minRestMinutes,
   };
 }

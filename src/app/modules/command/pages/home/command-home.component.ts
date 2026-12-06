@@ -21,6 +21,17 @@ import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetO
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
+import {
+  applyPendingTaskForce,
+  labelSectorAreas,
+  PendingTaskForceEvent,
+  TASK_FORCE_EVENT_TYPES,
+  TASK_FORCE_WARNING_LABELS,
+  TaskForceComponent,
+  TaskForceEventInput,
+  taskForceErrorText,
+  TaskForceStore,
+} from 'src/app/shared/task-force';
 import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
 import { tap } from 'rxjs';
 import {
@@ -72,8 +83,9 @@ const INACTIVE_MS = 30 * 60_000;
     TplTabletUnitComponent,
     UnitHeaderComponent,
     WildfirePanelComponent,
+    TaskForceComponent,
   ],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -170,15 +182,31 @@ const INACTIVE_MS = 30 * 60_000;
           [now]="$now()"
           [editable]="$editable()"
           [milestones]="$editable()"
+          [taskForce]="!!$taskForce()"
           (send)="send($event)">
           <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="$personnelOpen.set(true)" />
+          <!-- Contrato 53: la fuerza de tarea, por la misma cola sin señal. -->
+          @if ($taskForce(); as taskForce) {
+            <app-task-force
+              boardTaskForce
+              [taskForce]="taskForce"
+              [incidentId]="incidentId()"
+              [fetchedAt]="taskForceStore.$fetchedAt()"
+              [now]="$now()"
+              [editable]="$editable()"
+              [myFirefighterId]="panel.$panel()?.me?.firefighterId ?? null"
+              [areas]="$areas()"
+              [send]="sendTaskForce"
+              (checkIn)="checkIn($event)"
+              (unitPage)="unitPage($event.unitId, $event.open)" />
+          }
           @if ($center(); as center) {
             <app-tactical-map
               boardMap
               class="rounded-card border-border h-full min-h-96 border"
               [label]="'Mapa táctico de la ' + $heading()"
               [center]="center"
-              [map]="tactical.$map()"
+              [map]="$map()"
               [markers]="$markers()"
               [hydrants]="$hydrants()"
               [aeds]="$aeds()"
@@ -268,6 +296,7 @@ export class CommandHomeComponent {
   readonly #personnel = inject(PersonnelStore);
   protected readonly tactical = inject(TacticalMapStore);
   protected readonly wildfire = inject(WildfireStore);
+  protected readonly taskForceStore = inject(TaskForceStore);
   readonly #wildfireApi = inject(WildfireApi);
   readonly #tone = inject(AlarmToneService);
   protected readonly $wildfireOpen = signal(false);
@@ -339,12 +368,25 @@ export class CommandHomeComponent {
     return applyPendingPersonnel(personnel, pending, this.device.$session()?.officer.name ?? 'Tú', (dispatchId) => (dispatchId ? (tasks[dispatchId]?.kind ?? null) : null));
   });
 
+  /** Contrato 53: la fuerza de tarea con lo marcado en la tablet encima, también sin señal. */
+  protected readonly $taskForce = computed(() => {
+    const taskForce = this.taskForceStore.$taskForce();
+    if (!taskForce) return null;
+    const updatedAt = taskForce.updatedAt ? Date.parse(taskForce.updatedAt) : 0;
+    const settled = this.outbox.$settled().filter((entry) => entry.at > updatedAt).map((entry) => entry.item);
+    const pending: PendingTaskForceEvent[] = [...settled, ...this.outbox.$events()]
+      .filter((item) => item.incidentId === this.incidentId() && TASK_FORCE_EVENT_TYPES.has(item.event.type))
+      .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as TaskForceEventInput }));
+    return applyPendingTaskForce(taskForce, pending);
+  });
+  protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.$taskForce()));
+  protected readonly $areas = computed(() => (this.tactical.$map()?.marks ?? []).filter((mark) => mark.kind === 'AREA').map((mark) => ({ id: mark.id, label: mark.label || 'Zona de trabajo' })));
   protected readonly $rejections = computed(() => this.outbox.$rejections().filter((item) => item.incidentId === this.incidentId()));
   protected readonly $warnings = computed(() =>
     this.outbox
       .$warnings()
       .filter((item) => item.incidentId === this.incidentId())
-      .flatMap((item) => item.warnings.map((code) => BOARD_WARNING_LABELS[code] ?? PERSONNEL_WARNING_LABELS[code]).filter(Boolean)),
+      .flatMap((item) => item.warnings.map((code) => (TASK_FORCE_EVENT_TYPES.has(item.event.type) ? TASK_FORCE_WARNING_LABELS[code] : (BOARD_WARNING_LABELS[code] ?? PERSONNEL_WARNING_LABELS[code]))).filter(Boolean)),
   );
 
   // ---------- Mapa táctico: las marcas por la API del oficial; grifos y DEA, los cercanos que trae la emergencia ----------
@@ -397,6 +439,7 @@ export class CommandHomeComponent {
     effect(() => this.#personnel.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
+    effect(() => this.taskForceStore.connect(this.incidentId()));
     // Contrato 52: cada alerta forestal nueva suena una vez (dos pitidos, distinto del MAYDAY).
     const heard = new Set<string>();
     effect(() => {
@@ -422,6 +465,16 @@ export class CommandHomeComponent {
       clearInterval(timer);
       for (const type of ['pointerdown', 'keydown'] as const) document.removeEventListener(type, used);
     });
+  }
+
+  protected readonly sendTaskForce = async (event: TaskForceEventInput): Promise<string | null> => (await this.outbox.enqueue(this.incidentId(), event)).id;
+
+  protected checkIn(action: 'create' | 'close') {
+    this.taskForceStore.checkIn(action).subscribe({ error: (error: unknown) => this.#toast.show(taskForceErrorText(error), 'error') });
+  }
+
+  protected unitPage(unitId: string, open: boolean) {
+    this.taskForceStore.unitPage(unitId, open).subscribe({ error: (error: unknown) => this.#toast.show(taskForceErrorText(error), 'error') });
   }
 
   protected send(event: BoardEventInput | PersonnelEventInput) {

@@ -28,6 +28,8 @@
     "build:mobile": "ng build main && cap sync",
     "start:android": "ng build main && cap run android",
     "start:ios": "ng build main && cap run ios",
+    "start:android:dev": "ng build main --configuration development && cap run android",
+    "start:ios:dev": "ng build main --configuration development && cap run ios",
     "start:android:live": "node scripts/mobile-live.mjs android",
     "start:ios:live": "node scripts/mobile-live.mjs ios",
     "open:android": "npm run build:mobile && cap open android",

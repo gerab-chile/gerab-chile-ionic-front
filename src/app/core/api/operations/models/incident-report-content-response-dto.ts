@@ -6,6 +6,7 @@ import { ReportCommanderResponseDto } from '../models/report-commander-response-
 import { ReportFieldResponseDto } from '../models/report-field-response-dto';
 import { ReportLogLineResponseDto } from '../models/report-log-line-response-dto';
 import { ReportPhotoResponseDto } from '../models/report-photo-response-dto';
+import { ReportTaskForceResponseDto } from '../models/report-task-force-response-dto';
 import { ReportTimesResponseDto } from '../models/report-times-response-dto';
 import { ReportTypeResponseDto } from '../models/report-type-response-dto';
 import { ReportVehicleResponseDto } from '../models/report-vehicle-response-dto';
@@ -35,6 +36,11 @@ export interface IncidentReportContentResponseDto {
   photos: Array<ReportPhotoResponseDto>;
   preliminaryType: ReportTypeResponseDto | null;
   priority: string;
+
+  /**
+   * Contract 53: the external units and the person-hours by sector (null without them; absent in the reports signed before)
+   */
+  taskForce?: ReportTaskForceResponseDto | null;
   tenantName: string;
   timeZone: string;
   times: ReportTimesResponseDto;

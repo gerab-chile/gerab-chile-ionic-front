@@ -12,6 +12,7 @@ import { CannotDepartReason } from '../models/cannot-depart-reason';
 import { CreateTacticalMarkRequestDto } from '../models/create-tactical-mark-request-dto';
 import { CrewInputRequestDto } from '../models/crew-input-request-dto';
 import { EraEntryRequestDto } from '../models/era-entry-request-dto';
+import { ExternalUnitConfirmationRequestDto } from '../models/external-unit-confirmation-request-dto';
 import { HydrantStatus } from '../models/hydrant-status';
 import { MaydayFieldsRequestDto } from '../models/mayday-fields-request-dto';
 import { MaydayOutcome } from '../models/mayday-outcome';
@@ -19,6 +20,7 @@ import { MaydayRequestDto } from '../models/mayday-request-dto';
 import { TabletFieldNoteRequestDto } from '../models/tablet-field-note-request-dto';
 import { TabletRadioCodeAction } from '../models/tablet-radio-code-action';
 import { TabletWildfireAlertRequestDto } from '../models/tablet-wildfire-alert-request-dto';
+import { TaskForceFieldsRequestDto } from '../models/task-force-fields-request-dto';
 import { VehicleTabletEventType } from '../models/vehicle-tablet-event-type';
 export interface VehicleTabletEventRequestDto {
 
@@ -93,9 +95,29 @@ export interface VehicleTabletEventRequestDto {
   entryId?: string;
 
   /**
+   * Contract 53 · ACCOUNTABILITY_STARTED: the external units of the check (without it: the ones in zone)
+   */
+  expectedExternalUnitIds?: Array<string>;
+
+  /**
    * ACCOUNTABILITY_STARTED: the list the screen showed (it stays fixed)
    */
   expectedFirefighterIds?: Array<string>;
+
+  /**
+   * Contract 53 · TASK_ASSIGNED and TASK_CLEARED: an external unit instead of a dispatch
+   */
+  externalUnitId?: string;
+
+  /**
+   * Contract 53 · MAYDAY_DECLARED and MAYDAY_UPDATED: the external units named
+   */
+  externalUnitIds?: Array<string>;
+
+  /**
+   * Contract 53 · ACCOUNTABILITY_CONFIRMED: «5 de 5» of external units
+   */
+  externalUnits?: Array<ExternalUnitConfirmationRequestDto>;
 
   /**
    * FIELD_NOTE (contract 30): seen at once in the attack card of the emergency («Sin revisar») and in its log; it enters the premises when approved. The id of the event is the id of the note
@@ -259,6 +281,11 @@ export interface VehicleTabletEventRequestDto {
   task?: BoardTaskRequestDto;
 
   /**
+   * Contract 53 · SECTOR_*, RELIEF_*, UNIT_RELIEVED, EXTERNAL_UNIT_* and OPERATIONAL_PERIOD_SET (only the command post: else NOT_COMMAND_POST): the data of the event
+   */
+  taskForce?: TaskForceFieldsRequestDto;
+
+  /**
    * Contract 52 · WIND_REPORTED (optional)
    */
   temperatureC?: number | null;
@@ -275,7 +302,7 @@ export interface VehicleTabletEventRequestDto {
   type: VehicleTabletEventType;
 
   /**
-   * Contract 34 · TASK_ASSIGNED and TASK_CLEARED: the dispatch of the unit (dispatchId is the one of this tablet)
+   * Contract 34 · TASK_ASSIGNED and TASK_CLEARED: the dispatch of the unit (dispatchId is the one of this tablet; or externalUnitId)
    */
   unitDispatchId?: string;
 

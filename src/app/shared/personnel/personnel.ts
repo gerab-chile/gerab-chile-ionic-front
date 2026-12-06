@@ -4,6 +4,8 @@ import {
   EraEntryRequestDto,
   EraEntryResponseDto,
   EraRateSource,
+  ExternalUnitConfirmationRequestDto,
+  PersonnelExternalUnitResponseDto,
   IncidentBreathingResponseDto,
   IncidentCylinderResponseDto,
   PersonnelPersonResponseDto,
@@ -21,6 +23,8 @@ export type Cylinder = Readonly<IncidentCylinderResponseDto>;
 export type PersonnelSummary = Readonly<PersonnelSummaryResponseDto>;
 export type EraEntryInput = Readonly<EraEntryRequestDto>;
 export type EraState = 'OK' | 'RETURN' | 'LOW' | 'EXHAUSTED';
+export type PersonnelExternalUnit = Readonly<PersonnelExternalUnitResponseDto>;
+export type ExternalUnitConfirmationInput = Readonly<ExternalUnitConfirmationRequestDto>;
 
 /**
  * Lo que se marca en el control de personal y de ERA (contrato 35). Sale por el lote del oficial o por el de la tablet
@@ -31,8 +35,9 @@ export type PersonnelEventInput =
   | Readonly<{ type: 'ERA_READING'; entryId: string; pressureBar: number }>
   | Readonly<{ type: 'ERA_EXITED'; entryId: string; pressureBar?: number | null }>
   | Readonly<{ type: 'ERA_VOIDED'; entryId: string; note?: string }>
-  | Readonly<{ type: 'ACCOUNTABILITY_STARTED'; checkId: string; expectedFirefighterIds: string[] }>
-  | Readonly<{ type: 'ACCOUNTABILITY_CONFIRMED'; checkId: string; firefighterIds: string[] }>
+  // Contrato 53: las unidades externas en zona entran al control («5 de 5» o quién falta).
+  | Readonly<{ type: 'ACCOUNTABILITY_STARTED'; checkId: string; expectedFirefighterIds: string[]; expectedExternalUnitIds?: string[] }>
+  | Readonly<{ type: 'ACCOUNTABILITY_CONFIRMED'; checkId: string; firefighterIds: string[]; externalUnits?: ExternalUnitConfirmationInput[] }>
   | Readonly<{ type: 'ACCOUNTABILITY_CLOSED'; checkId: string }>;
 
 export type PendingPersonnelEvent = Readonly<{ id: string; occurredAt: string; event: PersonnelEventInput }>;
@@ -228,7 +233,7 @@ export function applyPendingPersonnel(personnel: Personnel, pending: readonly Pe
           ...next,
           accountability: {
             ...accountability,
-            current: { id: event.checkId, startedAt: occurredAt, startedBy: author, closedAt: null, closedBy: null, expected: [...event.expectedFirefighterIds], confirmations: [] },
+            current: { id: event.checkId, startedAt: occurredAt, startedBy: author, closedAt: null, closedBy: null, expected: [...event.expectedFirefighterIds], confirmations: [], expectedExternalUnits: [...(event.expectedExternalUnitIds ?? [])], unitConfirmations: [] },
             lastClosedAt: previous && !previous.closedAt ? occurredAt : accountability.lastClosedAt,
             nextDueAt: new Date(Date.parse(occurredAt) + interval * 60_000).toISOString(),
             overdueMinutes: 0,
@@ -247,7 +252,21 @@ export function applyPendingPersonnel(personnel: Personnel, pending: readonly Pe
           ...next,
           accountability: {
             ...accountability,
-            current: { ...current, confirmations: [...current.confirmations, ...fresh.map((firefighterId) => ({ firefighterId, at: occurredAt, late }))] },
+            current: {
+              ...current,
+              confirmations: [...current.confirmations, ...fresh.map((firefighterId) => ({ firefighterId, at: occurredAt, late }))],
+              unitConfirmations: [
+                ...current.unitConfirmations.filter((item) => !event.externalUnits?.some((unit) => unit.externalUnitId === item.externalUnitId)),
+                ...(event.externalUnits ?? []).map((unit) => ({
+                  externalUnitId: unit.externalUnitId,
+                  confirmedCount: unit.confirmedCount,
+                  expectedCount: next.externalUnits.find((item) => item.externalUnitId === unit.externalUnitId)?.peopleCount ?? unit.confirmedCount,
+                  missingNames: [...(unit.missingNames ?? [])],
+                  at: occurredAt,
+                  late,
+                })),
+              ],
+            },
             missing: accountability.missing.filter((item) => !event.firefighterIds.includes(item.firefighterId)),
           },
         };

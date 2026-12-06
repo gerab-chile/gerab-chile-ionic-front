@@ -14,9 +14,19 @@ export interface IncidentCommandResponseDto {
   effectiveSci: EffectiveSci;
 
   /**
+   * Contract 53: the rest that starts a new shift (60 in the emergencies before it)
+   */
+  minRestMinutes: number;
+
+  /**
    * Contract 34: the command reassesses every N minutes (10 in the emergencies before it)
    */
   reassessmentIntervalMinutes: number;
+
+  /**
+   * Contract 53: the relief (12 in the emergencies before it)
+   */
+  reliefHours: number;
   sciLevel: SciLevel;
   suggestedOrgChart: boolean;
 }

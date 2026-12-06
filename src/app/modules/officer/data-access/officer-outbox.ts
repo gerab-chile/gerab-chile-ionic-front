@@ -282,6 +282,18 @@ function eventLabel(event: CommandEvent): string {
     case 'MAYDAY_RESCUE_SENT':
     case 'MAYDAY_RESOLVED':
       return 'MAYDAY';
+    case 'SECTOR_SAVED':
+    case 'SECTOR_STATUS_SET':
+    case 'SECTOR_MEMBER_SET':
+    case 'RELIEF_STARTED':
+    case 'RELIEF_ENDED':
+    case 'UNIT_RELIEVED':
+    case 'EXTERNAL_UNIT_SAVED':
+    case 'EXTERNAL_UNIT_STATUS_SET':
+    case 'EXTERNAL_UNIT_CONFIRMED':
+    case 'EXTERNAL_UNIT_DECLINED':
+    case 'OPERATIONAL_PERIOD_SET':
+      return 'Fuerza de tarea';
     default:
       return 'Tablero de mando';
   }

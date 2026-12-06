@@ -19,6 +19,7 @@ import {
   UnitTacticalMap,
   UnitWildfire,
   UnitCommandBoard,
+  UnitTaskForce,
   UnitPersonnel,
   TabletDispatch,
   VEHICLE_TYPE_LABELS,
@@ -30,6 +31,7 @@ import { TacticalMapComponent } from 'src/app/shared/tactical-map';
 import { UnitWildfireAlertComponent } from '../../ui/unit-wildfire-alert.component';
 import { commandModeLabel } from 'src/app/shared/command';
 import { CommandBoardComponent, taskText } from 'src/app/shared/command-board';
+import { durationText, labelSectorAreas, liveRelief, qualificationTexts, TaskForceComponent } from 'src/app/shared/task-force';
 import { PersonnelBoardComponent, personnelSummary, PersonnelSummaryComponent } from 'src/app/shared/personnel';
 import { VehicleLogComponent } from '../../ui/vehicle-log.component';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
@@ -57,6 +59,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     TacticalMapComponent,
     UnitWildfireAlertComponent,
     CommandBoardComponent,
+    TaskForceComponent,
     PersonnelBoardComponent,
     PersonnelSummaryComponent,
     VehicleLogComponent,
@@ -164,6 +167,19 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
                 <b>Tarea:</b> {{ taskLine(dispatch.task) }}
               </span>
               <span class="text-muted-foreground">{{ commanderLine(dispatch.incident.commander) }}</span>
+              <!-- Contrato 53: el sector de este carro, su jefe y su canal. -->
+              @if (dispatch.sector; as sector) {
+                <span class="inline-flex items-center gap-1.5">
+                  <app-icon name="layers" [size]="18" class="text-muted-foreground" />
+                  <b>Sector:</b> {{ sector.code ? sector.code + ' · ' : '' }}{{ sector.name }}{{ sector.radioChannel ? ' · ' + sector.radioChannel : '' }}{{ sector.leaderName ? ' · jefe ' + sector.leaderName : '' }}
+                </span>
+              }
+              @if ($crewRelief(); as relief) {
+                <span class="inline-flex items-center gap-1.5 font-bold" [class.text-destructive]="relief.due" [class.text-warning]="!relief.due">
+                  <app-icon [name]="relief.due ? 'triangle-alert' : 'clock'" [size]="18" />
+                  {{ relief.text }}
+                </span>
+              }
               <!-- Contrato 40: parte de un evento mayor. -->
               @if (state?.majorEvent; as event) {
                 <span class="inline-flex items-center gap-1.5"><app-icon name="layers" [size]="18" class="text-muted-foreground" /><b>Evento:</b> {{ event.name }}{{ event.coordinator?.name ? ' · coordina ' + event.coordinator!.name : '' }}</span>
@@ -192,14 +208,27 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
               [now]="$now()"
               [editable]="!commandBoard.frozen"
               [milestones]="true"
+              [taskForce]="!!taskForce.$taskForce()"
               (send)="board.send($event)">
               <app-personnel-summary boardPersonnel [summary]="$personnelSummary() ?? commandBoard.personnel" [now]="$now()" (open)="personnel.$open.set(true)" />
+              <!-- Contrato 53: la fuerza de tarea desde el puesto de mando, por la cola sin señal. -->
+              @if (taskForce.$taskForce(); as tf) {
+                <app-task-force
+                  boardTaskForce
+                  [taskForce]="tf"
+                  [incidentId]="dispatch!.incident.id"
+                  [fetchedAt]="taskForce.$fetchedAt()"
+                  [now]="$now()"
+                  [editable]="!commandBoard.frozen"
+                  [areas]="$areas()"
+                  [send]="taskForce.send" />
+              }
               <app-tactical-map
                 boardMap
                 class="rounded-card border-border h-full min-h-96 border"
                 [label]="'Mapa táctico de la ' + $incidentTitle()"
                 [center]="dispatch!.incident.location!"
-                [map]="tactical.$map()"
+                [map]="$map()"
                 [markers]="$tacticalMarkers()"
                 [hydrants]="$tacticalHydrants()"
                 [aeds]="$tacticalAeds()"
@@ -291,7 +320,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           class="min-h-0 flex-1"
           [label]="'Mapa táctico de la ' + $incidentTitle()"
           [center]="location"
-          [map]="tactical.$map()"
+          [map]="$map()"
           [markers]="$tacticalMarkers()"
           [hydrants]="$tacticalHydrants()"
           [aeds]="$tacticalAeds()"
@@ -408,6 +437,23 @@ export class UnitHomeComponent {
 
   /** Contrato 32: el mapa táctico a pantalla completa; en ruta solo se mira (decisión 1). */
   protected readonly tactical = inject(UnitTacticalMap);
+  /** Contrato 53: la fuerza de tarea (el puesto de mando, todo; otro carro, su sector y su tripulación). */
+  protected readonly taskForce = inject(UnitTaskForce);
+  protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.taskForce.$taskForce()));
+  protected readonly $areas = computed(() => (this.tactical.$map()?.marks ?? []).filter((mark) => mark.kind === 'AREA').map((mark) => ({ id: mark.id, label: mark.label || 'Zona de trabajo' })));
+  /** «Relevo · 12 h 05 min en terreno», «Relevo pronto» o el aviso de curso o EPP forestal de la tripulación. */
+  protected readonly $crewRelief = computed(() => {
+    const tf = this.taskForce.$taskForce();
+    const dispatchId = this.$dispatch()?.dispatchId;
+    if (!tf || !dispatchId) return null;
+    const crew = tf.people.filter((person) => person.dispatchId === dispatchId && person.inField);
+    const rows = crew.map((person) => liveRelief(person, this.taskForce.$fetchedAt(), this.$now()));
+    const max = Math.max(0, ...rows.map((row) => row.fieldMinutes));
+    if (rows.some((row) => row.due)) return { due: true, text: `Relevo · ${durationText(max)} en terreno` };
+    if (rows.some((row) => row.soon)) return { due: false, text: `Relevo pronto · ${durationText(max)} en terreno` };
+    const warnings = crew.filter((person) => qualificationTexts(person.qualification).length).length;
+    return warnings ? { due: false, text: `${warnings} sin curso o EPP forestal` } : null;
+  });
   protected readonly wildfire = inject(UnitWildfire);
   protected readonly $incidentTitle = computed(() => {
     const incident = this.$dispatch()?.incident;

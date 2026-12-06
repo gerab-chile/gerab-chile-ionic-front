@@ -3,6 +3,7 @@
 
 import { AccountabilityCheckResponseDto } from '../models/accountability-check-response-dto';
 import { AccountabilityMissingResponseDto } from '../models/accountability-missing-response-dto';
+import { AccountabilityUnitMissingResponseDto } from '../models/accountability-unit-missing-response-dto';
 export interface AccountabilityResponseDto {
 
   /**
@@ -15,6 +16,11 @@ export interface AccountabilityResponseDto {
    * Who did not confirm in the last closed check: the red notice
    */
   missing: Array<AccountabilityMissingResponseDto>;
+
+  /**
+   * Contract 53: the external units that did not complete their number
+   */
+  missingExternalUnits: Array<AccountabilityUnitMissingResponseDto>;
 
   /**
    * The start of the last check plus the interval, or the first arrival; null without vehicles on scene
