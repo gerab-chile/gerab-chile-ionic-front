@@ -117,7 +117,15 @@ type VehicleOf = (dispatchId: string) => string | null;
  * Lo marcado en este equipo que la lectura todavía no trae, encima de ella: el MAYDAY aparece al instante, también
  * sin señal. Un MAYDAY con alguien que ya está en otro activo se suma a ese, como hace el backend.
  */
-export function applyPendingMaydays(maydays: readonly Mayday[], pending: readonly PendingMaydayEvent[], author: string | null, personOf: PersonOf, vehicleOf: VehicleOf): readonly Mayday[] {
+export function applyPendingMaydays(
+  maydays: readonly Mayday[],
+  pending: readonly PendingMaydayEvent[],
+  author: string | null,
+  personOf: PersonOf,
+  vehicleOf: VehicleOf,
+  // Contrato 53: la sigla de una unidad externa sumada desde este equipo, para verla al instante.
+  externalOf: (externalUnitId: string) => string | null = () => null,
+): readonly Mayday[] {
   let list = [...maydays];
   const alias = new Map<string, string>();
   const person = (firefighterId: string, at: string): MaydayPerson => {
@@ -183,7 +191,13 @@ export function applyPendingMaydays(maydays: readonly Mayday[], pending: readonl
         break;
       }
       case 'MAYDAY_UPDATED':
-        update(event.maydayId, (mayday) => patch(mayday, event.maydayFields, at));
+        update(event.maydayId, (mayday) => {
+          const patched = patch(mayday, event.maydayFields, at);
+          const added = (event.externalUnitIds ?? [])
+            .filter((id) => !(patched.externalUnits ?? []).some((unit) => unit.externalUnitId === id))
+            .map((externalUnitId) => ({ externalUnitId, callSign: externalOf(externalUnitId) ?? 'Unidad externa', addedAt: at }));
+          return added.length ? { ...patched, externalUnits: [...(patched.externalUnits ?? []), ...added] } : patched;
+        });
         break;
       case 'MAYDAY_LOCATED':
         update(event.maydayId, (mayday) => {

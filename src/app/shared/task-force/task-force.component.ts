@@ -300,7 +300,7 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
           <li class="border-border flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2">
             <span class="text-body min-w-0 grow">
               <b>{{ row.person.name }}</b>{{ row.person.count > 1 ? ' (' + row.person.count + ')' : '' }}
-              <span class="text-muted-foreground">{{ row.person.unitLabel ? ' · ' + row.person.unitLabel : '' }}{{ row.sector ? ' · ' + row.sector : '' }}</span>
+              <span class="text-muted-foreground">{{ row.person.unitLabel && row.person.unitLabel !== row.person.name ? ' · ' + row.person.unitLabel : '' }}{{ row.sector ? ' · ' + row.sector : '' }}</span>
             </span>
             <span class="text-body font-mono">{{ duration(row.live.fieldMinutes) }}</span>
             @if (row.live.resting) {

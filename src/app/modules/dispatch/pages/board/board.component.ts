@@ -443,6 +443,7 @@ export class BoardComponent {
       'Central',
       (id) => people.find((person) => person.firefighterId === id) ?? null,
       (id) => detail.dispatches.find((dispatch) => dispatch.id === id)?.vehicleCode ?? null,
+      (id) => this.$personnel()?.externalUnits?.find((unit) => unit.externalUnitId === id)?.callSign ?? null,
     );
   });
   /** Las emergencias con un MAYDAY activo que no están abiertas: su franja arriba de la lista. */
