@@ -12,7 +12,7 @@ export interface VehicleTabletEventResultResponseDto {
   code: VehicleTabletEventRejection | null;
 
   /**
-   * VEHICLE_ALREADY_DISPATCHED: { dispatchId } to use in the queued events
+   * VEHICLE_ALREADY_DISPATCHED: { dispatchId } to use in the queued events; SECTOR_AREA_INVALID: { reason, markKind, geometryType }
    */
   details: {
 } | null;

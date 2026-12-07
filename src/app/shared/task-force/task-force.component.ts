@@ -1,5 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { ThemeService } from 'src/app/core/services/theme.service';
+import { environment } from 'src/environments/environment';
+import type { TacticalMapWriter } from 'src/app/shared/tactical-map/tactical-map.component';
+import { TACTICAL_KINDS, TACTICAL_LAYERS, TacticalLayer, TacticalMark, TacticalMarkKind, toMapShapes, WILDFIRE_LAYERS } from 'src/app/shared/tactical-map/tactical-map';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import {
   ButtonComponent,
@@ -11,6 +16,8 @@ import {
   HeadingComponent,
   IconComponent,
   InputComponent,
+  MapComponent,
+  MapPoint,
   NoticeComponent,
   QrCodeComponent,
   SectionLabelComponent,
@@ -44,11 +51,16 @@ import {
   TaskForceEventInput,
   UNIT_KIND_LABELS,
   UNIT_KINDS,
+  mapZones,
+  MapZone,
+  sectorAreaError,
+  sectorKindForZone,
+  sectorAreaOptions,
+  sectorContents,
 } from './task-force';
 
 /** Envía un evento por la cola de la pantalla y devuelve su id (para recordar un descanso), o null si no salió. */
 export type TaskForceSender = (event: TaskForceEventInput) => Promise<string | null>;
-export type AreaOption = Readonly<{ id: string; label: string }>;
 
 type UnitRef = Readonly<{ dispatchId: string | null; externalUnitId: string | null; firefighterId: string | null; label: string; peopleCount: number }>;
 interface SectorDraft { id: string; isNew: boolean; name: string; code: string; kind: SectorKind; leader: string; radioChannel: string; areaMarkId: string; objective: string; needs: string }
@@ -74,7 +86,7 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
  */
 @Component({
   selector: 'app-task-force',
-  imports: [
+  imports: [MapComponent, 
     ButtonComponent,
     ChipComponent,
     ChoiceChipComponent,
@@ -195,6 +207,15 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
                 <app-chip variant="warning"><app-icon name="triangle-alert" [size]="14" />{{ sector.qualificationWarnings }} sin curso o EPP forestal</app-chip>
               }
             </div>
+            <!-- Lo que hay dentro de su área en el mapa táctico (focos, riesgos, zonas seguras…). -->
+            @if ($contents().get(sector.id); as contents) {
+              @if (contents.text) {
+                <p class="text-body"><span class="text-muted-foreground">En su área:</span> {{ contents.text }}</p>
+              }
+              @if (contents.hazards.length) {
+                <app-notice variant="warning" icon="triangle-alert">Riesgo en el sector: {{ contents.hazards.join(', ') }}</app-notice>
+              }
+            }
             <ul class="flex flex-col gap-2">
               @for (unit of sector.units; track key(unit)) {
                 <ng-container [ngTemplateOutlet]="unitRow" [ngTemplateOutletContext]="{ $implicit: unit, sector }" />
@@ -219,6 +240,38 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
         }
       </ul>
     </section>
+
+    @if ($zones().length) {
+      <section class="flex flex-col gap-3" aria-labelledby="tf-zones">
+        <app-section-label id="tf-zones">Zonas del mapa</app-section-label>
+        <ul class="flex flex-col gap-2">
+          @for (zone of $zones(); track zone.id) {
+            <li class="bg-card border-border rounded-card flex flex-wrap items-center gap-2 border p-3">
+              <span class="flex min-w-0 grow flex-col">
+                <span class="text-body font-bold">{{ zone.name ?? zoneKind(zone.kind) }}</span>
+                @if (zoneDetail(zone); as detail) {
+                  <span class="text-body text-muted-foreground">{{ detail }}</span>
+                }
+              </span>
+              @if (zone.relation === 'AREA') {
+                <app-chip variant="success"><app-icon name="circle-check" [size]="14" />Es un sector</app-chip>
+              } @else if (zone.relation === 'INSIDE') {
+                <app-chip variant="info"><app-icon name="map-pin" [size]="14" />En un sector</app-chip>
+              } @else {
+                <app-chip><app-icon name="circle-dashed" [size]="14" />Sin sector</app-chip>
+              }
+              @if ($editable()) {
+                @if (zone.canBeArea) {
+                  <button app-button type="button" variant="tonal" (click)="sectorFromZone(zone)"><app-icon name="plus" [size]="18" />Crear sector</button>
+                } @else if (zone.relation === 'AREA') {
+                  <button app-button type="button" variant="text" (click)="openSector(zone.sector)">Editar sector</button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
 
     <section class="flex flex-col gap-3" aria-labelledby="tf-staging">
       <app-section-label id="tf-staging">Área de espera</app-section-label>
@@ -341,6 +394,18 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
             <span class="text-body font-mono">{{ duration(stats.maxMinutes) }}</span>
           }
         </div>
+        <!-- Contrato 54: cuándo comió y bebió la unidad (la logística lo registra). -->
+        @if (unit.lastFoodAt !== undefined || unit.foodOverdue) {
+          <p class="text-caption text-muted-foreground flex flex-wrap items-center gap-2">
+            <span>{{ unit.lastFoodAt ? 'Comió ' + clock(unit.lastFoodAt) : 'Sin comida registrada' }} · {{ unit.lastHydrationAt ? 'bebió ' + clock(unit.lastHydrationAt) : 'sin hidratación registrada' }}</span>
+            @if (unit.foodOverdue) {
+              <app-chip variant="critical"><app-icon name="utensils" [size]="14" />Sin comer</app-chip>
+            }
+            @if (unit.hydrationOverdue) {
+              <app-chip variant="critical"><app-icon name="cup-soda" [size]="14" />Sin beber</app-chip>
+            }
+          </p>
+        }
         @if (!unit.pendingConfirmation && (canMove(sector) || canRelief(sector))) {
           <div class="flex flex-wrap gap-2">
             @if (canMove(sector)) {
@@ -394,8 +459,8 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
         <app-field label="Canal de radio (opcional)" for="tf-sector-radio" hint="Por ejemplo: Canal 2">
           <input app-input id="tf-sector-radio" maxlength="40" enterkeyhint="next" [value]="draft.radioChannel" (input)="patchSector({ radioChannel: $any($event.target).value })" />
         </app-field>
-        @if ($areas().length) {
-          <app-field label="Área en el mapa (opcional)" for="tf-sector-area" hint="Una zona de trabajo marcada en el mapa táctico.">
+        @if ($areas().length && !$drawing()) {
+          <app-field label="Área en el mapa (opcional)" for="tf-sector-area" [hint]="areaHint($sectorDraft()?.kind)">
             <select app-select id="tf-sector-area" (change)="patchSector({ areaMarkId: $any($event.target).value })">
               <option value="">Sin área</option>
               @for (area of $areas(); track area.id) {
@@ -403,6 +468,24 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
               }
             </select>
           </app-field>
+        }
+        <!-- Dibujar el área del sector aquí mismo: queda como «Zona» en el mapa táctico y unida al sector. -->
+        @if ($areaWriter() && $center(); as center) {
+          @if ($drawing()) {
+            <div class="flex flex-col gap-2">
+              <p class="text-body font-bold">Toca el mapa en cada esquina del área ({{ $points().length }} {{ $points().length === 1 ? 'punto' : 'puntos' }}; mínimo 3).</p>
+              <app-map class="rounded-card border-border h-64 border" label="Dibujar el área del sector" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [fit]="false" [shapes]="$mapShapes()" [pickable]="true" [draft]="$points()" (pick)="addPoint($event)" />
+              <div class="flex flex-wrap gap-2">
+                <button app-button type="button" variant="tonal" [disabled]="!$points().length" (click)="undoPoint()"><app-icon name="undo-2" [size]="18" />Deshacer punto</button>
+                <button app-button type="button" variant="text" (click)="cancelDrawing()">No dibujar</button>
+              </div>
+            </div>
+          } @else {
+            <button app-button type="button" variant="tonal" class="self-start" (click)="$drawing.set(true)"><app-icon name="pencil" [size]="18" />{{ draft.areaMarkId ? 'Dibujar otra área' : 'Dibujar área en el mapa' }}</button>
+          }
+        }
+        @if ($drawError(); as error) {
+          <app-notice variant="critical">{{ error }}</app-notice>
         }
         <app-field label="Objetivo (opcional)" for="tf-sector-objective">
           <input app-input id="tf-sector-objective" maxlength="200" enterkeyhint="next" [value]="draft.objective" (input)="patchSector({ objective: $any($event.target).value })" />
@@ -413,7 +496,7 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
       }
       <ng-container sheetActions>
         <button app-button type="button" variant="outline" (click)="$sectorDraft.set(null)">Cancelar</button>
-        <button app-button type="button" [disabled]="!$sectorValid()" (click)="saveSector()">
+        <button app-button type="button" [disabled]="!$sectorValid() || $savingArea() || ($drawing() && $points().length > 0 && $points().length < 3)" (click)="saveSector()">
           <app-icon name="check" [size]="20" />
           Guardar
         </button>
@@ -667,9 +750,23 @@ export class TaskForceComponent {
   readonly $editable = input(false, { alias: 'editable' });
   readonly $central = input(false, { alias: 'central' });
   readonly $myFirefighterId = input<string | null>(null, { alias: 'myFirefighterId' });
-  readonly $areas = input<readonly AreaOption[]>([], { alias: 'areas' });
+  /** Las marcas del mapa táctico: lo que hay dentro del área de cada sector y el fondo del dibujo. */
+  readonly $marks = input<readonly TacticalMark[]>([], { alias: 'marks' });
+  /** Con ellos, el área de un sector se dibuja en su hoja y queda como «Zona» del mapa táctico. */
+  readonly $center = input<MapPoint | null>(null, { alias: 'center' });
+  readonly $areaWriter = input<TacticalMapWriter | null>(null, { alias: 'areaWriter' });
   readonly $layout = input<'columns' | 'stacked'>('columns', { alias: 'layout' });
   readonly $send = input.required<TaskForceSender>({ alias: 'send' });
+
+  readonly #theme = inject(ThemeService);
+  protected readonly tilesUrl = environment.mapTilesUrl;
+  protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
+  protected readonly $drawing = signal(false);
+  protected readonly $points = signal<readonly MapPoint[]>([]);
+  protected readonly $savingArea = signal(false);
+  protected readonly $drawError = signal<string | null>(null);
+  protected readonly $contents = computed(() => new Map(this.$taskForce().sectors.map((sector) => [sector.id, sectorContents(sector, this.$marks())])));
+  protected readonly $mapShapes = computed(() => toMapShapes(this.$marks(), new Set<TacticalLayer>([...TACTICAL_LAYERS, ...WILDFIRE_LAYERS].map((layer) => layer.key))));
   readonly $checkIn = output<'create' | 'close'>({ alias: 'checkIn' });
   readonly $unitPage = output<Readonly<{ unitId: string; open: boolean }>>({ alias: 'unitPage' });
 
@@ -683,6 +780,11 @@ export class TaskForceComponent {
   protected readonly key = memberKey;
 
   protected readonly $sectorDraft = signal<SectorDraft | null>(null);
+  /** Las zonas del mapa que sirven de área al sector de la hoja (adenda 1): un área, o la zona de espera o la segura según su tipo. */
+  protected readonly $areas = computed(() => {
+    const draft = this.$sectorDraft();
+    return draft ? sectorAreaOptions(draft.kind, draft.id, this.$marks(), this.$taskForce().sectors) : [];
+  });
   protected readonly $statusDraft = signal<StatusDraft | null>(null);
   protected readonly $moveDraft = signal<MoveDraft | null>(null);
   protected readonly $relieveDraft = signal<RelieveDraft | null>(null);
@@ -696,6 +798,8 @@ export class TaskForceComponent {
   protected readonly $frozen = computed(() => this.$taskForce().frozen);
   protected readonly $canExternal = computed(() => this.$editable() && !this.$frozen());
   protected readonly $canPeriod = computed(() => this.$editable() && !this.$central() && !this.$frozen());
+  /** Las áreas dibujadas en el mapa táctico con su sector (o «Sin sector»). */
+  protected readonly $zones = computed(() => mapZones(this.$taskForce().sectors, this.$marks()));
   protected readonly $operating = computed(() => this.$taskForce().sectors.filter((sector) => OPERATING_KINDS.includes(sector.kind)));
   protected readonly $rehab = computed(() => this.$taskForce().sectors.filter((sector) => sector.kind === 'REHAB'));
   /** El área de espera: lo que llegó sin sector y lo que está en un sector de tipo «Área de espera». */
@@ -837,7 +941,22 @@ export class TaskForceComponent {
   // Sectores.
   // -------------------------------------------------------------------------------------------------------------------
 
+  protected addPoint(point: MapPoint) {
+    if (this.$points().length < 100) this.$points.update((points) => [...points, point]);
+  }
+
+  protected undoPoint() {
+    this.$points.update((points) => points.slice(0, -1));
+  }
+
+  protected cancelDrawing() {
+    this.$drawing.set(false);
+    this.$points.set([]);
+  }
+
   protected openSector(sector: Sector | null) {
+    this.cancelDrawing();
+    this.$drawError.set(null);
     this.$sectorDraft.set(
       sector
         ? {
@@ -857,12 +976,61 @@ export class TaskForceComponent {
   }
 
   protected patchSector(patch: Partial<SectorDraft>) {
-    this.$sectorDraft.update((draft) => draft && { ...draft, ...patch });
+    this.$sectorDraft.update((draft) => {
+      if (!draft) return draft;
+      const next = { ...draft, ...patch };
+      // Al cambiar el tipo, una zona de espera o una zona segura que ya no le corresponde se suelta (el backend la rechaza).
+      const mark = next.areaMarkId ? this.$marks().find((item) => item.id === next.areaMarkId) : null;
+      return mark && sectorAreaError(next.kind, mark.kind, mark.geometry.type) ? { ...next, areaMarkId: '' } : next;
+    });
   }
 
-  protected saveSector() {
+  protected zoneDetail(zone: MapZone): string | null {
+    const where = zone.sector ? `${zone.relation === 'AREA' ? 'Área del' : 'Dentro del'} ${this.title(zone.sector)}` : null;
+    return [zone.name ? this.zoneKind(zone.kind) : null, where].filter(Boolean).join(' · ') || null;
+  }
+
+  protected zoneKind(kind: string): string {
+    return kind === 'AREA' ? 'Zona de trabajo' : (TACTICAL_KINDS[kind as TacticalMarkKind]?.label ?? 'Zona');
+  }
+
+  /** «Crear sector» desde una zona libre: la hoja queda con su nombre, su tipo y la zona como área. */
+  protected sectorFromZone(zone: MapZone) {
+    this.openSector(null);
+    this.$sectorDraft.update((draft) => draft && { ...draft, name: zone.name ?? '', kind: sectorKindForZone(zone.kind), areaMarkId: zone.id });
+  }
+
+  protected areaHint(kind: SectorKind | undefined): string {
+    if (kind === 'STAGING') return 'Una zona de trabajo o la zona de espera del mapa táctico.';
+    if (kind === 'REHAB') return 'Una zona de trabajo o una zona segura del mapa táctico.';
+    return 'Una zona de trabajo marcada en el mapa táctico.';
+  }
+
+  protected async saveSector() {
     const draft = this.$sectorDraft();
     if (!draft || !this.$sectorValid()) return;
+    let areaMarkId = draft.areaMarkId;
+    // El área dibujada se guarda primero como «Zona» del mapa táctico; si falla, el sector no se guarda.
+    const writer = this.$areaWriter();
+    if (this.$drawing() && this.$points().length >= 3 && writer) {
+      const id = crypto.randomUUID();
+      const name = draft.name.trim();
+      this.$savingArea.set(true);
+      this.$drawError.set(null);
+      try {
+        await firstValueFrom(
+          writer.save({ id, kind: 'AREA', geometry: { type: 'Polygon', ring: this.$points() }, label: draft.code.trim() ? `Sector ${draft.code.trim()} · ${name}` : name, detail: null, floor: null, victimStatus: null, bearingDegrees: null }),
+          { defaultValue: null },
+        );
+        areaMarkId = id;
+      } catch {
+        this.$drawError.set('No se pudo guardar el área en el mapa. Revisa la conexión e intenta de nuevo.');
+        return;
+      } finally {
+        this.$savingArea.set(false);
+      }
+    }
+    this.cancelDrawing();
     void this.#emit({
       type: 'SECTOR_SAVED',
       taskForce: {
@@ -874,7 +1042,7 @@ export class TaskForceComponent {
           leaderFirefighterId: draft.leader.startsWith('F:') ? draft.leader.slice(2) : null,
           leaderExternalUnitId: draft.leader.startsWith('E:') ? draft.leader.slice(2) : null,
           radioChannel: draft.radioChannel.trim() || null,
-          areaMarkId: draft.areaMarkId || null,
+          areaMarkId: areaMarkId || null,
           objective: draft.objective.trim() || null,
           needs: draft.needs.trim() || null,
         },

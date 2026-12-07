@@ -48,6 +48,11 @@ export interface EquipmentItemResponseDto {
   unit: string;
 
   /**
+   * Contract 54: it uses fuel (a motor pump, a chainsaw, a generator): its pieces take fuel loads
+   */
+  usesFuel: boolean;
+
+  /**
    * For 409 STALE_UPDATE (PATCH with version)
    */
   version: number;

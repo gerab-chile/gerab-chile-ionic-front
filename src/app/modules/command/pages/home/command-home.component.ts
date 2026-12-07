@@ -5,7 +5,7 @@ import { RealtimeService } from 'src/app/core/services/realtime';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { OfficerMaydayComponent } from 'src/app/modules/officer/ui/officer-mayday.component';
 import { commandModeLabel, commanderTitle } from 'src/app/shared/command';
-import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, boardPeople, CommandBoardComponent, CommandBoardStore, PendingBoardEvent, taskText } from 'src/app/shared/command-board';
+import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, boardPeople, CommandBoardComponent, CommandBoardStore, PendingBoardEvent, taskText, BoardView } from 'src/app/shared/command-board';
 import {
   applyPendingPersonnel,
   PendingPersonnelEvent,
@@ -24,6 +24,7 @@ import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from
 import {
   applyPendingTaskForce,
   labelSectorAreas,
+  taskForceMarkInfo,
   PendingTaskForceEvent,
   TASK_FORCE_EVENT_TYPES,
   TASK_FORCE_WARNING_LABELS,
@@ -32,6 +33,7 @@ import {
   taskForceErrorText,
   TaskForceStore,
 } from 'src/app/shared/task-force';
+import { applyPendingLogistics, LOGISTICS_EVENT_TYPES, LOGISTICS_WARNING_LABELS, LogisticsComponent, LogisticsEventInput, logisticsPeople, logisticsSectors, LogisticsStore, logisticsVehicles, PendingLogisticsEvent } from 'src/app/shared/logistics';
 import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
 import { tap } from 'rxjs';
 import {
@@ -84,8 +86,9 @@ const INACTIVE_MS = 30 * 60_000;
     UnitHeaderComponent,
     WildfirePanelComponent,
     TaskForceComponent,
+    LogisticsComponent,
   ],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -183,6 +186,8 @@ const INACTIVE_MS = 30 * 60_000;
           [editable]="$editable()"
           [milestones]="$editable()"
           [taskForce]="!!$taskForce()"
+          [logistics]="!!$logistics()"
+          [(view)]="$boardView"
           (send)="send($event)">
           <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="$personnelOpen.set(true)" />
           <!-- Contrato 53: la fuerza de tarea, por la misma cola sin señal. -->
@@ -195,10 +200,28 @@ const INACTIVE_MS = 30 * 60_000;
               [now]="$now()"
               [editable]="$editable()"
               [myFirefighterId]="panel.$panel()?.me?.firefighterId ?? null"
-              [areas]="$areas()"
+              [marks]="tactical.$map()?.marks ?? []"
+              [center]="$center()"
+              [areaWriter]="writer"
               [send]="sendTaskForce"
               (checkIn)="checkIn($event)"
               (unitPage)="unitPage($event.unitId, $event.open)" />
+          }
+          <!-- Contrato 54: la logística, por la misma cola sin señal (sale por su lote). -->
+          @if ($logistics(); as logistics) {
+            <app-logistics
+              boardLogistics
+              [logistics]="logistics"
+              [incidentId]="incidentId()"
+              [now]="$now().getTime()"
+              [editable]="!logistics.frozen"
+              [canAppoint]="panel.$isCommander()"
+              [send]="sendLogistics"
+              [vehicles]="$logisticsVehicles()"
+              [sectors]="$logisticsSectors()"
+              [people]="$logisticsPeople()"
+              [waterSources]="$waterSources()"
+              [center]="$center()" />
           }
           @if ($center(); as center) {
             <app-tactical-map
@@ -213,7 +236,9 @@ const INACTIVE_MS = 30 * 60_000;
               [vehiclePoints]="$vehiclePoints()"
               [wildfire]="wildfire.$wildfire()"
               [perimeterPreview]="wildfire.$preview()"
-              [writer]="writer" />
+              [writer]="writer"
+              [markInfo]="$markInfo()"
+              (markInfoAction)="$boardView.set('taskForce')" />
           } @else {
             <app-notice boardMap variant="warning" icon="map-pin-off">
               Esta emergencia no tiene un punto en el mapa.
@@ -297,6 +322,7 @@ export class CommandHomeComponent {
   protected readonly tactical = inject(TacticalMapStore);
   protected readonly wildfire = inject(WildfireStore);
   protected readonly taskForceStore = inject(TaskForceStore);
+  protected readonly logisticsStore = inject(LogisticsStore);
   readonly #wildfireApi = inject(WildfireApi);
   readonly #tone = inject(AlarmToneService);
   protected readonly $wildfireOpen = signal(false);
@@ -380,13 +406,40 @@ export class CommandHomeComponent {
     return applyPendingTaskForce(taskForce, pending);
   });
   protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.$taskForce()));
-  protected readonly $areas = computed(() => (this.tactical.$map()?.marks ?? []).filter((mark) => mark.kind === 'AREA').map((mark) => ({ id: mark.id, label: mark.label || 'Zona de trabajo' })));
+  /** Contrato 53: la ficha de las zonas de la fuerza de tarea al tocarlas; «Abrir en la fuerza de tarea» cambia la vista. */
+  protected readonly $markInfo = computed(() => taskForceMarkInfo(this.$taskForce(), this.tactical.$map()?.marks ?? []));
+  protected readonly $boardView = signal<BoardView>('board');
+  /** Contrato 54: la logística con lo marcado en esta tablet encima (vueltas, pedidos y entregas). */
+  protected readonly $logistics = computed(() => {
+    const logistics = this.logisticsStore.$logistics();
+    if (!logistics) return null;
+    const fetchedAt = this.logisticsStore.$fetchedAt();
+    const settled = this.outbox.$settled().filter((entry) => entry.at > fetchedAt - 5_000).map((entry) => entry.item);
+    const pending: PendingLogisticsEvent[] = [...settled, ...this.outbox.$events()]
+      .filter((item) => item.incidentId === this.incidentId() && LOGISTICS_EVENT_TYPES.has(item.event.type))
+      .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as LogisticsEventInput }));
+    return applyPendingLogistics(logistics, pending, 'Tablet de mando');
+  });
+  protected readonly $logisticsVehicles = computed(() => logisticsVehicles(this.panel.$panel()?.incident?.dispatches));
+  protected readonly $logisticsSectors = computed(() => logisticsSectors(this.taskForceStore.$taskForce()?.sectors));
+  protected readonly $logisticsPeople = computed(() => logisticsPeople(this.taskForceStore.$taskForce()?.people));
+  protected readonly $waterSources = computed(() => (this.wildfire.$wildfire()?.waterSources ?? []).filter((source) => !source.archived).map((source) => ({ id: source.id, label: source.name })));
   protected readonly $rejections = computed(() => this.outbox.$rejections().filter((item) => item.incidentId === this.incidentId()));
   protected readonly $warnings = computed(() =>
     this.outbox
       .$warnings()
       .filter((item) => item.incidentId === this.incidentId())
-      .flatMap((item) => item.warnings.map((code) => (TASK_FORCE_EVENT_TYPES.has(item.event.type) ? TASK_FORCE_WARNING_LABELS[code] : (BOARD_WARNING_LABELS[code] ?? PERSONNEL_WARNING_LABELS[code]))).filter(Boolean)),
+      .flatMap((item) =>
+        item.warnings
+          .map((code) =>
+            LOGISTICS_EVENT_TYPES.has(item.event.type)
+              ? (LOGISTICS_WARNING_LABELS as Record<string, string>)[code]
+              : TASK_FORCE_EVENT_TYPES.has(item.event.type)
+                ? TASK_FORCE_WARNING_LABELS[code]
+                : (BOARD_WARNING_LABELS[code] ?? PERSONNEL_WARNING_LABELS[code]),
+          )
+          .filter(Boolean),
+      ),
   );
 
   // ---------- Mapa táctico: las marcas por la API del oficial; grifos y DEA, los cercanos que trae la emergencia ----------
@@ -440,6 +493,7 @@ export class CommandHomeComponent {
     effect(() => this.tactical.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.taskForceStore.connect(this.incidentId()));
+    effect(() => this.logisticsStore.connect(this.incidentId()));
     // Contrato 52: cada alerta forestal nueva suena una vez (dos pitidos, distinto del MAYDAY).
     const heard = new Set<string>();
     effect(() => {
@@ -467,6 +521,7 @@ export class CommandHomeComponent {
     });
   }
 
+  protected readonly sendLogistics = async (event: LogisticsEventInput): Promise<string | null> => (await this.outbox.enqueue(this.incidentId(), event)).id;
   protected readonly sendTaskForce = async (event: TaskForceEventInput): Promise<string | null> => (await this.outbox.enqueue(this.incidentId(), event)).id;
 
   protected checkIn(action: 'create' | 'close') {

@@ -4,6 +4,7 @@ import { HomeServiceRecordComponent } from './ui/home-service-record.component';
 import { HomeMeetingComponent } from './ui/home-meeting.component';
 import { MyAgreementsComponent } from 'src/app/shared/minutes';
 import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
+import { MyLogisticsTasksComponent } from 'src/app/shared/logistics';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -39,7 +40,8 @@ import {
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HomeStore],
-  imports: [HomeContingencyComponent, HomeMeetingComponent, MyAgreementsComponent, HomeNightGuardComponent, HomeServiceRecordComponent, MyImprovementTasksComponent, 
+  imports: [HomeContingencyComponent, HomeMeetingComponent, MyAgreementsComponent, HomeNightGuardComponent, HomeServiceRecordComponent, MyImprovementTasksComponent,
+    MyLogisticsTasksComponent, 
     HomeHeaderComponent,
     IncidentCardComponent,
     IncidentStatusCardComponent,

@@ -41,6 +41,9 @@ import {
   exportTreasuryLedger,
   findAllTreasuries,
   findAllTreasuryAccounts,
+  findAllTreasuryPendingExpenses,
+  createTreasuryPendingExpenseAcceptance,
+  createTreasuryPendingExpenseDismissal,
   findAllTreasuryCategories,
   findAllTreasuryDuesPayments,
   findAllTreasuryFunds,
@@ -65,6 +68,8 @@ import {
 } from 'src/app/core/api/operations/functions';
 import {
   CreateFundRequestDto,
+  AcceptPendingExpenseRequestDto,
+  PendingExpenseResponseDto,
   CreateTreasuryAccountRequestDto,
   CreateTreasuryCategoryRequestDto,
   CreateTreasuryMovementRequestDto,
@@ -267,6 +272,19 @@ export class TreasuryApi {
   }
 
   // ---------- Fondos y rendiciones ----------
+  /** Contrato 54: las cargas de combustible con costo pagadas por el cuerpo, para registrarlas como egreso. */
+  pendingExpenses(treasuryId: string): Observable<PendingExpenseResponseDto[]> {
+    return this.#api.invoke(findAllTreasuryPendingExpenses, { treasuryId, status: 'PENDING' });
+  }
+
+  acceptPendingExpense(id: string, body: AcceptPendingExpenseRequestDto): Observable<PendingExpenseResponseDto> {
+    return this.#api.invoke(createTreasuryPendingExpenseAcceptance, { id, body });
+  }
+
+  dismissPendingExpense(id: string, reason: string): Observable<PendingExpenseResponseDto> {
+    return this.#api.invoke(createTreasuryPendingExpenseDismissal, { id, body: { reason } });
+  }
+
   funds(treasuryId: string, status: FundListStatus): Observable<Fund[]> {
     return this.#api.invoke(findAllTreasuryFunds, { id: treasuryId, status });
   }

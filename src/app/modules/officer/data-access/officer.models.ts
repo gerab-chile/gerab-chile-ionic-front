@@ -1,6 +1,7 @@
 import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
 import type { MaydayEventInput } from 'src/app/shared/mayday/mayday';
 import type { PersonnelEventInput } from 'src/app/shared/personnel/personnel';
+import type { LogisticsEventInput } from 'src/app/shared/logistics/logistics';
 import type { TaskForceEventInput } from 'src/app/shared/task-force/task-force';
 import {
   CloseBlockerCode,
@@ -68,7 +69,9 @@ export type CommandEventInput =
   | PersonnelEventInput
   | MaydayEventInput
   /** Contrato 53: la fuerza de tarea (sectores, unidades externas y relevos). */
-  | TaskForceEventInput;
+  | TaskForceEventInput
+  /** Contrato 54: la logística; sale por su propio lote (`logistics/events/batch`). */
+  | LogisticsEventInput;
 
 /** Una foto tomada en el lugar, guardada en el equipo hasta que se sube (3 pasos con el mismo id). */
 export type PendingPhoto = Readonly<{ id: string; incidentId: string; file: Blob; contentType: string; takenAt: string; lat?: number; lng?: number; caption?: string }>;

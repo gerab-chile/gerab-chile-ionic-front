@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
+  createIncidentLogisticsEvent,
   createIncidentCommandEvents,
   createIncidentPhoto,
   createIncidentPhotoConfirmation,
@@ -15,7 +16,7 @@ import {
   updateIncidentConfirmedType,
   updateIncidentFieldReport,
 } from 'src/app/core/api/operations/functions';
-import { ConfirmedTypeResultResponseDto } from 'src/app/core/api/operations/models';
+import { ConfirmedTypeResultResponseDto, LogisticsEventType, LogisticsFieldsRequestDto } from 'src/app/core/api/operations/models';
 import { withEtag } from 'src/app/core/interceptor';
 import {
   CommandEvent,
@@ -51,6 +52,12 @@ export class OfficerApi {
   }
 
   /** De 1 a 100, en orden. Siempre 200: cada resultado dice CREATED, DUPLICATE o REJECTED (con `code`). */
+  /** Contrato 54: los eventos de logística van por su lote; responde igual que el del mando. */
+  sendLogisticsEvents(incidentId: string, events: readonly CommandEvent[], context?: HttpContext): Observable<CommandEventResult[]> {
+    const body = { events: events.map((event) => ({ id: event.id, occurredAt: event.occurredAt, type: event.type as LogisticsEventType, logistics: (event as unknown as { logistics: LogisticsFieldsRequestDto }).logistics })) };
+    return this.#api.invoke(createIncidentLogisticsEvent, { id: incidentId, body }, context).pipe(map((results) => results as unknown as CommandEventResult[]));
+  }
+
   sendEvents(incidentId: string, events: readonly CommandEvent[], context?: HttpContext): Observable<CommandEventResult[]> {
     return this.#api.invoke(createIncidentCommandEvents, { id: incidentId, body: { events: [...events] } }, context).pipe(map(({ results }) => results));
   }

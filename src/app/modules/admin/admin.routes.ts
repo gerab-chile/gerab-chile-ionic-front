@@ -89,6 +89,13 @@ const routes: Routes = [
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
   {
+    // «Mando en la emergencia» (contratos 33, 53 y 54): la sección del paso «Claves», a mano en Administración.
+    path: 'command',
+    loadComponent: () => import('./pages/command/command-admin.component').then((m) => m.CommandAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+  },
+  {
     // Fuentes de agua permanentes y ajustes de las alertas del modo forestal (contrato 52).
     path: 'wildfire',
     loadComponent: () => import('./pages/wildfire/wildfire-admin.component').then((m) => m.WildfireAdminComponent),

@@ -3,6 +3,7 @@
 
 import { CommanderDevice } from '../models/commander-device';
 import { EffectiveSci } from '../models/effective-sci';
+import { LogisticsSettingsResponseDto } from '../models/logistics-settings-response-dto';
 import { SciLevel } from '../models/sci-level';
 export interface IncidentCommandResponseDto {
   commandVehicleIds: Array<string>;
@@ -12,6 +13,11 @@ export interface IncidentCommandResponseDto {
    * What the screens show: FULL with FORMAL, or with TRAINING in a drill that practices the full SCI; else BASIC
    */
   effectiveSci: EffectiveSci;
+
+  /**
+   * Contract 54 (absent before it: the fire department manages everything)
+   */
+  logistics?: LogisticsSettingsResponseDto;
 
   /**
    * Contract 53: the rest that starts a new shift (60 in the emergencies before it)

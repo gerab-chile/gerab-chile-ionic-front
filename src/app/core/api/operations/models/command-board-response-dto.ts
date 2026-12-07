@@ -7,6 +7,7 @@ import { CommandRequestResponseDto } from '../models/command-request-response-dt
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { InitialReportResponseDto } from '../models/initial-report-response-dto';
+import { LogisticsSummaryResponseDto } from '../models/logistics-summary-response-dto';
 import { MaydayResponseDto } from '../models/mayday-response-dto';
 import { OrgChartResponseDto } from '../models/org-chart-response-dto';
 import { PersonnelSummaryResponseDto } from '../models/personnel-summary-response-dto';
@@ -22,6 +23,11 @@ export interface CommandBoardResponseDto {
   frozen: boolean;
   incidentId: string;
   initialReport: InitialReportResponseDto | null;
+
+  /**
+   * Contract 54: «Logística» (the detail: GET …/logistics)
+   */
+  logistics: LogisticsSummaryResponseDto;
 
   /**
    * Contract 36: the MAYDAYs (active and over, the newest first)

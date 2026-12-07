@@ -9,7 +9,19 @@ export interface SectorUnitResponseDto {
    * A firefighter without a vehicle
    */
   firefighterId: string | null;
+
+  /**
+   * Contract 54: more hours without eating than the settings
+   */
+  foodOverdue?: boolean;
+  hydrationOverdue?: boolean;
   label: string;
+
+  /**
+   * Contract 54: the last food (or since it arrived)
+   */
+  lastFoodAt?: string | null;
+  lastHydrationAt?: string | null;
   peopleCount: number;
   since: string;
 }

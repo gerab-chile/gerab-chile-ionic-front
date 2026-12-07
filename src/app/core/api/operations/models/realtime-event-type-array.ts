@@ -60,5 +60,6 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'wildfire.alert',
   'water-sources.updated',
   'task-force.updated',
-  'task-force.check-in'
+  'task-force.check-in',
+  'logistics.updated'
 ];

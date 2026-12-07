@@ -1,3 +1,4 @@
+import type { MarkInfo } from 'src/app/shared/task-force/task-force';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ThemeService } from 'src/app/core/services/theme.service';
@@ -220,7 +221,7 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
       </ng-container>
     </app-form-sheet>
 
-    <app-tactical-mark-sheet [context]="$context()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
+    <app-tactical-mark-sheet [context]="$context()" [info]="$context()?.mark ? ($markInfo().get($context()!.mark!.id) ?? null) : null" (infoAction)="openInfo()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
 
     <app-form-sheet [open]="!!$dropPoint()" title="Registrar descarga" description="Queda una zona de no ingreso por unos minutos." (dismiss)="$dropPoint.set(null)">
       <app-field label="Medio aéreo" for="tactical-air-asset">
@@ -306,6 +307,10 @@ export class TacticalMapComponent {
   readonly $wildfire = input<Wildfire | null>(null, { alias: 'wildfire' });
   /** Una versión pasada del perímetro (línea de tiempo), dibujada aparte. */
   readonly $perimeterPreview = input<TacticalGeometry | null>(null, { alias: 'perimeterPreview' });
+  /** Contrato 53: la ficha de las zonas que son de la fuerza de tarea (sectores y zona de espera). */
+  readonly $markInfo = input<ReadonlyMap<string, MarkInfo>>(new Map(), { alias: 'markInfo' });
+  /** «Abrir en la fuerza de tarea» desde la ficha de una zona: la pantalla decide adónde va. */
+  readonly $markInfoAction = output<string>({ alias: 'markInfoAction' });
   readonly $markerClick = output<string>({ alias: 'markerClick' });
   readonly $hydrantClick = output<string>({ alias: 'hydrantClick' });
   readonly $aedClick = output<string>({ alias: 'aedClick' });
@@ -503,6 +508,12 @@ export class TacticalMapComponent {
     this.$error.set(null);
     this.$selectedId.set(mark.id);
     this.$context.set({ kind: mark.kind, geometry: fromGeoJson(mark.geometry), mark });
+  }
+
+  protected openInfo() {
+    const id = this.$context()?.mark?.id;
+    this.closeMark();
+    if (id) this.$markInfoAction.emit(id);
   }
 
   protected closeMark() {

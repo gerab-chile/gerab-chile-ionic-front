@@ -11,7 +11,8 @@ import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
 import { firstValueFrom } from 'rxjs';
-import { labelSectorAreas, CENTRAL_EVENT_TYPES, TASK_FORCE_REJECTION_LABELS, TASK_FORCE_WARNING_LABELS, TaskForceApi, TaskForceComponent, TaskForceEventInput, taskForceErrorText, TaskForceStore } from 'src/app/shared/task-force';
+import { LOGISTICS_REJECTION_LABELS, LOGISTICS_WARNING_LABELS, LogisticsApi, LogisticsComponent, LogisticsEventInput, logisticsErrorText, logisticsPeople, logisticsSectors, LogisticsStore, logisticsVehicles } from 'src/app/shared/logistics';
+import { taskForceMarkInfo, labelSectorAreas, rejectionCode, CENTRAL_EVENT_TYPES, TASK_FORCE_REJECTION_LABELS, TASK_FORCE_WARNING_LABELS, TaskForceApi, TaskForceComponent, TaskForceEventInput, taskForceErrorText, TaskForceStore } from 'src/app/shared/task-force';
 import { tap } from 'rxjs';
 import { ButtonComponent, CentralHeaderComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, SegmentedComponent, SegmentedOption, SKELETONS, ToastService } from 'src/ui';
 import { DispatchBoardApi, IncidentDetail } from '../../data-access';
@@ -26,8 +27,8 @@ const POLL_MS = 10_000;
  */
 @Component({
   selector: 'app-central-tactical-map',
-  imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, IconComponent, NoticeComponent, SegmentedComponent, TacticalMapComponent, TaskForceComponent, WildfirePanelComponent],
-  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore],
+  imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, IconComponent, NoticeComponent, SegmentedComponent, LogisticsComponent, TacticalMapComponent, TaskForceComponent, WildfirePanelComponent],
+  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-background text-foreground flex h-dvh flex-col' },
   template: `
@@ -53,10 +54,15 @@ const POLL_MS = 10_000;
             [vehiclePoints]="$vehiclePoints()"
             [wildfire]="wildfire.$wildfire()"
             [perimeterPreview]="wildfire.$preview()"
-            [writer]="writer" />
+            [writer]="writer"
+            [markInfo]="$markInfo()"
+            (markInfoAction)="selectPanel(aside, 'task-force')" />
           <!-- Contrato 52: el panel forestal al lado del mapa. Contrato 53: la fuerza de tarea, en la otra pestaña. -->
-          <aside class="bg-card border-border rounded-card flex shrink-0 flex-col gap-4 overflow-y-auto border p-4" [class]="$panel() === 'task-force' ? 'lg:w-1/2' : 'lg:w-96'" [attr.aria-label]="$panel() === 'task-force' ? 'Fuerza de tarea' : 'Modo forestal'">
-            <app-segmented label="Panel" [options]="panels" [value]="$panel()" (valueChange)="$panel.set($event)" />
+          <aside #aside class="bg-card border-border rounded-card flex shrink-0 flex-col gap-4 overflow-y-auto border p-4" [class]="$panel() === 'wildfire' ? 'lg:w-96' : 'lg:w-1/2'" [attr.aria-label]="$panel() === 'task-force' ? 'Fuerza de tarea' : $panel() === 'logistics' ? 'Logística' : 'Modo forestal'">
+            <!-- Queda fijo arriba: con la fuerza de tarea o la logística largas, se cambia de panel sin volver a subir. -->
+            <div class="bg-card sticky -top-4 z-10 -mx-4 -mt-4 px-4 pt-4 pb-2">
+              <app-segmented label="Panel" [options]="panels" [value]="$panel()" (valueChange)="selectPanel(aside, $event)" />
+            </div>
             @if ($panel() === 'task-force') {
               @if (taskForce.$taskForce(); as tf) {
                 <app-task-force
@@ -67,7 +73,9 @@ const POLL_MS = 10_000;
                   [now]="$now()"
                   [editable]="incident.status !== 'CLOSED'"
                   [central]="true"
-                  [areas]="$areas()"
+                  [marks]="tactical.$map()?.marks ?? []"
+                  [center]="incident.location"
+                  [areaWriter]="writer"
                   [send]="sendTaskForce"
                   (checkIn)="checkIn($event)"
                   (unitPage)="unitPage($event.unitId, $event.open)" />
@@ -75,6 +83,25 @@ const POLL_MS = 10_000;
                 <app-notice variant="critical">No pudimos abrir la fuerza de tarea. Revisa la conexión.</app-notice>
               } @else {
                 <div role="status"><span class="sr-only">Cargando la fuerza de tarea…</span><app-skeleton size="3xl" shape="card" /></div>
+              }
+            } @else if ($panel() === 'logistics') {
+              @if (logistics.$logistics(); as lg) {
+                <app-logistics
+                  [logistics]="lg"
+                  [incidentId]="incidentId()"
+                  [now]="$now().getTime()"
+                  [editable]="!lg.frozen"
+                  [canAppoint]="true"
+                  [send]="sendLogistics"
+                  [vehicles]="$logisticsVehicles()"
+                  [sectors]="$logisticsSectors()"
+                  [people]="$logisticsPeople()"
+                  [waterSources]="$waterSources()"
+                  [center]="incident.location" />
+              } @else if (logistics.$failed()) {
+                <app-notice variant="critical">No pudimos abrir la logística. Revisa la conexión.</app-notice>
+              } @else {
+                <div role="status"><span class="sr-only">Cargando la logística…</span><app-skeleton size="3xl" shape="card" /></div>
               }
             } @else {
               <app-wildfire-panel editable />
@@ -108,14 +135,22 @@ export class CentralTacticalMapComponent {
   /** `?view=task-force` abre la fuerza de tarea (desde «Mando en terreno» de la central). */
   readonly view = input<string | undefined>();
 
-  protected readonly panels: SegmentedOption<'wildfire' | 'task-force'>[] = [
+  protected readonly panels: SegmentedOption<'wildfire' | 'task-force' | 'logistics'>[] = [
     { value: 'wildfire', label: 'Modo forestal' },
     { value: 'task-force', label: 'Fuerza de tarea' },
+    { value: 'logistics', label: 'Logística' },
   ];
-  protected readonly $panel = signal<'wildfire' | 'task-force'>('wildfire');
+  protected readonly $panel = signal<'wildfire' | 'task-force' | 'logistics'>('wildfire');
+  protected readonly logistics = inject(LogisticsStore);
+  readonly #logisticsApi = inject(LogisticsApi);
+  protected readonly $logisticsVehicles = computed(() => logisticsVehicles(this.$incident()?.dispatches));
+  protected readonly $logisticsSectors = computed(() => logisticsSectors(this.taskForce.$taskForce()?.sectors));
+  protected readonly $logisticsPeople = computed(() => logisticsPeople(this.taskForce.$taskForce()?.people));
+  protected readonly $waterSources = computed(() => (this.wildfire.$wildfire()?.waterSources ?? []).filter((source) => !source.archived).map((source) => ({ id: source.id, label: source.name })));
   protected readonly $now = signal(new Date());
   protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.taskForce.$taskForce()));
-  protected readonly $areas = computed(() => (this.tactical.$map()?.marks ?? []).filter((mark) => mark.kind === 'AREA').map((mark) => ({ id: mark.id, label: mark.label || 'Zona de trabajo' })));
+  /** Contrato 53: la ficha de las zonas de la fuerza de tarea al tocarlas en el mapa. */
+  protected readonly $markInfo = computed(() => taskForceMarkInfo(this.taskForce.$taskForce(), this.tactical.$map()?.marks ?? []));
 
   protected readonly $incident = signal<IncidentDetail | null>(null);
   protected readonly $failed = signal(false);
@@ -161,8 +196,10 @@ export class CentralTacticalMapComponent {
     effect(() => this.tactical.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.taskForce.connect(this.incidentId()));
+    effect(() => this.logistics.connect(this.incidentId()));
     effect(() => {
       if (this.view() === 'task-force') this.$panel.set('task-force');
+      if (this.view() === 'logistics') this.$panel.set('logistics');
     });
     const clock = setInterval(() => this.$now.set(new Date()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(clock));
@@ -197,12 +234,33 @@ export class CentralTacticalMapComponent {
     const id = crypto.randomUUID();
     try {
       const [result] = await firstValueFrom(this.#taskForceApi.events(this.incidentId(), [{ id, occurredAt: new Date().toISOString(), event }]));
-      if (result?.status === 'REJECTED') this.#toast.show(`No se registró: ${TASK_FORCE_REJECTION_LABELS[result.code ?? ''] ?? 'el backend lo rechazó'}.`, 'error');
+      if (result?.status === 'REJECTED') this.#toast.show(`No se registró: ${TASK_FORCE_REJECTION_LABELS[rejectionCode(result.code, result.details)] ?? 'el backend lo rechazó'}.`, 'error');
       for (const warning of result?.warnings ?? []) if (TASK_FORCE_WARNING_LABELS[warning]) this.#toast.show(TASK_FORCE_WARNING_LABELS[warning], 'warning');
       this.taskForce.refresh();
       return result?.status === 'REJECTED' ? null : id;
     } catch (error) {
       this.#toast.show(taskForceErrorText(error), 'error');
+      return null;
+    }
+  };
+
+  /** Al cambiar de panel, vuelve arriba (cada panel empieza por su encabezado). */
+  protected selectPanel(aside: HTMLElement, panel: 'wildfire' | 'task-force' | 'logistics') {
+    this.$panel.set(panel);
+    aside.scrollTop = 0;
+  }
+
+  /** Contrato 54: la central manda la logística por el mismo lote del mando, en línea; avisa lo rechazado. */
+  protected readonly sendLogistics = async (event: LogisticsEventInput): Promise<string | null> => {
+    const id = crypto.randomUUID();
+    try {
+      const [result] = await firstValueFrom(this.#logisticsApi.events(this.incidentId(), [{ id, occurredAt: new Date().toISOString(), event }]));
+      if (result?.status === 'REJECTED') this.#toast.show(`No se registró: ${LOGISTICS_REJECTION_LABELS[result.code ?? ''] ?? 'el backend lo rechazó.'}`, 'error');
+      for (const warning of result?.warnings ?? []) this.#toast.show(LOGISTICS_WARNING_LABELS[warning], 'warning');
+      this.logistics.refresh();
+      return result?.status === 'REJECTED' ? null : id;
+    } catch (error) {
+      this.#toast.show(logisticsErrorText(error), 'error');
       return null;
     }
   };

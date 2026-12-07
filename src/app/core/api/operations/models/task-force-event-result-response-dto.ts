@@ -8,6 +8,12 @@ export interface TaskForceEventResultResponseDto {
    * The rejection
    */
   code: string | null;
+
+  /**
+   * SECTOR_AREA_INVALID: { reason (KIND | GEOMETRY | NOT_FOUND | IN_USE), markKind, geometryType }
+   */
+  details?: {
+} | null;
   id: string;
   status: TaskForceResultStatus;
 

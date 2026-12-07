@@ -52,6 +52,11 @@ export interface UpdateEquipmentItemRequestDto {
   unit?: string;
 
   /**
+   * Contract 54: it uses fuel (a motor pump, a chainsaw, a generator)
+   */
+  usesFuel?: boolean;
+
+  /**
    * Contract 50: with it, 409 STALE_UPDATE if someone else changed the item
    */
   version?: number;

@@ -21,13 +21,21 @@ export interface ExternalUnitResponseDto {
   confirmed: boolean;
   confirmedAt: string | null;
   confirmedBy: string | null;
+  foodOverdue?: boolean;
 
   /**
    * Up to the last 20
    */
   history: Array<ExternalUnitHistoryResponseDto>;
+  hydrationOverdue?: boolean;
   id: string;
   kind: ExternalUnitKind;
+
+  /**
+   * Contract 54: the last food (or since it arrived)
+   */
+  lastFoodAt?: string | null;
+  lastHydrationAt?: string | null;
   leaderName: string | null;
 
   /**

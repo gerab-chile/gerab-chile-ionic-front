@@ -8,6 +8,7 @@ import { ExternalUnitPageSectorResponseDto } from '../models/external-unit-page-
 import { ExternalUnitPageTaskResponseDto } from '../models/external-unit-page-task-response-dto';
 import { ExternalUnitPageUnitResponseDto } from '../models/external-unit-page-unit-response-dto';
 import { ExternalUnitStatus } from '../models/external-unit-status';
+import { PageLogisticsResponseDto } from '../models/page-logistics-response-dto';
 export interface ExternalUnitPageResponseDto {
 
   /**
@@ -20,6 +21,11 @@ export interface ExternalUnitPageResponseDto {
    */
   confirmed: boolean;
   incident: ExternalUnitPageIncidentResponseDto | null;
+
+  /**
+   * Contract 54: its trip if it is a tanker, the loading points, its requests and the last food and hydration
+   */
+  logistics?: PageLogisticsResponseDto | null;
   map: ExternalUnitPageMapResponseDto | null;
   refreshSeconds: number;
   sector: ExternalUnitPageSectorResponseDto | null;

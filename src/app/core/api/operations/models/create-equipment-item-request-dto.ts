@@ -51,4 +51,9 @@ export interface CreateEquipmentItemRequestDto {
    * unidad by default
    */
   unit?: string;
+
+  /**
+   * Contract 54: it uses fuel (a motor pump, a chainsaw, a generator)
+   */
+  usesFuel?: boolean;
 }

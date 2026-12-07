@@ -4,6 +4,7 @@
 import { ReportAddressResponseDto } from '../models/report-address-response-dto';
 import { ReportCommanderResponseDto } from '../models/report-commander-response-dto';
 import { ReportFieldResponseDto } from '../models/report-field-response-dto';
+import { ReportLogisticsResponseDto } from '../models/report-logistics-response-dto';
 import { ReportLogLineResponseDto } from '../models/report-log-line-response-dto';
 import { ReportPhotoResponseDto } from '../models/report-photo-response-dto';
 import { ReportTaskForceResponseDto } from '../models/report-task-force-response-dto';
@@ -32,6 +33,11 @@ export interface IncidentReportContentResponseDto {
    * The milestones of the log
    */
   log: Array<ReportLogLineResponseDto>;
+
+  /**
+   * Contract 54: liters of water delivered, portions, liters of fuel and the material lost (null without them; absent in the reports signed before)
+   */
+  logistics?: ReportLogisticsResponseDto | null;
   number: number;
   photos: Array<ReportPhotoResponseDto>;
   preliminaryType: ReportTypeResponseDto | null;

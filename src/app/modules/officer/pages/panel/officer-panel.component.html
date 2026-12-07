@@ -45,6 +45,11 @@
           <app-icon name="users" [size]="20" />
           Personal y ERA
         </a>
+        <!-- T-136 · contrato 54: agua, alimentación, combustible, material, donaciones y tareas. -->
+        <a app-button variant="tonal" size="lg" routerLink="logistics">
+          <app-icon name="package" [size]="20" />
+          Logística
+        </a>
       </div>
       <!-- T-067 · contrato 43: en el lugar, quien tiene el mando le pasa el enlace a Carabineros. -->
       @if (store.$isCommander() && !$closed() && !panel.incident.isDrill) {

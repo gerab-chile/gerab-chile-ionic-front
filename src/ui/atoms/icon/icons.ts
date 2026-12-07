@@ -1,4 +1,6 @@
 import {
+  LucideUtensils,
+  LucideCupSoda,
   LucideShield,
   LucideArrowRightLeft,
   LucideRoute,
@@ -299,6 +301,9 @@ export function provideAppIcons() {
       // Contrato 53: sector contenido y «Mover a…» / relevo en la fuerza de tarea.
       LucideShield,
       LucideArrowRightLeft,
+      // Contrato 54: alimentación e hidratación en la logística.
+      LucideUtensils,
+      LucideCupSoda,
       LucideGraduationCap,
       LucideListChecks,
       LucideMoon,

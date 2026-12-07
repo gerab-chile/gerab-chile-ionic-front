@@ -40,7 +40,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'TASK_FORCE' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -171,6 +171,12 @@ export class PushService {
     // Contrato 35: ERA al punto de regreso o baja, sin confirmar en el control, control atrasado. Llega con su texto.
     // Contrato 53: relevo, unidad externa por confirmar o «Quedaste a cargo del Sector A».
     if (data.type === 'TASK_FORCE') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de la fuerza de tarea.', data.kind === 'SECTOR_ASSIGNED' ? 'success' : 'warning');
+    // Contrato 54: pedidos, «sin comer», «faltan cisternas», tareas y «Quedaste a cargo de la logística».
+    if (data.type === 'LOGISTICS')
+      return this.#toast.show(
+        [data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de logística.',
+        data.kind === 'TASK_FILLED' || data.kind === 'LOGISTICS_CHIEF_ASSIGNED' ? 'success' : data.kind === 'TASK_OPEN' || data.kind === 'REQUEST' ? 'warning' : 'error',
+      );
     if (data.type === 'PERSONNEL') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso del control de personal.', 'warning');
     // Contrato 52: la alerta forestal suena distinta del MAYDAY y abre el mapa táctico de esa emergencia.
     if (data.type === 'WILDFIRE_ALERT') {
@@ -218,6 +224,10 @@ export class PushService {
     // Contrato 52: la alerta forestal abre el mapa táctico del oficial, con la alerta arriba para marcar «Visto».
     if (data.type === 'WILDFIRE_ALERT' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'map']);
     if (data.type === 'TASK_FORCE' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'board']);
+    // Contrato 54: la tarea abierta va al inicio (se toma ahí); lo demás abre la logística de esa emergencia.
+    if (data.type === 'LOGISTICS' && data.kind === 'TASK_OPEN') void this.#router.navigate(['/home']);
+    else if (data.type === 'LOGISTICS' && data.incidentId)
+      void this.#router.navigate(['/officer', data.incidentId, 'logistics'], { queryParams: { tab: data.kind === 'WATER_SHORTAGE' ? 'water' : data.kind === 'SUPPLY_OVERDUE' ? 'supply' : data.kind === 'TASK_FILLED' ? 'tasks' : 'summary' } });
     if (data.type === 'REVIEW_READY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'review']);
     // «Mis tareas de mejora» y el llamado general están en el inicio.
     if (data.type === 'IMPROVEMENT_TASK' || data.type === 'GENERAL_CALL' || data.type === 'INCIDENT_ADDRESS_CHANGED') void this.#router.navigate(['/home']);

@@ -3,6 +3,7 @@
 
 import { CommanderDevice } from '../models/commander-device';
 import { CommandSettingsAuthorResponseDto } from '../models/command-settings-author-response-dto';
+import { LogisticsSettingsResponseDto } from '../models/logistics-settings-response-dto';
 import { SciLevel } from '../models/sci-level';
 export interface CommandSettingsResponseDto {
 
@@ -16,6 +17,11 @@ export interface CommandSettingsResponseDto {
    * Only TRAINING: a new drill offers «Practicar el SCI completo» (checked by default)
    */
   fullSciInDrills: boolean;
+
+  /**
+   * Contract 54: who manages each resource and the hours without eating or drinking
+   */
+  logistics: LogisticsSettingsResponseDto;
 
   /**
    * Contract 53: a rest of at least N minutes starts a new shift

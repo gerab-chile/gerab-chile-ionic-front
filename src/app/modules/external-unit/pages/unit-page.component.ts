@@ -6,8 +6,9 @@ import { ThemeService } from 'src/app/core/services/theme.service';
 import { readApiError } from 'src/app/core/utils';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import { fromGeoJson, shapeGeometries, TacticalMark } from 'src/app/shared/tactical-map';
+import { LOGISTICS_REJECTION_LABELS, NEXT_STEP, REQUEST_KIND_LABELS, REQUEST_KINDS, REQUEST_STATUS, TANKER_STATES } from 'src/app/shared/logistics/logistics';
 import { durationText, ExternalUnitPage, ExternalUnitPageEvent, PublicTaskForceApi, SECTOR_KIND_LABELS, TASK_FORCE_REJECTION_LABELS, taskForceErrorText, UNIT_KIND_LABELS } from 'src/app/shared/task-force';
-import { BrandComponent, ButtonComponent, ChipComponent, ConfirmService, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, MapComponent, MapPoint, MapShape, NoticeComponent, SectionLabelComponent, SkeletonComponent } from 'src/ui';
+import { BrandComponent, ButtonComponent, ChipComponent, ConfirmService, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, MapComponent, MapPoint, MapShape, NoticeComponent, SectionLabelComponent, SkeletonComponent, ChoiceChipComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { forgetToken } from '../external-unit-storage';
 
@@ -24,7 +25,7 @@ type State = 'loading' | 'ready' | 'unavailable';
  */
 @Component({
   selector: 'app-external-unit-page',
-  imports: [BrandComponent, ButtonComponent, ChipComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SectionLabelComponent, SkeletonComponent],
+  imports: [BrandComponent, ButtonComponent, ChipComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, HeadingComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SectionLabelComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -108,11 +109,17 @@ type State = 'loading' | 'ready' | 'unavailable';
                 @if ($center(); as center) {
                   <section class="flex flex-col gap-2" aria-labelledby="u-map">
                     <app-section-label id="u-map">Mapa de tu sector</app-section-label>
+                    @if (page.map?.hazards?.length) {
+                      <app-notice variant="warning" icon="triangle-alert">Riesgo en tu sector: {{ hazardNames(page.map!.hazards) }}</app-notice>
+                    }
                     <app-map class="rounded-card border-border h-80 border" label="Mapa del sector: rutas de escape, zonas seguras y el fuego" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [shapes]="$shapes()" />
                     <ul class="text-caption flex flex-wrap gap-x-4 gap-y-1" aria-label="Qué hay en el mapa">
                       <li class="inline-flex items-center gap-1.5"><app-icon name="route" [size]="14" />Rutas de escape</li>
                       <li class="inline-flex items-center gap-1.5"><app-icon name="shield-check" [size]="14" />Zonas seguras</li>
                       <li class="inline-flex items-center gap-1.5"><app-icon name="flame" [size]="14" />Frente y perímetro del fuego</li>
+                      @if (page.map?.hazards?.length) {
+                        <li class="inline-flex items-center gap-1.5"><app-icon name="triangle-alert" [size]="14" />Riesgos y focos de tu sector</li>
+                      }
                     </ul>
                   </section>
                 }
@@ -126,6 +133,49 @@ type State = 'loading' | 'ready' | 'unavailable';
                     }
                     @if (unit.arrivedAt) {
                       <span class="text-body text-muted-foreground">Llegaron {{ clock(unit.arrivedAt) }}</span>
+                    }
+                  </div>
+                </section>
+              }
+
+              <!-- Contrato 54: pedir a logística y, si la unidad es cisterna, su vuelta (solo confirmada). -->
+              @if (page.confirmed && page.logistics; as lg) {
+                <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="u-logistics">
+                  <h2 id="u-logistics"><app-section-label>Logística</app-section-label></h2>
+                  @if (lg.tanker; as tanker) {
+                    @let next = nextStep(tanker.state);
+                    <p class="text-body flex flex-wrap items-center gap-2">
+                      <span class="grow font-bold">Cisterna{{ tanker.capacityLiters ? ' · ' + tanker.capacityLiters.toLocaleString('es-CL') + ' L' : '' }}</span>
+                      <app-chip [variant]="tankerState(tanker.state).tone"><app-icon [name]="tankerState(tanker.state).icon" [size]="14" />{{ tankerState(tanker.state).label }}</app-chip>
+                    </p>
+                    @if (next.step === 'AT_POINT') {
+                      <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Punto de carga">
+                        @for (point of lg.points; track point.id) {
+                          <button app-choice-chip [selected]="$pointId() === point.id" (click)="$pointId.set(point.id)">{{ point.name }}{{ point.queue ? ' · cola ' + point.queue : '' }}</button>
+                        } @empty {
+                          <span class="text-body text-muted-foreground">El mando todavía no activa un punto de carga.</span>
+                        }
+                      </div>
+                    }
+                    <button app-button type="button" size="lg" [disabled]="next.step === 'AT_POINT' && !$pointId() && lg.points.length !== 1" (click)="markStep(next.step, lg.points)">
+                      <app-icon [name]="next.icon" [size]="20" />
+                      {{ next.label }}
+                    </button>
+                  }
+                  <p class="text-body text-muted-foreground">{{ lg.lastFoodAt ? 'Comieron a las ' + clock(lg.lastFoodAt) : 'Sin comida registrada' }} · {{ lg.lastHydrationAt ? 'bebieron a las ' + clock(lg.lastHydrationAt) : 'sin hidratación registrada' }}</p>
+                  @for (request of lg.requests; track request.id) {
+                    @if (request.status !== 'DELIVERED' && request.status !== 'CANCELLED') {
+                      <p class="text-body flex flex-wrap items-center gap-2">
+                        <span class="grow">Pedido: {{ requestKind(request.kind) }}{{ request.quantity ? ' · ' + request.quantity : '' }}</span>
+                        <app-chip [variant]="requestStatus(request.status).tone">{{ requestStatus(request.status).label }}</app-chip>
+                      </p>
+                    }
+                  }
+                  <div class="flex flex-wrap gap-2" role="group" aria-label="Pedir a logística">
+                    @for (item of requestKinds; track item.kind) {
+                      @if (item.kind !== 'OTHER' && item.kind !== 'MATERIAL') {
+                        <button app-button type="button" variant="tonal" (click)="askLogistics(item.kind)"><app-icon [name]="item.icon" [size]="18" />Pedir {{ item.label.toLowerCase() }}</button>
+                      }
                     }
                   </div>
                 </section>
@@ -238,6 +288,10 @@ export class ExternalUnitPageComponent {
     return Number.isInteger(people) && people >= 1 && people <= 200;
   });
 
+  protected hazardNames(hazards: readonly Readonly<{ kind: string; name: string | null }>[]): string {
+    return hazards.map((hazard) => hazard.name ?? (hazard.kind === 'FIRE' ? 'Foco' : 'Riesgo')).join(', ');
+  }
+
   protected readonly $shapes = computed<MapShape[]>(() => {
     const map = this.$page()?.map;
     if (!map) return [];
@@ -248,6 +302,8 @@ export class ExternalUnitPageComponent {
     map.fireFronts.forEach((front) => geometry(front.geometry).forEach((g, part) => shapes.push({ id: `front-${front.id}-${part}`, geometry: g, tone: 'alarm', symbol: part ? undefined : 'FIRE_FRONT', label: part ? undefined : (front.name ?? 'Frente') })));
     map.escapeRoutes.forEach((route) => geometry(route.geometry).forEach((g, part) => shapes.push({ id: `route-${route.id}-${part}`, geometry: g, tone: 'success', dashed: true, symbol: part ? undefined : 'ESCAPE_ROUTE', label: part ? undefined : (route.name ?? 'Ruta de escape') })));
     map.safetyZones.forEach((zone) => geometry(zone.geometry).forEach((g, part) => shapes.push({ id: `safe-${zone.id}-${part}`, geometry: g, tone: 'success', symbol: part ? undefined : 'SAFETY_ZONE', label: part ? undefined : (zone.name ?? 'Zona segura') })));
+    // Adenda 1 del contrato 53: los riesgos y focos que caen en el área de su sector.
+    map.hazards.forEach((hazard) => geometry(hazard.geometry).forEach((g, part) => shapes.push({ id: `hazard-${hazard.id}-${part}`, geometry: g, tone: hazard.kind === 'FIRE' ? 'alarm' : 'warning', symbol: part ? undefined : hazard.kind === 'FIRE' ? 'FIRE' : 'HAZARD', label: part ? undefined : (hazard.name ?? (hazard.kind === 'FIRE' ? 'Foco' : 'Riesgo')) })));
     return shapes;
   });
   /** El centro del mapa: el área del sector, si no el perímetro, una zona segura o una ruta. */
@@ -289,6 +345,24 @@ export class ExternalUnitPageComponent {
     this.#post({ type: 'ALERT_ACKNOWLEDGED', alertId });
   }
 
+  // ---------- Contrato 54: logística ----------
+  protected readonly requestKinds = REQUEST_KINDS;
+  protected readonly $pointId = signal<string | null>(null);
+  protected readonly nextStep = (state: keyof typeof NEXT_STEP) => NEXT_STEP[state];
+  protected readonly tankerState = (state: keyof typeof TANKER_STATES) => TANKER_STATES[state];
+  protected readonly requestStatus = (status: keyof typeof REQUEST_STATUS) => REQUEST_STATUS[status];
+  protected readonly requestKind = (kind: keyof typeof REQUEST_KIND_LABELS) => REQUEST_KIND_LABELS[kind].toLowerCase();
+
+  /** Un toque: «Pedir agua para beber» para toda la unidad (el mando ve cuántos son). */
+  protected askLogistics(kind: 'WATER' | 'FOOD' | 'HYDRATION' | 'FUEL' | 'MATERIAL' | 'OTHER') {
+    this.#post({ type: 'LOGISTICS_REQUESTED', kind, quantity: this.$page()?.unit?.peopleCount ?? undefined });
+  }
+
+  protected markStep(step: 'AT_POINT' | 'LOADED' | 'DELIVERING' | 'EMPTY', points: readonly Readonly<{ id: string }>[]) {
+    const pointId = step === 'AT_POINT' ? (this.$pointId() ?? (points.length === 1 ? points[0]!.id : undefined)) : undefined;
+    this.#post({ type: 'TANKER_CYCLE_MARKED', step, ...(pointId ? { pointId } : {}) });
+  }
+
   protected send(type: 'ARRIVED' | 'RESTING' | 'BACK_TO_WORK') {
     this.#post({ type });
   }
@@ -324,7 +398,8 @@ export class ExternalUnitPageComponent {
     const event = { ...input, id: crypto.randomUUID(), occurredAt: new Date().toISOString() } as ExternalUnitPageEvent;
     this.#api.events(this.token(), [event]).subscribe({
       next: ([result]) => {
-        if (result?.status === 'REJECTED') this.$error.set(result.code === 'NOT_CONFIRMED' ? 'El mando todavía no confirma la unidad.' : `No se registró: ${TASK_FORCE_REJECTION_LABELS[result.code ?? ''] ?? 'intenta de nuevo'}.`);
+        if (result?.status === 'REJECTED') this.$error.set(result.code === 'NOT_CONFIRMED' ? 'El mando todavía no confirma la unidad.' : `No se registró: ${TASK_FORCE_REJECTION_LABELS[result.code ?? ''] ?? LOGISTICS_REJECTION_LABELS[result.code ?? ''] ?? 'intenta de nuevo'}.`);
+        else if (input.type === 'LOGISTICS_REQUESTED') this.$error.set(null);
         this.#reload();
       },
       error: (error: unknown) => {

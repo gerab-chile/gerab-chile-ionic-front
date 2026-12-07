@@ -14,3 +14,4 @@ export * from './unit-command-board';
 export * from './unit-task-force';
 export * from './unit-personnel';
 export * from './unit-wildfire';
+export * from './unit-logistics';

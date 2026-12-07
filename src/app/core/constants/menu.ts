@@ -60,6 +60,8 @@ const ADMINISTRATION: SideNavGroup = {
     },
     // Catastro de grifos (contratos 20 y 22): también para quien hace las rondas, con solo hydrants:manage.
     { label: 'Grifos', icon: 'droplet', route: '/admin/hydrants', permission: HYDRANTS_ACCESS },
+    // SCI, equipos del mando, relevo y logística (contratos 33, 53 y 54); también está en «Configurar el cuerpo».
+    { label: 'Mando en la emergencia', icon: 'shield', route: '/admin/command', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Fuentes de agua permanentes y alertas del modo forestal (contrato 52).
     { label: 'Modo forestal', icon: 'flame', route: '/admin/wildfire', permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
     // Desfibriladores (contrato 31): también para quien solo los carga, con aeds:manage.

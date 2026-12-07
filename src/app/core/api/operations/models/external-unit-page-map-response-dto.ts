@@ -6,6 +6,11 @@ import { TacticalGeometryResponseDto } from '../models/tactical-geometry-respons
 export interface ExternalUnitPageMapResponseDto {
   escapeRoutes: Array<PageMapFeatureResponseDto>;
   fireFronts: Array<PageMapFeatureResponseDto>;
+
+  /**
+   * Addendum 1: the HAZARD and FIRE marks inside the area of its sector (empty without one)
+   */
+  hazards: Array<PageMapFeatureResponseDto>;
   perimeter: TacticalGeometryResponseDto | null;
   safetyZones: Array<PageMapFeatureResponseDto>;
   sectorArea: TacticalGeometryResponseDto | null;

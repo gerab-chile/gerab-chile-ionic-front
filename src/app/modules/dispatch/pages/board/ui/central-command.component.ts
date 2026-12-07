@@ -71,6 +71,26 @@ const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-inf
       </div>
     }
 
+    <!-- Contrato 54: la logística (pedidos, sin comer o beber, tareas sin cubrir); se atiende junto al mapa táctico. -->
+    @if ($logistics(); as lg) {
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="text-body inline-flex items-center gap-1.5 font-bold"><app-icon name="package" [size]="16" />Logística{{ lg.chief ? ' · ' + lg.chief.name : '' }}</span>
+        @if (lg.openRequests) {
+          <span class="text-body text-warning inline-flex items-center gap-1.5 font-bold"><app-icon name="clock" [size]="16" />{{ lg.openRequests }} {{ lg.openRequests === 1 ? 'pedido' : 'pedidos' }}</span>
+        }
+        @if (lg.foodOverdue) {
+          <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="utensils" [size]="16" />{{ lg.foodOverdue }} sin comer</span>
+        }
+        @if (lg.hydrationOverdue) {
+          <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="cup-soda" [size]="16" />{{ lg.hydrationOverdue }} sin beber</span>
+        }
+        @if (lg.openTaskSlots) {
+          <span class="text-body inline-flex items-center gap-1.5"><app-icon name="users" [size]="16" />{{ lg.openTaskSlots }} {{ lg.openTaskSlots === 1 ? 'cupo' : 'cupos' }} sin cubrir</span>
+        }
+        <a app-button variant="text" class="ml-auto" [routerLink]="['/dispatch/incidents', $incidentId(), 'map']" [queryParams]="{ view: 'logistics' }">Logística</a>
+      </div>
+    }
+
     @if ($open().length) {
       <ul class="flex flex-col gap-2" aria-label="Pedidos del mando">
         @for (request of $open(); track request.id) {
@@ -156,6 +176,11 @@ export class CentralCommandComponent {
   protected readonly $taskForce = computed(() => {
     const summary = this.$board().taskForce;
     return summary && (summary.sectors || summary.externalUnits || summary.pendingCheckIns || summary.staging) ? summary : null;
+  });
+  /** Contrato 54: se muestra si la logística tiene algo que atender o un jefe nombrado. */
+  protected readonly $logistics = computed(() => {
+    const summary = this.$board().logistics;
+    return summary && (summary.chief || summary.openRequests || summary.foodOverdue || summary.hydrationOverdue || summary.openTaskSlots) ? summary : null;
   });
   readonly $now = input.required<Date>({ alias: 'now' });
   readonly $editable = input(true, { alias: 'editable' });

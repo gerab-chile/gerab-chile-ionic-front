@@ -16425,6 +16425,1397 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/logistics": {
+      "get": {
+        "description": "Contract 54. The panel of the chief of the logistics (view FULL: who was in charge, the chief, the command post, the dispatch center): who manages each resource, the water cycle, food and hydration with the hours without eating or drinking, the stock, the fuel, the material, the donations, the tasks, the requests and the alerts. A sector leader or a firefighter with a task: view LIMITED (its sector, its requests, its tasks). With If-None-Match: 304. Ask again after logistics.updated.",
+        "operationId": "findIncidentLogistics",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_COMMANDER · INCIDENT_CLOSED · LOGISTICS_MANAGED_EXTERNALLY · NOT_ENOUGH_STOCK · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The logistics of the emergency",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/logistics/events/batch": {
+      "post": {
+        "description": "Contract 54. The batch of the officer, the chief of the logistics, the sector leaders, the firefighters with a task, the tablet of the command post and the dispatch center (without signal: idempotent by id, with the real time). A result per event: CREATED, DUPLICATE or REJECTED with its code, and its warnings.",
+        "operationId": "createIncidentLogisticsEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogisticsEventsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogisticsEventResultResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_COMMANDER · INCIDENT_CLOSED · LOGISTICS_MANAGED_EXTERNALLY · NOT_ENOUGH_STOCK · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The events of the logistics",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/logistics/uploads": {
+      "post": {
+        "description": "Contract 54. A presigned URL in the signed folder logistics_files (PDF or image, 10 MB): the receipt of a fuel load or the photo of the material. Then the fileId goes in FUEL_LOADED (receiptFileId) or MATERIAL_REPORTED (photoFileId).",
+        "operationId": "createIncidentLogisticsUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogisticsUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_COMMANDER · INCIDENT_CLOSED · LOGISTICS_MANAGED_EXTERNALLY · NOT_ENOUGH_STOCK · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An upload of a receipt or a photo",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/logistics/tasks/{taskId}/members": {
+      "post": {
+        "description": "Contract 54. The firefighter takes a task with a free slot (201; again: 200). TASK_FULL, ALREADY_IN_TASK, ALREADY_IN_FIELD (dispatched or in the zone: the tasks are for who does not go to the fire), 422 TASK_REQUIREMENT_MISSING. It counts as attendance to the emergency (service record), never in the field.",
+        "operationId": "createLogisticsTaskMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_FULL · ALREADY_IN_FIELD · ALREADY_IN_TASK · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TASK_REQUIREMENT_MISSING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take a task of the logistics",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/logistics/tasks/{taskId}/members/me": {
+      "delete": {
+        "description": "Contract 54. The firefighter leaves its task (204, also again).",
+        "operationId": "deleteLogisticsTaskMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done (also again)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_FULL · ALREADY_IN_FIELD · ALREADY_IN_TASK · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Drop a task of the logistics",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/logistics/tasks/{taskId}/members/me/check-in": {
+      "post": {
+        "description": "Contract 54. Its hours start (idempotent).",
+        "operationId": "createLogisticsTaskCheckIn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_FULL · ALREADY_IN_FIELD · ALREADY_IN_TASK · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Llegué» to a task of the logistics",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/logistics/tasks/{taskId}/members/me/check-out": {
+      "post": {
+        "description": "Contract 54. Its hours end (idempotent).",
+        "operationId": "createLogisticsTaskCheckOut",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_FULL · ALREADY_IN_FIELD · ALREADY_IN_TASK · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Terminé» a task of the logistics",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/logistics-tasks": {
+      "get": {
+        "description": "Contract 54. The open tasks of the open emergencies of the fire department with a free slot and a requirement it meets (available), and its own (mine). Ask again after logistics.updated (part TASKS, room tenant).",
+        "operationId": "findAllMyLogisticsTasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyLogisticsTasksResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_FULL · ALREADY_IN_FIELD · ALREADY_IN_TASK · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My tasks of the logistics",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/incidents/{incidentId}/logistics": {
+      "get": {
+        "description": "Contract 54. Its part (its trip if it is a tanker, the loading points, the sectors, its requests and deliveries, the last food and hydration) and, for the command post, the whole panel.",
+        "operationId": "findVehicleTabletLogistics",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTabletLogisticsResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The logistics of the vehicle (the tablet)",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/donation-centers": {
+      "get": {
+        "description": "Contract 54. The collection centers of the fire department (the cuartel, a gym), archived last.",
+        "operationId": "findAllDonationCenters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DonationCenterResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The saved collection centers",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 54. With the id of the client: again, 200 with the same center.",
+        "operationId": "createDonationCenter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDonationCenterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationCenterResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationCenterResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A saved collection center",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/donation-centers/{id}": {
+      "patch": {
+        "description": "Contract 54. With the version read (409 STALE_UPDATE).",
+        "operationId": "updateDonationCenter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDonationCenterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationCenterResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE (details.current) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change or archive a saved collection center",
+        "tags": [
+          "Logistics"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/treasury/pending-expenses": {
+      "get": {
+        "description": "Contract 54. «Gastos por registrar»: the fuel loads paid by the fire department with a cost (contract 54), of the treasury of the company of the vehicle or of the fire department.",
+        "operationId": "findAllTreasuryPendingExpenses",
+        "parameters": [
+          {
+            "name": "treasuryId",
+            "required": false,
+            "in": "query",
+            "description": "One treasury (without it: every treasury it sees)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PendingExpenseStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingExpenseResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `treasury:manage` or `treasury:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EXPENSE_ALREADY_DECIDED · PERIOD_CLOSED · INSUFFICIENT_FUNDS · FUND_OVERSPENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The pending expenses of the treasury",
+        "tags": [
+          "Treasury"
+        ],
+        "x-required-permissions": [
+          "treasury:manage",
+          "treasury:see"
+        ]
+      }
+    },
+    "/operations/api/treasury/pending-expenses/{id}/accept": {
+      "post": {
+        "description": "Contract 54. Creates the expense (contract 51) with the receipt of the load and, with fundId, imputes it. Once: 409 EXPENSE_ALREADY_DECIDED.",
+        "operationId": "createTreasuryPendingExpenseAcceptance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptPendingExpenseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingExpenseResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `treasury:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EXPENSE_ALREADY_DECIDED · PERIOD_CLOSED · INSUFFICIENT_FUNDS · FUND_OVERSPENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a pending expense",
+        "tags": [
+          "Treasury"
+        ],
+        "x-required-permissions": [
+          "treasury:manage"
+        ]
+      }
+    },
+    "/operations/api/treasury/pending-expenses/{id}/dismiss": {
+      "post": {
+        "description": "Contract 54. With a reason; GERAB never creates an expense by itself. Once: 409 EXPENSE_ALREADY_DECIDED.",
+        "operationId": "createTreasuryPendingExpenseDismissal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissPendingExpenseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingExpenseResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `treasury:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EXPENSE_ALREADY_DECIDED · PERIOD_CLOSED · INSUFFICIENT_FUNDS · FUND_OVERSPENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dismiss a pending expense",
+        "tags": [
+          "Treasury"
+        ],
+        "x-required-permissions": [
+          "treasury:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicles/{id}/fuel-loads": {
+      "get": {
+        "description": "Contract 54. Newest first (cursor: before). In an emergency or not (the tablet in rest). The history of the vehicle adds fuelConsumptionPer100Km.",
+        "operationId": "findAllVehicleFuelLoads",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "The cursor: the occurredAt of the last one read",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleFuelLoadResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `fleet:manage` or `reports:see` or `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The fuel loads of a vehicle",
+        "tags": [
+          "Fleet"
+        ],
+        "x-required-permissions": [
+          "fleet:manage",
+          "reports:see",
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/wildfire": {
       "put": {
         "description": "Contract 52. «Modo forestal»: what a person chose wins over the type (a 10-2 with the specialty WILDLAND turns it on alone). The same value again: nothing. A line WILDFIRE_MODE_CHANGED, wildfire.updated { part: MODE } and, when it is turned on, the weather after the commit.",
@@ -44664,6 +46055,10 @@
       "description": ""
     },
     {
+      "name": "Logistics",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -48973,6 +50368,93 @@
           "COMMAND_TABLET"
         ]
       },
+      "LogisticsManagedBy": {
+        "type": "string",
+        "enum": [
+          "FIRE_DEPARTMENT",
+          "MUNICIPALITY",
+          "MIXED"
+        ]
+      },
+      "LogisticsResourceSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "managedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsManagedBy"
+              }
+            ]
+          },
+          "institutionName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Municipalidad de Lanco"
+          },
+          "institutionPhone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "managedBy",
+          "institutionName",
+          "institutionPhone"
+        ]
+      },
+      "LogisticsResourcesResponseDto": {
+        "type": "object",
+        "properties": {
+          "FOOD": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsResponseDto"
+          },
+          "HYDRATION": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsResponseDto"
+          },
+          "FUEL": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsResponseDto"
+          },
+          "WATER": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsResponseDto"
+          }
+        },
+        "required": [
+          "FOOD",
+          "HYDRATION",
+          "FUEL",
+          "WATER"
+        ]
+      },
+      "LogisticsSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "resources": {
+            "description": "Who manages each resource (the material and the donations: always the fire department)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsResourcesResponseDto"
+              }
+            ]
+          },
+          "foodAlertHours": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 8,
+            "example": 4
+          },
+          "hydrationAlertHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4,
+            "example": 2
+          }
+        },
+        "required": [
+          "resources",
+          "foodAlertHours",
+          "hydrationAlertHours"
+        ]
+      },
       "IncidentCommandResponseDto": {
         "type": "object",
         "properties": {
@@ -49021,6 +50503,14 @@
             "type": "number",
             "example": 60,
             "description": "Contract 53: the rest that starts a new shift (60 in the emergencies before it)"
+          },
+          "logistics": {
+            "description": "Contract 54 (absent before it: the fire department manages everything)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSettingsResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -50030,6 +51520,14 @@
             "maximum": 480,
             "description": "Contract 53: a rest of at least N minutes starts a new shift"
           },
+          "logistics": {
+            "description": "Contract 54: who manages each resource and the hours without eating or drinking",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSettingsResponseDto"
+              }
+            ]
+          },
           "version": {
             "type": "number",
             "example": 3,
@@ -50058,6 +51556,7 @@
           "reassessmentIntervalMinutes",
           "reliefHours",
           "minRestMinutes",
+          "logistics",
           "version",
           "updatedAt",
           "updatedBy"
@@ -50545,6 +52044,88 @@
           }
         }
       },
+      "LogisticsResourceSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "managedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsManagedBy"
+              }
+            ]
+          },
+          "institutionName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Municipalidad de Lanco",
+            "description": "Required with MUNICIPALITY or MIXED"
+          },
+          "institutionPhone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "managedBy"
+        ]
+      },
+      "LogisticsResourcesRequestDto": {
+        "type": "object",
+        "properties": {
+          "FOOD": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsRequestDto"
+          },
+          "HYDRATION": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsRequestDto"
+          },
+          "FUEL": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsRequestDto"
+          },
+          "WATER": {
+            "$ref": "#/components/schemas/LogisticsResourceSettingsRequestDto"
+          }
+        },
+        "required": [
+          "FOOD",
+          "HYDRATION",
+          "FUEL",
+          "WATER"
+        ]
+      },
+      "LogisticsSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "resources": {
+            "description": "The four resources",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsResourcesRequestDto"
+              }
+            ]
+          },
+          "foodAlertHours": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 8,
+            "example": 4,
+            "description": "Hours without eating"
+          },
+          "hydrationAlertHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4,
+            "example": 2,
+            "description": "Hours without drinking"
+          }
+        },
+        "required": [
+          "resources",
+          "foodAlertHours",
+          "hydrationAlertHours"
+        ]
+      },
       "UpdateCommandSettingsRequestDto": {
         "type": "object",
         "properties": {
@@ -50600,6 +52181,14 @@
             "minimum": 30,
             "maximum": 480,
             "description": "Contract 53: a rest of at least N minutes starts a new shift (a shorter one only pauses); without it, the current one stays"
+          },
+          "logistics": {
+            "description": "Contract 54: who manages each resource and the hours without eating or drinking; without it, the current one stays",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSettingsRequestDto"
+              }
+            ]
           },
           "version": {
             "type": "number",
@@ -50673,6 +52262,14 @@
             "minimum": 30,
             "maximum": 480,
             "description": "Contract 53: a rest of at least N minutes starts a new shift"
+          },
+          "logistics": {
+            "description": "Contract 54: who manages each resource and the hours without eating or drinking",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSettingsResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -50683,7 +52280,8 @@
           "commandVehicleIds",
           "reassessmentIntervalMinutes",
           "reliefHours",
-          "minRestMinutes"
+          "minRestMinutes",
+          "logistics"
         ]
       },
       "CommandSettingsChangeResponseDto": {
@@ -51453,6 +53051,73 @@
           "nextChangeAt"
         ]
       },
+      "LogisticsChiefSource": {
+        "type": "string",
+        "enum": [
+          "ORG_CHART",
+          "APPOINTED",
+          "COMMANDER"
+        ]
+      },
+      "LogisticsSummaryChiefResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsChiefSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "source"
+        ]
+      },
+      "LogisticsSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "chief": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSummaryChiefResponseDto"
+              }
+            ]
+          },
+          "openRequests": {
+            "type": "number"
+          },
+          "foodOverdue": {
+            "type": "number",
+            "description": "Teams over the hours without eating"
+          },
+          "hydrationOverdue": {
+            "type": "number",
+            "description": "Teams over the hours without drinking"
+          },
+          "openTaskSlots": {
+            "type": "number",
+            "description": "Free slots of the open tasks"
+          }
+        },
+        "required": [
+          "chief",
+          "openRequests",
+          "foodOverdue",
+          "hydrationOverdue",
+          "openTaskSlots"
+        ]
+      },
       "MaydayStatus": {
         "type": "string",
         "enum": [
@@ -51810,6 +53475,14 @@
               }
             ]
           },
+          "logistics": {
+            "description": "Contract 54: «Logística» (the detail: GET …/logistics)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSummaryResponseDto"
+              }
+            ]
+          },
           "maydays": {
             "description": "Contract 36: the MAYDAYs (active and over, the newest first)",
             "type": "array",
@@ -51843,6 +53516,7 @@
           "initialReport",
           "personnel",
           "taskForce",
+          "logistics",
           "maydays",
           "rescueTeamMissing",
           "frozen",
@@ -55344,7 +57018,23 @@
           "EXTERNAL_UNIT_STATUS_CHANGED",
           "QUALIFICATION_WARNING",
           "OPERATIONAL_PERIOD_SET",
-          "CHECK_IN_CODE_CHANGED"
+          "CHECK_IN_CODE_CHANGED",
+          "LOGISTICS_CHIEF_SET",
+          "WATER_POINT_SET",
+          "WATER_POINT_CLOSED",
+          "TANKER_SET",
+          "WATER_NEED_SET",
+          "TANKER_CYCLE_MARKED",
+          "SUPPLY_DELIVERED",
+          "SUPPLY_RECEIVED",
+          "LOGISTICS_REQUESTED",
+          "LOGISTICS_REQUEST_STATUS_SET",
+          "FUEL_LOADED",
+          "MATERIAL_REPORTED",
+          "DONATION_CENTER_ACTIVATED",
+          "DONATION_RECEIVED",
+          "DONATION_DELIVERED",
+          "LOGISTICS_TASK_SAVED"
         ]
       },
       "IncidentEventCategory": {
@@ -59124,7 +60814,8 @@
           "wildfire.alert",
           "water-sources.updated",
           "task-force.updated",
-          "task-force.check-in"
+          "task-force.check-in",
+          "logistics.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -68196,6 +69887,104 @@
           "name"
         ]
       },
+      "SectorAreaResponseDto": {
+        "type": "object",
+        "properties": {
+          "markId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "AREA, STAGING or SAFETY_ZONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalMarkKind"
+              }
+            ]
+          },
+          "geometryType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalGeometryType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "markId",
+          "kind",
+          "geometryType"
+        ]
+      },
+      "SectorInsideResponseDto": {
+        "type": "object",
+        "properties": {
+          "fire": {
+            "type": "number"
+          },
+          "hazard": {
+            "type": "number"
+          },
+          "victim": {
+            "type": "number"
+          },
+          "safetyZone": {
+            "type": "number"
+          },
+          "escapeRoute": {
+            "type": "number"
+          },
+          "lookout": {
+            "type": "number"
+          },
+          "waterSource": {
+            "type": "number"
+          },
+          "access": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fire",
+          "hazard",
+          "victim",
+          "safetyZone",
+          "escapeRoute",
+          "lookout",
+          "waterSource",
+          "access",
+          "blocked"
+        ]
+      },
+      "SectorHazardResponseDto": {
+        "type": "object",
+        "properties": {
+          "markId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "HAZARD or FIRE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalMarkKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Riesgo · cilindros de gas"
+          }
+        },
+        "required": [
+          "markId",
+          "kind",
+          "name"
+        ]
+      },
       "SectorUnitResponseDto": {
         "type": "object",
         "properties": {
@@ -68226,6 +70015,24 @@
           "since": {
             "type": "string",
             "format": "date-time"
+          },
+          "lastFoodAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Contract 54: the last food (or since it arrived)"
+          },
+          "lastHydrationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "foodOverdue": {
+            "type": "boolean",
+            "description": "Contract 54: more hours without eating than the settings"
+          },
+          "hydrationOverdue": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -68290,7 +70097,31 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "A mark AREA of the tactical map"
+            "description": "The area of the tactical map: AREA, STAGING (sector STAGING) or SAFETY_ZONE (sector REHAB); null if the mark was removed"
+          },
+          "area": {
+            "nullable": true,
+            "description": "Addendum 1: the kind of its area",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectorAreaResponseDto"
+              }
+            ]
+          },
+          "inside": {
+            "description": "Addendum 1: the marks inside its area (all 0 without an area)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SectorInsideResponseDto"
+              }
+            ]
+          },
+          "hazards": {
+            "description": "Addendum 1: the hazards and fires inside its area",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectorHazardResponseDto"
+            }
           },
           "objective": {
             "type": "string",
@@ -68338,6 +70169,9 @@
           "leader",
           "radioChannel",
           "areaMarkId",
+          "area",
+          "inside",
+          "hazards",
           "objective",
           "needs",
           "units",
@@ -68630,6 +70464,23 @@
             "items": {
               "$ref": "#/components/schemas/ExternalUnitHistoryResponseDto"
             }
+          },
+          "lastFoodAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Contract 54: the last food (or since it arrived)"
+          },
+          "lastHydrationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "foodOverdue": {
+            "type": "boolean"
+          },
+          "hydrationOverdue": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -69404,6 +71255,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "example": {
+              "reason": "KIND",
+              "markKind": "STAGING",
+              "geometryType": "Polygon"
+            },
+            "description": "SECTOR_AREA_INVALID: { reason (KIND | GEOMETRY | NOT_FOUND | IN_USE), markKind, geometryType }"
           }
         },
         "required": [
@@ -69719,6 +71580,13 @@
               }
             ]
           },
+          "hazards": {
+            "description": "Addendum 1: the HAZARD and FIRE marks inside the area of its sector (empty without one)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageMapFeatureResponseDto"
+            }
+          },
           "escapeRoutes": {
             "type": "array",
             "items": {
@@ -69748,6 +71616,7 @@
         },
         "required": [
           "sectorArea",
+          "hazards",
           "escapeRoutes",
           "safetyZones",
           "perimeter",
@@ -69783,6 +71652,200 @@
           "text",
           "raisedAt",
           "acknowledged"
+        ]
+      },
+      "TankerState": {
+        "type": "string",
+        "enum": [
+          "IDLE",
+          "AT_POINT",
+          "LOADED",
+          "DELIVERING"
+        ]
+      },
+      "PageTankerResponseDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TankerState"
+              }
+            ]
+          },
+          "capacityLiters": {
+            "type": "number",
+            "nullable": true
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "avgCycleMinutes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "state",
+          "capacityLiters",
+          "pointId",
+          "avgCycleMinutes"
+        ]
+      },
+      "PageWaterPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "queue": {
+            "type": "number",
+            "description": "Tankers waiting or loading"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "latitude",
+          "longitude",
+          "queue"
+        ]
+      },
+      "PageSectorRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "LogisticsRequestKind": {
+        "type": "string",
+        "enum": [
+          "WATER",
+          "FOOD",
+          "HYDRATION",
+          "FUEL",
+          "MATERIAL",
+          "OTHER"
+        ]
+      },
+      "LogisticsRequestStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "IN_TRANSIT",
+          "CALLED",
+          "DELIVERED",
+          "CANCELLED"
+        ]
+      },
+      "PageLogisticsRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequestKind"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequestStatus"
+              }
+            ]
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "quantity",
+          "status",
+          "requestedAt"
+        ]
+      },
+      "PageLogisticsResponseDto": {
+        "type": "object",
+        "properties": {
+          "tanker": {
+            "nullable": true,
+            "description": "Only if it is a tanker",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageTankerResponseDto"
+              }
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageWaterPointResponseDto"
+            }
+          },
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageSectorRefResponseDto"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageLogisticsRequestResponseDto"
+            }
+          },
+          "lastFoodAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "lastHydrationAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tanker",
+          "points",
+          "sectors",
+          "requests",
+          "lastFoodAt",
+          "lastHydrationAt"
         ]
       },
       "ExternalUnitPageResponseDto": {
@@ -69841,6 +71904,15 @@
               "$ref": "#/components/schemas/ExternalUnitPageAlertResponseDto"
             }
           },
+          "logistics": {
+            "nullable": true,
+            "description": "Contract 54: its trip if it is a tanker, the loading points, its requests and the last food and hydration",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageLogisticsResponseDto"
+              }
+            ]
+          },
           "refreshSeconds": {
             "type": "number",
             "example": 15
@@ -69866,8 +71938,20 @@
           "BACK_TO_WORK",
           "RELEASED",
           "PEOPLE_COUNT_SET",
-          "ALERT_ACKNOWLEDGED"
+          "ALERT_ACKNOWLEDGED",
+          "LOGISTICS_REQUESTED",
+          "TANKER_CYCLE_MARKED"
         ]
+      },
+      "TankerCycleStep": {
+        "type": "string",
+        "enum": [
+          "AT_POINT",
+          "LOADED",
+          "DELIVERING",
+          "EMPTY"
+        ],
+        "description": "Contract 54 · TANKER_CYCLE_MARKED (only a tanker)"
       },
       "ExternalUnitPageEventRequestDto": {
         "type": "object",
@@ -69906,6 +71990,43 @@
             "type": "string",
             "format": "uuid",
             "description": "ALERT_ACKNOWLEDGED"
+          },
+          "kind": {
+            "description": "Contract 54 · LOGISTICS_REQUESTED: what it asks for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequestKind"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Contract 54 · LOGISTICS_REQUESTED: for how many"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 280,
+            "description": "Contract 54 · LOGISTICS_REQUESTED"
+          },
+          "step": {
+            "description": "Contract 54 · TANKER_CYCLE_MARKED (only a tanker)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TankerCycleStep"
+              }
+            ]
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 54 · TANKER_CYCLE_MARKED: the loading point (required in AT_POINT)"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 54 · TANKER_CYCLE_MARKED (DELIVERING or EMPTY): the sector it supplies"
           }
         },
         "required": [
@@ -69928,6 +72049,2686 @@
         },
         "required": [
           "events"
+        ]
+      },
+      "LogisticsView": {
+        "type": "string",
+        "enum": [
+          "FULL",
+          "LIMITED"
+        ],
+        "description": "FULL: who has the logistics; LIMITED: a sector leader or a firefighter with a task"
+      },
+      "LogisticsChiefResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "source": {
+            "description": "ORG_CHART (full SCI), APPOINTED or COMMANDER (nobody appointed)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsChiefSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "source"
+        ]
+      },
+      "WaterBySectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "example": "A · Sector Norte"
+          },
+          "liters": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sectorId",
+          "name",
+          "liters"
+        ]
+      },
+      "WaterPointQueueResponseDto": {
+        "type": "object",
+        "properties": {
+          "tankerKey": {
+            "type": "string",
+            "example": "D:5f…",
+            "description": "D:<dispatchId> or U:<externalUnitId>"
+          },
+          "label": {
+            "type": "string",
+            "example": "B-7"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tankerKey",
+          "label",
+          "since"
+        ]
+      },
+      "WaterPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Tranque Los Robles"
+          },
+          "waterSourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "hydrantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "queue": {
+            "description": "The first one is loading",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterPointQueueResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "waterSourceId",
+          "hydrantId",
+          "latitude",
+          "longitude",
+          "openedAt",
+          "closedAt",
+          "queue"
+        ]
+      },
+      "LogisticsWarning": {
+        "type": "string",
+        "enum": [
+          "OUT_OF_ORDER",
+          "TANKER_CYCLE_OUT_OF_ORDER",
+          "TANKER_WITHOUT_CAPACITY",
+          "STOCK_BELOW_ZERO"
+        ]
+      },
+      "TankerResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "D:5f…"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "externalUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "B-7"
+          },
+          "capacityLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 10000
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TankerState"
+              }
+            ]
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cycles": {
+            "type": "number",
+            "description": "Trips finished (with EMPTY)"
+          },
+          "avgCycleMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "The average of the last 5 complete trips (from AT_POINT to the next AT_POINT)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsWarning"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "dispatchId",
+          "externalUnitId",
+          "vehicleId",
+          "label",
+          "capacityLiters",
+          "state",
+          "pointId",
+          "sectorId",
+          "since",
+          "cycles",
+          "avgCycleMinutes",
+          "warnings"
+        ]
+      },
+      "LogisticsWaterResponseDto": {
+        "type": "object",
+        "properties": {
+          "visible": {
+            "type": "boolean",
+            "description": "With at least one tanker or one active loading point"
+          },
+          "neededLitersPerHour": {
+            "type": "number",
+            "nullable": true
+          },
+          "deliveredLastHour": {
+            "type": "number"
+          },
+          "short": {
+            "type": "boolean",
+            "description": "«Faltan cisternas»"
+          },
+          "bySector": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterBySectorResponseDto"
+            }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterPointResponseDto"
+            }
+          },
+          "tankers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TankerResponseDto"
+            }
+          }
+        },
+        "required": [
+          "visible",
+          "neededLitersPerHour",
+          "deliveredLastHour",
+          "short",
+          "bySector",
+          "points",
+          "tankers"
+        ]
+      },
+      "SupplyUnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "D:5f…",
+            "description": "D:<dispatchId>, U:<externalUnitId> or F:<firefighterId>"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "externalUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "B-3"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Its arrival"
+          },
+          "lastFoodAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastHydrationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "foodMinutes": {
+            "type": "number"
+          },
+          "hydrationMinutes": {
+            "type": "number"
+          },
+          "foodOverdue": {
+            "type": "boolean"
+          },
+          "hydrationOverdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "dispatchId",
+          "externalUnitId",
+          "firefighterId",
+          "sectorId",
+          "label",
+          "since",
+          "lastFoodAt",
+          "lastHydrationAt",
+          "foodMinutes",
+          "hydrationMinutes",
+          "foodOverdue",
+          "hydrationOverdue"
+        ]
+      },
+      "SupplyTargetKind": {
+        "type": "string",
+        "enum": [
+          "DISPATCH",
+          "EXTERNAL_UNIT",
+          "SECTOR",
+          "PEOPLE"
+        ]
+      },
+      "SupplyKind": {
+        "type": "string",
+        "enum": [
+          "FOOD",
+          "HYDRATION"
+        ]
+      },
+      "SupplySource": {
+        "type": "string",
+        "enum": [
+          "FIRE_DEPARTMENT",
+          "MUNICIPALITY",
+          "DONATION",
+          "OTHER"
+        ]
+      },
+      "SupplyDeliveryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupplyTargetKind"
+              }
+            ]
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "externalUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "people": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "B-3"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyKind"
+            }
+          },
+          "portions": {
+            "type": "number"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupplySource"
+              }
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromStock": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "targetKind",
+          "dispatchId",
+          "externalUnitId",
+          "sectorId",
+          "people",
+          "label",
+          "kinds",
+          "portions",
+          "source",
+          "sourceName",
+          "fromStock",
+          "requestId",
+          "occurredAt",
+          "recordedBy"
+        ]
+      },
+      "StockKind": {
+        "type": "string",
+        "enum": [
+          "FOOD",
+          "HYDRATION",
+          "FUEL"
+        ]
+      },
+      "SupplyReceiptResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StockKind"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupplySource"
+              }
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "countsInStock": {
+            "type": "boolean",
+            "description": "false: managed by the municipality (only a record)"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "quantity",
+          "source",
+          "sourceName",
+          "countsInStock",
+          "occurredAt",
+          "recordedBy"
+        ]
+      },
+      "SupplyShiftResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "foodPortions": {
+            "type": "number"
+          },
+          "hydrationPortions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "foodPortions",
+          "hydrationPortions"
+        ]
+      },
+      "StockLevelsResponseDto": {
+        "type": "object",
+        "properties": {
+          "FOOD": {
+            "type": "number",
+            "nullable": true,
+            "description": "Portions; null when the municipality manages it"
+          },
+          "HYDRATION": {
+            "type": "number",
+            "nullable": true
+          },
+          "FUEL": {
+            "type": "number",
+            "nullable": true,
+            "description": "Liters of jerrycans"
+          }
+        },
+        "required": [
+          "FOOD",
+          "HYDRATION",
+          "FUEL"
+        ]
+      },
+      "LogisticsSupplyResponseDto": {
+        "type": "object",
+        "properties": {
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyUnitResponseDto"
+            }
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyDeliveryResponseDto"
+            }
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyReceiptResponseDto"
+            }
+          },
+          "byShift": {
+            "description": "By shift (OPERATIONAL_PERIOD_SET of contract 53)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyShiftResponseDto"
+            }
+          },
+          "stock": {
+            "$ref": "#/components/schemas/StockLevelsResponseDto"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/StockLevelsResponseDto"
+          }
+        },
+        "required": [
+          "units",
+          "deliveries",
+          "receipts",
+          "byShift",
+          "stock",
+          "thresholds"
+        ]
+      },
+      "FuelType": {
+        "type": "string",
+        "enum": [
+          "DIESEL",
+          "GASOLINE",
+          "MIX_2T"
+        ]
+      },
+      "FuelSource": {
+        "type": "string",
+        "enum": [
+          "FIRE_DEPARTMENT",
+          "MUNICIPALITY",
+          "DONATION",
+          "AGREEMENT_STATION"
+        ]
+      },
+      "FuelLoadResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "equipmentUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "equipmentName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Motobomba Mark-3"
+          },
+          "toStock": {
+            "type": "boolean"
+          },
+          "liters": {
+            "type": "number"
+          },
+          "fuelType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelType"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelSource"
+              }
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true
+          },
+          "receiptFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "odometerKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "vehicleId",
+          "vehicleCode",
+          "equipmentUnitId",
+          "equipmentName",
+          "toStock",
+          "liters",
+          "fuelType",
+          "source",
+          "sourceName",
+          "cost",
+          "receiptFileId",
+          "odometerKm",
+          "occurredAt",
+          "recordedBy"
+        ]
+      },
+      "LogisticsFuelResponseDto": {
+        "type": "object",
+        "properties": {
+          "loads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuelLoadResponseDto"
+            }
+          },
+          "litersTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "loads",
+          "litersTotal"
+        ]
+      },
+      "MaterialReportReason": {
+        "type": "string",
+        "enum": [
+          "LOST",
+          "DAMAGED",
+          "CONTAMINATED"
+        ]
+      },
+      "MaterialReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemName": {
+            "type": "string",
+            "example": "Tira de 38 mm"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaterialReportReason"
+              }
+            ]
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "photoFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "itemName",
+          "unitId",
+          "quantity",
+          "reason",
+          "dispatchId",
+          "firefighterId",
+          "photoFileId",
+          "note",
+          "occurredAt"
+        ]
+      },
+      "MaterialToReplaceItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "quantity",
+          "unitIds"
+        ]
+      },
+      "MaterialToReplaceResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialToReplaceItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "companyId",
+          "companyName",
+          "items"
+        ]
+      },
+      "LogisticsMaterialResponseDto": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialReportResponseDto"
+            }
+          },
+          "toReplace": {
+            "description": "«Material por reponer», by company",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialToReplaceResponseDto"
+            }
+          }
+        },
+        "required": [
+          "reports",
+          "toReplace"
+        ]
+      },
+      "DonationCategory": {
+        "type": "string",
+        "enum": [
+          "WATER",
+          "NON_PERISHABLE_FOOD",
+          "ISOTONIC_DRINKS",
+          "SUNSCREEN",
+          "EYE_DROPS",
+          "MASKS",
+          "OTHER"
+        ]
+      },
+      "DonationStockResponseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DonationCategory"
+              }
+            ]
+          },
+          "item": {
+            "type": "string",
+            "example": "Agua mineral 1,5 L"
+          },
+          "unit": {
+            "type": "string",
+            "example": "botellas"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "category",
+          "item",
+          "unit",
+          "quantity"
+        ]
+      },
+      "DonationCenterResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Gimnasio municipal"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A center of one emergency only (not in the saved list)"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "stock": {
+            "description": "In the logistics of an emergency: its stock",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DonationStockResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "latitude",
+          "longitude",
+          "incidentId",
+          "archived",
+          "version"
+        ]
+      },
+      "DonationDirection": {
+        "type": "string",
+        "enum": [
+          "IN",
+          "OUT"
+        ]
+      },
+      "DonationMovementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "centerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DonationDirection"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DonationCategory"
+              }
+            ]
+          },
+          "item": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "donorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "IN: the donor («Anónimo» without a name)"
+          },
+          "targetKind": {
+            "type": "string",
+            "nullable": true,
+            "description": "OUT: DISPATCH, EXTERNAL_UNIT, SECTOR, COMMAND_POST or COMMUNITY"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "remainder": {
+            "type": "string",
+            "nullable": true,
+            "description": "STATION or REMNANT (what remained at the close)"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "centerId",
+          "direction",
+          "category",
+          "item",
+          "quantity",
+          "unit",
+          "donorName",
+          "targetKind",
+          "label",
+          "remainder",
+          "note",
+          "occurredAt"
+        ]
+      },
+      "LogisticsDonationsResponseDto": {
+        "type": "object",
+        "properties": {
+          "centers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DonationCenterResponseDto"
+            }
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DonationMovementResponseDto"
+            }
+          }
+        },
+        "required": [
+          "centers",
+          "movements"
+        ]
+      },
+      "LogisticsTaskKind": {
+        "type": "string",
+        "enum": [
+          "KITCHEN",
+          "COLLECTION",
+          "DELIVERIES",
+          "TANKER_DRIVER",
+          "FUEL",
+          "OTHER"
+        ]
+      },
+      "TaskRequirementResponseDto": {
+        "type": "object",
+        "properties": {
+          "licenseClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "specialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "LogisticsTaskMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "hours": {
+            "type": "number",
+            "description": "From «Llegué» to «Terminé» (or now), with one decimal"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "joinedAt",
+          "arrivedAt",
+          "finishedAt",
+          "hours"
+        ]
+      },
+      "LogisticsTaskResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "string",
+            "example": "1234",
+            "description": "S-<number> in a drill"
+          },
+          "incidentTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsTaskKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Cocina"
+          },
+          "slots": {
+            "type": "number"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "requirement": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskRequirementResponseDto"
+              }
+            ]
+          },
+          "requirementText": {
+            "type": "string",
+            "nullable": true,
+            "example": "licencia clase F"
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsTaskMemberResponseDto"
+            }
+          },
+          "openSlots": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incidentNumber",
+          "incidentTitle",
+          "kind",
+          "title",
+          "slots",
+          "startsAt",
+          "endsAt",
+          "requirement",
+          "requirementText",
+          "notify",
+          "closedAt",
+          "members",
+          "openSlots"
+        ]
+      },
+      "LogisticsRequesterKind": {
+        "type": "string",
+        "enum": [
+          "OFFICER",
+          "SECTOR_LEADER",
+          "VEHICLE_TABLET",
+          "EXTERNAL_UNIT",
+          "DISPATCH_CENTER"
+        ]
+      },
+      "LogisticsInstitutionResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "LogisticsRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequestKind"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupplyTargetKind"
+              }
+            ]
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "externalUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "people": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "example": "B · Sector Sur"
+          },
+          "requestedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequesterKind"
+              }
+            ]
+          },
+          "requestedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequestStatus"
+              }
+            ]
+          },
+          "institution": {
+            "nullable": true,
+            "description": "Another institution manages it: «Pedir a Municipalidad de Lanco»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsInstitutionResponseDto"
+              }
+            ]
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "quantity",
+          "note",
+          "targetKind",
+          "dispatchId",
+          "externalUnitId",
+          "sectorId",
+          "people",
+          "label",
+          "requestedBy",
+          "requestedByName",
+          "status",
+          "institution",
+          "requestedAt",
+          "updatedAt"
+        ]
+      },
+      "LogisticsAlertKind": {
+        "type": "string",
+        "enum": [
+          "FOOD_OVERDUE",
+          "HYDRATION_OVERDUE",
+          "WATER_SHORTAGE",
+          "LOW_STOCK",
+          "LOW_FUEL_VEHICLE",
+          "TASK_UNFILLED"
+        ]
+      },
+      "LogisticsAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsAlertKind"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "B-3 lleva 4 h 20 min sin comer"
+          },
+          "key": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "key"
+        ]
+      },
+      "LogisticsResponseDto": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "description": "FULL: who has the logistics; LIMITED: a sector leader or a firefighter with a task",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsView"
+              }
+            ]
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "The emergency is closed"
+          },
+          "settings": {
+            "description": "Frozen in the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSettingsResponseDto"
+              }
+            ]
+          },
+          "chief": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsChiefResponseDto"
+              }
+            ]
+          },
+          "water": {
+            "$ref": "#/components/schemas/LogisticsWaterResponseDto"
+          },
+          "supply": {
+            "$ref": "#/components/schemas/LogisticsSupplyResponseDto"
+          },
+          "fuel": {
+            "$ref": "#/components/schemas/LogisticsFuelResponseDto"
+          },
+          "material": {
+            "$ref": "#/components/schemas/LogisticsMaterialResponseDto"
+          },
+          "donations": {
+            "$ref": "#/components/schemas/LogisticsDonationsResponseDto"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsRequestResponseDto"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsAlertResponseDto"
+            }
+          }
+        },
+        "required": [
+          "view",
+          "incidentId",
+          "frozen",
+          "settings",
+          "chief",
+          "water",
+          "supply",
+          "fuel",
+          "material",
+          "donations",
+          "tasks",
+          "requests",
+          "alerts"
+        ]
+      },
+      "LogisticsEventType": {
+        "type": "string",
+        "enum": [
+          "LOGISTICS_CHIEF_SET",
+          "WATER_POINT_SET",
+          "WATER_POINT_CLOSED",
+          "TANKER_SET",
+          "WATER_NEED_SET",
+          "TANKER_CYCLE_MARKED",
+          "SUPPLY_DELIVERED",
+          "SUPPLY_RECEIVED",
+          "STOCK_THRESHOLD_SET",
+          "LOGISTICS_REQUESTED",
+          "LOGISTICS_REQUEST_STATUS_SET",
+          "FUEL_LOADED",
+          "MATERIAL_REPORTED",
+          "DONATION_CENTER_ACTIVATED",
+          "DONATION_RECEIVED",
+          "DONATION_DELIVERED",
+          "DONATION_REMAINDER",
+          "LOGISTICS_TASK_SAVED",
+          "LOGISTICS_TASK_CLOSED",
+          "LOGISTICS_TASK_MEMBER_SET"
+        ]
+      },
+      "WaterPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Required for a point of this emergency only"
+          },
+          "waterSourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A water source of the fire department (contract 52)"
+          },
+          "hydrantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A hydrant (contract 20)"
+          },
+          "latitude": {
+            "type": "number",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "LogisticsTargetRequestDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A dispatch of the emergency (its vehicle)"
+          },
+          "externalUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An external unit (contract 53)"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A sector (contract 53)"
+          },
+          "qr": {
+            "type": "string",
+            "nullable": true,
+            "description": "SUPPLY_DELIVERED: the QR read (GERAB-V:… of the vehicle, contract 15, or the url /u/{token} of the page of an external unit)"
+          },
+          "people": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Puesto de mando",
+            "description": "Loose people (no team)"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "FUEL_LOADED: a vehicle of the fire department"
+          },
+          "equipmentUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "FUEL_LOADED: a piece (contract 50) of an item that uses fuel"
+          },
+          "stock": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "FUEL_LOADED: to the jerrycans of the emergency"
+          },
+          "commandPost": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "DONATION_DELIVERED: to the command post"
+          },
+          "community": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Albergue Escuela Lanco",
+            "description": "DONATION_DELIVERED: a place of the community (never a person)"
+          }
+        }
+      },
+      "LogisticsSource": {
+        "type": "string",
+        "enum": [
+          "FIRE_DEPARTMENT",
+          "MUNICIPALITY",
+          "DONATION",
+          "OTHER",
+          "AGREEMENT_STATION"
+        ],
+        "description": "SupplySource (FIRE_DEPARTMENT, MUNICIPALITY, DONATION, OTHER) or, in FUEL_LOADED, FuelSource (FIRE_DEPARTMENT, MUNICIPALITY, DONATION, AGREEMENT_STATION)"
+      },
+      "MaterialFromRequestDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "DonationCenterInputRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Gimnasio municipal"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "DonationRemainderRequestDto": {
+        "type": "object",
+        "properties": {
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "To the stock of this station (contract 50), with equipmentItemId"
+          },
+          "equipmentItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An item of the catalog tracked by quantity"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "description": "Without a station: a remnant with this note"
+          }
+        }
+      },
+      "TaskRequirementRequestDto": {
+        "type": "object",
+        "properties": {
+          "licenseClass": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5,
+            "example": "F",
+            "description": "The class of the driver license (firefighters.license_class)"
+          },
+          "specialtyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A specialty valid today (contract 16)"
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A course of the catalog valid today (contract 48)"
+          }
+        }
+      },
+      "LogisticsTaskRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client; the same id edits it"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsTaskKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Cocina"
+          },
+          "slots": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "requirement": {
+            "nullable": true,
+            "description": "One requirement at most",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskRequirementRequestDto"
+              }
+            ]
+          },
+          "notify": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Push TASK_OPEN to the available firefighters (only when it is created)"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "slots"
+        ]
+      },
+      "LogisticsTaskMemberAction": {
+        "type": "string",
+        "enum": [
+          "REMOVED",
+          "ARRIVED",
+          "FINISHED"
+        ],
+        "description": "LOGISTICS_TASK_MEMBER_SET"
+      },
+      "LogisticsFieldsRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "LOGISTICS_CHIEF_SET (null: nobody) and LOGISTICS_TASK_MEMBER_SET"
+          },
+          "point": {
+            "nullable": true,
+            "description": "WATER_POINT_SET",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaterPointRequestDto"
+              }
+            ]
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "WATER_POINT_CLOSED and TANKER_CYCLE_MARKED (required in AT_POINT)"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "TANKER_SET and TANKER_CYCLE_MARKED: the tanker (a dispatch)"
+          },
+          "externalUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "TANKER_SET and TANKER_CYCLE_MARKED: the tanker (an external unit)"
+          },
+          "capacityLiters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 500,
+            "maximum": 60000,
+            "description": "TANKER_SET (null: it is no longer a tanker)"
+          },
+          "litersPerHour": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 100,
+            "maximum": 1000000,
+            "description": "WATER_NEED_SET («Se necesitan 20.000 L/h»; null: none)"
+          },
+          "step": {
+            "nullable": true,
+            "description": "TANKER_CYCLE_MARKED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TankerCycleStep"
+              }
+            ]
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "TANKER_CYCLE_MARKED (DELIVERING or EMPTY): the sector it supplies"
+          },
+          "target": {
+            "nullable": true,
+            "description": "SUPPLY_DELIVERED, LOGISTICS_REQUESTED, FUEL_LOADED and DONATION_DELIVERED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsTargetRequestDto"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "nullable": true,
+            "description": "SUPPLY_DELIVERED",
+            "items": {
+              "$ref": "#/components/schemas/SupplyKind"
+            }
+          },
+          "portions": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2000,
+            "description": "SUPPLY_DELIVERED, DONATION_DELIVERED and LOGISTICS_REQUEST_STATUS_SET (DELIVERED)"
+          },
+          "source": {
+            "nullable": true,
+            "description": "SupplySource (FIRE_DEPARTMENT, MUNICIPALITY, DONATION, OTHER) or, in FUEL_LOADED, FuelSource (FIRE_DEPARTMENT, MUNICIPALITY, DONATION, AGREEMENT_STATION)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsSource"
+              }
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Municipalidad de Lanco"
+          },
+          "fromStock": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "SUPPLY_DELIVERED: from the stock of the emergency"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "SUPPLY_DELIVERED and LOGISTICS_REQUEST_STATUS_SET"
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "LOGISTICS_REQUESTED: LogisticsRequestKind; SUPPLY_RECEIVED and STOCK_THRESHOLD_SET: StockKind (FOOD, HYDRATION, FUEL)"
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "description": "LOGISTICS_REQUESTED, SUPPLY_RECEIVED, MATERIAL_REPORTED and DONATION_*"
+          },
+          "below": {
+            "type": "number",
+            "nullable": true,
+            "description": "STOCK_THRESHOLD_SET (null: without minimum)"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280
+          },
+          "status": {
+            "nullable": true,
+            "description": "LOGISTICS_REQUEST_STATUS_SET",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsRequestStatus"
+              }
+            ]
+          },
+          "liters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0.5,
+            "maximum": 1000,
+            "description": "FUEL_LOADED"
+          },
+          "fuelType": {
+            "nullable": true,
+            "description": "FUEL_LOADED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelType"
+              }
+            ]
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "description": "FUEL_LOADED: pesos, only with the source FIRE_DEPARTMENT (a pending expense of the treasury)"
+          },
+          "receiptFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "FUEL_LOADED: a file of POST …/logistics/uploads (RECEIPT)"
+          },
+          "odometerKm": {
+            "type": "number",
+            "nullable": true,
+            "description": "FUEL_LOADED of a vehicle: its odometer (the consumption per 100 km)"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "MATERIAL_REPORTED: a piece (contract 50)"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "MATERIAL_REPORTED by quantity: the item, with quantity and from"
+          },
+          "from": {
+            "nullable": true,
+            "description": "MATERIAL_REPORTED by quantity: the vehicle or the station (default: the vehicle of dispatchId)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaterialFromRequestDto"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "MATERIAL_REPORTED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaterialReportReason"
+              }
+            ]
+          },
+          "photoFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "MATERIAL_REPORTED: a file of POST …/logistics/uploads (PHOTO)"
+          },
+          "centerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "DONATION_*: the collection center"
+          },
+          "center": {
+            "nullable": true,
+            "description": "DONATION_CENTER_ACTIVATED: a center of this emergency only",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DonationCenterInputRequestDto"
+              }
+            ]
+          },
+          "movementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "DONATION_RECEIVED and DONATION_DELIVERED (default: the id of the event)"
+          },
+          "category": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DonationCategory"
+              }
+            ]
+          },
+          "item": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "example": "Agua mineral 1,5 L"
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "example": "botellas"
+          },
+          "donorName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "DONATION_RECEIVED: only a name (default «Anónimo»)"
+          },
+          "supplyKinds": {
+            "type": "array",
+            "nullable": true,
+            "description": "DONATION_DELIVERED as food or hydration (with portions): also a delivery",
+            "items": {
+              "$ref": "#/components/schemas/SupplyKind"
+            }
+          },
+          "to": {
+            "nullable": true,
+            "description": "DONATION_REMAINDER",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DonationRemainderRequestDto"
+              }
+            ]
+          },
+          "task": {
+            "nullable": true,
+            "description": "LOGISTICS_TASK_SAVED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsTaskRequestDto"
+              }
+            ]
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "LOGISTICS_TASK_CLOSED and LOGISTICS_TASK_MEMBER_SET"
+          },
+          "action": {
+            "nullable": true,
+            "description": "LOGISTICS_TASK_MEMBER_SET",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsTaskMemberAction"
+              }
+            ]
+          }
+        }
+      },
+      "LogisticsEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the device: the same id again is DUPLICATE"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time (without signal: when it happened)"
+          },
+          "logistics": {
+            "$ref": "#/components/schemas/LogisticsFieldsRequestDto"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "logistics"
+        ]
+      },
+      "LogisticsEventsRequestDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsEventRequestDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "LogisticsResultStatus": {
+        "type": "string",
+        "enum": [
+          "CREATED",
+          "DUPLICATE",
+          "REJECTED"
+        ]
+      },
+      "LogisticsEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsResultStatus"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "REJECTED: NOT_LOGISTICS, NOT_COMMANDER, NOT_COMMAND_POST, NOT_CONFIRMED, LOGISTICS_MANAGED_EXTERNALLY, WATER_POINT_NOT_FOUND, NOT_A_TANKER, NOT_ENOUGH_STOCK, QR_NOT_IN_INCIDENT, UNIT_NOT_IN_INCIDENT, EXTERNAL_UNIT_NOT_FOUND, SECTOR_NOT_FOUND, REQUEST_NOT_FOUND, TASK_NOT_FOUND, DONATION_CENTER_NOT_FOUND, INVALID_LOGISTICS_FIELDS, INCIDENT_CLOSED, ID_CONFLICT, INVALID_OCCURRED_AT"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsWarning"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "code",
+          "warnings"
+        ]
+      },
+      "LogisticsUploadKind": {
+        "type": "string",
+        "enum": [
+          "RECEIPT",
+          "PHOTO"
+        ]
+      },
+      "LogisticsUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsUploadKind"
+              }
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "PDF or an image"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10485760
+          }
+        },
+        "required": [
+          "kind",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "LogisticsUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "PUT the file here"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "MyLogisticsTasksResponseDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "description": "Open, with a free slot and a requirement it meets",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+            }
+          },
+          "mine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsTaskResponseDto"
+            }
+          }
+        },
+        "required": [
+          "available",
+          "mine"
+        ]
+      },
+      "SectorRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "code"
+        ]
+      },
+      "UnitLogisticsResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LogisticsSettingsResponseDto"
+          },
+          "tanker": {
+            "nullable": true,
+            "description": "Only if it is a tanker",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TankerResponseDto"
+              }
+            ]
+          },
+          "points": {
+            "description": "The active loading points",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaterPointResponseDto"
+            }
+          },
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectorRefResponseDto"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogisticsRequestResponseDto"
+            }
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyDeliveryResponseDto"
+            }
+          },
+          "lastFoodAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastHydrationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentId",
+          "settings",
+          "tanker",
+          "points",
+          "sectors",
+          "requests",
+          "deliveries",
+          "lastFoodAt",
+          "lastHydrationAt"
+        ]
+      },
+      "VehicleTabletLogisticsResponseDto": {
+        "type": "object",
+        "properties": {
+          "commandPost": {
+            "type": "boolean",
+            "description": "The tablet is the command post (contract 33)"
+          },
+          "unit": {
+            "description": "What its vehicle sees: its trip if it is a tanker, the loading points, its requests and deliveries",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnitLogisticsResponseDto"
+              }
+            ]
+          },
+          "panel": {
+            "nullable": true,
+            "description": "The whole panel, only for the command post",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "commandPost",
+          "unit",
+          "panel"
+        ]
+      },
+      "CreateDonationCenterRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client; the same id again: 200 with the same center"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Cuartel Primera Compañía"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "UpdateDonationCenterRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version read (409 STALE_UPDATE)"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "true archives it (not offered anymore), false restores it"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "PendingExpenseStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "ACCEPTED",
+          "DISMISSED"
+        ]
+      },
+      "PendingExpenseResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "treasuryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fuelLoadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "example": 85000
+          },
+          "description": {
+            "type": "string",
+            "example": "Combustible B-3: 80 L de diésel"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The receipt (GET /files/{fileId}/url)"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-05"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PendingExpenseStatus"
+              }
+            ]
+          },
+          "movementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "ACCEPTED: the expense"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "DISMISSED: why"
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "treasuryId",
+          "fuelLoadId",
+          "amount",
+          "description",
+          "fileId",
+          "occurredOn",
+          "status",
+          "movementId",
+          "reason",
+          "decidedBy",
+          "decidedAt",
+          "createdAt"
+        ]
+      },
+      "AcceptPendingExpenseRequestDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account of the treasury of the expense"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A category of expense"
+          },
+          "fundId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Imputed to this fund"
+          }
+        },
+        "required": [
+          "accountId",
+          "categoryId"
+        ]
+      },
+      "DismissPendingExpenseRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "Lo pagó la municipalidad"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "VehicleFuelLoadResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "incidentNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "liters": {
+            "type": "number",
+            "example": 80
+          },
+          "fuelType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelType"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelSource"
+              }
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true
+          },
+          "odometerKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "receiptFileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incidentNumber",
+          "liters",
+          "fuelType",
+          "source",
+          "sourceName",
+          "cost",
+          "odometerKm",
+          "receiptFileId",
+          "occurredAt",
+          "recordedBy"
         ]
       },
       "SetWildfireModeRequestDto": {
@@ -89739,7 +94540,8 @@
           "EXTERNAL_UNIT_RELEASED",
           "RELIEF_NOT_FOUND",
           "NOT_SECTOR_LEADER",
-          "INVALID_TASK_FORCE_FIELDS"
+          "INVALID_TASK_FORCE_FIELDS",
+          "SECTOR_AREA_INVALID"
         ]
       },
       "CommandEventWarningCode": {
@@ -89790,6 +94592,16 @@
             "items": {
               "$ref": "#/components/schemas/CommandEventWarningCode"
             }
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "example": {
+              "reason": "KIND",
+              "markKind": "STAGING",
+              "geometryType": "Polygon"
+            },
+            "description": "SECTOR_AREA_INVALID: { reason (KIND | GEOMETRY | NOT_FOUND | IN_USE), markKind, geometryType }"
           }
         },
         "required": [
@@ -91252,6 +96064,56 @@
           "sectors"
         ]
       },
+      "ReportMaterialLostResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Tira de 38 mm"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaterialReportReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "reason"
+        ]
+      },
+      "ReportLogisticsResponseDto": {
+        "type": "object",
+        "properties": {
+          "waterLiters": {
+            "type": "number"
+          },
+          "portions": {
+            "type": "number"
+          },
+          "fuelLiters": {
+            "type": "number"
+          },
+          "materialLost": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMaterialLostResponseDto"
+            }
+          }
+        },
+        "required": [
+          "waterLiters",
+          "portions",
+          "fuelLiters",
+          "materialLost"
+        ]
+      },
       "IncidentReportContentResponseDto": {
         "type": "object",
         "properties": {
@@ -91363,6 +96225,15 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReportTaskForceResponseDto"
+              }
+            ]
+          },
+          "logistics": {
+            "nullable": true,
+            "description": "Contract 54: liters of water delivered, portions, liters of fuel and the material lost (null without them; absent in the reports signed before)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportLogisticsResponseDto"
               }
             ]
           }
@@ -93134,7 +98005,27 @@
           "EXTERNAL_UNIT_STATUS_SET",
           "EXTERNAL_UNIT_CONFIRMED",
           "EXTERNAL_UNIT_DECLINED",
-          "OPERATIONAL_PERIOD_SET"
+          "OPERATIONAL_PERIOD_SET",
+          "LOGISTICS_CHIEF_SET",
+          "WATER_POINT_SET",
+          "WATER_POINT_CLOSED",
+          "TANKER_SET",
+          "WATER_NEED_SET",
+          "TANKER_CYCLE_MARKED",
+          "SUPPLY_DELIVERED",
+          "SUPPLY_RECEIVED",
+          "STOCK_THRESHOLD_SET",
+          "LOGISTICS_REQUESTED",
+          "LOGISTICS_REQUEST_STATUS_SET",
+          "FUEL_LOADED",
+          "MATERIAL_REPORTED",
+          "DONATION_CENTER_ACTIVATED",
+          "DONATION_RECEIVED",
+          "DONATION_DELIVERED",
+          "DONATION_REMAINDER",
+          "LOGISTICS_TASK_SAVED",
+          "LOGISTICS_TASK_CLOSED",
+          "LOGISTICS_TASK_MEMBER_SET"
         ]
       },
       "CrewInputRequestDto": {
@@ -93289,7 +98180,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet). Required, except in HYDRANT_STATUS_REPORTED and AED_STATUS_REPORTED (at rest: without a line in a log)"
+            "description": "The dispatch of this vehicle (SELF_DEPART: generated by the tablet). Required, except in HYDRANT_STATUS_REPORTED, AED_STATUS_REPORTED and FUEL_LOADED (at rest: without a line in a log)"
           },
           "reportedBy": {
             "type": "string",
@@ -93653,6 +98544,14 @@
               }
             ]
           },
+          "logistics": {
+            "description": "Contract 54 · the events of the logistics: any tablet TANKER_CYCLE_MARKED (its own vehicle, if it is a tanker), LOGISTICS_REQUESTED (for its vehicle), FUEL_LOADED (its vehicle, also at rest) and MATERIAL_REPORTED (its vehicle or its crew); the command post, all of them. The data of the event",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogisticsFieldsRequestDto"
+              }
+            ]
+          },
           "externalUnitIds": {
             "maxItems": 10,
             "description": "Contract 53 · MAYDAY_DECLARED and MAYDAY_UPDATED: the external units named",
@@ -93732,7 +98631,8 @@
           "RELIEF_NOT_FOUND",
           "NOT_SECTOR_LEADER",
           "NOT_COMMANDER",
-          "INVALID_TASK_FORCE_FIELDS"
+          "INVALID_TASK_FORCE_FIELDS",
+          "SECTOR_AREA_INVALID"
         ],
         "description": "With REJECTED"
       },
@@ -93806,7 +98706,7 @@
             "example": {
               "dispatchId": "…"
             },
-            "description": "VEHICLE_ALREADY_DISPATCHED: { dispatchId } to use in the queued events"
+            "description": "VEHICLE_ALREADY_DISPATCHED: { dispatchId } to use in the queued events; SECTOR_AREA_INVALID: { reason, markKind, geometryType }"
           }
         },
         "required": [
@@ -94649,6 +99549,10 @@
               "$ref": "#/components/schemas/EquipmentRequiredFor"
             }
           },
+          "usesFuel": {
+            "type": "boolean",
+            "description": "Contract 54: it uses fuel (a motor pump, a chainsaw, a generator): its pieces take fuel loads"
+          },
           "version": {
             "type": "number",
             "description": "For 409 STALE_UPDATE (PATCH with version)"
@@ -94668,6 +99572,7 @@
           "sizeSet",
           "basic",
           "requiredFor",
+          "usesFuel",
           "version"
         ]
       },
@@ -94739,6 +99644,10 @@
             "items": {
               "$ref": "#/components/schemas/EquipmentRequiredFor"
             }
+          },
+          "usesFuel": {
+            "type": "boolean",
+            "description": "Contract 54: it uses fuel (a motor pump, a chainsaw, a generator)"
           }
         },
         "required": [
@@ -94814,6 +99723,10 @@
           "version": {
             "type": "number",
             "description": "Contract 50: with it, 409 STALE_UPDATE if someone else changed the item"
+          },
+          "usesFuel": {
+            "type": "boolean",
+            "description": "Contract 54: it uses fuel (a motor pump, a chainsaw, a generator)"
           }
         }
       },
@@ -96669,6 +101582,17 @@
                 "$ref": "#/components/schemas/NextMaintenanceResponseDto"
               }
             ]
+          },
+          "fuelConsumptionPer100Km": {
+            "type": "number",
+            "nullable": true,
+            "example": 32.5,
+            "description": "Contract 54: liters per 100 km with the odometer of the fuel loads of the last 12 months"
+          },
+          "lastFuelLoadAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -96677,7 +101601,9 @@
           "fuelLevel",
           "departuresThisMonth",
           "kmThisMonth",
-          "nextMaintenance"
+          "nextMaintenance",
+          "fuelConsumptionPer100Km",
+          "lastFuelLoadAt"
         ]
       },
       "DeparturesByMonthResponseDto": {
