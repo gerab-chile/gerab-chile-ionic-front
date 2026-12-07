@@ -8,6 +8,9 @@
 <!-- T-065 · contrato 40: la franja de contingencia y el llamado general. -->
 <app-home-contingency [contingency]="store.$company()?.contingency ?? null" [call]="store.$company()?.generalCall ?? null" (responded)="store.refresh()" />
 
+<!-- T-137 · contrato 55: «¿Puedes estar disponible mañana?» con «Sí, puedo» y «No puedo». -->
+<app-my-wildfire-availability />
+
 @for (search of $searches(); track search.incidentId) {
   <a app-button size="lg" class="@2xl:col-span-2" [routerLink]="['/my-searches', search.incidentId]">
     <app-icon name="user-search" [size]="22" />
@@ -51,6 +54,11 @@
     }
   </nav>
 </div>
+
+<!-- T-137 · contrato 55: el riesgo forestal de hoy y mañana con la guardia preventiva, para la comandancia. -->
+@if ($command()) {
+  <app-fire-risk-card command />
+}
 
 <!-- T-068 · contrato 42: mi guardia nocturna, los pedidos de cobertura y las noches con cupo. -->
 <app-home-night-guard />

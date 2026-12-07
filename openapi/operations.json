@@ -2729,7 +2729,7 @@
             }
           },
           "404": {
-            "description": "preliminaryTypeId or a vehicle does not exist (or is of another fire department)",
+            "description": "preliminaryTypeId or a vehicle does not exist (or is of another fire department); HOTSPOT_ALERT_NOT_FOUND (contract 55)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2739,7 +2739,7 @@
             }
           },
           "409": {
-            "description": "ID_CONFLICT: the id is used by another fire department. DRILL_MISMATCH { preAlertIsDrill } (contract 28): isDrill is not the one of the pre-alert with the same id",
+            "description": "ID_CONFLICT: the id is used by another fire department. HOTSPOT_ALERT_CLOSED (contract 55): the prealert is not open. DRILL_MISMATCH { preAlertIsDrill } (contract 28): isDrill is not the one of the pre-alert with the same id",
             "content": {
               "application/json": {
                 "schema": {
@@ -17813,6 +17813,2163 @@
           "reports:see",
           "tenant-settings:manage",
           "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/wildfire-prealert": {
+      "get": {
+        "description": "Contract 55. The watched communes (by default, one per commune with a station), the wildland companies, the preventive guard, the hotspots, the suggested type and the phone of CONAF. version 0: never saved.",
+        "operationId": "findTenantWildfirePrealertSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrealertSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_PREALERT_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The settings of the prealert of wildfires",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 55. The whole settings with the version read (409 STALE_PREALERT_SETTINGS with the current in details.current); 400 INVALID_PREALERT_SETTINGS. With history. wildfire-prealert.updated { part: SETTINGS }.",
+        "operationId": "updateTenantWildfirePrealertSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrealertSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrealertSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_PREALERT_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the settings of the prealert",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/wildfire-prealert/changes": {
+      "get": {
+        "description": "Contract 55. The last 50 changes, newest first.",
+        "operationId": "findTenantWildfirePrealertSettingChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrealertSettingsChangeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of the settings of the prealert",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/risk": {
+      "get": {
+        "description": "Contract 55. The rule 30-30-30 by watched commune, computed at 06:00 (today) and 18:00 (tomorrow) in the hour of the fire department: the level, the peak hour with its figures, the maxima and the conditions met. Without data: null and status UNAVAILABLE (never NORMAL). With If-None-Match: 304. Ask again after wildfire-prealert.updated { part: RISK }.",
+        "operationId": "findWildfirePrealertRisk",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The fire risk of today and tomorrow",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/guards": {
+      "get": {
+        "description": "Contract 55. Today and tomorrow by default: suggested (by the risk), active or dismissed, with the answers of the availability by company and, within the hours, who is at the station and how many are missing.",
+        "operationId": "findAllWildfirePreventiveGuards",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Today by default",
+            "schema": {
+              "example": "2027-01-15",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Tomorrow by default",
+            "schema": {
+              "example": "2027-01-16",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreventiveGuardResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The preventive guards",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "post": {
+        "description": "Contract 55. Active at once, with the push to the captains (night-guard:manage) of each company. Idempotent by id. 409 GUARD_EXISTS if that day has one suggested or active.",
+        "operationId": "createWildfirePreventiveGuard",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGuardRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreventiveGuardResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreventiveGuardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GUARD_EXISTS (details.guardId) · GUARD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A preventive guard without a suggestion",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/guards/{id}/activation": {
+      "post": {
+        "description": "Contract 55. Activates the suggested guard (or changes the active one) with its hours, its companies and their minimum, with the version (409 STALE_UPDATE). Push to the captains of each company once. A position of a company: only its companies (403 OUT_OF_SCOPE).",
+        "operationId": "createWildfirePreventiveGuardActivation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardActivationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreventiveGuardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GUARD_EXISTS (details.guardId) · GUARD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Activar guardia preventiva»",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/guards/{id}/dismissal": {
+      "post": {
+        "description": "Contract 55. Dismisses the guard with an optional reason (idempotent). It stays in the history.",
+        "operationId": "createWildfirePreventiveGuardDismissal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardDismissalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreventiveGuardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "GUARD_EXISTS (details.guardId) · GUARD_CLOSED · STALE_UPDATE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Ahora no»",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/availability-requests": {
+      "get": {
+        "description": "Contract 55. By company and day, with the count («2.ª: 5 sí · 2 no · 8 sin responder») and the list frozen when asked.",
+        "operationId": "findAllWildfireAvailabilityRequests",
+        "parameters": [
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Without it: today and later",
+            "schema": {
+              "example": "2027-01-16",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvailabilityRequestResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The requests of availability",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "post": {
+        "description": "Contract 55. To the active firefighters of a company with an account and without a leave that day (the list is frozen), with the push and its actions «Sí, puedo» / «No puedo». Once per day and company (409 ALREADY_REQUESTED). Idempotent by id.",
+        "operationId": "createWildfireAvailabilityRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAvailabilityRequestRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityRequestResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_REQUESTED (details.requestId) · AVAILABILITY_REQUEST_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Pedir disponibilidad»",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/me/wildfire-availability-requests": {
+      "get": {
+        "description": "Contract 55. The ones of today and later where the firefighter is in the list: «Mañana hay riesgo extremo. ¿Puedes estar disponible de 12:00 a 20:00?».",
+        "operationId": "findAllMyWildfireAvailabilityRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyAvailabilityRequestResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My requests of availability",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/wildfire-availability-requests/{id}": {
+      "put": {
+        "description": "Contract 55. It can change until the start (409 AVAILABILITY_REQUEST_CLOSED). Who is not in the list: 404.",
+        "operationId": "updateMyWildfireAvailabilityRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityAnswerRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAvailabilityRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AVAILABILITY_REQUEST_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Sí, puedo» / «No puedo»",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/hotspot-alerts": {
+      "get": {
+        "description": "Contract 55. The hotspots of NASA FIRMS at the distance of the settings or less of an interface zone or a station, grouped (1 km and 12 hours), with the nearest place, «Puede ser la emergencia N° 245» and the phone of CONAF. status UNAVAILABLE when the satellites did not answer (never «sin focos»).",
+        "operationId": "findAllWildfireHotspotAlerts",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "OPEN by default; ALL: the last ones since",
+            "schema": {
+              "$ref": "#/components/schemas/HotspotAlertsFilter"
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "in": "query",
+            "description": "With ALL: 72 hours ago by default",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotspotAlertsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The prealerts of hotspots",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/hotspot-alerts/{id}": {
+      "get": {
+        "description": "Contract 55. With its log (created, hotspots added, CONAF, linked, dismissed, expired).",
+        "operationId": "findWildfireHotspotAlert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotspotAlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A prealert of a hotspot",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/hotspots": {
+      "get": {
+        "description": "Contract 55. The hotspots kept (20 km or less of a station or a zone) of the last hours (24 by default, up to 72), with their prealert.",
+        "operationId": "findAllWildfireHotspots",
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 72,
+              "example": 24,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HotspotResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The hotspots (layer of the map)",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/hotspot-alerts/{id}/dismissal": {
+      "post": {
+        "description": "Contract 55. With its reason (OTHER with a text). 409 HOTSPOT_ALERT_CLOSED.",
+        "operationId": "createWildfireHotspotAlertDismissal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HotspotDismissalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotspotAlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HOTSPOT_ALERT_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Descartar» a prealert",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/hotspot-alerts/{id}/conaf-notice": {
+      "post": {
+        "description": "Contract 55. The record that CONAF was called (once; it does not close the prealert).",
+        "operationId": "createWildfireHotspotAlertConafNotice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotspotAlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HOTSPOT_ALERT_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Avisé a CONAF»",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/wildfire-prealert/hotspot-alerts/{id}/incident-link": {
+      "post": {
+        "description": "Contract 55. «Ya se atiende» with an emergency that exists (LINKED). To create one from the prealert: POST /incidents with hotspotAlertId.",
+        "operationId": "createWildfireHotspotAlertIncidentLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HotspotIncidentLinkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotspotAlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HOTSPOT_ALERT_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join a prealert to an emergency",
+        "tags": [
+          "Wildfire prealert"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/interface-zones": {
+      "get": {
+        "description": "Contract 55. The permanent layer of the fire department (with its area and the counts of its pre-plan); near=lat,lng with radiusM: the nearest first. With If-None-Match: 304. Ask again after interface-zones.updated.",
+        "operationId": "findAllInterfaceZones",
+        "parameters": [
+          {
+            "name": "near",
+            "required": false,
+            "in": "query",
+            "description": "lat,lng: the zones at radiusM or less, the nearest first",
+            "schema": {
+              "example": "-39.64,-72.33",
+              "type": "string"
+            }
+          },
+          {
+            "name": "radiusM",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50000,
+              "example": 5000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "description": "true: only the archived ones",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InterfaceZoneSummaryResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The interface zones",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "post": {
+        "description": "Contract 55. With its area (Polygon or MultiPolygon, without crossings; 422 INTERFACE_ZONE_INVALID with details.reason) and its pre-plan (every point at 5 km or less). Idempotent by id.",
+        "operationId": "createInterfaceZone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInterfaceZoneRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_INTERFACE_ZONE (details.current) · ID_CONFLICT · INTERFACE_ZONE_ARCHIVED · INTERFACE_ZONE_TOO_MANY_FILES",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INTERFACE_ZONE_INVALID (details.reason)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A new interface zone",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/interface-zones/{id}": {
+      "get": {
+        "description": "Contract 55. With its pre-plan (accesses, gates with a key, contacts, evacuation routes, meeting points, water sources, notes) and its files with a signed URL.",
+        "operationId": "findInterfaceZone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An interface zone",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "patch": {
+        "description": "Contract 55. The whole zone with the version read (409 STALE_INTERFACE_ZONE with the current in details.current).",
+        "operationId": "updateInterfaceZone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInterfaceZoneRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_INTERFACE_ZONE (details.current) · ID_CONFLICT · INTERFACE_ZONE_ARCHIVED · INTERFACE_ZONE_TOO_MANY_FILES",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INTERFACE_ZONE_INVALID (details.reason)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an interface zone",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      },
+      "delete": {
+        "description": "Contract 55. Archived, never deleted (idempotent); out of the layer, the emergencies and the hotspots.",
+        "operationId": "deleteInterfaceZone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_INTERFACE_ZONE (details.current) · ID_CONFLICT · INTERFACE_ZONE_ARCHIVED · INTERFACE_ZONE_TOO_MANY_FILES",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive an interface zone",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/interface-zones/{id}/restore": {
+      "post": {
+        "description": "Contract 55. Back to the layer (idempotent).",
+        "operationId": "createInterfaceZoneRestoration",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_INTERFACE_ZONE (details.current) · ID_CONFLICT · INTERFACE_ZONE_ARCHIVED · INTERFACE_ZONE_TOO_MANY_FILES",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore an interface zone",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/interface-zones/{id}/files": {
+      "post": {
+        "description": "Contract 55. A presigned URL in the signed folder interface_zone_files (PDF or image, 20 MB, up to 20 files); then the confirmation.",
+        "operationId": "createInterfaceZoneFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInterfaceZoneFileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneFileUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_INTERFACE_ZONE (details.current) · ID_CONFLICT · INTERFACE_ZONE_ARCHIVED · INTERFACE_ZONE_TOO_MANY_FILES",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a file of the pre-plan",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/interface-zones/{id}/files/{fileId}/confirmation": {
+      "post": {
+        "description": "Contract 55. Checks the upload and the file enters the zone (idempotent).",
+        "operationId": "createInterfaceZoneFileConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfaceZoneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `premises:manage` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_INTERFACE_ZONE (details.current) · ID_CONFLICT · INTERFACE_ZONE_ARCHIVED · INTERFACE_ZONE_TOO_MANY_FILES",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm a file of the pre-plan",
+        "tags": [
+          "Interface zones"
+        ],
+        "x-required-permissions": [
+          "premises:manage",
+          "tenant-settings:manage"
         ]
       }
     },
@@ -46059,6 +48216,14 @@
       "description": ""
     },
     {
+      "name": "Wildfire prealert",
+      "description": ""
+    },
+    {
+      "name": "Interface zones",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -50336,6 +52501,11 @@
             "items": {
               "$ref": "#/components/schemas/NewMissingPersonRequestDto"
             }
+          },
+          "hotspotAlertId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Contract 55: «Crear emergencia aquí» from a prealert of a hotspot (OPEN; it becomes LINKED with this emergency). 409 HOTSPOT_ALERT_CLOSED, 404 HOTSPOT_ALERT_NOT_FOUND"
           }
         },
         "required": [
@@ -56096,6 +58266,71 @@
           "frozenAt"
         ]
       },
+      "InterfaceZoneKind": {
+        "type": "string",
+        "enum": [
+          "POPULATION",
+          "CRITICAL_SITE",
+          "OTHER"
+        ]
+      },
+      "IncidentInterfaceZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneKind"
+              }
+            ]
+          },
+          "distanceM": {
+            "type": "number",
+            "description": "0: the emergency is inside"
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "accesses": {
+            "type": "number"
+          },
+          "gates": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string",
+            "example": "Zona de interfaz Villa Los Pinos: 2 accesos · 1 portón con llave · 3 contactos"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "distanceM",
+          "homes",
+          "people",
+          "accesses",
+          "gates",
+          "contacts",
+          "summary"
+        ]
+      },
       "MissingPersonPhotoResponseDto": {
         "type": "object",
         "properties": {
@@ -56810,6 +59045,13 @@
               }
             ]
           },
+          "interfaceZones": {
+            "description": "Contract 55: the interface zones that contain the point or at the distance of risk of the contract 52 (up to 3); the pre-plan in the tactical map",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentInterfaceZoneResponseDto"
+            }
+          },
           "maydays": {
             "description": "Contract 36: the MAYDAYs of the emergency (active and over, the newest first)",
             "type": "array",
@@ -56895,6 +59137,7 @@
           "nearbyHydrants",
           "nearbyAeds",
           "attackCard",
+          "interfaceZones",
           "maydays",
           "missingPersons",
           "searchSummary",
@@ -60555,6 +62798,82 @@
           "registeredBy"
         ]
       },
+      "PreventiveGuardTodayCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "atStation": {
+            "type": "number",
+            "nullable": true,
+            "description": "Within the hours: the people of the company at its station (the kiosk)"
+          },
+          "missing": {
+            "type": "number",
+            "nullable": true,
+            "description": "Within the hours: minimum minus atStation (0 or more)"
+          },
+          "yes": {
+            "type": "number",
+            "description": "«Sí, puedo» of the request of availability of the day"
+          }
+        },
+        "required": [
+          "companyId",
+          "name",
+          "minimum",
+          "atStation",
+          "missing",
+          "yes"
+        ]
+      },
+      "PreventiveGuardTodayResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "example": "2027-01-16"
+          },
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "inProgress": {
+            "type": "boolean",
+            "description": "Now is within its hours"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreventiveGuardTodayCompanyResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "from",
+          "to",
+          "inProgress",
+          "companies"
+        ]
+      },
       "AvailabilityBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -60588,6 +62907,15 @@
             "items": {
               "$ref": "#/components/schemas/NightGuardSummaryResponseDto"
             }
+          },
+          "preventiveGuard": {
+            "nullable": true,
+            "description": "Contract 55: the active preventive guard of today («Guardia preventiva · faltan 2 en la 5.ª»), or null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreventiveGuardTodayResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -60596,7 +62924,8 @@
           "totals",
           "companies",
           "reports",
-          "nightGuards"
+          "nightGuards",
+          "preventiveGuard"
         ]
       },
       "ReceivedReportSource": {
@@ -60815,7 +63144,9 @@
           "water-sources.updated",
           "task-force.updated",
           "task-force.check-in",
-          "logistics.updated"
+          "logistics.updated",
+          "wildfire-prealert.updated",
+          "interface-zones.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -63966,6 +66297,275 @@
           "connectedAt"
         ]
       },
+      "ZonePointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.64
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.33
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "ZoneAccessResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/ZonePointResponseDto"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxWeightTons": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "point",
+          "note",
+          "maxWeightTons"
+        ]
+      },
+      "ZoneGateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/ZonePointResponseDto"
+          },
+          "keyHolder": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "point",
+          "keyHolder",
+          "phone",
+          "note"
+        ]
+      },
+      "ZoneContactResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "phone"
+        ]
+      },
+      "InterfaceZoneLineType": {
+        "type": "string",
+        "enum": [
+          "LineString"
+        ]
+      },
+      "ZoneLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneLineType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "ZoneRouteResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "line": {
+            "$ref": "#/components/schemas/ZoneLineResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "line"
+        ]
+      },
+      "ZoneMeetingPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/ZonePointResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "point"
+        ]
+      },
+      "TacticalInterfaceZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneKind"
+              }
+            ]
+          },
+          "distanceM": {
+            "type": "number",
+            "description": "0: the emergency is inside"
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "example": "Zona de interfaz Villa Los Pinos: 2 accesos · 1 portón con llave · 3 contactos"
+          },
+          "area": {
+            "$ref": "#/components/schemas/TacticalGeometryResponseDto"
+          },
+          "accesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneAccessResponseDto"
+            }
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneGateResponseDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneContactResponseDto"
+            }
+          },
+          "evacuationRoutes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRouteResponseDto"
+            }
+          },
+          "meetingPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneMeetingPointResponseDto"
+            }
+          },
+          "waterSourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "distanceM",
+          "homes",
+          "people",
+          "summary",
+          "area",
+          "accesses",
+          "gates",
+          "contacts",
+          "evacuationRoutes",
+          "meetingPoints",
+          "waterSourceIds",
+          "notes"
+        ]
+      },
       "TacticalMapResponseDto": {
         "type": "object",
         "properties": {
@@ -63996,6 +66596,13 @@
               "$ref": "#/components/schemas/TacticalConnectionResponseDto"
             }
           },
+          "interfaceZones": {
+            "description": "Contract 55: the interface zones that contain the point or at the distance of risk (up to 3): a layer of read only with the pre-plan",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TacticalInterfaceZoneResponseDto"
+            }
+          },
           "frozen": {
             "type": "boolean",
             "description": "true: the emergency is CLOSED, the marks are frozen"
@@ -64012,6 +66619,7 @@
           "marks",
           "wind",
           "connections",
+          "interfaceZones",
           "frozen",
           "updatedAt"
         ]
@@ -74729,6 +77337,2252 @@
           "receiptFileId",
           "occurredAt",
           "recordedBy"
+        ]
+      },
+      "FireRiskLevel": {
+        "type": "string",
+        "enum": [
+          "NORMAL",
+          "HIGH",
+          "EXTREME"
+        ]
+      },
+      "PrealertPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.64
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.33
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "WatchedCommuneResponseDto": {
+        "type": "object",
+        "properties": {
+          "communeId": {
+            "type": "number",
+            "example": 14108
+          },
+          "name": {
+            "type": "string",
+            "example": "Panguipulli"
+          },
+          "point": {
+            "$ref": "#/components/schemas/PrealertPointResponseDto"
+          },
+          "conafPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromStations": {
+            "type": "boolean",
+            "description": "Computed from the stations (the list was never saved)"
+          }
+        },
+        "required": [
+          "communeId",
+          "name",
+          "point",
+          "conafPhone",
+          "fromStations"
+        ]
+      },
+      "PrealertGuardSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "minimumPerCompany": {
+            "type": "number",
+            "example": 6
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "minimumPerCompany"
+        ]
+      },
+      "HotspotPushFrom": {
+        "type": "string",
+        "enum": [
+          "HIGH",
+          "NOMINAL",
+          "LOW",
+          "NEVER"
+        ]
+      },
+      "PrealertHotspotSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "distanceM": {
+            "type": "number",
+            "example": 3000
+          },
+          "commandPushFrom": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotPushFrom"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "distanceM",
+          "commandPushFrom"
+        ]
+      },
+      "SuggestedIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "10-2-5"
+          },
+          "name": {
+            "type": "string",
+            "example": "Interfase (bosque población)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "PrealertSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "riskEnabled": {
+            "type": "boolean"
+          },
+          "alertFromLevel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireRiskLevel"
+              }
+            ]
+          },
+          "communes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatchedCommuneResponseDto"
+            }
+          },
+          "stationsWithoutCommune": {
+            "type": "number",
+            "description": "Stations without a commune or a location: they give no commune"
+          },
+          "wildlandCompanyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "guard": {
+            "$ref": "#/components/schemas/PrealertGuardSettingsResponseDto"
+          },
+          "hotspots": {
+            "$ref": "#/components/schemas/PrealertHotspotSettingsResponseDto"
+          },
+          "suggestedIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "suggestedIncidentType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "conafPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "0: never saved"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "riskEnabled",
+          "alertFromLevel",
+          "communes",
+          "stationsWithoutCommune",
+          "wildlandCompanyIds",
+          "guard",
+          "hotspots",
+          "suggestedIncidentTypeId",
+          "suggestedIncidentType",
+          "conafPhone",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "PrealertAlertFromLevel": {
+        "type": "string",
+        "enum": [
+          "HIGH",
+          "EXTREME"
+        ],
+        "description": "From which level the push and the suggested guard"
+      },
+      "PrealertPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.64
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.33
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "PrealertCommuneRequestDto": {
+        "type": "object",
+        "properties": {
+          "communeId": {
+            "type": "number",
+            "example": 13101,
+            "description": "auth.communes"
+          },
+          "point": {
+            "description": "The point of the forecast (for example, the rural zone)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrealertPointRequestDto"
+              }
+            ]
+          },
+          "conafPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56 63 222 0000",
+            "description": "The CONAF of the zone"
+          }
+        },
+        "required": [
+          "communeId",
+          "point"
+        ]
+      },
+      "PrealertGuardSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "minimumPerCompany": {
+            "type": "number",
+            "example": 6,
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "minimumPerCompany"
+        ]
+      },
+      "PrealertHotspotSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "distanceM": {
+            "type": "number",
+            "example": 3000,
+            "minimum": 1000,
+            "maximum": 10000
+          },
+          "commandPushFrom": {
+            "description": "From which confidence a hotspot also goes to the command",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotPushFrom"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "distanceM",
+          "commandPushFrom"
+        ]
+      },
+      "PrealertSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "riskEnabled": {
+            "type": "boolean"
+          },
+          "alertFromLevel": {
+            "description": "From which level the push and the suggested guard",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrealertAlertFromLevel"
+              }
+            ]
+          },
+          "communes": {
+            "description": "Up to 20; the list saved replaces the one of the stations",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrealertCommuneRequestDto"
+            }
+          },
+          "wildlandCompanyIds": {
+            "description": "The wildland companies (the suggested guard and the request of availability)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "guard": {
+            "$ref": "#/components/schemas/PrealertGuardSettingsRequestDto"
+          },
+          "hotspots": {
+            "$ref": "#/components/schemas/PrealertHotspotSettingsRequestDto"
+          },
+          "suggestedIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The type suggested to create the emergency; null: the one with the code 10-2-5"
+          },
+          "conafPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The CONAF by default (without one of the commune)"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "The version read (0: never saved)"
+          }
+        },
+        "required": [
+          "riskEnabled",
+          "alertFromLevel",
+          "communes",
+          "wildlandCompanyIds",
+          "guard",
+          "hotspots",
+          "suggestedIncidentTypeId",
+          "version"
+        ]
+      },
+      "PrealertSettingsChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "before": {
+            "type": "object",
+            "nullable": true
+          },
+          "after": {
+            "type": "object"
+          },
+          "changedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "before",
+          "after",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "PrealertFeedStatus": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "UNAVAILABLE",
+          "DISABLED"
+        ]
+      },
+      "RiskPeakResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The hour with more conditions met"
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "example": 34
+          },
+          "humidityPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 22
+          },
+          "windKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 38
+          }
+        },
+        "required": [
+          "at",
+          "temperatureC",
+          "humidityPct",
+          "windKmh"
+        ]
+      },
+      "FireRiskCondition": {
+        "type": "string",
+        "enum": [
+          "TEMPERATURE",
+          "HUMIDITY",
+          "WIND"
+        ],
+        "description": "The ones met at the peak"
+      },
+      "RiskDayResponseDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2027-01-16"
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireRiskLevel"
+              }
+            ]
+          },
+          "peak": {
+            "$ref": "#/components/schemas/RiskPeakResponseDto"
+          },
+          "maxTempC": {
+            "type": "number",
+            "nullable": true,
+            "description": "Only to show: the maximum of the day (10:00 to 19:00)"
+          },
+          "minHumidityPct": {
+            "type": "number",
+            "nullable": true
+          },
+          "maxWindKmh": {
+            "type": "number",
+            "nullable": true
+          },
+          "conditions": {
+            "type": "array",
+            "description": "The ones met at the peak",
+            "items": {
+              "$ref": "#/components/schemas/FireRiskCondition"
+            }
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "The last try did not answer: this is the previous calculation"
+          }
+        },
+        "required": [
+          "date",
+          "level",
+          "peak",
+          "maxTempC",
+          "minHumidityPct",
+          "maxWindKmh",
+          "conditions",
+          "computedAt",
+          "stale"
+        ]
+      },
+      "CommuneRiskResponseDto": {
+        "type": "object",
+        "properties": {
+          "communeId": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "today": {
+            "nullable": true,
+            "description": "null: not computed yet (never «Normal» without data)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RiskDayResponseDto"
+              }
+            ]
+          },
+          "tomorrow": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RiskDayResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "communeId",
+          "name",
+          "today",
+          "tomorrow"
+        ]
+      },
+      "RiskResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrealertFeedStatus"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "unavailableSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "«Sin datos del clima desde las 06:00»"
+          },
+          "attribution": {
+            "type": "string",
+            "nullable": true,
+            "example": "Datos del clima: Open-Meteo.com"
+          },
+          "communes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommuneRiskResponseDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "updatedAt",
+          "unavailableSince",
+          "attribution",
+          "communes"
+        ]
+      },
+      "PreventiveGuardStatus": {
+        "type": "string",
+        "enum": [
+          "SUGGESTED",
+          "ACTIVE",
+          "DISMISSED"
+        ]
+      },
+      "GuardCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number",
+            "nullable": true,
+            "example": 5
+          },
+          "minimum": {
+            "type": "number",
+            "example": 6
+          },
+          "yes": {
+            "type": "number",
+            "description": "«Sí, puedo» of the request of the day"
+          },
+          "no": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "atStation": {
+            "type": "number",
+            "nullable": true,
+            "description": "Within the hours: at its station (the kiosk)"
+          },
+          "missing": {
+            "type": "number",
+            "nullable": true,
+            "description": "Within the hours: minimum minus atStation"
+          }
+        },
+        "required": [
+          "companyId",
+          "name",
+          "number",
+          "minimum",
+          "yes",
+          "no",
+          "pending",
+          "atStation",
+          "missing"
+        ]
+      },
+      "GuardCommuneResponseDto": {
+        "type": "object",
+        "properties": {
+          "communeId": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FireRiskLevel"
+              }
+            ]
+          }
+        },
+        "required": [
+          "communeId",
+          "name",
+          "level"
+        ]
+      },
+      "PreventiveGuardResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "example": "2027-01-16"
+          },
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreventiveGuardStatus"
+              }
+            ]
+          },
+          "inProgress": {
+            "type": "boolean",
+            "description": "ACTIVE and now within its hours"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardCompanyResponseDto"
+            }
+          },
+          "communes": {
+            "description": "The communes that suggested it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardCommuneResponseDto"
+            }
+          },
+          "suggestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "dismissReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "from",
+          "to",
+          "status",
+          "inProgress",
+          "companies",
+          "communes",
+          "suggestedAt",
+          "decidedAt",
+          "decidedBy",
+          "dismissReason",
+          "version"
+        ]
+      },
+      "GuardCompanyRequestDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minimum": {
+            "type": "number",
+            "example": 6,
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "companyId",
+          "minimum"
+        ]
+      },
+      "CreateGuardRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the client (again: 200 with the same guard)"
+          },
+          "date": {
+            "type": "string",
+            "example": "2027-01-16"
+          },
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardCompanyRequestDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "from",
+          "to",
+          "companies"
+        ]
+      },
+      "GuardActivationRequestDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardCompanyRequestDto"
+            }
+          },
+          "version": {
+            "type": "number",
+            "description": "The version read (409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "companies",
+          "version"
+        ]
+      },
+      "GuardDismissalRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280
+          }
+        }
+      },
+      "AvailabilityAnswer": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO"
+        ]
+      },
+      "AvailabilityPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "answer": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityAnswer"
+              }
+            ]
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "answer",
+          "answeredAt"
+        ]
+      },
+      "AvailabilityRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "guardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "yes": {
+            "type": "number"
+          },
+          "no": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "people": {
+            "description": "The list frozen when asked",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailabilityPersonResponseDto"
+            }
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requestedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Before the start: the answers can still change"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "from",
+          "to",
+          "companyId",
+          "companyName",
+          "guardId",
+          "yes",
+          "no",
+          "pending",
+          "people",
+          "requestedAt",
+          "requestedBy",
+          "open"
+        ]
+      },
+      "CreateAvailabilityRequestRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the client (again: 200)"
+          },
+          "date": {
+            "type": "string",
+            "example": "2027-01-16"
+          },
+          "from": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "20:00"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The preventive guard of the day"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "from",
+          "to",
+          "companyId"
+        ]
+      },
+      "MyAvailabilityRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "example": "Mañana hay riesgo extremo. ¿Puedes estar disponible de 12:00 a 20:00?"
+          },
+          "answer": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityAnswer"
+              }
+            ]
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "open": {
+            "type": "boolean",
+            "description": "It can still be answered or changed (before the start)"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "from",
+          "to",
+          "companyName",
+          "text",
+          "answer",
+          "answeredAt",
+          "open"
+        ]
+      },
+      "AvailabilityAnswerRequestDto": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "description": "«Sí, puedo» / «No puedo»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AvailabilityAnswer"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "HotspotAlertsFilter": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "ALL"
+        ]
+      },
+      "HotspotAlertStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "LINKED",
+          "DISMISSED",
+          "EXPIRED"
+        ]
+      },
+      "HotspotSource": {
+        "type": "string",
+        "enum": [
+          "VIIRS_SNPP_NRT",
+          "VIIRS_NOAA20_NRT",
+          "VIIRS_NOAA21_NRT",
+          "MODIS_NRT"
+        ]
+      },
+      "HotspotConfidence": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "NOMINAL",
+          "HIGH"
+        ]
+      },
+      "HotspotDetectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotSource"
+              }
+            ]
+          },
+          "satellite": {
+            "type": "string",
+            "nullable": true,
+            "example": "N"
+          },
+          "confidence": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotConfidence"
+              }
+            ]
+          },
+          "frpMw": {
+            "type": "number",
+            "nullable": true,
+            "example": 15.2,
+            "description": "FRP in MW"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The time of the satellite"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "satellite",
+          "confidence",
+          "frpMw",
+          "detectedAt"
+        ]
+      },
+      "HotspotNearestKind": {
+        "type": "string",
+        "enum": [
+          "ZONE",
+          "STATION"
+        ]
+      },
+      "HotspotNearestResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotNearestKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "distanceM": {
+            "type": "number",
+            "example": 1200,
+            "description": "0: inside the zone"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "distanceM"
+        ]
+      },
+      "PossibleIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "example": "245"
+          },
+          "typeCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-2-5"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "typeCode"
+        ]
+      },
+      "HotspotDismissReason": {
+        "type": "string",
+        "enum": [
+          "AUTHORIZED_BURN",
+          "FALSE_POSITIVE",
+          "ALREADY_HANDLED",
+          "OTHER"
+        ]
+      },
+      "HotspotAlertEventKind": {
+        "type": "string",
+        "enum": [
+          "CREATED",
+          "DETECTION_ADDED",
+          "CONAF_NOTIFIED",
+          "LINKED",
+          "DISMISSED",
+          "EXPIRED"
+        ]
+      },
+      "HotspotAlertEventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotAlertEventKind"
+              }
+            ]
+          },
+          "data": {
+            "type": "object",
+            "nullable": true
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "data",
+          "author",
+          "occurredAt"
+        ]
+      },
+      "HotspotAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/PrealertPointResponseDto"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotAlertStatus"
+              }
+            ]
+          },
+          "detections": {
+            "description": "«3 focos»",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HotspotDetectionResponseDto"
+            }
+          },
+          "maxConfidence": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotConfidence"
+              }
+            ]
+          },
+          "maxFrpMw": {
+            "type": "number",
+            "nullable": true
+          },
+          "nearest": {
+            "$ref": "#/components/schemas/HotspotNearestResponseDto"
+          },
+          "possibleIncident": {
+            "nullable": true,
+            "description": "«Puede ser la emergencia N° 245»: open at 1 km or less",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PossibleIncidentResponseDto"
+              }
+            ]
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "LINKED: its emergency"
+          },
+          "conafPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The CONAF of the nearest commune or of the fire department"
+          },
+          "conafNotifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "conafNotifiedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "dismissReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotDismissReason"
+              }
+            ]
+          },
+          "dismissText": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "firstDetectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastDetectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "events": {
+            "description": "Only in the detail: its log",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HotspotAlertEventResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "point",
+          "status",
+          "detections",
+          "maxConfidence",
+          "maxFrpMw",
+          "nearest",
+          "possibleIncident",
+          "incidentId",
+          "conafPhone",
+          "conafNotifiedAt",
+          "conafNotifiedBy",
+          "dismissReason",
+          "dismissText",
+          "decidedAt",
+          "decidedBy",
+          "firstDetectedAt",
+          "lastDetectedAt"
+        ]
+      },
+      "HotspotAlertsResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrealertFeedStatus"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "unavailableSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "«Sin datos satelitales desde las 14:00»"
+          },
+          "attribution": {
+            "type": "string",
+            "nullable": true,
+            "example": "Focos de calor: NASA FIRMS"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HotspotAlertResponseDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "updatedAt",
+          "unavailableSince",
+          "attribution",
+          "alerts"
+        ]
+      },
+      "HotspotResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/PrealertPointResponseDto"
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotSource"
+              }
+            ]
+          },
+          "satellite": {
+            "type": "string",
+            "nullable": true
+          },
+          "confidence": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotConfidence"
+              }
+            ]
+          },
+          "frpMw": {
+            "type": "number",
+            "nullable": true
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "point",
+          "source",
+          "satellite",
+          "confidence",
+          "frpMw",
+          "detectedAt",
+          "alertId"
+        ]
+      },
+      "HotspotDismissalRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HotspotDismissReason"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280,
+            "description": "Required with OTHER"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "HotspotIncidentLinkRequestDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An emergency that exists («Ya se atiende»)"
+          }
+        },
+        "required": [
+          "incidentId"
+        ]
+      },
+      "InterfaceZoneAreaType": {
+        "type": "string",
+        "enum": [
+          "Polygon",
+          "MultiPolygon"
+        ]
+      },
+      "ZoneAreaResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneAreaType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {},
+            "description": "Polygon: [ring]; MultiPolygon: [[ring], …]"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "ZoneCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "accesses": {
+            "type": "number"
+          },
+          "gates": {
+            "type": "number"
+          },
+          "contacts": {
+            "type": "number"
+          },
+          "evacuationRoutes": {
+            "type": "number"
+          },
+          "meetingPoints": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "accesses",
+          "gates",
+          "contacts",
+          "evacuationRoutes",
+          "meetingPoints"
+        ]
+      },
+      "InterfaceZoneSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "communeId": {
+            "type": "number"
+          },
+          "communeName": {
+            "type": "string"
+          },
+          "watched": {
+            "type": "boolean",
+            "description": "Its commune is watched by the prealert"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneKind"
+              }
+            ]
+          },
+          "area": {
+            "$ref": "#/components/schemas/ZoneAreaResponseDto"
+          },
+          "areaSquareMeters": {
+            "type": "number"
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ZoneCountsResponseDto"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "communeId",
+          "communeName",
+          "watched",
+          "kind",
+          "area",
+          "areaSquareMeters",
+          "homes",
+          "people",
+          "counts",
+          "archived",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "ZoneFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL (contract 29)"
+          },
+          "urlExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "name",
+          "contentType",
+          "sizeBytes",
+          "url",
+          "urlExpiresAt",
+          "createdAt"
+        ]
+      },
+      "InterfaceZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "communeId": {
+            "type": "number"
+          },
+          "communeName": {
+            "type": "string"
+          },
+          "watched": {
+            "type": "boolean",
+            "description": "Its commune is watched by the prealert"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneKind"
+              }
+            ]
+          },
+          "area": {
+            "$ref": "#/components/schemas/ZoneAreaResponseDto"
+          },
+          "areaSquareMeters": {
+            "type": "number"
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ZoneCountsResponseDto"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneAccessResponseDto"
+            }
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneGateResponseDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneContactResponseDto"
+            }
+          },
+          "evacuationRoutes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRouteResponseDto"
+            }
+          },
+          "meetingPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneMeetingPointResponseDto"
+            }
+          },
+          "waterSourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneFileResponseDto"
+            }
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "communeId",
+          "communeName",
+          "watched",
+          "kind",
+          "area",
+          "areaSquareMeters",
+          "homes",
+          "people",
+          "counts",
+          "archived",
+          "version",
+          "updatedAt",
+          "accesses",
+          "gates",
+          "contacts",
+          "evacuationRoutes",
+          "meetingPoints",
+          "waterSourceIds",
+          "notes",
+          "files",
+          "updatedBy"
+        ]
+      },
+      "ZoneAreaRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneAreaType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {},
+            "description": "GeoJSON [lng, lat]; checked by the service (422 INTERFACE_ZONE_INVALID)"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "ZonePointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.64
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.33
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "ZoneAccessRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/ZonePointRequestDto"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Puente aguanta 12 t"
+          },
+          "maxWeightTons": {
+            "type": "number",
+            "nullable": true,
+            "example": 12
+          }
+        },
+        "required": [
+          "point"
+        ]
+      },
+      "ZoneGateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/ZonePointRequestDto"
+          },
+          "keyHolder": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who has the key"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "point"
+        ]
+      },
+      "ZoneContactRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true,
+            "example": "Parcelero"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ZoneLineRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneLineType"
+              }
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "description": "GeoJSON [lng, lat], 2 to 100 points"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "ZoneRouteRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "line": {
+            "$ref": "#/components/schemas/ZoneLineRequestDto"
+          }
+        },
+        "required": [
+          "line"
+        ]
+      },
+      "ZoneMeetingPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cancha de la escuela"
+          },
+          "point": {
+            "$ref": "#/components/schemas/ZonePointRequestDto"
+          }
+        },
+        "required": [
+          "name",
+          "point"
+        ]
+      },
+      "CreateInterfaceZoneRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "communeId": {
+            "type": "number",
+            "example": 14108
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneKind"
+              }
+            ]
+          },
+          "area": {
+            "$ref": "#/components/schemas/ZoneAreaRequestDto"
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "accesses": {
+            "description": "For heavy vehicles",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneAccessRequestDto"
+            }
+          },
+          "gates": {
+            "description": "Gates with a key",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneGateRequestDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneContactRequestDto"
+            }
+          },
+          "evacuationRoutes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRouteRequestDto"
+            }
+          },
+          "meetingPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneMeetingPointRequestDto"
+            }
+          },
+          "waterSourceIds": {
+            "description": "The permanent water sources (contract 52)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the client (again: 200 with the same zone)"
+          }
+        },
+        "required": [
+          "name",
+          "communeId",
+          "kind",
+          "area",
+          "id"
+        ]
+      },
+      "UpdateInterfaceZoneRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          },
+          "communeId": {
+            "type": "number",
+            "example": 14108
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceZoneKind"
+              }
+            ]
+          },
+          "area": {
+            "$ref": "#/components/schemas/ZoneAreaRequestDto"
+          },
+          "homes": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "accesses": {
+            "description": "For heavy vehicles",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneAccessRequestDto"
+            }
+          },
+          "gates": {
+            "description": "Gates with a key",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneGateRequestDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneContactRequestDto"
+            }
+          },
+          "evacuationRoutes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRouteRequestDto"
+            }
+          },
+          "meetingPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneMeetingPointRequestDto"
+            }
+          },
+          "waterSourceIds": {
+            "description": "The permanent water sources (contract 52)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "version": {
+            "type": "number",
+            "description": "The version read (409 STALE_INTERFACE_ZONE)"
+          }
+        },
+        "required": [
+          "name",
+          "communeId",
+          "kind",
+          "area",
+          "version"
+        ]
+      },
+      "CreateInterfaceZoneFileRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the client"
+          },
+          "name": {
+            "type": "string",
+            "example": "Plano de accesos.pdf"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/pdf",
+            "description": "PDF or an image (JPEG, PNG, WebP), up to 20 MB"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 120000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "ZoneFileUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: already confirmed"
+          },
+          "uploadHeaders": {
+            "type": "object"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
         ]
       },
       "SetWildfireModeRequestDto": {
@@ -96771,6 +101625,13 @@
               }
             ]
           },
+          "interfaceZones": {
+            "description": "Contract 55: the interface zones near the point (up to 3); the pre-plan in its tactical map",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentInterfaceZoneResponseDto"
+            }
+          },
           "command": {
             "description": "Contract 33: the command frozen when it was created",
             "allOf": [
@@ -96816,6 +101677,7 @@
           "isSearch",
           "missingPersons",
           "attackCard",
+          "interfaceZones",
           "command",
           "commander",
           "maydays"
@@ -97883,6 +102745,13 @@
               }
             ]
           },
+          "interfaceZones": {
+            "description": "Contract 55: the interface zones near the point (up to 3); the pre-plan in its tactical map",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentInterfaceZoneResponseDto"
+            }
+          },
           "command": {
             "description": "Contract 33: the command frozen when it was created",
             "allOf": [
@@ -97939,6 +102808,7 @@
           "isSearch",
           "missingPersons",
           "attackCard",
+          "interfaceZones",
           "command",
           "commander",
           "maydays",

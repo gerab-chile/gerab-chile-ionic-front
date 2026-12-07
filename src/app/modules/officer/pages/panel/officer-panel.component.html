@@ -131,6 +131,12 @@
         </section>
       }
 
+      @if (panel.incident.interfaceZones?.length) {
+        <section class="bg-card border-border rounded-card border px-4 py-3">
+          <app-interface-zones-card compact fetch [zones]="panel.incident.interfaceZones" />
+        </section>
+      }
+
       <app-milestone-grid [marks]="store.$milestones()" [disabled]="!store.$isCommander() || $closed() || $operationallyClosed()" (mark)="mark($event)" (void)="void($event)" />
       @if (store.$isCommander() && !$closed() && !$operationallyClosed()) {
         <div class="-mt-1.5 flex justify-end">

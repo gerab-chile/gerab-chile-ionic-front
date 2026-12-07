@@ -27,6 +27,12 @@
     </p>
   </div>
 
+  @if ($hotspot(); as hotspot) {
+    <app-notice variant="warning" icon="satellite" title="Emergencia desde un foco de calor">
+      El punto quedó marcado{{ hotspot.near ? ' ' + hotspot.near : '' }}. Revisa la clave y da la alarma: la prealerta se une a esta emergencia.
+    </app-notice>
+  }
+
   @if ($duplicate(); as duplicate) {
     <app-duplicate-notice [incident]="duplicate" [now]="$now()" [linking]="$busy() === 'link'" (link)="linkToDuplicate()" (dismiss)="dismissDuplicate(duplicate.incidentId)" />
   }

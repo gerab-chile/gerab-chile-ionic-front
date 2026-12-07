@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { AEDS_ACCESS, HYDRANTS_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
+import { AEDS_ACCESS, HYDRANTS_ACCESS, INTERFACE_ZONES_ACCESS, PERMISSIONS, permissionGuard, PREMISES_ACCESS } from 'src/app/core/permissions';
 import { AedsComponent } from './pages/aeds/aeds.component';
 import { AttendanceSettingsComponent } from './pages/attendance/attendance-settings.component';
 import { PositionsComponent } from './pages/positions/positions.component';
@@ -101,6 +101,13 @@ const routes: Routes = [
     loadComponent: () => import('./pages/wildfire/wildfire-admin.component').then((m) => m.WildfireAdminComponent),
     canActivate: [permissionGuard],
     data: { permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
+  },
+  {
+    // Zonas de interfaz con su pre-plan (contrato 55).
+    path: 'interface-zones',
+    loadComponent: () => import('./pages/interface-zones/interface-zones.component').then((m) => m.InterfaceZonesComponent),
+    canActivate: [permissionGuard],
+    data: { permission: INTERFACE_ZONES_ACCESS },
   },
   {
     // Ajustes de la tesorería, categorías y todas las tesorerías (contrato 51).

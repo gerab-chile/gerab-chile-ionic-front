@@ -85,6 +85,7 @@ export class NewCallApi {
         ...(input.missingPersons?.length ? { missingPersons: [...input.missingPersons] } : {}),
         ...(input.isDrill ? { isDrill: true } : {}),
         ...(input.practiceFullSci !== undefined ? { practiceFullSci: input.practiceFullSci } : {}),
+        ...(input.hotspotAlertId ? { hotspotAlertId: input.hotspotAlertId } : {}),
       },
     });
   }

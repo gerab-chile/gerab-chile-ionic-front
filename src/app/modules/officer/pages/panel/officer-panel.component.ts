@@ -6,6 +6,7 @@ import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
 import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { FieldNoteSheetComponent, toAttackCard } from 'src/app/shared/premises';
+import { InterfaceZonesCardComponent } from 'src/app/shared/wildfire-prealert';
 import { FilesService } from 'src/app/core/services/files';
 import { AED_STATUS_LABELS, AedsApi, AedStatusReport, AedStatusSheetComponent, AedStatusView } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS, HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
@@ -46,7 +47,7 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [
+  imports: [InterfaceZonesCardComponent, 
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,

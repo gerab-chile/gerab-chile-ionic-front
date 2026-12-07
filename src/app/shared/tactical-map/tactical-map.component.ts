@@ -25,6 +25,7 @@ import {
   WindBadgeComponent,
 } from 'src/ui';
 import { AIR_KIND_LABELS, circleRing, liveDropZones, riskyMarkIds, Wildfire } from '../wildfire/wildfire';
+import { preplanShapes, zoneShapes } from '../wildfire-prealert/wildfire-prealert';
 import {
   connectionShapes,
   DrawableGeometryType,
@@ -326,7 +327,10 @@ export class TacticalMapComponent {
   protected readonly ready = (picking: Picking) => geometryReady(picking.type, picking.points);
   protected readonly $now = signal(Date.now());
   protected readonly $active = computed(() => !!this.$wildfire()?.mode.active);
-  protected readonly $layerList = computed(() => (this.$active() ? [...TACTICAL_LAYERS, ...WILDFIRE_LAYERS] : TACTICAL_LAYERS));
+  protected readonly $layerList = computed(() => {
+    const layers = this.$map()?.interfaceZones?.length ? TACTICAL_LAYERS : TACTICAL_LAYERS.filter((layer) => layer.key !== 'INTERFACE');
+    return this.$active() ? [...layers, ...WILDFIRE_LAYERS] : layers;
+  });
   protected readonly $kindOrder = computed(() => (this.$active() ? WILDFIRE_KIND_ORDER : TACTICAL_KIND_ORDER.filter((kind) => !TACTICAL_KINDS[kind].wildfire)));
   protected readonly $perimeter = computed(() => this.$map()?.marks.find((mark) => mark.kind === 'PERIMETER') ?? null);
   protected readonly $safetyZones = computed(() => (this.$map()?.marks ?? []).filter((mark) => mark.kind === 'SAFETY_ZONE').map((mark) => ({ id: mark.id, label: mark.label ?? 'Zona segura' })));
@@ -373,7 +377,10 @@ export class TacticalMapComponent {
     const map = this.$map();
     if (!map) return [];
     const wildfire = this.$active() ? this.$wildfire() : null;
-    const shapes = [...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now()))];
+    // Contrato 55: la zona de interfaz (rayada) y su pre-plan, debajo de las marcas de la emergencia.
+    const zones = this.$layers().has('INTERFACE') ? (map.interfaceZones ?? []) : [];
+    const interfaceShapes = [...zoneShapes(zones.map((zone) => ({ ...zone, area: zone.area as { type: string; coordinates: unknown } }))), ...zones.flatMap((zone) => preplanShapes(zone))];
+    const shapes = [...interfaceShapes, ...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now()))];
     // Los focos ya cerrados del perímetro que se está dibujando.
     (this.$picking()?.rings ?? []).forEach((ring, index) => shapes.push({ id: `draft-ring-${index}`, geometry: { type: 'Polygon', ring }, tone: 'accent', dashed: true }));
     if (!this.$layers().has('HYDRANTS')) return shapes;

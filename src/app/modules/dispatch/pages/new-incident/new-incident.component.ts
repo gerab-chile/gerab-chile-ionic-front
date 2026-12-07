@@ -1,5 +1,6 @@
 import { PointPickerSheetComponent } from 'src/app/shared/incident-location';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   catchError,
@@ -128,6 +129,8 @@ export class NewIncidentComponent {
   readonly #toast = inject(ToastService);
   readonly #whoami = inject(WhoamiService);
   readonly #auth = inject(AuthService);
+  readonly #route = inject(ActivatedRoute);
+  readonly #router = inject(Router);
 
   readonly nav: CentralNavItem[] = CENTRAL_NAV;
   readonly priorities = PRIORITIES;
@@ -175,6 +178,11 @@ export class NewIncidentComponent {
   readonly $sheet = signal<'type' | 'priority' | 'call' | null>(null);
   readonly $outcome = signal<NoIncidentOutcome>('INFORMATIVE');
   readonly $notes = signal('');
+  /**
+   * Contrato 55: «Crear emergencia aquí» desde la prealerta de un foco de calor (`?hotspot=&lat=&lng=&type=&near=`). El
+   * punto queda marcado, la clave sugerida elegida y la emergencia se une a la prealerta al guardarla.
+   */
+  readonly $hotspot = signal<Readonly<{ id: string; near: string | null; typeId: string | null }> | null>(null);
 
   // El id lo genera el front: si la red falla y se reintenta, el backend no crea dos emergencias.
   #incidentId = crypto.randomUUID();
@@ -372,6 +380,28 @@ export class NewIncidentComponent {
       });
 
     this.#loadSummary();
+    this.#fromHotspot();
+  }
+
+  /** Lee la prealerta de la URL y, cuando llegan las claves, elige la sugerida. */
+  #fromHotspot() {
+    const params = this.#route.snapshot.queryParamMap;
+    const id = params.get('hotspot');
+    const lat = Number(params.get('lat'));
+    const lng = Number(params.get('lng'));
+    if (!id || !Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) return;
+    const near = params.get('near');
+    this.$hotspot.set({ id, near, typeId: params.get('type') });
+    this.$mapPoint.set({ lat, lng });
+    this.$query.set(near ? `Foco de calor ${near}` : 'Foco de calor');
+    const pick = effect(() => {
+      const types = this.$types();
+      const typeId = this.$hotspot()?.typeId;
+      if (!types) return;
+      const type = typeId ? types.find((t) => t.id === typeId) : null;
+      if (type) untracked(() => this.$chosenType() ?? this.$chosenType.set(type));
+      pick.destroy();
+    });
   }
 
   onQuery(text: string) {
@@ -500,6 +530,7 @@ export class NewIncidentComponent {
             missingPersons,
             isDrill: this.$isDrill(),
             ...(this.$offerFullSci() ? { practiceFullSci: this.$fullSciChecked() } : {}),
+            hotspotAlertId: this.$hotspot()?.id ?? null,
           }),
         ),
         finalize(() => this.$busy.set(null)),
@@ -510,10 +541,16 @@ export class NewIncidentComponent {
           this.#warnDispatches(incident);
           this.reset();
         },
-        error: (error) =>
-          readApiError(error).code === 'DRILL_MISMATCH'
-            ? this.#toast.show('El preaviso se mandó con otro valor de «Es simulacro». Deja el interruptor como estaba al preavisar.', 'error')
-            : this.#failed(error, 'No se pudo guardar la emergencia. Inténtalo de nuevo: no se duplicará.'),
+        error: (error) => {
+          const code = readApiError(error).code;
+          if (code === 'DRILL_MISMATCH') return this.#toast.show('El preaviso se mandó con otro valor de «Es simulacro». Deja el interruptor como estaba al preavisar.', 'error');
+          // La prealerta se cerró mientras tanto: se guarda igual, sin unirla.
+          if (code === 'HOTSPOT_ALERT_CLOSED' || code === 'HOTSPOT_ALERT_NOT_FOUND') {
+            this.$hotspot.update((hotspot) => hotspot && { ...hotspot, id: '' });
+            return this.#toast.show('Esa prealerta ya se cerró. Vuelve a apretar para crear la emergencia sin unirla.', 'warning');
+          }
+          return this.#failed(error, 'No se pudo guardar la emergencia. Inténtalo de nuevo: no se duplicará.');
+        },
       });
   }
 
@@ -587,6 +624,10 @@ export class NewIncidentComponent {
   }
 
   reset() {
+    if (this.$hotspot()) {
+      this.$hotspot.set(null);
+      void this.#router.navigate([], { relativeTo: this.#route, queryParams: {}, replaceUrl: true });
+    }
     // Con alarma, el preaviso ya pasó a ser la alarma (mismo id): solo se olvida aquí.
     this.$preAlert.set(null);
     this.#autoPreAlertTried = false;

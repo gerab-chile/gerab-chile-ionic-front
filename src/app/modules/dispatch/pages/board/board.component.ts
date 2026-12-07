@@ -106,6 +106,7 @@ import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { MaydayBannerComponent } from 'src/ui';
+import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsComponent, WildfirePrealertApi, WildfirePrealertStore, zoneShapes } from 'src/app/shared/wildfire-prealert';
 
 @Component({
   selector: 'app-dispatch-board',
@@ -142,9 +143,11 @@ import { MaydayBannerComponent } from 'src/ui';
     CentralCommandComponent,
     MaydayBannerComponent,
     MaydayComponent,
+    FireRiskCardComponent,
+    HotspotAlertsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore],
+  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore, WildfirePrealertStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -226,6 +229,42 @@ export class BoardComponent {
   readonly #hydrants = inject(HydrantsStore);
   readonly #hydrantsApi = inject(HydrantsApi);
   /** La capa «Grifos» del mapa, que se enciende y apaga como en el mockup `escritorio-01`. */
+  // ---------- Prealerta forestal (contrato 55) ----------
+  protected readonly prealert = inject(WildfirePrealertStore);
+  /** La clave sugerida al crear la emergencia desde un foco (ajustes del cuerpo; sin permiso, la elige la central). */
+  protected readonly $suggestedTypeId = toSignal(
+    inject(WildfirePrealertApi)
+      .settings()
+      .pipe(
+        map((settings) => settings.suggestedIncidentTypeId),
+        catchError(() => of(null)),
+      ),
+    { initialValue: null },
+  );
+  /** La prealerta elegida: el mapa se centra en su foco. */
+  protected readonly $hotspotAlertId = signal<string | null>(null);
+  protected readonly $hotspotFocus = signal<MapPoint | null>(null);
+  readonly $showZones = signal(true);
+  readonly $showHotspots = signal(true);
+  protected readonly $mapShapes = computed(() => [
+    ...(this.$showZones() ? zoneShapes(this.prealert.$zones()) : []),
+    ...(this.$showHotspots() ? hotspotShapes(this.prealert.$hotspots(), new Set(this.prealert.$openAlerts().map((a) => a.id)), this.$hotspotAlertId()) : []),
+  ]);
+  protected readonly $mapFocus = computed(() => this.$hotspotFocus() ?? this.$detail()?.location ?? null);
+
+  focusHotspot(alert: HotspotAlert) {
+    this.$hotspotAlertId.set(alert.id);
+    this.$hotspotFocus.set({ ...alert.point });
+  }
+
+  /** Tocar un foco del mapa elige su prealerta. */
+  selectShape(shapeId: string) {
+    if (!shapeId.startsWith('hotspot:')) return;
+    const hotspot = this.prealert.$hotspots().find((h) => `hotspot:${h.id}` === shapeId);
+    const alert = hotspot?.alertId ? this.prealert.$openAlerts().find((a) => a.id === hotspot.alertId) : null;
+    if (alert) this.focusHotspot(alert);
+  }
+
   readonly $showHydrants = signal(true);
   readonly $hasHydrants = computed(() => this.#hydrants.$hydrants().length > 0);
   readonly $mapHydrants = computed(() => (this.$showHydrants() ? toMapHydrants(this.#hydrants.$hydrants(), nearbyIds(this.$detail()?.nearbyHydrants)) : []));
@@ -342,6 +381,7 @@ export class BoardComponent {
   private readonly log = viewChild(EventLogComponent);
 
   constructor() {
+    this.prealert.connect({ risk: true, hotspots: true, zones: true });
     this.#board.settings().subscribe({ next: (settings) => this.$settings.set(settings), error: () => undefined });
     // Contrato 17: el cuerpo y la emergencia elegida avisan qué cambió; sin conexión, cada 5 s como antes.
     const realtime = inject(RealtimeService);
@@ -513,6 +553,8 @@ export class BoardComponent {
   }
 
   select(incidentId: string) {
+    this.$hotspotFocus.set(null);
+    this.$hotspotAlertId.set(null);
     if (this.$selectedId() === incidentId) return;
     this.$selectedId.set(incidentId);
     this.$detail.set(null);
