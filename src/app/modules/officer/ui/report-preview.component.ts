@@ -1,3 +1,4 @@
+import { litersText, MATERIAL_REASON_LABELS, MaterialReportReason } from 'src/app/shared/logistics/logistics';
 import { hectaresText } from 'src/app/shared/wildfire/wildfire';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FUEL_LABELS, thousands } from 'src/app/modules/unit/data-access/vehicle-tablet.labels';
@@ -44,6 +45,60 @@ import { ReportContent } from '../data-access';
         <p class="text-body"><b>Superficie afectada:</b> {{ hectares(wildfire.hectares) }} (al {{ time(wildfire.perimeterAt) }}){{ wildfire.controlledAt ? ' · controlado ' + time(wildfire.controlledAt) : '' }}</p>
       }
     </div>
+
+    <!-- Contrato 53: las unidades externas y las horas-hombre por sector, como irán en el PDF. -->
+    @if (content.taskForce; as taskForce) {
+      @if (taskForce.externalUnits.length) {
+        <section class="flex flex-col gap-2" aria-labelledby="report-external">
+          <h3 id="report-external"><app-section-label>Unidades externas</app-section-label></h3>
+          <ul class="text-body flex flex-col gap-1">
+            @for (unit of taskForce.externalUnits; track $index) {
+              <li>
+                <b class="font-mono">{{ unit.callSign }}</b> · {{ unit.agencyName }} · {{ unit.peopleCount }} {{ unit.peopleCount === 1 ? 'persona' : 'personas' }}
+                {{ unit.arrivedAt ? '· llegó ' + time(unit.arrivedAt) : '' }}{{ unit.releasedAt ? ' · se retiró ' + time(unit.releasedAt) : '' }}
+                @if (unit.names.length) {
+                  <span class="text-caption text-muted-foreground block">{{ unit.names.join(', ') }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (taskForce.sectors.length) {
+        <section class="flex flex-col gap-2" aria-labelledby="report-sectors">
+          <h3 id="report-sectors"><app-section-label>Sectores</app-section-label></h3>
+          <ul class="text-body flex flex-col gap-1">
+            @for (sector of taskForce.sectors; track $index) {
+              <li>{{ sector.code ? 'Sector ' + sector.code + ' · ' : '' }}{{ sector.name }} · {{ personHours(sector.personHours) }}</li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    <!-- Contrato 54: el resumen de logística, como irá en el PDF. -->
+    @if (content.logistics; as logistics) {
+      @if (logistics.waterLiters || logistics.portions || logistics.fuelLiters || logistics.materialLost.length) {
+        <section class="flex flex-col gap-2" aria-labelledby="report-logistics">
+          <h3 id="report-logistics"><app-section-label>Logística</app-section-label></h3>
+          <dl class="text-body grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+            <dt class="text-muted-foreground">Agua entregada por cisternas</dt>
+            <dd class="text-right font-mono">{{ liters(logistics.waterLiters) }} L</dd>
+            <dt class="text-muted-foreground">Raciones entregadas</dt>
+            <dd class="text-right font-mono">{{ logistics.portions }}</dd>
+            <dt class="text-muted-foreground">Combustible cargado</dt>
+            <dd class="text-right font-mono">{{ liters(logistics.fuelLiters) }} L</dd>
+          </dl>
+          @if (logistics.materialLost.length) {
+            <ul class="text-body flex flex-col gap-1">
+              @for (item of logistics.materialLost; track $index) {
+                <li>{{ item.name }} · {{ item.quantity }} · {{ reasonLabel(item.reason) }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
 
     <section class="flex flex-col gap-2" aria-labelledby="report-times">
       <h3 id="report-times"><app-section-label>Tiempos</app-section-label></h3>
@@ -116,8 +171,17 @@ import { ReportContent } from '../data-access';
   `,
 })
 export class ReportPreviewComponent {
+  protected readonly liters = litersText;
+  protected reasonLabel(reason: MaterialReportReason): string {
+    return MATERIAL_REASON_LABELS[reason].toLowerCase();
+  }
   readonly $content = input.required<ReportContent>({ alias: 'content' });
   protected readonly hectares = hectaresText;
+
+  /** «12,5 horas-hombre». */
+  protected personHours(hours: number): string {
+    return `${hours.toLocaleString('es-CL', { maximumFractionDigits: 1 })} ${hours === 1 ? 'hora-hombre' : 'horas-hombre'}`;
+  }
 
   protected readonly $times = computed(() => {
     const times = this.$content().times;

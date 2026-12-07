@@ -1,4 +1,10 @@
 import {
+  LucideCloudOff,
+  LucideSatellite,
+  LucideUtensils,
+  LucideCupSoda,
+  LucideShield,
+  LucideArrowRightLeft,
   LucideRoute,
   LucidePlane,
   LucideThermometer,
@@ -156,6 +162,8 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideCloudOff,
+      LucideSatellite,
       LucideRoute,
       LucidePlane,
       LucideThermometer,
@@ -294,6 +302,12 @@ export function provideAppIcons() {
       LucideLifeBuoy,
       LucideHourglass,
       LucideCoffee,
+      // Contrato 53: sector contenido y «Mover a…» / relevo en la fuerza de tarea.
+      LucideShield,
+      LucideArrowRightLeft,
+      // Contrato 54: alimentación e hidratación en la logística.
+      LucideUtensils,
+      LucideCupSoda,
       LucideGraduationCap,
       LucideListChecks,
       LucideMoon,

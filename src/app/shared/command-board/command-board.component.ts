@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output, signal } from '@angular/core';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import { MILESTONE_TILES } from 'src/app/modules/officer/data-access/officer.labels';
 import {
@@ -34,7 +34,8 @@ import {
   UnitTaskKind,
 } from './command-board';
 
-type View = 'board' | 'org';
+export type BoardView = 'board' | 'org' | 'taskForce' | 'logistics';
+type View = BoardView;
 interface TaskDraft { unit: BoardUnit; kind: UnitTaskKind | null; label: string; detail: string; sector: string; groupId: string }
 interface RequestDraft { kind: CommandRequestKind; agencyCode: string; detail: string }
 
@@ -111,11 +112,20 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
         Hay gente con ERA adentro y ningún carro con la tarea «Equipo de rescate». Asígnala para tenerlo listo si hay un MAYDAY.
       </app-notice>
     }
-    @if ($showOrg()) {
-      <app-segmented class="shrink-0" label="Vista del tablero" [options]="views" [value]="$view()" (valueChange)="$view.set($event)" />
+    @if ($views().length > 1) {
+      <app-segmented class="shrink-0" label="Vista del tablero" [options]="$views()" [value]="$view()" (valueChange)="$view.set($event)" />
     }
 
-    @if ($view() === 'org' && $showOrg()) {
+    <!-- Contrato 53: la fuerza de tarea (sectores, unidades externas y relevos) la proyecta la pantalla. -->
+    <div class="flex flex-col" [hidden]="$view() !== 'taskForce' || !$taskForce()">
+      <ng-content select="[boardTaskForce]" />
+    </div>
+    <!-- Contrato 54: la logística (agua, alimentación, combustible, material, donaciones y tareas) la proyecta la pantalla. -->
+    <div class="flex flex-col" [hidden]="$view() !== 'logistics' || !$logistics()">
+      <ng-content select="[boardLogistics]" />
+    </div>
+    @if (($view() === 'taskForce' && $taskForce()) || ($view() === 'logistics' && $logistics())) {
+    } @else if ($view() === 'org' && $showOrg()) {
       <app-board-org-chart class="max-w-3xl" [board]="board" [editable]="$editable()" [suggested]="board.command.effectiveSci !== 'FULL'" (send)="$send.emit($event)" />
     } @else {
       <div [class]="$layout() === 'columns' ? 'grid min-h-0 flex-1 gap-5 lg:grid-cols-[22rem_1fr_22rem]' : 'flex flex-col gap-6'">
@@ -296,12 +306,25 @@ export class CommandBoardComponent {
   protected readonly sectors = SECTORS;
   protected readonly tiles = MILESTONE_TILES.filter((tile) => ['PERSON_RESCUED', 'CONTROLLED', 'EXTINGUISHED', 'WITHDRAWAL'].includes(tile.type));
   protected readonly briefingItems = BRIEFING_ITEMS;
-  protected readonly views: SegmentedOption<View>[] = [
-    { value: 'board', label: 'Tablero' },
-    { value: 'org', label: 'Organigrama y reporte' },
-  ];
+  /** La pantalla proyecta la fuerza de tarea (`[boardTaskForce]`, contrato 53). */
+  readonly $taskForce = input(false, { alias: 'taskForce' });
+  /** La pantalla proyecta la logística (`[boardLogistics]`, contrato 54). */
+  readonly $logistics = input(false, { alias: 'logistics' });
+  protected readonly $views = computed<SegmentedOption<View>[]>(() => {
+    const summary = this.$board().taskForce;
+    const alerts = summary ? summary.pendingCheckIns + summary.reliefDue : 0;
+    const logistics = this.$board().logistics;
+    const supply = logistics ? logistics.openRequests + logistics.foodOverdue + logistics.hydrationOverdue : 0;
+    return [
+      { value: 'board', label: 'Tablero' },
+      ...(this.$taskForce() ? [{ value: 'taskForce' as const, label: alerts ? `Fuerza de tarea · ${alerts}` : 'Fuerza de tarea' }] : []),
+      ...(this.$logistics() ? [{ value: 'logistics' as const, label: supply ? `Logística · ${supply}` : 'Logística' }] : []),
+      ...(this.$showOrg() ? [{ value: 'org' as const, label: 'Organigrama y reporte' }] : []),
+    ];
+  });
 
-  protected readonly $view = signal<View>('board');
+  /** La vista abierta; la pantalla la cambia (por ejemplo, «Abrir en la fuerza de tarea» desde el mapa). */
+  readonly $view = model<View>('board', { alias: 'view' });
   protected readonly $task = signal<TaskDraft | null>(null);
   protected readonly $reassessOpen = signal(false);
   protected readonly $transferOpen = signal(false);

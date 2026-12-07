@@ -6,6 +6,7 @@ import { readApiError } from 'src/app/core/utils';
 import { WATER_SOURCE_KIND_LABELS, WaterSourceKind } from 'src/app/shared/tactical-map';
 import { WaterSource, WildfireApi, wildfireErrorText, WildfireSettings } from 'src/app/shared/wildfire';
 import { environment } from 'src/environments/environment';
+import { PrealertSettingsComponent } from './prealert-settings.component';
 import {
   ButtonComponent,
   CheckboxComponent,
@@ -51,6 +52,7 @@ interface SettingsForm {
 @Component({
   selector: 'app-wildfire-admin',
   imports: [
+    PrealertSettingsComponent,
     ButtonComponent,
     CheckboxComponent,
     ChipComponent,
@@ -141,6 +143,11 @@ interface SettingsForm {
           Guardar alertas
         </button>
       </section>
+    }
+
+    <!-- T-137 · contrato 55: comunas vigiladas, guardia preventiva, focos de calor y CONAF. -->
+    @if ($canSettings()) {
+      <app-prealert-settings class="@5xl:col-start-2" [near]="$center()" />
     }
 
     <app-form-sheet [open]="!!$source()" [title]="$editing() ? 'Editar fuente de agua' : 'Nueva fuente de agua'" [autofocus]="false" (dismiss)="$source.set(null)">

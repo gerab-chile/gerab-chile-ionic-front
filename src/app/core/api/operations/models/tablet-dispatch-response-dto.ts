@@ -6,6 +6,7 @@ import { CrewMemberResponseDto } from '../models/crew-member-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
 import { DispatchRescueResponseDto } from '../models/dispatch-rescue-response-dto';
 import { DispatchRouteResponseDto } from '../models/dispatch-route-response-dto';
+import { DispatchSectorResponseDto } from '../models/dispatch-sector-response-dto';
 import { DispatchVehicleStatus } from '../models/dispatch-vehicle-status';
 import { TabletCriticalEventResponseDto } from '../models/tablet-critical-event-response-dto';
 import { TabletIncidentResponseDto } from '../models/tablet-incident-response-dto';
@@ -63,6 +64,11 @@ export interface TabletDispatchResponseDto {
    * Contract 30: the route while en route (line, next maneuvers in Spanish, from where). null: no route provider, no position nor station, or HERE did not answer. Offline: keep the last one
    */
   route: DispatchRouteResponseDto | null;
+
+  /**
+   * Contract 53: its sector of the task force (leader and radio channel); task-force.updated in the room incident
+   */
+  sector: DispatchSectorResponseDto | null;
   status: DispatchVehicleStatus;
   statusAt: string;
 

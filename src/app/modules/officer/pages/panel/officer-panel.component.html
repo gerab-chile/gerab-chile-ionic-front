@@ -45,6 +45,11 @@
           <app-icon name="users" [size]="20" />
           Personal y ERA
         </a>
+        <!-- T-136 · contrato 54: agua, alimentación, combustible, material, donaciones y tareas. -->
+        <a app-button variant="tonal" size="lg" routerLink="logistics">
+          <app-icon name="package" [size]="20" />
+          Logística
+        </a>
       </div>
       <!-- T-067 · contrato 43: en el lugar, quien tiene el mando le pasa el enlace a Carabineros. -->
       @if (store.$isCommander() && !$closed() && !panel.incident.isDrill) {
@@ -123,6 +128,12 @@
       @if ($attackCard(); as card) {
         <section class="bg-card border-border rounded-card border px-4 py-3">
           <app-attack-card compact [noteAction]="!$closed()" [card]="card" (addNote)="$placeNoteOpen.set(true)" (fileOpened)="openFile($event)" />
+        </section>
+      }
+
+      @if (panel.incident.interfaceZones?.length) {
+        <section class="bg-card border-border rounded-card border px-4 py-3">
+          <app-interface-zones-card compact fetch [zones]="panel.incident.interfaceZones" />
         </section>
       }
 

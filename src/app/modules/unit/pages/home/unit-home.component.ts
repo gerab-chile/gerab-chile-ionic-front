@@ -19,6 +19,8 @@ import {
   UnitTacticalMap,
   UnitWildfire,
   UnitCommandBoard,
+  UnitTaskForce,
+  UnitLogisticsStore,
   UnitPersonnel,
   TabletDispatch,
   VEHICLE_TYPE_LABELS,
@@ -29,7 +31,8 @@ import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { TacticalMapComponent } from 'src/app/shared/tactical-map';
 import { UnitWildfireAlertComponent } from '../../ui/unit-wildfire-alert.component';
 import { commandModeLabel } from 'src/app/shared/command';
-import { CommandBoardComponent, taskText } from 'src/app/shared/command-board';
+import { BoardView, CommandBoardComponent, taskText } from 'src/app/shared/command-board';
+import { durationText, labelSectorAreas, liveRelief, qualificationTexts, TaskForceComponent, taskForceMarkInfo } from 'src/app/shared/task-force';
 import { PersonnelBoardComponent, personnelSummary, PersonnelSummaryComponent } from 'src/app/shared/personnel';
 import { VehicleLogComponent } from '../../ui/vehicle-log.component';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
@@ -48,6 +51,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
  * quién conduce; con una alarma muestra la alarma a pantalla completa; en ruta y en el lugar, sus pantallas. Al marcar
  * 6-10 lleva al cierre de la bitácora. Todo toque es un evento de la cola sin señal: se ve al instante y sale en lote.
  */
+import { LogisticsComponent, logisticsPeople, logisticsSectors, UnitLogisticsComponent } from 'src/app/shared/logistics';
 @Component({
   selector: 'app-unit-home',
   imports: [ContingencyBannerComponent, ...SKELETONS,
@@ -57,6 +61,9 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
     TacticalMapComponent,
     UnitWildfireAlertComponent,
     CommandBoardComponent,
+    TaskForceComponent,
+    LogisticsComponent,
+    UnitLogisticsComponent,
     PersonnelBoardComponent,
     PersonnelSummaryComponent,
     VehicleLogComponent,
@@ -164,6 +171,19 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
                 <b>Tarea:</b> {{ taskLine(dispatch.task) }}
               </span>
               <span class="text-muted-foreground">{{ commanderLine(dispatch.incident.commander) }}</span>
+              <!-- Contrato 53: el sector de este carro, su jefe y su canal. -->
+              @if (dispatch.sector; as sector) {
+                <span class="inline-flex items-center gap-1.5">
+                  <app-icon name="layers" [size]="18" class="text-muted-foreground" />
+                  <b>Sector:</b> {{ sector.code ? sector.code + ' · ' : '' }}{{ sector.name }}{{ sector.radioChannel ? ' · ' + sector.radioChannel : '' }}{{ sector.leaderName ? ' · jefe ' + sector.leaderName : '' }}
+                </span>
+              }
+              @if ($crewRelief(); as relief) {
+                <span class="inline-flex items-center gap-1.5 font-bold" [class.text-destructive]="relief.due" [class.text-warning]="!relief.due">
+                  <app-icon [name]="relief.due ? 'triangle-alert' : 'clock'" [size]="18" />
+                  {{ relief.text }}
+                </span>
+              }
               <!-- Contrato 40: parte de un evento mayor. -->
               @if (state?.majorEvent; as event) {
                 <span class="inline-flex items-center gap-1.5"><app-icon name="layers" [size]="18" class="text-muted-foreground" /><b>Evento:</b> {{ event.name }}{{ event.coordinator?.name ? ' · coordina ' + event.coordinator!.name : '' }}</span>
@@ -179,6 +199,11 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           }
         }
 
+        <!-- Contrato 54: la logística de este carro (cisterna, pedidos y combustible); en reposo, solo combustible. -->
+        @if (state && !$showBoard() && ($view() === 'on-scene' || $view() === 'en-route' || $view() === 'rest')) {
+          <app-unit-logistics class="bg-card border-border rounded-card border p-4" [unit]="$view() === 'rest' ? null : logistics.$unit()" [vehicleId]="state.vehicle.id" [send]="logistics.send" />
+        }
+
         @if ($showBoard()) {
           @if (board.$board(); as commandBoard) {
             <!-- Con un MAYDAY arriba, el tablero conserva su alto y la pantalla baja (no se aplasta). -->
@@ -192,20 +217,53 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
               [now]="$now()"
               [editable]="!commandBoard.frozen"
               [milestones]="true"
+              [taskForce]="!!taskForce.$taskForce()"
+              [logistics]="!!logistics.$panel()"
+              [(view)]="$boardView"
               (send)="board.send($event)">
               <app-personnel-summary boardPersonnel [summary]="$personnelSummary() ?? commandBoard.personnel" [now]="$now()" (open)="personnel.$open.set(true)" />
+              <!-- Contrato 53: la fuerza de tarea desde el puesto de mando, por la cola sin señal. -->
+              @if (taskForce.$taskForce(); as tf) {
+                <app-task-force
+                  boardTaskForce
+                  [taskForce]="tf"
+                  [incidentId]="dispatch!.incident.id"
+                  [fetchedAt]="taskForce.$fetchedAt()"
+                  [now]="$now()"
+                  [editable]="!commandBoard.frozen"
+                  [marks]="tactical.$map()?.marks ?? []"
+                  [center]="dispatch!.incident.location"
+                  [areaWriter]="$view() === 'on-scene' ? tactical.writer : null"
+                  [send]="taskForce.send" />
+              }
+              <!-- Contrato 54: la logística entera desde el puesto de mando, por la cola de la tablet. -->
+              @if (logistics.$panel(); as lg) {
+                <app-logistics
+                  boardLogistics
+                  [logistics]="lg"
+                  [incidentId]="dispatch!.incident.id"
+                  [now]="$now().getTime()"
+                  [editable]="!lg.frozen"
+                  [canAppoint]="true"
+                  [send]="logistics.send"
+                  [sectors]="$logisticsSectors()"
+                  [people]="$logisticsPeople()"
+                  [center]="dispatch!.incident.location" />
+              }
               <app-tactical-map
                 boardMap
                 class="rounded-card border-border h-full min-h-96 border"
                 [label]="'Mapa táctico de la ' + $incidentTitle()"
                 [center]="dispatch!.incident.location!"
-                [map]="tactical.$map()"
+                [map]="$map()"
                 [markers]="$tacticalMarkers()"
                 [hydrants]="$tacticalHydrants()"
                 [aeds]="$tacticalAeds()"
                 [vehiclePoints]="$vehiclePoints()"
                 [wildfire]="wildfire.$wildfire()"
                 [writer]="$view() === 'on-scene' ? tactical.writer : null"
+                [markInfo]="$markInfo()"
+                (markInfoAction)="$boardView.set('taskForce')"
                 (hydrantClick)="catalog.select($event)"
                 (aedClick)="aedCatalog.select($event)" />
               <app-vehicle-log boardLog [dispatchId]="dispatch!.dispatchId" [vehicleCode]="state!.vehicle.code" />
@@ -291,7 +349,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
           class="min-h-0 flex-1"
           [label]="'Mapa táctico de la ' + $incidentTitle()"
           [center]="location"
-          [map]="tactical.$map()"
+          [map]="$map()"
           [markers]="$tacticalMarkers()"
           [hydrants]="$tacticalHydrants()"
           [aeds]="$tacticalAeds()"
@@ -408,6 +466,28 @@ export class UnitHomeComponent {
 
   /** Contrato 32: el mapa táctico a pantalla completa; en ruta solo se mira (decisión 1). */
   protected readonly tactical = inject(UnitTacticalMap);
+  /** Contrato 53: la fuerza de tarea (el puesto de mando, todo; otro carro, su sector y su tripulación). */
+  protected readonly taskForce = inject(UnitTaskForce);
+  /** Contrato 53: la ficha de las zonas de la fuerza de tarea al tocarlas; «Abrir en la fuerza de tarea» cambia la vista. */
+  protected readonly $markInfo = computed(() => taskForceMarkInfo(this.taskForce.$taskForce(), this.tactical.$map()?.marks ?? []));
+  protected readonly $boardView = signal<BoardView>('board');
+  protected readonly logistics = inject(UnitLogisticsStore);
+  protected readonly $logisticsSectors = computed(() => logisticsSectors(this.taskForce.$taskForce()?.sectors));
+  protected readonly $logisticsPeople = computed(() => logisticsPeople(this.taskForce.$taskForce()?.people));
+  protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.taskForce.$taskForce()));
+  /** «Relevo · 12 h 05 min en terreno», «Relevo pronto» o el aviso de curso o EPP forestal de la tripulación. */
+  protected readonly $crewRelief = computed(() => {
+    const tf = this.taskForce.$taskForce();
+    const dispatchId = this.$dispatch()?.dispatchId;
+    if (!tf || !dispatchId) return null;
+    const crew = tf.people.filter((person) => person.dispatchId === dispatchId && person.inField);
+    const rows = crew.map((person) => liveRelief(person, this.taskForce.$fetchedAt(), this.$now()));
+    const max = Math.max(0, ...rows.map((row) => row.fieldMinutes));
+    if (rows.some((row) => row.due)) return { due: true, text: `Relevo · ${durationText(max)} en terreno` };
+    if (rows.some((row) => row.soon)) return { due: false, text: `Relevo pronto · ${durationText(max)} en terreno` };
+    const warnings = crew.filter((person) => qualificationTexts(person.qualification).length).length;
+    return warnings ? { due: false, text: `${warnings} sin curso o EPP forestal` } : null;
+  });
   protected readonly wildfire = inject(UnitWildfire);
   protected readonly $incidentTitle = computed(() => {
     const incident = this.$dispatch()?.incident;

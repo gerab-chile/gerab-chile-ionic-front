@@ -1,9 +1,12 @@
+import type { TaskForce } from 'src/app/shared/task-force/task-force';
 import { inject, Injectable } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   findVehicleTabletWildfire,
+  findVehicleTabletTaskForce,
+  findVehicleTabletLogistics,
   createKioskPairingRequest,
   createVehicleLogClose,
   createVehicleTabletDeviceCheck,
@@ -34,7 +37,7 @@ import { Personnel } from 'src/app/shared/personnel/personnel';
 import { Hydrant } from 'src/app/shared/hydrants';
 import { FACT_LABELS } from './vehicle-tablet.labels';
 import { UnitDeviceStore } from './unit-device.store';
-import { VehicleTabletApi } from './vehicle-tablet.api';
+import { VehicleTabletApi, VehicleTabletLogistics } from './vehicle-tablet.api';
 import {
   DeviceCheckItem,
   EquipmentMovement,
@@ -153,6 +156,20 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
   personnel(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; personnel: Personnel }> | null> {
     return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletPersonnel, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
       map((response) => ({ etag: response.headers.get('ETag'), personnel: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
+  }
+
+  taskForce(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; taskForce: TaskForce }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletTaskForce, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), taskForce: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
+  }
+
+  logistics(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; logistics: VehicleTabletLogistics }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletLogistics, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), logistics: response.body })),
       catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
     );
   }

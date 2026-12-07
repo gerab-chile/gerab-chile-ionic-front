@@ -5,6 +5,7 @@ import { AlarmTone } from '../models/alarm-tone';
 import { AttackCardResponseDto } from '../models/attack-card-response-dto';
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
+import { IncidentInterfaceZoneResponseDto } from '../models/incident-interface-zone-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { MaydayResponseDto } from '../models/mayday-response-dto';
@@ -52,6 +53,11 @@ export interface TabletIncidentResponseDto {
    */
   firstActions: Array<string>;
   id: string;
+
+  /**
+   * Contract 55: the interface zones near the point (up to 3); the pre-plan in its tactical map
+   */
+  interfaceZones: Array<IncidentInterfaceZoneResponseDto>;
 
   /**
    * Contract 28: a drill; «SIMULACRO» next to the type, on the way and on scene

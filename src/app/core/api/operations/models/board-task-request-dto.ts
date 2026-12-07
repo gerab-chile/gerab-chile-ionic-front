@@ -20,4 +20,9 @@ export interface BoardTaskRequestDto {
    * A to D or the short name of a zone
    */
   sector?: string | null;
+
+  /**
+   * Contract 53: a sector of the task force (it also moves the unit there)
+   */
+  sectorId?: string | null;
 }

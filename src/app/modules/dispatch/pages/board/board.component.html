@@ -17,6 +17,8 @@
         [drill]="incident.isDrill"
         (open)="select(incident.id)" />
     }
+    <!-- T-137 · contrato 55: las prealertas de focos de calor, arriba como las emergencias. -->
+    <app-hotspot-alerts [selectedId]="$hotspotAlertId()" [suggestedTypeId]="$suggestedTypeId()" (locate)="focusHotspot($event)" />
     <!-- T-065 · contrato 40: la contingencia, la cola, el llamado general y los eventos mayores. -->
     <app-central-contingency [incidents]="$incidents() ?? []" [selectedId]="$selectedId()" (dispatch)="dispatchFromQueue($event)" (openIncident)="select($event)" />
     <a app-button variant="primary" size="lg" full routerLink="/dispatch/new">
@@ -34,6 +36,9 @@
         <p class="text-body text-muted-foreground">No hay emergencias activas.</p>
       }
     }
+
+    <!-- T-137 · contrato 55: el riesgo forestal de hoy y mañana por comuna. -->
+    <app-fire-risk-card />
 
     @if ($settings(); as settings) {
       <section class="bg-card border-border rounded-card mt-auto flex flex-col gap-2 border p-3.5" aria-labelledby="mode-title">
@@ -56,9 +61,11 @@
     [center]="$center()"
     [zoom]="13"
     [markers]="$markers()"
-    [focus]="$detail()?.location ?? null"
+    [focus]="$mapFocus()"
     [hydrants]="$mapHydrants()"
     [aeds]="$mapAeds()"
+    [shapes]="$mapShapes()"
+    (shapeClick)="selectShape($event)"
     (markerClick)="selectMarker($event)"
     (hydrantClick)="$hydrantId.set($event)"
     (aedClick)="$aedId.set($event)">
@@ -67,6 +74,12 @@
     }
     @if ($hasAeds()) {
       <button app-choice-chip mapLayers [selected]="$showAeds()" (click)="$showAeds.set(!$showAeds())">DEA</button>
+    }
+    @if (prealert.$zones().length) {
+      <button app-choice-chip mapLayers [selected]="$showZones()" (click)="$showZones.set(!$showZones())">Interfaz</button>
+    }
+    @if (prealert.$hotspots().length) {
+      <button app-choice-chip mapLayers [selected]="$showHotspots()" (click)="$showHotspots.set(!$showHotspots())">Focos de calor</button>
     }
   </app-map>
   @if ($fleet(); as fleet) {

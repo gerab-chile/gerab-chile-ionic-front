@@ -3,6 +3,7 @@
 
 import { CommanderDevice } from '../models/commander-device';
 import { CommandSettingsAuthorResponseDto } from '../models/command-settings-author-response-dto';
+import { LogisticsSettingsResponseDto } from '../models/logistics-settings-response-dto';
 import { SciLevel } from '../models/sci-level';
 export interface CommandSettingsResponseDto {
 
@@ -18,9 +19,24 @@ export interface CommandSettingsResponseDto {
   fullSciInDrills: boolean;
 
   /**
+   * Contract 54: who manages each resource and the hours without eating or drinking
+   */
+  logistics: LogisticsSettingsResponseDto;
+
+  /**
+   * Contract 53: a rest of at least N minutes starts a new shift
+   */
+  minRestMinutes: number;
+
+  /**
    * Contract 34: the command reassesses every N minutes
    */
   reassessmentIntervalMinutes: number;
+
+  /**
+   * Contract 53: the relief after N hours in the field
+   */
+  reliefHours: number;
 
   /**
    * NONE: no SCI words · TRAINING: in training · FORMAL: formal SCI

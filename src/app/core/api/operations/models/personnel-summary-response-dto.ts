@@ -4,7 +4,7 @@
 export interface PersonnelSummaryResponseDto {
 
   /**
-   * «Personal en zona · 7»
+   * «Personal en zona · 7» (contract 53: with the people of the external units)
    */
   inZone: number;
   lastCheckAt: string | null;

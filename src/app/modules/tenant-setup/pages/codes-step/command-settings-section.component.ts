@@ -4,7 +4,8 @@ import { catchError, EMPTY, exhaustMap, forkJoin, of } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
 import { COMMANDER_DEVICES, CommanderDeviceValue, SCI_LEVELS, SciLevelValue } from 'src/app/shared/command';
-import { ButtonComponent, CheckboxComponent, FieldComponent, NoticeComponent, SelectComponent, OptionCardComponent, RadioComponent, SectionLabelComponent, ToastService } from 'src/ui';
+import { MANAGED_BY_LABELS, RESOURCES } from 'src/app/shared/logistics/logistics';
+import { ButtonComponent, CheckboxComponent, FieldComponent, InputComponent, NoticeComponent, SelectComponent, OptionCardComponent, RadioComponent, SectionLabelComponent, ToastService } from 'src/ui';
 import { CommandSettings, CommandSettingsChange, CommandSettingsService, VEHICLE_TYPE_LABELS, VehicleDto, VehiclesService } from '../../data-access';
 
 type Draft = Readonly<{
@@ -14,7 +15,14 @@ type Draft = Readonly<{
   commanderDevices: readonly CommanderDeviceValue[];
   commandVehicleIds: readonly string[];
   reassessmentIntervalMinutes: number;
+  reliefHours: number;
+  minRestMinutes: number;
+  logistics: LogisticsDraft;
 }>;
+
+type ManagedBy = 'FIRE_DEPARTMENT' | 'MUNICIPALITY' | 'MIXED';
+type ResourceDraft = Readonly<{ managedBy: ManagedBy; institutionName: string; institutionPhone: string }>;
+type LogisticsDraft = Readonly<{ resources: Readonly<Record<'FOOD' | 'HYDRATION' | 'FUEL' | 'WATER', ResourceDraft>>; foodAlertHours: number; hydrationAlertHours: number }>;
 
 const POLL_MS = 5 * 60_000;
 
@@ -25,7 +33,7 @@ const POLL_MS = 5 * 60_000;
  */
 @Component({
   selector: 'app-command-settings-section',
-  imports: [ButtonComponent, CheckboxComponent, FieldComponent, NoticeComponent, SelectComponent, OptionCardComponent, RadioComponent, SectionLabelComponent],
+  imports: [ButtonComponent, CheckboxComponent, FieldComponent, InputComponent, NoticeComponent, SelectComponent, OptionCardComponent, RadioComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -94,6 +102,68 @@ const POLL_MS = 5 * 60_000;
         </select>
       </app-field>
 
+      <!-- Contrato 53: relevo de la gente en terreno (fuerza de tarea). -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-field label="Relevo a las" for="relief-hours" hint="Aviso de relevo por horas en terreno. «Relevo pronto» una hora antes.">
+          <select app-select id="relief-hours" [disabled]="!$canManage()" (change)="patch({ reliefHours: +$any($event.target).value })">
+            @for (hours of reliefHours; track hours) {
+              <option [value]="hours" [selected]="draft.reliefHours === hours">{{ hours }} horas</option>
+            }
+          </select>
+        </app-field>
+        <app-field label="Descanso que reinicia el turno" for="min-rest" hint="Uno más corto solo pausa las horas en terreno.">
+          <select app-select id="min-rest" [disabled]="!$canManage()" (change)="patch({ minRestMinutes: +$any($event.target).value })">
+            @for (minutes of restMinutes; track minutes) {
+              <option [value]="minutes" [selected]="draft.minRestMinutes === minutes">{{ restLabel(minutes) }}</option>
+            }
+          </select>
+        </app-field>
+      </div>
+
+      <!-- Contrato 54: quién gestiona cada recurso de la logística; si es otra institución, GERAB solo registra lo que llega. -->
+      <section class="flex flex-col gap-3" aria-labelledby="logistics-title">
+        <h3 id="logistics-title" class="text-body-lg font-bold">Logística</h3>
+        <p class="text-body text-muted-foreground">Quién pone cada cosa en una emergencia larga. Si es otra institución, aquí solo se registra lo que llega.</p>
+        @for (item of resources; track item.resource) {
+          @let res = draft.logistics.resources[item.resource];
+          <div class="border-border flex flex-col gap-2 border-b pb-3">
+            <app-field [label]="item.label" [for]="'logistics-' + item.resource">
+              <select app-select [id]="'logistics-' + item.resource" [disabled]="!$canManage()" (change)="patchResource(item.resource, { managedBy: $any($event.target).value })">
+                @for (option of managedBy; track option.value) {
+                  <option [value]="option.value" [selected]="res.managedBy === option.value">{{ option.label }}</option>
+                }
+              </select>
+            </app-field>
+            @if (res.managedBy !== 'FIRE_DEPARTMENT') {
+              <div class="grid gap-3 sm:grid-cols-2">
+                <app-field label="Institución" [for]="'logistics-name-' + item.resource" hint="Por ejemplo: Municipalidad de Lanco">
+                  <input app-input [id]="'logistics-name-' + item.resource" maxlength="80" [disabled]="!$canManage()" [value]="res.institutionName" (input)="patchResource(item.resource, { institutionName: $any($event.target).value })" />
+                </app-field>
+                <app-field label="Teléfono (opcional)" [for]="'logistics-phone-' + item.resource">
+                  <input app-input mono [id]="'logistics-phone-' + item.resource" type="tel" inputmode="tel" maxlength="20" [disabled]="!$canManage()" [value]="res.institutionPhone" (input)="patchResource(item.resource, { institutionPhone: $any($event.target).value })" />
+                </app-field>
+              </div>
+            }
+          </div>
+        }
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-field label="Aviso sin comer" for="food-alert" hint="Horas desde la última entrega o desde que llegó.">
+            <select app-select id="food-alert" [disabled]="!$canManage()" (change)="patchLogistics({ foodAlertHours: +$any($event.target).value })">
+              @for (hours of foodHours; track hours) {
+                <option [value]="hours" [selected]="draft.logistics.foodAlertHours === hours">{{ hours }} horas</option>
+              }
+            </select>
+          </app-field>
+          <app-field label="Aviso sin beber" for="hydration-alert">
+            <select app-select id="hydration-alert" [disabled]="!$canManage()" (change)="patchLogistics({ hydrationAlertHours: +$any($event.target).value })">
+              @for (hours of hydrationHours; track hours) {
+                <option [value]="hours" [selected]="draft.logistics.hydrationAlertHours === hours">{{ hours === 1 ? '1 hora' : hours + ' horas' }}</option>
+              }
+            </select>
+          </app-field>
+        </div>
+      </section>
+
       @if ($problem(); as problem) {
         <app-notice variant="critical">{{ problem }}</app-notice>
       }
@@ -134,6 +204,20 @@ export class CommandSettingsSectionComponent {
   protected readonly levels = SCI_LEVELS;
   protected readonly devices = COMMANDER_DEVICES;
   protected readonly intervals = [5, 10, 15, 20, 25, 30];
+  /** Contrato 53: relevo de 4 a 24 horas y descanso que reinicia el turno de 30 minutos a 8 horas. */
+  protected readonly reliefHours = [4, 6, 8, 10, 12, 14, 16, 18, 20, 24];
+  protected readonly restMinutes = [30, 45, 60, 90, 120, 180, 240, 360, 480];
+  /** Contrato 54: quién gestiona cada recurso y los avisos de alimentación (comer de 2 a 8 h, beber de 1 a 4 h). */
+  protected readonly resources = RESOURCES;
+  protected readonly managedBy = (['FIRE_DEPARTMENT', 'MUNICIPALITY', 'MIXED'] as const).map((value) => ({ value, label: MANAGED_BY_LABELS[value] }));
+  protected readonly foodHours = [2, 3, 4, 5, 6, 7, 8];
+  protected readonly hydrationHours = [1, 2, 3, 4];
+
+  protected restLabel(minutes: number): string {
+    if (minutes < 60) return `${minutes} minutos`;
+    const hours = minutes / 60;
+    return hours === 1 ? '1 hora' : `${hours.toLocaleString('es-CL')} horas`;
+  }
   protected readonly typeLabels: Record<string, string> = VEHICLE_TYPE_LABELS;
 
   readonly #saved = signal<CommandSettings | null>(null);
@@ -153,6 +237,8 @@ export class CommandSettingsSectionComponent {
     if (!draft) return null;
     if (!draft.commanderDevices.length) return 'Marca al menos un equipo desde donde se manda.';
     if (draft.commanderDevices.includes('COMMAND_VEHICLE_TABLET') && !draft.commandVehicleIds.length) return 'Para usar la tablet del carro de comandancia, marca cuál es ese carro.';
+    const missing = RESOURCES.find((item) => draft.logistics.resources[item.resource].managedBy !== 'FIRE_DEPARTMENT' && !draft.logistics.resources[item.resource].institutionName.trim());
+    if (missing) return `Escribe qué institución gestiona ${missing.label.toLowerCase()}.`;
     return null;
   });
 
@@ -194,6 +280,16 @@ export class CommandSettingsSectionComponent {
 
   protected patch(changes: Partial<Draft>) {
     this.$draft.update((draft) => draft && { ...draft, ...changes });
+  }
+
+  protected patchLogistics(changes: Partial<LogisticsDraft>) {
+    const draft = this.$draft();
+    if (draft) this.patch({ logistics: { ...draft.logistics, ...changes } });
+  }
+
+  protected patchResource(resource: keyof LogisticsDraft['resources'], changes: Partial<ResourceDraft>) {
+    const draft = this.$draft();
+    if (draft) this.patchLogistics({ resources: { ...draft.logistics.resources, [resource]: { ...draft.logistics.resources[resource], ...changes } } });
   }
 
   protected toggleDevice(device: CommanderDeviceValue, checked: boolean) {
@@ -259,6 +355,19 @@ export class CommandSettingsSectionComponent {
       parts.push(codes.length ? `comandancia: ${codes.join(', ')}` : 'sin carros de comandancia');
     }
     if (before.reassessmentIntervalMinutes !== after.reassessmentIntervalMinutes) parts.push(`reevaluar cada ${after.reassessmentIntervalMinutes} min`);
+    if (before.reliefHours !== after.reliefHours) parts.push(`relevo a las ${after.reliefHours} h`);
+    if (before.minRestMinutes !== after.minRestMinutes) parts.push(`descanso de ${this.restLabel(after.minRestMinutes)}`);
+    const was = before.logistics;
+    const now = after.logistics;
+    if (was && now) {
+      for (const item of RESOURCES) {
+        const a = was.resources[item.resource];
+        const b = now.resources[item.resource];
+        if (a.managedBy !== b.managedBy || (a.institutionName ?? '') !== (b.institutionName ?? '')) parts.push(`${item.label.toLowerCase()}: ${b.managedBy === 'FIRE_DEPARTMENT' ? 'el cuerpo' : (b.institutionName ?? MANAGED_BY_LABELS[b.managedBy].toLowerCase())}${b.managedBy === 'MIXED' ? ' (mixto)' : ''}`);
+      }
+      if (was.foodAlertHours !== now.foodAlertHours) parts.push(`aviso sin comer a las ${now.foodAlertHours} h`);
+      if (was.hydrationAlertHours !== now.hydrationAlertHours) parts.push(`aviso sin beber a las ${now.hydrationAlertHours} h`);
+    }
     return parts.join(' · ') || 'sin cambios visibles';
   }
 
@@ -278,7 +387,20 @@ function toDraft(command: CommandSettings): Draft {
     commanderDevices: command.commanderDevices,
     commandVehicleIds: command.commandVehicleIds,
     reassessmentIntervalMinutes: command.reassessmentIntervalMinutes ?? 10,
+    reliefHours: command.reliefHours ?? 12,
+    minRestMinutes: command.minRestMinutes ?? 60,
+    logistics: logisticsDraft(command.logistics),
   };
+}
+
+const OWN: ResourceDraft = { managedBy: 'FIRE_DEPARTMENT', institutionName: '', institutionPhone: '' };
+
+function logisticsDraft(value: CommandSettings['logistics'] | null | undefined): LogisticsDraft {
+  const resource = (key: 'FOOD' | 'HYDRATION' | 'FUEL' | 'WATER'): ResourceDraft => {
+    const item = value?.resources?.[key];
+    return item ? { managedBy: item.managedBy, institutionName: item.institutionName ?? '', institutionPhone: item.institutionPhone ?? '' } : OWN;
+  };
+  return { resources: { FOOD: resource('FOOD'), HYDRATION: resource('HYDRATION'), FUEL: resource('FUEL'), WATER: resource('WATER') }, foodAlertHours: value?.foodAlertHours ?? 4, hydrationAlertHours: value?.hydrationAlertHours ?? 2 };
 }
 
 /** Orden estable para comparar y enviar. */
@@ -290,5 +412,18 @@ function normalize(draft: Draft) {
     commanderDevices: COMMANDER_DEVICES.map((device) => device.value).filter((value) => draft.commanderDevices.includes(value)),
     commandVehicleIds: [...draft.commandVehicleIds].sort(),
     reassessmentIntervalMinutes: draft.reassessmentIntervalMinutes,
+    reliefHours: draft.reliefHours,
+    minRestMinutes: draft.minRestMinutes,
+    logistics: {
+      resources: Object.fromEntries(
+        RESOURCES.map(({ resource }) => {
+          const item = draft.logistics.resources[resource];
+          const own = item.managedBy === 'FIRE_DEPARTMENT';
+          return [resource, { managedBy: item.managedBy, institutionName: own ? null : item.institutionName.trim() || null, institutionPhone: own ? null : item.institutionPhone.trim() || null }];
+        }),
+      ) as Record<'FOOD' | 'HYDRATION' | 'FUEL' | 'WATER', { managedBy: ManagedBy; institutionName: string | null; institutionPhone: string | null }>,
+      foodAlertHours: draft.logistics.foodAlertHours,
+      hydrationAlertHours: draft.logistics.hydrationAlertHours,
+    },
   };
 }

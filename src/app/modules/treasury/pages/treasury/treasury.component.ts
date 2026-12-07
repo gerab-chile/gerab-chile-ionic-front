@@ -1,3 +1,4 @@
+import { PendingExpensesComponent } from '../../ui/pending-expenses.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -23,7 +24,7 @@ const TABS: readonly Tab[] = ['summary', 'movements', 'dues', 'funds', 'months']
  */
 @Component({
   selector: 'app-treasury',
-  imports: [
+  imports: [PendingExpensesComponent, 
     ChipComponent,
     DuesPanelComponent,
     FieldComponent,
@@ -71,6 +72,8 @@ const TABS: readonly Tab[] = ['summary', 'movements', 'dues', 'funds', 'months']
     }
 
     @if ($treasury(); as treasury) {
+      <!-- Contrato 54: las cargas de combustible pagadas por el cuerpo en una emergencia. -->
+      <app-pending-expenses [treasury]="treasury" [refresh]="$refresh()" (changed)="reloadTreasuries()" />
       @switch ($tab()) {
         @case ('movements') {
           <app-movements-panel [treasury]="treasury" [refresh]="$refresh()" [withoutFile]="$withoutFile()" />

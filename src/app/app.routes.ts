@@ -52,6 +52,15 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/share/share.routes'),
   },
   {
+    // Contrato 53: el jefe de una unidad externa, sin cuenta. Anunciarse con el código de ingreso y su página.
+    path: 'x/:code',
+    loadComponent: () => import('./modules/external-unit/pages/check-in.component').then((m) => m.ExternalCheckInComponent),
+  },
+  {
+    path: 'u/:token',
+    loadComponent: () => import('./modules/external-unit/pages/unit-page.component').then((m) => m.ExternalUnitPageComponent),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

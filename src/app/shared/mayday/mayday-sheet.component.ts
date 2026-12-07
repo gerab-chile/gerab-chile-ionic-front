@@ -94,7 +94,23 @@ type TextField = 'access' | 'floor' | 'note';
               }
             </div>
           }
+          <!-- Contrato 53: una unidad externa en peligro, por su sigla. -->
+          @for (unit of mayday.externalUnits; track unit.externalUnitId) {
+            <div class="bg-background border-accent rounded-tile flex flex-wrap items-center gap-2 border p-3">
+              <span class="text-body-lg grow font-mono font-bold">{{ unit.callSign }}</span>
+              <span class="text-body text-muted-foreground">Unidad externa · desde {{ clock(unit.addedAt) }}</span>
+            </div>
+          }
           @if (active) {
+            @if ($externalCandidates().length) {
+              <div class="flex flex-wrap gap-2" aria-label="Unidades externas en zona">
+                @for (unit of $externalCandidates(); track unit.externalUnitId) {
+                  <button app-choice-chip (click)="addExternal(mayday, unit.externalUnitId)">
+                    <app-icon name="plus" [size]="16" /><span class="font-mono">{{ unit.callSign }}</span>
+                  </button>
+                }
+              </div>
+            }
             @if ($candidates().length) {
               <div class="flex flex-wrap gap-2">
                 @for (person of $candidates(); track person.firefighterId) {
@@ -219,6 +235,13 @@ export class MaydaySheetComponent {
     const inside = new Set(mayday.people.map((person) => person.firefighterId));
     return personnel.people.filter((person) => !inside.has(person.firefighterId) && (person.inZone || !!openEntryOf(personnel, person.firefighterId)));
   });
+  protected readonly $externalCandidates = computed(() => {
+    const mayday = this.$mayday();
+    const personnel = this.$personnel();
+    if (!mayday || !personnel) return [];
+    const inside = new Set((mayday.externalUnits ?? []).map((unit) => unit.externalUnitId));
+    return (personnel.externalUnits ?? []).filter((unit) => unit.confirmed && unit.inZone && !inside.has(unit.externalUnitId));
+  });
   protected readonly $units = computed(() => {
     const sent = new Set(this.$mayday()?.rescue.map((item) => item.dispatchId) ?? []);
     return [...this.$rescueUnits()].filter((unit) => !sent.has(unit.dispatchId)).sort((a, b) => Number(b.rapid) - Number(a.rapid) || a.vehicleCode.localeCompare(b.vehicleCode));
@@ -272,6 +295,10 @@ export class MaydaySheetComponent {
 
   protected addPerson(mayday: Mayday, firefighterId: string) {
     this.update(mayday, { firefighterIds: [firefighterId] });
+  }
+
+  protected addExternal(mayday: Mayday, externalUnitId: string) {
+    this.$send.emit({ type: 'MAYDAY_UPDATED', maydayId: mayday.id, maydayFields: {}, externalUnitIds: [externalUnitId] });
   }
 
   protected removePerson(mayday: Mayday, firefighterId: string) {

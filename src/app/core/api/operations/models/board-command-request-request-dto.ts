@@ -19,4 +19,9 @@ export interface BoardCommandRequestRequestDto {
    */
   id: string;
   kind: CommandRequestKind;
+
+  /**
+   * Contract 53: the sector that needs it
+   */
+  sectorId?: string | null;
 }

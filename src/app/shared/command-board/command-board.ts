@@ -193,6 +193,8 @@ export function applyPending(board: CommandBoard, pending: readonly PendingBoard
           handledAt: null,
           handledBy: null,
           note: null,
+          // Contrato 53: el pedido nacido de un sector.
+          sectorId: event.request.sectorId ?? null,
         };
         next = { ...next, requests: [request, ...next.requests] };
         break;

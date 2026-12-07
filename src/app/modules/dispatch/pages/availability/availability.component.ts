@@ -27,6 +27,7 @@ import { AvailabilityBoardApi, CENTRAL_NAV } from '../../data-access';
 import { CompanyColumnComponent } from './ui/company-column.component';
 import { RecentReportsComponent } from './ui/recent-reports.component';
 import { NightGuardsComponent } from './ui/night-guards.component';
+import { PreventiveGuardComponent } from './ui/preventive-guard.component';
 
 const REFRESH_MS = 5000;
 
@@ -52,6 +53,7 @@ const REFRESH_MS = 5000;
     CompanyColumnComponent,
     RecentReportsComponent,
     NightGuardsComponent,
+    PreventiveGuardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './availability.component.html',

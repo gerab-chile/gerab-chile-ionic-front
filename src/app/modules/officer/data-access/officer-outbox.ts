@@ -3,6 +3,8 @@ import { computed, inject, Injectable, InjectionToken, signal } from '@angular/c
 import { COMMAND_SESSION } from 'src/app/core/interceptor/kiosk.interceptor';
 import { firstValueFrom } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
+import { LOGISTICS_EVENT_TYPES } from 'src/app/shared/logistics/logistics';
+import { rejectionCode } from 'src/app/shared/task-force/task-force';
 import { OfficerApi } from './officer.api';
 import { CommandEvent, CommandEventInput, CommandEventResult, CommandEventWarningCode, FieldReportSave, FieldValue, PendingPhoto } from './officer.models';
 
@@ -71,7 +73,8 @@ export class OfficerOutbox {
   }
 
   async enqueue(incidentId: string, input: CommandEventInput): Promise<CommandEvent> {
-    const event: CommandEvent = { ...input, id: crypto.randomUUID(), occurredAt: new Date().toISOString() };
+    // La logística (contrato 54) no está en el enum del lote del mando: viaja en la misma cola y sale por su lote.
+    const event = { ...input, id: crypto.randomUUID(), occurredAt: new Date().toISOString() } as unknown as CommandEvent;
     const session = this.#options?.session() ?? null;
     const item: QueuedCommandEvent = { incidentId, event, queuedAt: event.occurredAt, ...(session ? { session } : {}) };
     this.#events.update((queue) => [...queue, item]);
@@ -123,17 +126,19 @@ export class OfficerOutbox {
 
   async #flushEvents() {
     while (this.#events().length) {
-      const { incidentId, session } = this.#events()[0]!;
+      const { incidentId, session, event: first } = this.#events()[0]!;
+      // Contrato 54: la logística sale por su propio lote; cada vuelta manda solo un canal.
+      const logistics = LOGISTICS_EVENT_TYPES.has(first.type);
       const batch = this.#events()
-        .filter((item) => item.incidentId === incidentId && item.session === session)
+        .filter((item) => item.incidentId === incidentId && item.session === session && LOGISTICS_EVENT_TYPES.has(item.event.type) === logistics)
         .sort((a, b) => a.event.occurredAt.localeCompare(b.event.occurredAt))
         .slice(0, EVENT_BATCH);
-      const results = await this.#send(incidentId, batch.map((item) => item.event), session);
+      const results = await this.#send(incidentId, batch.map((item) => item.event), session, logistics);
       for (const result of results) {
         const item = batch.find((candidate) => candidate.event.id === result.id);
         if (!item) continue;
         if (result.status === 'REJECTED') {
-          this.$rejections.update((list) => [...list, { incidentId, what: 'event', label: eventLabel(item.event), code: result.code ?? 'REJECTED' }]);
+          this.$rejections.update((list) => [...list, { incidentId, what: 'event', label: eventLabel(item.event), code: rejectionCode(result.code, (result as Readonly<{ details?: unknown }>).details) }]);
         } else {
           this.#settle(item);
           if (result.warnings.length) this.$warnings.update((list) => [...list, { incidentId, event: item.event, warnings: result.warnings }]);
@@ -144,15 +149,16 @@ export class OfficerOutbox {
     }
   }
 
-  async #send(incidentId: string, events: readonly CommandEvent[], session?: string): Promise<readonly CommandEventResult[]> {
+  async #send(incidentId: string, events: readonly CommandEvent[], session?: string, logistics = false): Promise<readonly CommandEventResult[]> {
     try {
-      return await firstValueFrom(this.#api.sendEvents(incidentId, events, session ? new HttpContext().set(COMMAND_SESSION, session) : undefined));
+      const context = session ? new HttpContext().set(COMMAND_SESSION, session) : undefined;
+      return await firstValueFrom(logistics ? this.#api.sendLogisticsEvents(incidentId, events, context) : this.#api.sendEvents(incidentId, events, context));
     } catch (error) {
       // Un evento mal formado no debe frenar al resto: se manda de a uno y el que falla sale como rechazado.
       if (!isInvalidBody(error)) throw error;
       if (events.length === 1) return [{ id: events[0]!.id, status: 'REJECTED', code: (readApiError(error).code ?? 'INVALID_EVENT') as CommandEventResult['code'], warnings: [] }];
       const results: CommandEventResult[] = [];
-      for (const event of events) results.push(...(await this.#send(incidentId, [event], session)));
+      for (const event of events) results.push(...(await this.#send(incidentId, [event], session, logistics)));
       return results;
     }
   }
@@ -282,7 +288,20 @@ function eventLabel(event: CommandEvent): string {
     case 'MAYDAY_RESCUE_SENT':
     case 'MAYDAY_RESOLVED':
       return 'MAYDAY';
+    case 'SECTOR_SAVED':
+    case 'SECTOR_STATUS_SET':
+    case 'SECTOR_MEMBER_SET':
+    case 'RELIEF_STARTED':
+    case 'RELIEF_ENDED':
+    case 'UNIT_RELIEVED':
+    case 'EXTERNAL_UNIT_SAVED':
+    case 'EXTERNAL_UNIT_STATUS_SET':
+    case 'EXTERNAL_UNIT_CONFIRMED':
+    case 'EXTERNAL_UNIT_DECLINED':
+    case 'OPERATIONAL_PERIOD_SET':
+      return 'Fuerza de tarea';
     default:
+      if (LOGISTICS_EVENT_TYPES.has(event.type)) return 'Logística';
       return 'Tablero de mando';
   }
 }

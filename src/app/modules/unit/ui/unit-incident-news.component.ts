@@ -1,10 +1,11 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { toAttackCard } from 'src/app/shared/premises';
+import { InterfaceZonesCardComponent } from 'src/app/shared/wildfire-prealert';
 import { minutesUntil } from 'src/app/shared/routing';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
 import { AttackCardComponent, ToastService, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent, StatusDotState } from 'src/ui';
-import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitAeds, UnitHydrants, VehicleTabletApi } from '../data-access';
+import { clockTime, DISPATCH_STATUS_LABELS, TabletDispatch, UnitAeds, UnitHydrants, UnitTacticalMap, VehicleTabletApi } from '../data-access';
 
 const DOT: Record<string, StatusDotState> = { ALERTED: 'en-route', EN_ROUTE: 'en-route', ON_SCENE: 'on-scene', LEAVING_SCENE: 'route', IN_STATION: 'available', OUT_OF_SERVICE: 'inactive' };
 
@@ -22,7 +23,7 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
  */
 @Component({
   selector: 'app-unit-incident-news',
-  imports: [AttackCardComponent, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
+  imports: [InterfaceZonesCardComponent, AttackCardComponent, DrillBannerComponent, FirstActionsComponent, IconComponent, MissingPersonCardComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -54,6 +55,9 @@ const INCIDENT_NEWS: Record<string, { text: string; variant: 'success' | 'info' 
 
     <app-attack-card noteAction [card]="$attackCard()" [compact]="$compact()" (addNote)="$addNote.emit()" (fileOpened)="openFile($event)" />
 
+    <!-- Contrato 55: la zona de interfaz con su pre-plan (del mapa táctico guardado en el equipo, sin señal). -->
+    <app-interface-zones-card [zones]="dispatch.incident.interfaceZones ?? []" [preplans]="$preplans()" [compact]="$compact()" />
+
     <app-first-actions [actions]="dispatch.incident.firstActions" [compact]="$compact()" />
 
     @if (dispatch.otherVehicles.length) {
@@ -82,6 +86,8 @@ export class UnitIncidentNewsComponent {
   protected readonly catalog = inject(UnitHydrants);
   protected readonly aedCatalog = inject(UnitAeds);
   readonly #api = inject(VehicleTabletApi);
+  readonly #tacticalMap = inject(UnitTacticalMap);
+  protected readonly $preplans = computed(() => this.#tacticalMap.$map()?.interfaceZones ?? []);
   readonly #toast = inject(ToastService);
   protected readonly $attackCard = computed(() => toAttackCard(this.$dispatch().incident.attackCard));
   protected readonly clock = clockTime;

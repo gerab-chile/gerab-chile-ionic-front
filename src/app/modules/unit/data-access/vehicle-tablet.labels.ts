@@ -1,6 +1,8 @@
 import { BOARD_REJECTION_LABELS, TASK_LABELS } from 'src/app/shared/command-board/command-board';
 import { MAYDAY_REJECTION_LABELS, OUTCOME_LABELS } from 'src/app/shared/mayday/mayday';
 import { PERSONNEL_REJECTION_LABELS } from 'src/app/shared/personnel/personnel';
+import { LOGISTICS_REJECTION_LABELS, REQUEST_KIND_LABELS, STEP_LABELS } from 'src/app/shared/logistics/logistics';
+import { TASK_FORCE_REJECTION_LABELS } from 'src/app/shared/task-force/task-force';
 import { markLabel, TACTICAL_REJECTION_LABELS, windText } from 'src/app/shared/tactical-map/tactical-map';
 import { AED_STATUS_LABELS } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS } from 'src/app/shared/hydrants';
@@ -72,6 +74,8 @@ export const EVENT_REJECTION_LABELS: Record<string, string> = {
   ...BOARD_REJECTION_LABELS,
   ...PERSONNEL_REJECTION_LABELS,
   ...MAYDAY_REJECTION_LABELS,
+  ...TASK_FORCE_REJECTION_LABELS,
+  ...LOGISTICS_REJECTION_LABELS,
 };
 
 /** Revisión del equipo (`ingreso/tablet-02`): título e ícono de cada comprobación. */
@@ -204,5 +208,53 @@ export function localEventText(event: VehicleTabletEvent): string {
       return 'MAYDAY · enviar equipo de rescate';
     case 'MAYDAY_RESOLVED':
       return `MAYDAY terminado · ${OUTCOME_LABELS[event.outcome].toLowerCase()}`;
+    // Contrato 53: la fuerza de tarea desde la tablet puesto de mando.
+    case 'SECTOR_SAVED':
+      return `Sector · ${event.taskForce.sector?.name ?? 'guardar'}`;
+    case 'SECTOR_STATUS_SET':
+      return 'Sector · estado y objetivo';
+    case 'SECTOR_MEMBER_SET':
+      return 'Fuerza de tarea · mover una unidad';
+    case 'RELIEF_STARTED':
+      return 'Fuerza de tarea · descanso';
+    case 'RELIEF_ENDED':
+      return 'Fuerza de tarea · volvió a trabajar';
+    case 'UNIT_RELIEVED':
+      return 'Fuerza de tarea · relevo';
+    case 'EXTERNAL_UNIT_SAVED':
+      return `Unidad externa · ${event.taskForce.unit?.callSign ?? 'guardar'}`;
+    case 'EXTERNAL_UNIT_STATUS_SET':
+      return 'Unidad externa · llegada o retiro';
+    case 'EXTERNAL_UNIT_CONFIRMED':
+      return 'Unidad externa · confirmar';
+    case 'EXTERNAL_UNIT_DECLINED':
+      return 'Unidad externa · descartar';
+    case 'OPERATIONAL_PERIOD_SET':
+      return 'Cambio de turno';
+    case 'TANKER_CYCLE_MARKED':
+      return `Cisterna · ${event.logistics.step ? STEP_LABELS[event.logistics.step].toLowerCase() : 'vuelta'}`;
+    case 'LOGISTICS_REQUESTED':
+      return `Pedido a logística · ${REQUEST_KIND_LABELS[(event.logistics.kind ?? 'OTHER') as keyof typeof REQUEST_KIND_LABELS]?.toLowerCase() ?? 'apoyo'}`;
+    case 'FUEL_LOADED':
+      return `Combustible · ${event.logistics.liters ?? 0} L`;
+    case 'MATERIAL_REPORTED':
+      return 'Material perdido o dañado';
+    case 'LOGISTICS_CHIEF_SET':
+    case 'WATER_POINT_SET':
+    case 'WATER_POINT_CLOSED':
+    case 'TANKER_SET':
+    case 'WATER_NEED_SET':
+    case 'SUPPLY_DELIVERED':
+    case 'SUPPLY_RECEIVED':
+    case 'STOCK_THRESHOLD_SET':
+    case 'LOGISTICS_REQUEST_STATUS_SET':
+    case 'DONATION_CENTER_ACTIVATED':
+    case 'DONATION_RECEIVED':
+    case 'DONATION_DELIVERED':
+    case 'DONATION_REMAINDER':
+    case 'LOGISTICS_TASK_SAVED':
+    case 'LOGISTICS_TASK_CLOSED':
+    case 'LOGISTICS_TASK_MEMBER_SET':
+      return 'Logística';
   }
 }

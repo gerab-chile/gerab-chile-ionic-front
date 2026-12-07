@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CommandBoard, CommandRequest, REQUEST_STATUS, RequestStatusChange } from 'src/app/shared/command-board';
+import { RouterLink } from '@angular/router';
 import { ButtonComponent, FieldComponent, IconComponent, InputComponent, SectionLabelComponent } from 'src/ui';
 import { clockTime } from '../../../data-access/dispatch-labels';
 
@@ -17,7 +18,7 @@ const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-inf
  */
 @Component({
   selector: 'app-central-command',
-  imports: [ButtonComponent, FieldComponent, IconComponent, InputComponent, SectionLabelComponent],
+  imports: [ButtonComponent, FieldComponent, IconComponent, InputComponent, RouterLink, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col gap-3 border p-4', role: 'region', 'aria-label': 'Mando en terreno' },
   template: `
@@ -50,6 +51,43 @@ const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-inf
             {{ personnel.missing === 1 ? '1 persona no confirmó en el último control de personal' : personnel.missing + ' personas no confirmaron en el último control de personal' }}
           </span>
         }
+      </div>
+    }
+
+    <!-- Contrato 53: la fuerza de tarea (sectores, unidades externas y relevos); se atiende junto al mapa táctico. -->
+    @if ($taskForce(); as tf) {
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="text-body inline-flex items-center gap-1.5 font-bold"><app-icon name="layers" [size]="16" />{{ tf.sectors }} {{ tf.sectors === 1 ? 'sector' : 'sectores' }}</span>
+        @if (tf.externalUnits) {
+          <span class="text-body inline-flex items-center gap-1.5"><app-icon name="truck" [size]="16" />{{ tf.externalUnits }} {{ tf.externalUnits === 1 ? 'unidad externa' : 'unidades externas' }}</span>
+        }
+        @if (tf.pendingCheckIns) {
+          <span class="text-body text-warning inline-flex items-center gap-1.5 font-bold"><app-icon name="user-plus" [size]="16" />{{ tf.pendingCheckIns }} por confirmar</span>
+        }
+        @if (tf.reliefDue) {
+          <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="triangle-alert" [size]="16" />Relevo · {{ tf.reliefDue }}</span>
+        }
+        <a app-button variant="text" class="ml-auto" [routerLink]="['/dispatch/incidents', $incidentId(), 'map']" [queryParams]="{ view: 'task-force' }">Fuerza de tarea</a>
+      </div>
+    }
+
+    <!-- Contrato 54: la logística (pedidos, sin comer o beber, tareas sin cubrir); se atiende junto al mapa táctico. -->
+    @if ($logistics(); as lg) {
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="text-body inline-flex items-center gap-1.5 font-bold"><app-icon name="package" [size]="16" />Logística{{ lg.chief ? ' · ' + lg.chief.name : '' }}</span>
+        @if (lg.openRequests) {
+          <span class="text-body text-warning inline-flex items-center gap-1.5 font-bold"><app-icon name="clock" [size]="16" />{{ lg.openRequests }} {{ lg.openRequests === 1 ? 'pedido' : 'pedidos' }}</span>
+        }
+        @if (lg.foodOverdue) {
+          <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="utensils" [size]="16" />{{ lg.foodOverdue }} sin comer</span>
+        }
+        @if (lg.hydrationOverdue) {
+          <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="cup-soda" [size]="16" />{{ lg.hydrationOverdue }} sin beber</span>
+        }
+        @if (lg.openTaskSlots) {
+          <span class="text-body inline-flex items-center gap-1.5"><app-icon name="users" [size]="16" />{{ lg.openTaskSlots }} {{ lg.openTaskSlots === 1 ? 'cupo' : 'cupos' }} sin cubrir</span>
+        }
+        <a app-button variant="text" class="ml-auto" [routerLink]="['/dispatch/incidents', $incidentId(), 'map']" [queryParams]="{ view: 'logistics' }">Logística</a>
       </div>
     }
 
@@ -133,6 +171,17 @@ const TONES: Record<string, string> = { warning: 'text-warning', info: 'text-inf
 })
 export class CentralCommandComponent {
   readonly $board = input.required<CommandBoard>({ alias: 'board' });
+  protected readonly $incidentId = computed(() => this.$board().incidentId);
+  /** Se muestra si hay algo de la fuerza de tarea: sectores, unidades externas o anuncios por confirmar. */
+  protected readonly $taskForce = computed(() => {
+    const summary = this.$board().taskForce;
+    return summary && (summary.sectors || summary.externalUnits || summary.pendingCheckIns || summary.staging) ? summary : null;
+  });
+  /** Contrato 54: se muestra si la logística tiene algo que atender o un jefe nombrado. */
+  protected readonly $logistics = computed(() => {
+    const summary = this.$board().logistics;
+    return summary && (summary.chief || summary.openRequests || summary.foodOverdue || summary.hydrationOverdue || summary.openTaskSlots) ? summary : null;
+  });
   readonly $now = input.required<Date>({ alias: 'now' });
   readonly $editable = input(true, { alias: 'editable' });
   /** El pedido en curso, para el botón que espera. */

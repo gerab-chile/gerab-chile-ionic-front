@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { rejectionCode } from 'src/app/shared/task-force/task-force';
 import { QueuedEvent } from './projection';
 import { VehicleTabletApi } from './vehicle-tablet.api';
 import { SelfDispatchIncident, VehiclePosition, VehicleTabletEvent, VehicleTabletEventResult } from './vehicle-tablet.models';
@@ -102,7 +103,7 @@ export class UnitOutbox {
           if (result.status === 'REJECTED' && result.code === 'VEHICLE_ALREADY_DISPATCHED' && typeof result.details?.['dispatchId'] === 'string') {
             await this.#redirect(item, result.details['dispatchId']);
           } else {
-            if (result.status === 'REJECTED') this.$rejections.update((list) => [...list, { event: item.event, code: result.code ?? 'REJECTED' }]);
+            if (result.status === 'REJECTED') this.$rejections.update((list) => [...list, { event: item.event, code: rejectionCode(result.code, result.details) }]);
             else this.#settle(item);
             const merged = result.details?.['maydayId'];
             const declared = item.event.type === 'MAYDAY_DECLARED' ? item.event.mayday.id : null;

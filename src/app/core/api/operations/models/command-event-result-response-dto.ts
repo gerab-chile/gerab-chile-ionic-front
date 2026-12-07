@@ -6,6 +6,12 @@ import { CommandEventRejection } from '../models/command-event-rejection';
 import { CommandEventWarningCode } from '../models/command-event-warning-code';
 export interface CommandEventResultResponseDto {
   code: CommandEventRejection | null;
+
+  /**
+   * SECTOR_AREA_INVALID: { reason (KIND | GEOMETRY | NOT_FOUND | IN_USE), markKind, geometryType }
+   */
+  details?: {
+} | null;
   id: string;
   status: BatchEventResult;
   warnings: Array<CommandEventWarningCode>;

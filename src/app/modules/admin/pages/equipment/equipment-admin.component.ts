@@ -29,13 +29,17 @@ interface ItemForm {
   tracking: 'QUANTITY' | 'UNIT';
   personal: boolean;
   basic: boolean;
+  /** Contrato 53: «Se pide en: forestal» (solo prendas de cargo). */
+  wildland: boolean;
+  /** Contrato 54: motobombas, motosierras y generadores: sus cargas van a la logística. */
+  usesFuel: boolean;
   lifeMonths: string;
   inspectionMonths: string;
   sizeSetId: string;
   quickReport: boolean;
 }
 
-const BLANK: ItemForm = { name: '', category: '', unit: 'unidad', tracking: 'UNIT', personal: true, basic: false, lifeMonths: '120', inspectionMonths: '12', sizeSetId: '', quickReport: false };
+const BLANK: ItemForm = { name: '', category: '', unit: 'unidad', tracking: 'UNIT', personal: true, basic: false, wildland: false, usesFuel: false, lifeMonths: '120', inspectionMonths: '12', sizeSetId: '', quickReport: false };
 
 /**
  * Administración › «Catálogo de equipo» (T-078 · contrato 50, `tenant-settings:manage`): el catálogo del cuerpo (el
@@ -94,6 +98,12 @@ const BLANK: ItemForm = { name: '', category: '', unit: 'unidad', tracking: 'UNI
                 @if (item.basic) {
                   <app-chip variant="warning"><app-icon name="flag" [size]="14" />Equipo básico</app-chip>
                 }
+                @if (item.requiredFor?.includes('WILDLAND')) {
+                  <app-chip variant="warning"><app-icon name="flame" [size]="14" />Se pide en: forestal</app-chip>
+                }
+              }
+              @if (item.usesFuel) {
+                <app-chip variant="info"><app-icon name="fuel" [size]="14" />Usa combustible</app-chip>
               }
             </div>
             <div class="flex flex-wrap gap-2">
@@ -182,8 +192,16 @@ const BLANK: ItemForm = { name: '', category: '', unit: 'unidad', tracking: 'UNI
           </select>
         </app-field>
         <app-checkbox [checked]="$form().personal" (checkedChange)="patch({ personal: $event, basic: $event && $form().basic })">Prenda de cargo: se entrega a cada voluntario</app-checkbox>
+        @if (!$form().personal) {
+          <app-checkbox [checked]="$form().usesFuel" (checkedChange)="patch({ usesFuel: $event })">Usa combustible (motobomba, motosierra, generador): sus cargas se registran en la logística.</app-checkbox>
+        }
         @if ($form().personal) {
           <app-checkbox [checked]="$form().basic" (checkedChange)="patch({ basic: $event })">Equipo básico: todo voluntario activo debe tenerlo</app-checkbox>
+          <!-- El backend hoy acepta «Se pide en: forestal» solo al crear la prenda (contrato 53). -->
+          <app-checkbox [checked]="$form().wildland" [disabled]="!!$editing()" (checkedChange)="patch({ wildland: $event })">Se pide en: forestal. En un incendio forestal se avisa a quien no lo tiene o lo tiene vencido.</app-checkbox>
+          @if ($editing()) {
+            <p class="text-caption text-muted-foreground">Por ahora se elige al crear la prenda.</p>
+          }
         }
         <div class="grid grid-cols-2 gap-3">
           <app-field label="Vida útil en meses" for="item-life" hint="Desde la fabricación. Vacío: no vence. NFPA 1851: 120.">
@@ -311,6 +329,8 @@ export class EquipmentAdminComponent {
             tracking: item.tracking,
             personal: item.personal,
             basic: item.basic,
+            wildland: !!item.requiredFor?.includes('WILDLAND'),
+            usesFuel: !!item.usesFuel,
             lifeMonths: item.lifeMonths ? String(item.lifeMonths) : '',
             inspectionMonths: item.inspectionMonths ? String(item.inspectionMonths) : '',
             sizeSetId: item.sizeSet?.id ?? '',
@@ -342,9 +362,10 @@ export class EquipmentAdminComponent {
       inspectionMonths: form.tracking === 'UNIT' ? months(form.inspectionMonths) : null,
       sizeSetId: form.sizeSetId || null,
       quickReport: form.quickReport,
+      usesFuel: !form.personal && form.usesFuel,
     };
     const editing = this.$editing();
-    this.#save(editing ? this.#api.updateItem(editing.id, { ...body, version: editing.version }) : this.#api.createItem(body), editing ? `«${name}» quedó guardado.` : `«${name}» quedó en el catálogo.`, () => {
+    this.#save(editing ? this.#api.updateItem(editing.id, { ...body, version: editing.version }) : this.#api.createItem({ ...body, requiredFor: form.personal && form.wildland ? ['WILDLAND'] : [] }), editing ? `«${name}» quedó guardado.` : `«${name}» quedó en el catálogo.`, () => {
       this.$sheetOpen.set(false);
       this.#loadItems();
     });

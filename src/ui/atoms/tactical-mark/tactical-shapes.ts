@@ -5,10 +5,12 @@ import {
   LucideFlag,
   LucideFlame,
   LucideHouse,
+  LucideKeyRound,
   LucideLogIn,
   LucideMessageSquareText,
   LucidePlane,
   LucideRoute,
+  LucideSatellite,
   LucideShieldCheck,
   LucideSquareDashed,
   LucideTriangleAlert,
@@ -45,7 +47,10 @@ export type TacticalSymbol =
   | 'PERIMETER'
   | 'EVACUATION_ZONE'
   | 'MEETING_POINT'
-  | 'DROP_ZONE';
+  | 'DROP_ZONE'
+  // Contrato 55 (prealerta): portón con llave de una zona de interfaz y foco de calor satelital.
+  | 'GATE'
+  | 'HOTSPOT';
 
 /** `fill` e `ink` son tokens de color (variables CSS sin `--`); `icon` es el nombre registrado en icons.ts. */
 export type TacticalShape = Readonly<{ icon: string; data: LucideIconData; fill: string; ink: string; dashed?: boolean }>;
@@ -71,6 +76,8 @@ export const TACTICAL_SHAPES: Record<TacticalSymbol, TacticalShape> = {
   EVACUATION_ZONE: { icon: 'house', data: LucideHouse.icon, fill: 'warning', ink: 'background' },
   MEETING_POINT: { icon: 'users', data: LucideUsers.icon, fill: 'success', ink: 'background' },
   DROP_ZONE: { icon: 'plane', data: LucidePlane.icon, fill: 'info', ink: 'background' },
+  GATE: { icon: 'key-round', data: LucideKeyRound.icon, fill: 'warning', ink: 'background' },
+  HOTSPOT: { icon: 'satellite', data: LucideSatellite.icon, fill: 'accent', ink: 'background' },
 };
 
 /** SVG de la placa con los colores ya resueltos (el mapa la dibuja como imagen, sin clases). */
