@@ -1,3 +1,4 @@
+import type { MarkInfo } from 'src/app/shared/task-force/task-force';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import {
@@ -88,6 +89,22 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
           }
           <p class="text-body text-muted-foreground">{{ info().hint }}</p>
         </div>
+
+        <!-- Contrato 53: si la zona es de la fuerza de tarea (el área de un sector o la zona de espera), su ficha. -->
+        @if ($info(); as zone) {
+          <section class="bg-background rounded-tile flex flex-col gap-1.5 p-3" aria-label="Fuerza de tarea">
+            <b class="text-body-lg">{{ zone.title }}</b>
+            @for (line of zone.lines; track $index) {
+              <span class="text-body">{{ line }}</span>
+            }
+            @if (zone.warning) {
+              <app-notice variant="warning" icon="triangle-alert">{{ zone.warning }}</app-notice>
+            }
+            @if (zone.action) {
+              <button app-button type="button" variant="tonal" class="self-start" (click)="$infoAction.emit()"><app-icon name="layers" [size]="18" />{{ zone.action }}</button>
+            }
+          </section>
+        }
 
         @if ($editable()) {
           @if (context.kind === 'VICTIM') {
@@ -201,9 +218,9 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
           </app-field>
         } @else {
           <dl class="text-body grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            @if (mark?.label) {
+            @if (storedLabel(mark); as label) {
               <dt class="text-muted-foreground">Texto</dt>
-              <dd>{{ mark?.label }}</dd>
+              <dd>{{ label }}</dd>
             }
             @if (mark && floorName(mark.floor); as floor) {
               <dt class="text-muted-foreground">Piso</dt>
@@ -261,6 +278,9 @@ export class TacticalMarkSheetComponent {
   readonly $error = input<string | null>(null, { alias: 'error' });
   /** Las zonas seguras del mapa, para elegir adónde lleva una ruta de escape (contrato 52). */
   readonly $safetyZones = input<readonly Readonly<{ id: string; label: string }>[]>([], { alias: 'safetyZones' });
+  /** La ficha de la fuerza de tarea de esta zona (contrato 53), si la tiene. */
+  readonly $info = input<MarkInfo | null>(null, { alias: 'info' });
+  readonly $infoAction = output<void>({ alias: 'infoAction' });
   readonly $submitted = output<TacticalMarkDraft>({ alias: 'submitted' });
   readonly $remove = output<TacticalMark>({ alias: 'remove' });
   /** Volver al mapa para ubicarla de nuevo. */
@@ -268,6 +288,7 @@ export class TacticalMarkSheetComponent {
   readonly $dismiss = output<void>({ alias: 'dismiss' });
 
   protected readonly directions = WIND_DIRECTIONS;
+  protected readonly storedLabel = storedLabel;
   protected readonly floors = FLOORS;
   protected readonly floorName = floorText;
   protected readonly compass = compassText;
@@ -356,7 +377,8 @@ export class TacticalMarkSheetComponent {
       const context = this.$context();
       const mark = context?.mark;
       if (!mark) this.#newId = crypto.randomUUID();
-      this.$label.set(mark?.label ?? '');
+      // Una zona rotulada por la fuerza de tarea («Sector A · 2 unidades») se edita con su nombre real.
+      this.$label.set(storedLabel(mark) ?? '');
       this.$detail.set(mark?.detail ?? '');
       this.$floor.set(mark?.floor === null || mark?.floor === undefined ? '' : String(mark.floor));
       this.$victimStatus.set(mark?.victimStatus ?? 'POSSIBLE');
@@ -427,4 +449,11 @@ export class TacticalMarkSheetComponent {
         return {};
     }
   }
+}
+
+/** El nombre guardado de una marca: el de la fuerza de tarea (`storedLabel`) es solo para el mapa. */
+function storedLabel(mark: TacticalMark | null | undefined): string | null {
+  if (!mark) return null;
+  const stored = (mark as TacticalMark & { storedLabel?: string | null }).storedLabel;
+  return stored !== undefined ? stored : mark.label;
 }

@@ -11,5 +11,7 @@ export * from './unit-hydrants';
 export * from './unit-aeds';
 export * from './unit-tactical-map';
 export * from './unit-command-board';
+export * from './unit-task-force';
 export * from './unit-personnel';
 export * from './unit-wildfire';
+export * from './unit-logistics';

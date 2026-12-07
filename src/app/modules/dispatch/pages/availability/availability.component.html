@@ -17,6 +17,10 @@
   </div>
 
   <ng-container tplAside>
+    <!-- T-137 · contrato 55: la guardia preventiva del día por riesgo forestal. -->
+    @if ($board()?.preventiveGuard; as guard) {
+      <app-preventive-guard [guard]="guard" />
+    }
     <!-- T-068 · contrato 42: la guardia nocturna de cada cuartel. -->
     @if ($board()?.nightGuards?.length) {
       <app-night-guards [guards]="$board()!.nightGuards" />

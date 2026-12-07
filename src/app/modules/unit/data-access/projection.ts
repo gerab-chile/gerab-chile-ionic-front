@@ -222,5 +222,7 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     commandPost: false,
     task: null,
     rescue: null,
+    // Contrato 53: el sector llega con el backend.
+    sector: null,
   };
 }

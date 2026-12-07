@@ -42,7 +42,7 @@ export const COMMAND_WARNING_LABELS: Record<CommandEventWarningCode, string> = {
   ALREADY_IN_MAYDAY: 'Esa persona ya estaba en un MAYDAY activo: lo marcado se sumó a ese.',
 };
 
-export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT', string> = {
+export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_EVENT' | `SECTOR_AREA_INVALID.${'KIND' | 'GEOMETRY' | 'NOT_FOUND' | 'IN_USE'}`, string> = {
   INCIDENT_CLOSED: 'La emergencia ya está cerrada.',
   MILESTONE_NOT_FOUND: 'El hito que querías anular ya no está.',
   FIREFIGHTER_NOT_LINKED: 'Tu cuenta no está ligada a un voluntario. Pide a tu cuerpo que te invite desde «Voluntarios».',
@@ -66,6 +66,21 @@ export const COMMAND_REJECTION_LABELS: Record<CommandEventRejection | 'INVALID_E
   MAYDAY_NOT_FOUND: 'Ese MAYDAY no existe.',
   MAYDAY_CLOSED: 'Ese MAYDAY ya terminó.',
   INVALID_MAYDAY_FIELDS: 'Faltaban datos del MAYDAY o un texto era muy largo.',
+  // Contrato 53: fuerza de tarea.
+  SECTOR_NOT_FOUND: 'Ese sector ya no existe.',
+  SECTOR_CLOSED: 'El sector está cerrado.',
+  SECTOR_NOT_EMPTY: 'El sector todavía tiene unidades: muévelas antes de cerrarlo.',
+  UNIT_NOT_IN_INCIDENT: 'Esa unidad ya no está en la emergencia.',
+  EXTERNAL_UNIT_NOT_FOUND: 'Esa unidad externa ya no existe.',
+  EXTERNAL_UNIT_RELEASED: 'La unidad ya se retiró.',
+  RELIEF_NOT_FOUND: 'Ese descanso ya terminó.',
+  NOT_SECTOR_LEADER: 'Solo el jefe de ese sector o quien está a cargo puede cambiarlo.',
+  INVALID_TASK_FORCE_FIELDS: 'Faltaban datos o un texto era muy largo.',
+  SECTOR_AREA_INVALID: 'Esa zona del mapa no sirve como área del sector.',
+  'SECTOR_AREA_INVALID.KIND': 'Esa zona no sirve para este tipo de sector: usa una zona de trabajo (o la zona de espera o la zona segura que le corresponda).',
+  'SECTOR_AREA_INVALID.GEOMETRY': 'El área del sector tiene que ser una zona dibujada, no un punto ni una línea.',
+  'SECTOR_AREA_INVALID.NOT_FOUND': 'Esa zona ya no está en el mapa táctico.',
+  'SECTOR_AREA_INVALID.IN_USE': 'Esa zona ya es el área de otro sector.',
 };
 
 const BLOCKER_LABELS: Record<CloseBlockerCode, string> = {

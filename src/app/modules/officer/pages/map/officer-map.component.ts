@@ -1,3 +1,4 @@
+import { labelSectorAreas, taskForceMarkInfo, TaskForceStore } from 'src/app/shared/task-force';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,7 +21,7 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
 @Component({
   selector: 'app-officer-map',
   imports: [...SKELETONS, ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, TacticalMapComponent, TopBarComponent, WildfirePanelComponent],
-  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore],
+  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -48,14 +49,16 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
         class="min-h-0 flex-1"
         label="Mapa táctico de la emergencia"
         [center]="center"
-        [map]="tactical.$map()"
+        [map]="$map()"
         [markers]="$markers()"
         [hydrants]="$hydrants()"
         [aeds]="$aeds()"
         [vehiclePoints]="$vehiclePoints()"
         [wildfire]="wildfire.$wildfire()"
         [perimeterPreview]="wildfire.$preview()"
-        [writer]="writer" />
+        [writer]="writer"
+        [markInfo]="$markInfo()"
+        (markInfoAction)="openTaskForce()" />
     } @else if (store.$panel()) {
       <app-notice class="m-4" variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
     } @else {
@@ -74,6 +77,10 @@ export class OfficerMapComponent {
   readonly #route = inject(ActivatedRoute);
   readonly store = inject(OfficerPanelStore);
   protected readonly tactical = inject(TacticalMapStore);
+  readonly #taskForce = inject(TaskForceStore);
+  /** Contrato 53: las zonas de los sectores rotuladas y su ficha al tocarlas. */
+  protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.#taskForce.$taskForce()));
+  protected readonly $markInfo = computed(() => taskForceMarkInfo(this.#taskForce.$taskForce(), this.tactical.$map()?.marks ?? []));
   protected readonly wildfire = inject(WildfireStore);
   readonly #wildfireApi = inject(WildfireApi);
   protected readonly $panelOpen = signal(false);
@@ -128,9 +135,15 @@ export class OfficerMapComponent {
     return points;
   });
 
+  /** «Abrir en la fuerza de tarea»: el tablero de mando, en esa vista. */
+  protected openTaskForce() {
+    void this.#router.navigate(['..', 'board'], { relativeTo: this.#route, queryParams: { view: 'taskForce' } });
+  }
+
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.#taskForce.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
   }
 

@@ -4,6 +4,7 @@
 import { AccountabilityResponseDto } from '../models/accountability-response-dto';
 import { EraEntryResponseDto } from '../models/era-entry-response-dto';
 import { IncidentBreathingResponseDto } from '../models/incident-breathing-response-dto';
+import { PersonnelExternalUnitResponseDto } from '../models/personnel-external-unit-response-dto';
 import { PersonnelPersonResponseDto } from '../models/personnel-person-response-dto';
 export interface PersonnelResponseDto {
 
@@ -16,6 +17,11 @@ export interface PersonnelResponseDto {
    * Open, closed and voided. The state and the autonomy are computed by the client (rules of section 2): they change each second
    */
   entries: Array<EraEntryResponseDto>;
+
+  /**
+   * Contract 53: the external units (empty in the tablet of a vehicle that is not the command post)
+   */
+  externalUnits: Array<PersonnelExternalUnitResponseDto>;
 
   /**
    * The emergency CLOSED: nothing changes

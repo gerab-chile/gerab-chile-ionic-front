@@ -152,7 +152,9 @@ export class UnitStore {
     const dispatch = this.$dispatch();
     if (dispatch) this.#emit(dispatch.dispatchId, input);
     // El estado de un grifo también se informa en reposo: sin despacho no deja línea en ninguna bitácora (contrato 20).
-    else if (input.type === 'HYDRANT_STATUS_REPORTED' || input.type === 'AED_STATUS_REPORTED') void this.#outbox.enqueue({ id: crypto.randomUUID(), occurredAt: new Date().toISOString(), ...input });
+    // La carga de combustible del contrato 54 también: va a la hoja de vida del carro sin emergencia.
+    else if (input.type === 'HYDRANT_STATUS_REPORTED' || input.type === 'AED_STATUS_REPORTED' || input.type === 'FUEL_LOADED')
+      void this.#outbox.enqueue({ id: crypto.randomUUID(), occurredAt: new Date().toISOString(), ...input } as VehicleTabletEvent);
   }
 
   /** Un evento con su propio id: la alerta forestal calculada sin señal usa el id de la alerta (contrato 52). */

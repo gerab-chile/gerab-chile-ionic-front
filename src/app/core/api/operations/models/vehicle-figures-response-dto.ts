@@ -9,12 +9,18 @@ export interface VehicleFiguresResponseDto {
    * Departures of the local month
    */
   departuresThisMonth: number;
+
+  /**
+   * Contract 54: liters per 100 km with the odometer of the fuel loads of the last 12 months
+   */
+  fuelConsumptionPer100Km: number | null;
   fuelLevel: FuelLevel | null;
 
   /**
    * Km of the closed logs of those departures
    */
   kmThisMonth: number;
+  lastFuelLoadAt: string | null;
   nextMaintenance: NextMaintenanceResponseDto | null;
 
   /**

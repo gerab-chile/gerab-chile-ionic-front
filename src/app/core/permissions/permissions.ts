@@ -147,6 +147,8 @@ export const AEDS_MANAGE = [PERMISSIONS.AEDS.MANAGE, PERMISSIONS.TENANT_SETTINGS
 export const PREMISES_ACCESS = [PERMISSIONS.PREMISES.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.DISPATCH_CENTER.OPERATE];
 /** Quién edita los inmuebles y revisa las notas desde terreno. */
 export const PREMISES_MANAGE = [PERMISSIONS.PREMISES.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE];
+/** Zonas de interfaz (contrato 55): escribe quien maneja las fichas; leen además la central y el mando (no `tenant-settings:see`, por los teléfonos). */
+export const INTERFACE_ZONES_ACCESS = [PERMISSIONS.PREMISES.MANAGE, PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.DISPATCH_CENTER.OPERATE, PERMISSIONS.INCIDENTS.COMMAND];
 
 /** Material mayor (contratos 10 y 12): cada sección con quién la ve. */
 export const MATERIAL_ACCESS = {

@@ -126,7 +126,7 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
         @if (check && !check.closedAt) {
           <button app-button type="button" variant="outline" (click)="close(check.id)">Cerrar control</button>
         }
-        <button app-button type="button" [disabled]="!$inZoneIds().length" (click)="start()">
+        <button app-button type="button" [disabled]="!$inZoneIds().length && !$externalInZone().length" (click)="start()">
           <app-icon name="users" [size]="20" />
           Nuevo control
         </button>
@@ -198,6 +198,41 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
       }
     </div>
 
+    <!-- Contrato 53: las unidades externas en zona, sin cuenta; en el control se confirman por número («5 de 5»). -->
+    @if ($externalUnits().length) {
+      <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="personnel-external">
+        <h3 id="personnel-external" class="text-body-lg font-bold">Unidades externas</h3>
+        <ul class="flex flex-col gap-2">
+          @for (unit of $externalUnits(); track unit.externalUnitId) {
+            @let status = unitCheck(unit.externalUnitId);
+            <li class="border-border flex flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2">
+              <span class="text-body min-w-0 grow">
+                <b class="font-mono">{{ unit.callSign }}</b> · {{ unit.agencyName }} · {{ unit.peopleCount }} {{ unit.peopleCount === 1 ? 'persona' : 'personas' }}
+                @if (unit.names.length) {
+                  <span class="text-caption text-muted-foreground block">{{ unit.names.join(', ') }}</span>
+                }
+              </span>
+              @if (status.confirmed; as confirmed) {
+                <span class="text-body inline-flex items-center gap-1.5 font-bold" [class.text-success]="confirmed.confirmedCount >= confirmed.expectedCount" [class.text-accent]="confirmed.confirmedCount < confirmed.expectedCount">
+                  <app-icon [name]="confirmed.confirmedCount >= confirmed.expectedCount ? 'user-check' : 'octagon-alert'" [size]="18" />
+                  {{ confirmed.confirmedCount }} de {{ confirmed.expectedCount }}{{ confirmed.missingNames.length ? ' · falta ' + confirmed.missingNames.join(', ') : '' }}
+                </span>
+              } @else if (status.missing) {
+                <span class="text-body text-accent inline-flex items-center gap-1.5 font-bold"><app-icon name="octagon-alert" [size]="18" />Faltan {{ status.missing }}</span>
+              }
+              @if (status.expected && !status.confirmed && $editable() && $canAccount()) {
+                <button app-button type="button" variant="success" (click)="confirmUnit(unit.externalUnitId, unit.peopleCount)">
+                  <app-icon name="user-check" [size]="18" />
+                  {{ unit.peopleCount }} de {{ unit.peopleCount }}
+                </button>
+                <button app-button type="button" variant="outline" (click)="openUnitMissing(unit.externalUnitId, unit.callSign, unit.peopleCount)">Falta alguien</button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     @if ($history().length) {
       <details class="text-body">
         <summary class="min-h-touch flex cursor-pointer items-center font-bold">Entradas con ERA terminadas · {{ $history().length }}</summary>
@@ -208,6 +243,25 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
         </ul>
       </details>
     }
+
+    <!-- Contrato 53: una unidad externa con gente que falta en el control. -->
+    <app-form-sheet [open]="!!$unitMissing()" [title]="'Control · ' + ($unitMissing()?.callSign ?? '')" description="Cuántos confirmó el jefe de la unidad por radio." (dismiss)="$unitMissing.set(null)">
+      @if ($unitMissing(); as draft) {
+        <app-field [label]="'Confirmados de ' + draft.expected" for="unit-confirmed">
+          <input app-input id="unit-confirmed" type="number" inputmode="numeric" min="0" [max]="draft.expected" enterkeyhint="next" [value]="draft.count" (input)="patchUnitMissing({ count: $any($event.target).value })" />
+        </app-field>
+        <app-field label="Quiénes faltan (opcional, uno por línea)" for="unit-missing-names">
+          <textarea app-input id="unit-missing-names" rows="3" [value]="draft.names" (input)="patchUnitMissing({ names: $any($event.target).value })"></textarea>
+        </app-field>
+      }
+      <ng-container sheetActions>
+        <button app-button type="button" variant="outline" (click)="$unitMissing.set(null)">Cancelar</button>
+        <button app-button type="button" (click)="saveUnitMissing()">
+          <app-icon name="check" [size]="20" />
+          Registrar
+        </button>
+      </ng-container>
+    </app-form-sheet>
 
     <!-- Entrada con ERA -->
     <app-form-sheet [open]="!!$draft()" title="Entrada con ERA" description="Anota la presión del cilindro al entrar. El sistema estima el aire que queda." (dismiss)="$draft.set(null)">
@@ -461,7 +515,47 @@ export class PersonnelBoardComponent {
 
   protected start() {
     const ids = this.$inZoneIds();
-    if (ids.length) this.$send.emit({ type: 'ACCOUNTABILITY_STARTED', checkId: crypto.randomUUID(), expectedFirefighterIds: [...ids] });
+    const units = this.$externalInZone().map((unit) => unit.externalUnitId);
+    if (ids.length || units.length) this.$send.emit({ type: 'ACCOUNTABILITY_STARTED', checkId: crypto.randomUUID(), expectedFirefighterIds: [...ids], ...(units.length ? { expectedExternalUnitIds: units } : {}) });
+  }
+
+  // ---------- Contrato 53: unidades externas ----------
+  protected readonly $externalUnits = computed(() => (this.$personnel().externalUnits ?? []).filter((unit) => unit.confirmed && (unit.inZone || this.unitCheck(unit.externalUnitId).missing)));
+  protected readonly $externalInZone = computed(() => (this.$personnel().externalUnits ?? []).filter((unit) => unit.confirmed && unit.inZone));
+  protected readonly $unitMissing = signal<{ externalUnitId: string; callSign: string; expected: number; count: string; names: string } | null>(null);
+
+  protected unitCheck(externalUnitId: string) {
+    const personnel = this.$personnel();
+    const check = personnel.accountability?.current;
+    const open = !!check && !check.closedAt;
+    return {
+      expected: open && check.expectedExternalUnits.includes(externalUnitId),
+      confirmed: check?.unitConfirmations.find((item) => item.externalUnitId === externalUnitId) ?? null,
+      missing: personnel.accountability?.missingExternalUnits.find((item) => item.externalUnitId === externalUnitId)?.missing ?? 0,
+    };
+  }
+
+  protected confirmUnit(externalUnitId: string, confirmedCount: number, missingNames: string[] = []) {
+    const check = this.$personnel().accountability?.current;
+    if (!check) return;
+    this.$send.emit({ type: 'ACCOUNTABILITY_CONFIRMED', checkId: check.id, firefighterIds: [], externalUnits: [{ externalUnitId, confirmedCount, ...(missingNames.length ? { missingNames } : {}) }] });
+  }
+
+  protected openUnitMissing(externalUnitId: string, callSign: string, expected: number) {
+    this.$unitMissing.set({ externalUnitId, callSign, expected, count: String(Math.max(0, expected - 1)), names: '' });
+  }
+
+  protected patchUnitMissing(patch: Partial<{ count: string; names: string }>) {
+    this.$unitMissing.update((draft) => draft && { ...draft, ...patch });
+  }
+
+  protected saveUnitMissing() {
+    const draft = this.$unitMissing();
+    if (!draft) return;
+    const count = Math.max(0, Math.min(draft.expected, Math.floor(Number(draft.count) || 0)));
+    const names = draft.names.split('\n').map((name) => name.trim()).filter(Boolean);
+    this.confirmUnit(draft.externalUnitId, count, names);
+    this.$unitMissing.set(null);
   }
 
   protected confirm(checkId: string, firefighterIds: readonly string[]) {

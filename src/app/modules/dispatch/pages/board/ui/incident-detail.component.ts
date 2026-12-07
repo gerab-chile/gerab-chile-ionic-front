@@ -6,6 +6,7 @@ import { addressChangedText } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FilesService } from 'src/app/core/services/files';
 import { toAttackCard } from 'src/app/shared/premises';
+import { InterfaceZonesCardComponent } from 'src/app/shared/wildfire-prealert';
 import { minutesUntil } from 'src/app/shared/routing';
 import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent } from 'src/ui';
 import {
@@ -39,7 +40,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [RouterLink, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent],
+  imports: [RouterLink, InterfaceZonesCardComponent, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
@@ -141,6 +142,12 @@ const DOT: Record<string, string> = {
     @if ($attackCard(); as card) {
       <div class="border-border border-b px-4 py-3">
         <app-attack-card compact [noteAction]="$open()" [card]="card" (addNote)="$addNote.emit()" (fileOpened)="openFile($event)" />
+      </div>
+    }
+
+    @if (incident.interfaceZones?.length) {
+      <div class="border-border border-b px-4 py-3">
+        <app-interface-zones-card compact fetch [zones]="incident.interfaceZones" />
       </div>
     }
 

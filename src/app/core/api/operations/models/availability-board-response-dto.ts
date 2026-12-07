@@ -5,6 +5,7 @@ import { AttendanceReportResponseDto } from '../models/attendance-report-respons
 import { AvailabilityTotalsResponseDto } from '../models/availability-totals-response-dto';
 import { CompanyAvailabilityResponseDto } from '../models/company-availability-response-dto';
 import { NightGuardSummaryResponseDto } from '../models/night-guard-summary-response-dto';
+import { PreventiveGuardTodayResponseDto } from '../models/preventive-guard-today-response-dto';
 export interface AvailabilityBoardResponseDto {
   companies: Array<CompanyAvailabilityResponseDto>;
 
@@ -12,6 +13,11 @@ export interface AvailabilityBoardResponseDto {
    * Contract 42: «Guardia 3 de 5» of tonight per station with a guard
    */
   nightGuards: Array<NightGuardSummaryResponseDto>;
+
+  /**
+   * Contract 55: the active preventive guard of today («Guardia preventiva · faltan 2 en la 5.ª»), or null
+   */
+  preventiveGuard: PreventiveGuardTodayResponseDto | null;
 
   /**
    * The latest 30 of the shift

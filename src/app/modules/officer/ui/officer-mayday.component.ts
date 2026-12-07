@@ -69,6 +69,7 @@ export class OfficerMaydayComponent {
       'Tú',
       (firefighterId) => people.find((person) => person.firefighterId === firefighterId) ?? null,
       (dispatchId) => units.find((unit) => unit.dispatchId === dispatchId)?.vehicleCode ?? null,
+      (id) => this.$personnel()?.externalUnits?.find((unit) => unit.externalUnitId === id)?.callSign ?? null,
     );
   });
 

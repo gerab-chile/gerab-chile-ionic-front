@@ -4,8 +4,11 @@ import { HomeServiceRecordComponent } from './ui/home-service-record.component';
 import { HomeMeetingComponent } from './ui/home-meeting.component';
 import { MyAgreementsComponent } from 'src/app/shared/minutes';
 import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
+import { MyLogisticsTasksComponent } from 'src/app/shared/logistics';
+import { FireRiskCardComponent, MyWildfireAvailabilityComponent, WildfirePrealertStore } from 'src/app/shared/wildfire-prealert';
+import { PERMISSIONS } from 'src/app/core/permissions';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MyActiveSearch, SearchesApi } from 'src/app/shared/searches';
 import { finalize } from 'rxjs';
@@ -38,8 +41,11 @@ import {
   selector: 'app-home',
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HomeStore],
-  imports: [HomeContingencyComponent, HomeMeetingComponent, MyAgreementsComponent, HomeNightGuardComponent, HomeServiceRecordComponent, MyImprovementTasksComponent, 
+  providers: [HomeStore, WildfirePrealertStore],
+  imports: [HomeContingencyComponent, HomeMeetingComponent, MyAgreementsComponent, HomeNightGuardComponent, HomeServiceRecordComponent, MyImprovementTasksComponent,
+    MyLogisticsTasksComponent,
+    FireRiskCardComponent,
+    MyWildfireAvailabilityComponent,
     HomeHeaderComponent,
     IncidentCardComponent,
     IncidentStatusCardComponent,
@@ -74,6 +80,11 @@ export class HomeComponent {
   private readonly meeting = viewChild(HomeMeetingComponent);
   /** «Mis acuerdos» (contrato 46). */
   private readonly agreements = viewChild(MyAgreementsComponent);
+  /** La disponibilidad para la guardia preventiva (contrato 55). */
+  private readonly wildfireAvailability = viewChild(MyWildfireAvailabilityComponent);
+  /** «Riesgo forestal» con la guardia preventiva: solo la comandancia (contrato 55). */
+  readonly prealert = inject(WildfirePrealertStore);
+  readonly $command = computed(() => this.#whoami.$permissions().has(PERMISSIONS.INCIDENTS.COMMAND));
 
   constructor() {
     // Deslizar hacia abajo recarga la emergencia, la disponibilidad, «Mi compañía» y la guardia.
@@ -83,9 +94,14 @@ export class HomeComponent {
       this.serviceRecord()?.reload();
       this.meeting()?.reload();
       this.agreements()?.reload();
+      this.wildfireAvailability()?.reload();
+      if (this.$command()) this.prealert.refresh();
       return this.store.refresh();
     });
     this.#loadSearches();
+    effect(() => {
+      if (this.$command()) untracked(() => this.prealert.connect({ risk: true, guards: true, requests: true }));
+    });
   }
 
   #loadSearches() {

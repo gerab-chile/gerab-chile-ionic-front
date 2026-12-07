@@ -11,6 +11,7 @@ import { GeoPointDto } from '../models/geo-point-dto';
 import { IncidentCommanderResponseDto } from '../models/incident-commander-response-dto';
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentFindingResponseDto } from '../models/incident-finding-response-dto';
+import { IncidentInterfaceZoneResponseDto } from '../models/incident-interface-zone-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
@@ -73,6 +74,11 @@ export interface IncidentDetailResponseDto {
    */
   firstDepartureAt: string | null;
   id: string;
+
+  /**
+   * Contract 55: the interface zones that contain the point or at the distance of risk of the contract 52 (up to 3); the pre-plan in the tactical map
+   */
+  interfaceZones: Array<IncidentInterfaceZoneResponseDto>;
 
   /**
    * Contract 28: a drill. Show «SIMULACRO» with text and S-{number}; it suggests no 1-x notice and is out of the reports

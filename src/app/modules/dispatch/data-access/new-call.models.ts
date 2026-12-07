@@ -102,6 +102,8 @@ export type CreateIncidentInput = Readonly<{
   practiceFullSci?: boolean;
   /** Búsqueda de personas (contrato 23): la ficha se crea con la emergencia, en el mismo viaje. */
   missingPersons?: readonly NewMissingPersonRequestDto[];
+  /** Contrato 55: «Crear emergencia aquí» desde la prealerta de un foco de calor; la une a esta emergencia. */
+  hotspotAlertId?: string | null;
 }>;
 
 /** «Llamado sin emergencia» y «Unir a la emergencia N» (`incidentId` solo con LINKED). */

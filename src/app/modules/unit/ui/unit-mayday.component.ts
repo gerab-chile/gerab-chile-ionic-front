@@ -119,6 +119,7 @@ export class UnitMaydayComponent {
       this.store.$state()?.vehicle.code ?? null,
       (id) => people.find((person) => person.firefighterId === id) ?? (crew.some((member) => member.firefighterId === id) ? { name: crew.find((member) => member.firefighterId === id)!.name, vehicleCode: this.store.$state()?.vehicle.code ?? null } : null),
       (id) => units.find((unit) => unit.dispatchId === id)?.vehicleCode ?? null,
+      (id) => this.personnel.$personnel()?.externalUnits?.find((unit) => unit.externalUnitId === id)?.callSign ?? null,
     );
   });
 

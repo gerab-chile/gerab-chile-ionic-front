@@ -1,3 +1,4 @@
+import { FUEL_SOURCE_LABELS, FUEL_TYPE_LABELS, LogisticsApi, pesosText, VehicleFuelLoad } from 'src/app/shared/logistics';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FilesService } from 'src/app/core/services/files';
 import { VEHICLE_TYPE_LABELS } from 'src/app/modules/tenant-setup/data-access/operations-labels';
@@ -5,7 +6,7 @@ import { FUEL_LABELS, thousands } from 'src/app/modules/unit/data-access/vehicle
 import { ButtonComponent, ChipComponent, ChipVariant, ColumnChartComponent, ColumnPoint, HeadingComponent, IconComponent, SectionLabelComponent, SegmentedComponent, SegmentedOption, StatComponent, ToastService } from 'src/ui';
 import { documentLabel, HistoryLog, longDate, MaintenanceOrder, MaintenanceStatusInput, shortDate, VehicleAttentionKind, VehicleDocument, VehicleHistory } from '../../../data-access';
 
-type Tab = 'summary' | 'logs' | 'orders' | 'documents';
+type Tab = 'summary' | 'logs' | 'orders' | 'documents' | 'fuel';
 
 const ORDER_STATUS: Record<MaintenanceOrder['status'], { label: string; variant: ChipVariant }> = {
   NEW: { label: 'Nueva', variant: 'critical' },
@@ -66,6 +67,8 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
       <app-stat class="col-span-2" [value]="$nextMaintenance()" [tone]="figures.nextMaintenance ? 'warning' : 'default'">
         Próxima mantención{{ figures.nextMaintenance ? ' · ' + figures.nextMaintenance.title : '' }}
       </app-stat>
+      <!-- Contrato 54: con las cargas de combustible y los km de las bitácoras. -->
+      <app-stat [value]="figures.fuelConsumptionPer100Km !== null ? thousands(figures.fuelConsumptionPer100Km, 1) + ' L' : 'Sin datos'">Cada 100 km</app-stat>
     </div>
 
     <app-segmented label="Hoja de vida" [options]="tabs" [value]="$tab()" (valueChange)="$tab.set($event)" />
@@ -180,10 +183,31 @@ const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', '
           }
         </ul>
       }
+
+      <!-- Contrato 54: las cargas de combustible (de la tablet, la logística o la central). -->
+      @case ('fuel') {
+        <ul class="flex flex-col" aria-label="Cargas de combustible">
+          @for (load of $fuelLoads() ?? []; track load.id; let first = $first) {
+            <li class="flex flex-col gap-0.5 py-2.5" [class.border-t]="!first" [class.border-border]="!first">
+              <b class="text-body"><span class="font-mono">{{ thousands(load.liters, 1) }} L</span> de {{ fuelType(load.fuelType) }} · {{ fuelSource(load.source) }}{{ load.sourceName ? ' (' + load.sourceName + ')' : '' }}</b>
+              <span class="text-caption text-muted-foreground">
+                {{ longDate(load.occurredAt) }}{{ load.incidentNumber ? ' · emergencia N° ' + load.incidentNumber : '' }}{{ load.odometerKm ? ' · ' + thousands(load.odometerKm) + ' km' : '' }}{{ load.cost ? ' · ' + pesos(load.cost) : '' }}{{ load.recordedBy ? ' · ' + load.recordedBy : '' }}
+              </span>
+            </li>
+          } @empty {
+            <p class="text-body text-muted-foreground">{{ $fuelLoads() ? 'Sin cargas de combustible registradas.' : 'Cargando…' }}</p>
+          }
+        </ul>
+      }
     }
   `,
 })
 export class VehicleHistoryComponent {
+  readonly #logistics = inject(LogisticsApi);
+  protected readonly $fuelLoads = signal<readonly VehicleFuelLoad[] | null>(null);
+  protected readonly fuelType = (type: VehicleFuelLoad['fuelType']) => FUEL_TYPE_LABELS[type].toLowerCase();
+  protected readonly fuelSource = (source: VehicleFuelLoad['source']) => FUEL_SOURCE_LABELS[source];
+  protected readonly pesos = pesosText;
   readonly #files = inject(FilesService);
   readonly #toast = inject(ToastService);
 
@@ -231,6 +255,7 @@ export class VehicleHistoryComponent {
     { value: 'logs', label: 'Bitácoras' },
     { value: 'orders', label: 'Mantenciones' },
     { value: 'documents', label: 'Documentos' },
+    { value: 'fuel', label: 'Combustible' },
   ];
 
   protected readonly $tab = signal<Tab>('summary');
@@ -272,6 +297,13 @@ export class VehicleHistoryComponent {
       const id = this.$history().vehicle.id;
       if (current !== null && current !== id) this.$tab.set('summary');
       current = id;
+    });
+    // Contrato 54: las cargas de combustible se piden al abrir su pestaña (y de nuevo al cambiar de carro).
+    effect(() => {
+      if (this.$tab() !== 'fuel') return;
+      const id = this.$history().vehicle.id;
+      this.$fuelLoads.set(null);
+      this.#logistics.fuelLoads(id).subscribe({ next: (loads) => this.$fuelLoads.set(loads), error: () => this.$fuelLoads.set([]) });
     });
   }
 

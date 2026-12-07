@@ -1,6 +1,8 @@
 import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
 import type { MaydayEventInput } from 'src/app/shared/mayday/mayday';
 import type { PersonnelEventInput } from 'src/app/shared/personnel/personnel';
+import type { LogisticsEventInput } from 'src/app/shared/logistics/logistics';
+import type { TaskForceEventInput } from 'src/app/shared/task-force/task-force';
 import { AedStatus } from 'src/app/shared/aeds';
 import { HydrantStatus } from 'src/app/shared/hydrants';
 import {
@@ -140,6 +142,13 @@ export type VehicleTabletEvent =
   /** Contrato 35: ERA (puesto de mando, o el carro para su gente) y control de personal (solo el puesto de mando). */
   | (EventBase & PersonnelEventInput)
   | (EventBase & MaydayEventInput)
+  /** Contrato 53: la fuerza de tarea, solo desde la tablet puesto de mando. */
+  | (EventBase & TaskForceEventInput)
+  /**
+   * Contrato 54: la logística. Cualquier tablet marca la vuelta de su cisterna, pide para su carro, carga combustible y
+   * reporta material; el puesto de mando, todo. La carga de combustible también va en reposo (sin despacho).
+   */
+  | (Omit<EventBase, 'dispatchId'> & Readonly<{ dispatchId?: string }> & LogisticsEventInput)
   | (EventBase &
   (
     | Readonly<{ type: 'DEPART'; crew: readonly CrewSelection[]; odometerKm?: number }>

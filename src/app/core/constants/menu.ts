@@ -1,5 +1,5 @@
 import { SideNavGroup, TabBarItem } from 'src/ui';
-import { AEDS_ACCESS, HYDRANTS_ACCESS, MATERIAL_ACCESS, PERMISSIONS, PREMISES_ACCESS } from '../permissions';
+import { AEDS_ACCESS, HYDRANTS_ACCESS, INTERFACE_ZONES_ACCESS, MATERIAL_ACCESS, PERMISSIONS, PREMISES_ACCESS } from '../permissions';
 
 /*
  * Módulos de la app. Las entradas con `permission` solo se muestran a quien lo tiene (AccessService);
@@ -60,8 +60,12 @@ const ADMINISTRATION: SideNavGroup = {
     },
     // Catastro de grifos (contratos 20 y 22): también para quien hace las rondas, con solo hydrants:manage.
     { label: 'Grifos', icon: 'droplet', route: '/admin/hydrants', permission: HYDRANTS_ACCESS },
+    // SCI, equipos del mando, relevo y logística (contratos 33, 53 y 54); también está en «Configurar el cuerpo».
+    { label: 'Mando en la emergencia', icon: 'shield', route: '/admin/command', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Fuentes de agua permanentes y alertas del modo forestal (contrato 52).
     { label: 'Modo forestal', icon: 'flame', route: '/admin/wildfire', permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
+    // Zonas de interfaz con su pre-plan (contrato 55).
+    { label: 'Zonas de interfaz', icon: 'house', route: '/admin/interface-zones', permission: INTERFACE_ZONES_ACCESS },
     // Desfibriladores (contrato 31): también para quien solo los carga, con aeds:manage.
     { label: 'Desfibriladores', icon: 'heart-pulse', route: '/admin/aeds', permission: AEDS_ACCESS },
     // Fichas del lugar para la tarjeta de ataque y notas desde terreno por revisar (contrato 30).

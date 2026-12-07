@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, CommandBoardComponent, CommandBoardStore, PendingBoardEvent } from 'src/app/shared/command-board';
+import { applyPending, BOARD_WARNING_LABELS, BoardView, BoardEventInput, CommandBoardComponent, CommandBoardStore, PendingBoardEvent } from 'src/app/shared/command-board';
 import { PersonnelStore, PersonnelSummaryComponent } from 'src/app/shared/personnel';
+import { applyPendingTaskForce, PendingTaskForceEvent, TASK_FORCE_EVENT_TYPES, TASK_FORCE_WARNING_LABELS, TaskForceComponent, TaskForceEventInput, TaskForceStore } from 'src/app/shared/task-force';
+import { TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
+import { applyPendingLogistics, LOGISTICS_EVENT_TYPES, LOGISTICS_WARNING_LABELS, LogisticsComponent, LogisticsEventInput, logisticsPeople, logisticsSectors, LogisticsStore, logisticsVehicles, PendingLogisticsEvent } from 'src/app/shared/logistics';
+import { taskForceErrorText } from 'src/app/shared/task-force/task-force';
 import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
-import { ButtonComponent, IconComponent, NoticeComponent, SKELETONS, TopBarComponent } from 'src/ui';
+import { ButtonComponent, IconComponent, NoticeComponent, SKELETONS, ToastService, TopBarComponent } from 'src/ui';
 import { COMMAND_REJECTION_LABELS, OfficerPanelStore, stopwatch } from '../../data-access';
 
 const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COMMAND_TRANSFERRED', 'COMMAND_REQUESTED', 'ORG_POSITION_SET', 'ORG_GROUP_SAVED', 'ORG_GROUP_REMOVED', 'INITIAL_REPORT_SAVED']);
@@ -15,8 +19,8 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
  */
 @Component({
   selector: 'app-officer-board',
-  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, OfficerMaydayComponent, PersonnelSummaryComponent, RouterLink, TopBarComponent],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore],
+  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, OfficerMaydayComponent, PersonnelSummaryComponent, LogisticsComponent, RouterLink, TaskForceComponent, TopBarComponent],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TaskForceStore, TacticalMapStore, LogisticsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -43,8 +47,42 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
           [elapsed]="$elapsed()"
           [now]="$now()"
           [editable]="$editable()"
+          [taskForce]="!!$taskForce()"
+          [logistics]="!!$logistics()"
+          [(view)]="$view"
           (send)="send($event)">
           <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="openPersonnel()" />
+          @if ($taskForce(); as taskForce) {
+            <app-task-force
+              boardTaskForce
+              layout="stacked"
+              [taskForce]="taskForce"
+              [incidentId]="incidentId()"
+              [fetchedAt]="taskForceStore.$fetchedAt()"
+              [now]="$now()"
+              [editable]="$editable()"
+              [myFirefighterId]="panel.$panel()?.me?.firefighterId ?? null"
+              [marks]="$marks()"
+              [center]="panel.$panel()?.incident?.location ?? null"
+              [areaWriter]="areaWriter"
+              [send]="sendTaskForce"
+              (checkIn)="checkIn($event)"
+              (unitPage)="unitPage($event.unitId, $event.open)" />
+          }
+          @if ($logistics(); as logistics) {
+            <app-logistics
+              boardLogistics
+              [logistics]="logistics"
+              [incidentId]="incidentId()"
+              [now]="$now().getTime()"
+              [editable]="!logistics.frozen"
+              [canAppoint]="panel.$isCommander()"
+              [send]="sendLogistics"
+              [vehicles]="$vehicles()"
+              [sectors]="$sectors()"
+              [people]="$people()"
+              [center]="panel.$panel()?.incident?.location ?? null" />
+          }
         </app-command-board>
       } @else if (store.$failed()) {
         <app-notice variant="critical">No pudimos abrir el tablero. Revisa la conexión.</app-notice>
@@ -60,8 +98,22 @@ export class OfficerBoardComponent {
   readonly #route = inject(ActivatedRoute);
   protected readonly panel = inject(OfficerPanelStore);
   protected readonly store = inject(CommandBoardStore);
+  protected readonly taskForceStore = inject(TaskForceStore);
+  protected readonly logisticsStore = inject(LogisticsStore);
+  readonly #tactical = inject(TacticalMapStore);
+  readonly #toast = inject(ToastService);
 
   readonly incidentId = input.required<string>();
+  /** `?view=taskForce` (desde el mapa táctico) abre esa vista del tablero. */
+  readonly view = input<string | undefined>();
+  protected readonly $view = linkedSignal<BoardView>(() => (['taskForce', 'logistics', 'org'].includes(this.view() ?? '') ? (this.view() as BoardView) : 'board'));
+  protected readonly $marks = computed(() => this.#tactical.$map()?.marks ?? []);
+  /** Contrato 53: el área de un sector se dibuja en su hoja y queda como «Zona» del mapa táctico. */
+  protected readonly areaWriter: TacticalMapWriter = {
+    save: (draft) => this.#tactical.save(draft),
+    remove: (mark) => this.#tactical.remove(mark.id),
+    wind: (wind) => this.#tactical.wind(wind),
+  };
 
   protected readonly $now = signal(new Date());
   protected readonly $elapsed = computed(() => stopwatch(this.panel.$elapsed()));
@@ -85,12 +137,48 @@ export class OfficerBoardComponent {
       .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as BoardEventInput }));
     return applyPending(board, pending, this.panel.$panel() ? 'Tú' : null);
   });
-  protected readonly $rejections = computed(() => this.panel.outbox.$rejections().filter((item) => item.incidentId === this.incidentId() && (item.label === 'Tablero de mando' || item.label === 'MAYDAY')));
+  /** Contrato 53: la fuerza de tarea con lo que el oficial marcó encima, también sin señal. */
+  protected readonly $taskForce = computed(() => {
+    const taskForce = this.taskForceStore.$taskForce();
+    if (!taskForce) return null;
+    const updatedAt = taskForce.updatedAt ? Date.parse(taskForce.updatedAt) : 0;
+    const settled = this.panel.outbox.$settled().filter((entry) => entry.at > updatedAt).map((entry) => entry.item);
+    const pending: PendingTaskForceEvent[] = [...settled, ...this.panel.outbox.$events()]
+      .filter((item) => item.incidentId === this.incidentId() && TASK_FORCE_EVENT_TYPES.has(item.event.type))
+      .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as TaskForceEventInput }));
+    return applyPendingTaskForce(taskForce, pending);
+  });
+  /** Contrato 54: la logística con lo que el oficial marcó encima (vueltas, pedidos y entregas), también sin señal. */
+  protected readonly $logistics = computed(() => {
+    const logistics = this.logisticsStore.$logistics();
+    if (!logistics) return null;
+    const fetchedAt = this.logisticsStore.$fetchedAt();
+    const settled = this.panel.outbox.$settled().filter((entry) => entry.at > fetchedAt - 5_000).map((entry) => entry.item);
+    const pending: PendingLogisticsEvent[] = [...settled, ...this.panel.outbox.$events()]
+      .filter((item) => item.incidentId === this.incidentId() && LOGISTICS_EVENT_TYPES.has(item.event.type))
+      .map((item) => ({ id: item.event.id, occurredAt: item.event.occurredAt, event: item.event as unknown as LogisticsEventInput }));
+    return applyPendingLogistics(logistics, pending, 'Tú');
+  });
+  protected readonly $vehicles = computed(() => logisticsVehicles(this.panel.$panel()?.incident?.dispatches));
+  protected readonly $sectors = computed(() => logisticsSectors(this.taskForceStore.$taskForce()?.sectors));
+  protected readonly $people = computed(() => logisticsPeople(this.taskForceStore.$taskForce()?.people));
+  /** Las zonas de trabajo del mapa táctico: el área de un sector. */
+  protected readonly $rejections = computed(() => this.panel.outbox.$rejections().filter((item) => item.incidentId === this.incidentId() && (item.label === 'Tablero de mando' || item.label === 'MAYDAY' || item.label === 'Fuerza de tarea' || item.label === 'Logística')));
   protected readonly $warnings = computed(() =>
     this.panel.outbox
       .$warnings()
-      .filter((item) => item.incidentId === this.incidentId() && BOARD_TYPES.has(item.event.type))
-      .flatMap((item) => item.warnings.map((code) => BOARD_WARNING_LABELS[code]).filter(Boolean)),
+      .filter((item) => item.incidentId === this.incidentId() && (BOARD_TYPES.has(item.event.type) || TASK_FORCE_EVENT_TYPES.has(item.event.type) || LOGISTICS_EVENT_TYPES.has(item.event.type)))
+      .flatMap((item) =>
+        item.warnings
+          .map((code) =>
+            LOGISTICS_EVENT_TYPES.has(item.event.type)
+              ? (LOGISTICS_WARNING_LABELS as Record<string, string>)[code]
+              : TASK_FORCE_EVENT_TYPES.has(item.event.type)
+                ? TASK_FORCE_WARNING_LABELS[code]
+                : BOARD_WARNING_LABELS[code],
+          )
+          .filter(Boolean),
+      ),
   );
 
   constructor() {
@@ -98,6 +186,9 @@ export class OfficerBoardComponent {
     effect(() => this.store.connect(this.incidentId()));
     const personnel = inject(PersonnelStore);
     effect(() => personnel.connect(this.incidentId()));
+    effect(() => this.taskForceStore.connect(this.incidentId()));
+    effect(() => this.logisticsStore.connect(this.incidentId()));
+    effect(() => this.#tactical.connect(this.incidentId()));
     const timer = setInterval(() => this.$now.set(new Date()), 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
@@ -105,6 +196,20 @@ export class OfficerBoardComponent {
   protected send(event: BoardEventInput) {
     if (event.type === 'MILESTONE' || event.type === 'VOID_MILESTONE') return;
     void this.panel.outbox.enqueue(this.incidentId(), event);
+  }
+
+  /** La fuerza de tarea sale por la misma cola sin señal; devuelve el id del evento (para recordar un descanso). */
+  protected readonly sendTaskForce = async (event: TaskForceEventInput): Promise<string | null> => (await this.panel.outbox.enqueue(this.incidentId(), event)).id;
+
+  /** La logística entra a la misma cola sin señal y sale por su lote (contrato 54). */
+  protected readonly sendLogistics = async (event: LogisticsEventInput): Promise<string | null> => (await this.panel.outbox.enqueue(this.incidentId(), event)).id;
+
+  protected checkIn(action: 'create' | 'close') {
+    this.taskForceStore.checkIn(action).subscribe({ error: (error: unknown) => this.#toast.show(taskForceErrorText(error), 'error') });
+  }
+
+  protected unitPage(unitId: string, open: boolean) {
+    this.taskForceStore.unitPage(unitId, open).subscribe({ error: (error: unknown) => this.#toast.show(taskForceErrorText(error), 'error') });
   }
 
   protected rejectionText(code: string): string {

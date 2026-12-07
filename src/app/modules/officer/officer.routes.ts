@@ -1,5 +1,6 @@
 import { OfficerBoardComponent } from './pages/board/officer-board.component';
 import { OfficerPersonnelComponent } from './pages/personnel/officer-personnel.component';
+import { OfficerLogisticsComponent } from './pages/logistics/officer-logistics.component';
 import { OfficerReviewComponent } from './pages/review/officer-review.component';
 import { Routes } from '@angular/router';
 import { tenantGuard } from 'src/app/core';
@@ -23,6 +24,8 @@ const routes: Routes = [
       // Tablero de mando (T-056, contrato 34).
       { path: ':incidentId/board', component: OfficerBoardComponent },
       { path: ':incidentId/personnel', component: OfficerPersonnelComponent },
+      // Logística (T-136, contrato 54): jefe de logística, quien está a cargo y voluntarios con tarea.
+      { path: ':incidentId/logistics', component: OfficerLogisticsComponent },
       // Revisión post-emergencia (T-071, contrato 39).
       { path: ':incidentId/review', component: OfficerReviewComponent },
       { path: '**', redirectTo: '/home' },
