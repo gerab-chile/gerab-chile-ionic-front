@@ -20896,6 +20896,621 @@
         ]
       }
     },
+    "/operations/api/me/safety/ok": {
+      "post": {
+        "description": "Contract 58. The answer to «¿Estás bien?» (also from the action of the push RESPONDER_SAFETY), idempotent by id: closes its immobility (ASKING or OPEN) and the stillness counts again from `at`. Without an open question it only leaves the mark.",
+        "operationId": "createMySafetyOk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyOkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyOkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION: no session of position in an emergency at that time · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Estoy bien»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/safety/immobile": {
+      "post": {
+        "description": "Contract 58. The phone asked and nobody answered in time (also without signal: send it when it comes back). The question of the server becomes OPEN, or a new OPEN one with this id; the command gets the push IMMOBILE. Idempotent by id. If the positions show it moved after `at`, it is kept closed (MOVED) without a push.",
+        "operationId": "createMySafetyImmobile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyImmobileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponderAlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION: no session of position in an emergency at that time · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Nobody answered «¿Estás bien?»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/safety/sos": {
+      "post": {
+        "description": "Contract 58. Declares a MAYDAY (contract 36) with source SELF: its name, its point (or its last position) and its sector, with the id of the phone (idempotent, also without signal: `at` is the real time). If it is already in an active MAYDAY, it joins it (merged, without sound). sound: make the phone ring 30 s. Then the position goes each 5 s (GET /me/tracking).",
+        "operationId": "createMySafetySos",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SosRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SosResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION · SOS_DISABLED · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "SOS",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/responder-alerts": {
+      "get": {
+        "description": "Contract 58. The immobility without an answer, the exit of the sector and the SOS of the firefighters, the open ones first. OPEN brings ASKING (asking the firefighter) and OPEN. Refresh with responder-alert.updated (rooms responders:<incidentId> and incident).",
+        "operationId": "findIncidentResponderAlerts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "OPEN by default (ASKING and OPEN)",
+            "schema": {
+              "$ref": "#/components/schemas/ResponderAlertFilter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResponderAlertResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Alertas del personal»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/responder-alerts/{alertId}/close": {
+      "post": {
+        "description": "Contract 58. Somebody saw it or talked by radio: the alert closes (COMMAND) with an optional note and a line in the log.",
+        "operationId": "createIncidentResponderAlertClose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResponderAlertCloseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponderAlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALERT_CLOSED · RESPONDER_ALERT_NOT_FOUND (404)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Está bien»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/responder-alerts/{alertId}/mayday": {
+      "post": {
+        "description": "Contract 58. The MAYDAY of contract 36 with that person, its last position and its sector, as the central or the officer (or the tablet of the command post). body.id is the id of the MAYDAY: idempotent. If the person is already in an active MAYDAY, it joins it (merged).",
+        "operationId": "createIncidentResponderAlertMayday",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResponderAlertMaydayRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertMaydayResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALERT_CLOSED · INCIDENT_CLOSED · ID_CONFLICT · RESPONDER_ALERT_NOT_FOUND (404)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Declarar MAYDAY»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/responder-safety": {
+      "get": {
+        "description": "Contract 58. Administración › «Ubicación de los voluntarios»: the immobility (3 minutes, 10 m, 60 s to answer), the exit of the sector (50 m for 2 minutes) and the SOS (and whether the phone rings). Off by default; version 0: never saved.",
+        "operationId": "findTenantResponderSafetySettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetySettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Alertas de seguridad»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 58. With the version read (409 STALE_SAFETY_SETTINGS with the current in details.current). With history.",
+        "operationId": "updateTenantResponderSafetySettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetySettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetySettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_SAFETY_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Alertas de seguridad»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/treasury-movements/{id}/incident": {
       "put": {
         "description": "Contract 56. The emergency of the expense (null lets it go), with its history; the report of the wildfire adds it. A voided movement: 409 MOVEMENT_ALREADY_VOIDED.",
@@ -58490,7 +59105,8 @@
         "enum": [
           "OFFICER",
           "TABLET",
-          "DISPATCH_CENTER"
+          "DISPATCH_CENTER",
+          "SELF"
         ]
       },
       "MaydayPersonResponseDto": {
@@ -62465,7 +63081,13 @@
           "DONATION_CENTER_ACTIVATED",
           "DONATION_RECEIVED",
           "DONATION_DELIVERED",
-          "LOGISTICS_TASK_SAVED"
+          "LOGISTICS_TASK_SAVED",
+          "RESPONDER_IMMOBILE",
+          "RESPONDER_LEFT_SECTOR",
+          "RESPONDER_OK",
+          "RESPONDER_ALERT_CLOSED",
+          "RESPONDER_RETURNED_TO_SECTOR",
+          "RESPONDER_SOS"
         ]
       },
       "IncidentEventCategory": {
@@ -66338,7 +66960,8 @@
           "damage.updated",
           "wildfire-report.updated",
           "responder-positions.updated",
-          "responder-tracking.updated"
+          "responder-tracking.updated",
+          "responder-alert.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -82593,7 +83216,10 @@
           "WATER_SHORTAGE",
           "SUPPLY_OVERDUE",
           "CREW_WITHOUT_REST",
-          "PERIMETER_STALE"
+          "PERIMETER_STALE",
+          "IMMOBILITY_ALERT",
+          "LEFT_SECTOR",
+          "SELF_SOS"
         ]
       },
       "ReviewSignalSeverity": {
@@ -83632,6 +84258,141 @@
           "TEST"
         ]
       },
+      "SafetyImmobilityCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "example": 3
+          },
+          "meters": {
+            "type": "number",
+            "example": 10
+          },
+          "answerSeconds": {
+            "type": "number",
+            "example": 60
+          }
+        },
+        "required": [
+          "minutes",
+          "meters",
+          "answerSeconds"
+        ]
+      },
+      "AreYouOkResponseDto": {
+        "type": "object",
+        "properties": {
+          "alertId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "answerUntil": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alertId",
+          "askedAt",
+          "answerUntil"
+        ]
+      },
+      "CompassDirection": {
+        "type": "string",
+        "enum": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "OutsideSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectorName": {
+            "type": "string",
+            "example": "Sector A"
+          },
+          "distanceM": {
+            "type": "number",
+            "example": 120
+          },
+          "direction": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompassDirection"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sectorName",
+          "distanceM",
+          "direction"
+        ]
+      },
+      "MySafetyResponseDto": {
+        "type": "object",
+        "properties": {
+          "immobility": {
+            "nullable": true,
+            "description": "null: do not measure (off, or an exception: the pause, the command post, its vehicle, the rest)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafetyImmobilityCheckResponseDto"
+              }
+            ]
+          },
+          "sos": {
+            "type": "boolean",
+            "description": "Show the button «SOS»"
+          },
+          "sosSound": {
+            "type": "boolean",
+            "description": "The phone rings 30 s after a new SOS"
+          },
+          "areYouOk": {
+            "nullable": true,
+            "description": "An open question: show «¿Estás bien?»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AreYouOkResponseDto"
+              }
+            ]
+          },
+          "leftSector": {
+            "nullable": true,
+            "description": "«Saliste del Sector A»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutsideSectorResponseDto"
+              }
+            ]
+          },
+          "inMayday": {
+            "type": "boolean",
+            "description": "In an active MAYDAY: the position each 5 s, without a pause"
+          }
+        },
+        "required": [
+          "immobility",
+          "sos",
+          "sosSound",
+          "areYouOk",
+          "leftSector",
+          "inMayday"
+        ]
+      },
       "TrackingSessionResponseDto": {
         "type": "object",
         "properties": {
@@ -83698,6 +84459,14 @@
             "type": "number",
             "example": 30,
             "description": "Each how much a batch (or when the signal comes back)"
+          },
+          "safety": {
+            "description": "Contract 58",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MySafetyResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -83713,7 +84482,8 @@
           "stationaryIntervalSeconds",
           "lowBatteryIntervalSeconds",
           "lowBatteryPct",
-          "batchSeconds"
+          "batchSeconds",
+          "safety"
         ]
       },
       "MyTrackingResponseDto": {
@@ -83853,12 +84623,22 @@
             "format": "date-time",
             "type": "string",
             "nullable": true
+          },
+          "safety": {
+            "nullable": true,
+            "description": "Contract 58: refresh what the phone measures",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MySafetyResponseDto"
+              }
+            ]
           }
         },
         "required": [
           "active",
           "until",
-          "pausedUntil"
+          "pausedUntil",
+          "safety"
         ]
       },
       "PositionsBatchResponseDto": {
@@ -84194,6 +84974,46 @@
           "batteryPct"
         ]
       },
+      "ResponderSafetyResponseDto": {
+        "type": "object",
+        "properties": {
+          "immobileSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Immobile without an answer (OPEN): «sin moverse hace 4 min»"
+          },
+          "asking": {
+            "type": "boolean",
+            "description": "Asking «¿Estás bien?»"
+          },
+          "outsideSector": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutsideSectorResponseDto"
+              }
+            ]
+          },
+          "sos": {
+            "type": "boolean"
+          },
+          "alertIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "immobileSince",
+          "asking",
+          "outsideSector",
+          "sos",
+          "alertIds"
+        ]
+      },
       "ResponderPositionResponseDto": {
         "type": "object",
         "properties": {
@@ -84282,6 +85102,14 @@
             "items": {
               "$ref": "#/components/schemas/TrailPointResponseDto"
             }
+          },
+          "safety": {
+            "description": "Contract 58: its open alerts",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderSafetyResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -84299,7 +85127,8 @@
           "pausedUntil",
           "permission",
           "last",
-          "trail"
+          "trail",
+          "safety"
         ]
       },
       "ResponderPositionsResponseDto": {
@@ -84474,6 +85303,602 @@
           "intervalSeconds",
           "batchSeconds",
           "retentionDays",
+          "version"
+        ]
+      },
+      "SafetyOkRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the phone: idempotent"
+          },
+          "at": {
+            "type": "string",
+            "example": "2026-12-08T15:42:10.000Z",
+            "description": "When it answered (real time)"
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The alert of the push, if any"
+          }
+        },
+        "required": [
+          "id",
+          "at"
+        ]
+      },
+      "SafetyOkResponseDto": {
+        "type": "object",
+        "properties": {
+          "closed": {
+            "description": "The alerts closed (ANSWERED)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "closed"
+        ]
+      },
+      "SafetyPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "SafetyImmobileRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the phone: idempotent"
+          },
+          "since": {
+            "type": "string",
+            "description": "Since when still (ISO)"
+          },
+          "at": {
+            "type": "string",
+            "description": "When the time to answer ended (ISO)"
+          },
+          "point": {
+            "$ref": "#/components/schemas/SafetyPointRequestDto"
+          }
+        },
+        "required": [
+          "id",
+          "since",
+          "at",
+          "point"
+        ]
+      },
+      "ResponderAlertKind": {
+        "type": "string",
+        "enum": [
+          "IMMOBILE",
+          "LEFT_SECTOR",
+          "SOS"
+        ]
+      },
+      "ResponderAlertStatus": {
+        "type": "string",
+        "enum": [
+          "ASKING",
+          "OPEN",
+          "ANSWERED",
+          "CLOSED",
+          "MAYDAY"
+        ]
+      },
+      "ResponderAlertCloseReason": {
+        "type": "string",
+        "enum": [
+          "COMMAND",
+          "MOVED",
+          "RETURNED",
+          "SECTOR_CHANGED",
+          "SESSION_ENDED",
+          "MAYDAY_RESOLVED"
+        ]
+      },
+      "ResponderAlertDetectedBy": {
+        "type": "string",
+        "enum": [
+          "PHONE",
+          "SERVER"
+        ]
+      },
+      "AlertPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "ResponderAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderAlertKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderAlertStatus"
+              }
+            ]
+          },
+          "closeReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderAlertCloseReason"
+              }
+            ]
+          },
+          "detectedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderAlertDetectedBy"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sector A"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Since when still or outside"
+          },
+          "askedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "answerUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertPointResponseDto"
+              }
+            ]
+          },
+          "distanceM": {
+            "type": "number",
+            "nullable": true,
+            "example": 120
+          },
+          "direction": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompassDirection"
+              }
+            ]
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "maydayId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isDrill": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "kind",
+          "status",
+          "closeReason",
+          "detectedBy",
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "vehicleCode",
+          "sectorId",
+          "sectorName",
+          "since",
+          "askedAt",
+          "answerUntil",
+          "point",
+          "distanceM",
+          "direction",
+          "answeredAt",
+          "closedAt",
+          "closedBy",
+          "note",
+          "maydayId",
+          "isDrill"
+        ]
+      },
+      "SosRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the phone: the id of the MAYDAY, idempotent"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was pressed (ISO, real time)"
+          },
+          "point": {
+            "nullable": true,
+            "description": "Without it: its last position",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SafetyPointRequestDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "at"
+        ]
+      },
+      "SosResponseDto": {
+        "type": "object",
+        "properties": {
+          "maydayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The MAYDAY (the active one it joined, if merged)"
+          },
+          "merged": {
+            "type": "boolean"
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "sound": {
+            "type": "boolean",
+            "description": "Make the phone ring 30 s"
+          }
+        },
+        "required": [
+          "maydayId",
+          "merged",
+          "duplicate",
+          "sound"
+        ]
+      },
+      "ResponderAlertFilter": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "ALL"
+        ]
+      },
+      "ResponderAlertCloseRequestDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "example": "Hablé con él por radio"
+          }
+        }
+      },
+      "ResponderAlertMaydayRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the MAYDAY: idempotent"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AlertMaydayResponseDto": {
+        "type": "object",
+        "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/ResponderAlertResponseDto"
+          },
+          "maydayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "merged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "alert",
+          "maydayId",
+          "merged"
+        ]
+      },
+      "SafetyImmobilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 3
+          },
+          "meters": {
+            "type": "number",
+            "example": 10
+          },
+          "answerSeconds": {
+            "type": "number",
+            "example": 60
+          }
+        },
+        "required": [
+          "enabled",
+          "minutes",
+          "meters",
+          "answerSeconds"
+        ]
+      },
+      "SafetyLeftSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "meters": {
+            "type": "number",
+            "example": 50
+          },
+          "minutes": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "enabled",
+          "meters",
+          "minutes"
+        ]
+      },
+      "SafetySosResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "sound": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "sound"
+        ]
+      },
+      "SafetySettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "immobility": {
+            "$ref": "#/components/schemas/SafetyImmobilityResponseDto"
+          },
+          "leftSector": {
+            "$ref": "#/components/schemas/SafetyLeftSectorResponseDto"
+          },
+          "sos": {
+            "$ref": "#/components/schemas/SafetySosResponseDto"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "0: never saved"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "immobility",
+          "leftSector",
+          "sos",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "SafetyImmobilityRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 3,
+            "description": "2 to 10 minutes"
+          },
+          "meters": {
+            "type": "number",
+            "example": 10,
+            "description": "5 to 50 m"
+          },
+          "answerSeconds": {
+            "type": "number",
+            "example": 60,
+            "description": "30 to 180 s"
+          }
+        },
+        "required": [
+          "enabled",
+          "minutes",
+          "meters",
+          "answerSeconds"
+        ]
+      },
+      "SafetyLeftSectorRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "meters": {
+            "type": "number",
+            "example": 50,
+            "description": "20 to 500 m"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 2,
+            "description": "1 to 10 minutes"
+          }
+        },
+        "required": [
+          "enabled",
+          "meters",
+          "minutes"
+        ]
+      },
+      "SafetySosRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "sound": {
+            "type": "boolean",
+            "description": "The phone rings 30 s after a new SOS"
+          }
+        },
+        "required": [
+          "enabled",
+          "sound"
+        ]
+      },
+      "SafetySettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "immobility": {
+            "$ref": "#/components/schemas/SafetyImmobilityRequestDto"
+          },
+          "leftSector": {
+            "$ref": "#/components/schemas/SafetyLeftSectorRequestDto"
+          },
+          "sos": {
+            "$ref": "#/components/schemas/SafetySosRequestDto"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0: never saved)"
+          }
+        },
+        "required": [
+          "immobility",
+          "leftSector",
+          "sos",
           "version"
         ]
       },

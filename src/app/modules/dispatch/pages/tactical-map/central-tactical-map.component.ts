@@ -48,6 +48,7 @@ const POLL_MS = 10_000;
           <app-tactical-map
             [damages]="damages.$items()"
             [responders]="responders.$shapes()"
+            [focus]="responders.$focus()"
             class="rounded-card border-border min-h-96 flex-1 border"
             [label]="'Mapa táctico de la ' + title(incident)"
             [center]="location"
@@ -136,6 +137,8 @@ export class CentralTacticalMapComponent {
   readonly #toast = inject(ToastService);
 
   readonly incidentId = input.required<string>();
+  /** Contrato 58: `?responder=` de «Ver en el mapa». */
+  readonly responder = input<string>();
   /** `?view=task-force` abre la fuerza de tarea (desde «Mando en terreno» de la central). */
   readonly view = input<string | undefined>();
 
@@ -206,6 +209,7 @@ export class CentralTacticalMapComponent {
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.damages.connect(this.incidentId()));
     effect(() => this.responders.connect(this.incidentId()));
+    effect(() => this.responders.$selectedId.set(this.responder() ?? null));
     effect(() => this.taskForce.connect(this.incidentId()));
     effect(() => this.logistics.connect(this.incidentId()));
     effect(() => {

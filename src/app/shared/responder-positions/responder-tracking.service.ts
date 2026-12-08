@@ -3,9 +3,9 @@ import type { BackgroundGeolocationPlugin } from '@capacitor-community/backgroun
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { LocationPermission, PositionPointRequestDto } from 'src/app/core/api/operations/models';
-import { MyTracking, TrackingSession } from './responder-positions';
+import { MyTracking, MySafety, TrackingSession } from './responder-positions';
 import { ResponderPositionsApi } from './responder-positions.api';
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
@@ -17,6 +17,11 @@ const BATCH_MAX = 500;
 const STILL_KMH = 1;
 
 type QueuedPoint = PositionPointRequestDto & { sessionId: string };
+/** Un punto guardado, para el detector de inmovilidad del contrato 58. */
+export type KeptPoint = Readonly<{ lat: number; lng: number; accuracyM: number | null; at: number }>;
+/** Contrato 58: durante un SOS o un MAYDAY sobre él, cada 5 s y lote cada 10 s (también sin señal). */
+const MAYDAY_INTERVAL_S = 5;
+const MAYDAY_BATCH_S = 10;
 
 /**
  * La ubicación del voluntario mientras está en la emergencia (contrato 57, T-112). El celular no decide solo: pregunta
@@ -42,12 +47,21 @@ export class ResponderTrackingService {
   readonly $pending = signal(readQueue().length);
   readonly $lastSentAt = signal<string | null>(null);
   readonly $recording = signal(false);
+  /** Contrato 58: lo que mide el celular y lo que muestra (`null` sin sesión de emergencia). */
+  readonly $safety = computed<MySafety | null>(() => this.$session()?.safety ?? null);
+  /** Contrato 58: SOS enviado desde este celular (aunque no haya llegado): sube la frecuencia sin esperar al backend. */
+  readonly $sosLocal = signal(false);
+  readonly $fast = computed(() => this.$sosLocal() || !!this.$safety()?.inMayday);
+  readonly $lastPoint = signal<KeptPoint | null>(null);
+  /** Cada punto guardado (contrato 58). */
+  readonly points$ = new Subject<KeptPoint>();
 
   #stopWatch: (() => void) | null = null;
   #lastKept = 0;
   #kept = 0;
   #battery: number | null = null;
   #flushTimer: ReturnType<typeof setInterval> | null = null;
+  #flushEvery = 0;
   #started = false;
   #refreshing: Promise<void> | null = null;
 
@@ -65,6 +79,8 @@ export class ResponderTrackingService {
     this.#started = false;
     this.#stopRecording();
     this.$tracking.set(null);
+    this.$sosLocal.set(false);
+    this.$lastPoint.set(null);
     writeQueue([]);
     this.$pending.set(0);
   }
@@ -92,13 +108,42 @@ export class ResponderTrackingService {
     this.#apply(await firstValueFrom(this.#api.resume()));
   }
 
+  /** Manda ya lo que haya en la cola (el SOS no espera el próximo lote). */
+  flushNow(): Promise<void> {
+    return this.#flush();
+  }
+
   #apply(tracking: MyTracking) {
     this.$tracking.set(tracking);
     const session = this.$session();
-    if (session && !this.$paused()) {
+    if (!tracking.active) this.$sosLocal.set(false);
+    // Con un SOS o un MAYDAY no hay pausa que valga: se sigue registrando.
+    if (session && (!this.$paused() || this.$fast())) {
       if (!this.$recording()) void this.#startRecording(session);
+      else this.#scheduleFlush();
     } else this.#stopRecording();
     if (this.$pending()) void this.#flush();
+  }
+
+  /** Cada cuánto sale el lote: el de la sesión, o 10 s durante un MAYDAY. */
+  #scheduleFlush() {
+    const session = this.$session();
+    if (!session) return;
+    const every = (this.$fast() ? Math.min(MAYDAY_BATCH_S, session.batchSeconds || 30) : session.batchSeconds || 30) * 1000;
+    if (this.#flushTimer && every === this.#flushEvery) return;
+    if (this.#flushTimer) clearInterval(this.#flushTimer);
+    this.#flushEvery = every;
+    this.#flushTimer = setInterval(() => void this.#flush(), every);
+  }
+
+  /** Contrato 58: lo que dice el lote de la seguridad y la pausa; si entró o salió de un MAYDAY, se vuelve a pedir la sesión. */
+  #applyBatchSession(result: { pausedUntil: string | null; safety: MySafety | null }) {
+    const tracking = this.$tracking();
+    if (!tracking?.session) return;
+    const wasFast = !!tracking.session.safety?.inMayday;
+    this.$tracking.set({ ...tracking, session: { ...tracking.session, pausedUntil: result.pausedUntil, ...(result.safety ? { safety: result.safety } : {}) } });
+    if (result.safety && result.safety.inMayday !== wasFast) void this.refresh();
+    else this.#scheduleFlush();
   }
 
   async #startRecording(session: TrackingSession) {
@@ -141,7 +186,7 @@ export class ResponderTrackingService {
       this.#stopWatch = () => navigator.geolocation.clearWatch(id);
       void this.#reportPermission('WHEN_IN_USE');
     }
-    this.#flushTimer = setInterval(() => void this.#flush(), (session.batchSeconds || 30) * 1000);
+    this.#scheduleFlush();
     void this.#readBattery();
   }
 
@@ -150,6 +195,7 @@ export class ResponderTrackingService {
     this.#stopWatch = null;
     if (this.#flushTimer) clearInterval(this.#flushTimer);
     this.#flushTimer = null;
+    this.#flushEvery = 0;
     this.$recording.set(false);
   }
 
@@ -160,7 +206,7 @@ export class ResponderTrackingService {
     const now = Date.now();
     const lowBattery = this.#battery !== null && this.#battery < session.lowBatteryPct;
     const still = speedKmh !== null && speedKmh < STILL_KMH;
-    const interval = (lowBattery ? session.lowBatteryIntervalSeconds : still ? session.stationaryIntervalSeconds : session.intervalSeconds) * 1000;
+    const interval = (this.$fast() ? MAYDAY_INTERVAL_S : lowBattery ? session.lowBatteryIntervalSeconds : still ? session.stationaryIntervalSeconds : session.intervalSeconds) * 1000;
     if (now - this.#lastKept < interval - 500) return;
     this.#lastKept = now;
     if (++this.#kept % 10 === 0) void this.#readBattery();
@@ -175,6 +221,9 @@ export class ResponderTrackingService {
       ...(heading !== null && !Number.isNaN(heading) ? { headingDeg: Math.round(heading) } : {}),
       ...(this.#battery !== null ? { batteryPct: this.#battery } : {}),
     };
+    const kept: KeptPoint = { lat, lng, accuracyM: accuracy === null ? null : Math.round(accuracy), at: now };
+    this.$lastPoint.set(kept);
+    this.points$.next(kept);
     const queue = [...readQueue(), point].slice(-QUEUE_MAX);
     writeQueue(queue);
     this.$pending.set(queue.length);
@@ -201,7 +250,7 @@ export class ResponderTrackingService {
           if (sessionId === this.$session()?.id && !result.session.active) {
             this.#stopRecording();
             void this.refresh();
-          }
+          } else if (sessionId === this.$session()?.id) this.#applyBatchSession(result.session);
         } catch (error) {
           const code = (error as { error?: { code?: string }; status?: number })?.error?.code;
           // La sesión no existe o no es mía, o el cuerpo apagó la ubicación: esos puntos no van a entrar nunca.

@@ -97,6 +97,8 @@
         [sound]="false"
         [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'"
         (send)="sendMayday($event)" />
+      <!-- Contrato 58: inmovilidad sin respuesta, fuera del sector y SOS. -->
+      <app-responder-alerts canLocate [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" (locate)="locateResponder($event)" />
       @if ($hasActiveMayday()) {
         <div class="grid grid-cols-2 gap-2">
           <button app-button type="button" variant="tonal" (click)="openDispatch()"><app-icon name="truck" [size]="20" />2ª alarma · despachar</button>

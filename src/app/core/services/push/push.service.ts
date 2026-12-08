@@ -2,7 +2,7 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { MeetingAnswers, MeetingsApi } from 'src/app/shared/meetings';
 import { prealertErrorText, WildfirePrealertApi } from 'src/app/shared/wildfire-prealert';
 import { afterFireErrorText, AfterFireApi } from 'src/app/shared/after-fire';
-import { ResponderTrackingService } from 'src/app/shared/responder-positions';
+import { ResponderSafetyService, ResponderTrackingService } from 'src/app/shared/responder-positions';
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
@@ -43,7 +43,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -70,6 +70,7 @@ export class PushService {
   readonly #prealert = inject(WildfirePrealertApi);
   readonly #afterFire = inject(AfterFireApi);
   readonly #tracking = inject(ResponderTrackingService);
+  readonly #safety = inject(ResponderSafetyService);
   readonly #native = Capacitor.isNativePlatform();
   #listening = false;
   #registeredToken: string | null = null;
@@ -135,6 +136,22 @@ export class PushService {
     // Contrato 57: el push silencioso de la ubicación (START | STOP) y cualquier alarma vuelven a preguntar la sesión.
     if (data.type === 'RESPONDER_TRACKING') return void this.#tracking.refresh();
     if (data.type === 'INCIDENT_ALERT' || data.type === 'MAYDAY') void this.#tracking.refresh();
+    // Contrato 58: «¿Estás bien?» lo muestra la pantalla completa con la sesión; los avisos al mando suenan y abren la emergencia.
+    if (data.type === 'RESPONDER_SAFETY') {
+      const text = [data.title, data.body].filter(Boolean).join(' · ');
+      if (data.kind === 'ARE_YOU_OK') return void this.#tracking.refresh();
+      if (data.kind === 'YOU_LEFT_SECTOR') {
+        void this.#tracking.refresh();
+        return this.#toast.show(text || 'Saliste de tu sector.', 'warning');
+      }
+      if (data.kind === 'IMMOBILE') {
+        void this.#tone.play('TRIPLE', { repeat: false });
+        this.#toast.show(text || 'Un voluntario no se mueve y no responde.', 'error');
+        if (data.incidentId && !this.#router.url.includes(data.incidentId)) this.#open(notification);
+        return;
+      }
+      return this.#toast.show(text || 'Un voluntario salió de su sector.', 'warning');
+    }
     if (data.type === 'PRE_ALERT_CANCELLED') return this.#toast.show('Preaviso cancelado: no hay salida por ahora.', 'warning');
     // Con la app abierta, «Te piden reporte» (contrato 25) solo avisa: la búsqueda lo muestra arriba.
     if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');
@@ -226,6 +243,8 @@ export class PushService {
       this.#meetingAnswers.answer({ id: data.meetingId, title: data.title ?? 'la citación' }, actionId, null, new Date().toISOString()).subscribe();
       return;
     }
+    // Contrato 58: «Estoy bien» desde la notificación de «¿Estás bien?» (`data.actions` OK; categoría iOS RESPONDER_SAFETY).
+    if (actionId === 'OK' && data.type === 'RESPONDER_SAFETY') return this.#safety.answerOk(data.alertId ?? null);
     // Contrato 56: «Estoy bien» desde la notificación (`data.actions` OK; categoría iOS AFTER_FIRE_HEALTH).
     if (actionId === 'OK' && data.type === 'AFTER_FIRE' && data.healthCheckId) {
       this.#afterFire.answerHealthCheck(data.healthCheckId, { status: 'OK', symptoms: [], injury: null }).subscribe({
@@ -252,6 +271,11 @@ export class PushService {
     if ((data.type === 'SEARCH_FINDING' || data.type === 'SEARCH_RELIEF_DUE') && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
     if (data.type === 'MAYDAY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId]);
+    // Contrato 58: la alerta del personal abre la central (si la opera) o el panel del oficial; «¿Estás bien?», la sesión.
+    if (data.type === 'RESPONDER_SAFETY') {
+      if (data.kind === 'ARE_YOU_OK' || data.kind === 'YOU_LEFT_SECTOR') void this.#tracking.refresh();
+      else if (data.incidentId) void this.#router.navigate(this.#whoami.$permissions().has('dispatch-center:operate') && !this.#whoami.$permissions().has('incidents:command') ? ['/dispatch'] : ['/officer', data.incidentId]);
+    }
     // Contrato 52: la alerta forestal abre el mapa táctico del oficial, con la alerta arriba para marcar «Visto».
     if (data.type === 'WILDFIRE_ALERT' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'map']);
     // Contrato 55: el foco abre la central (si la opera) y lo demás, el inicio con la tarjeta del riesgo o el pedido.

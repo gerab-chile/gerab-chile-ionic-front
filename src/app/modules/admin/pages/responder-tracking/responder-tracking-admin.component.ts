@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
-import { ResponderPositionsApi, TrackingSettings, TrackingTest } from 'src/app/shared/responder-positions';
+import { ResponderPositionsApi, SafetySettings, TrackingSettings, TrackingTest } from 'src/app/shared/responder-positions';
 import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService, ToggleComponent } from 'src/ui';
 
 /**
  * Administración › «Ubicación de los voluntarios» (contrato 57, `tenant-settings:manage`): encenderla (apagada por
  * defecto), cada cuánto se registra, cada cuánto se manda el lote y cuántos días se guardan las posiciones; y las pruebas
  * de terreno de todos, con su cobertura y el teléfono, para comparar iOS y Android (T-112).
+ *
+ * Contrato 58: «Alertas de seguridad» (inmovilidad, salida del sector y SOS), apagadas por defecto hasta la prueba de
+ * 2 horas.
  */
 @Component({
   selector: 'app-responder-tracking-admin',
@@ -41,6 +44,56 @@ import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, Input
       </section>
     }
 
+    @if ($safety(); as safety) {
+      <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs flex flex-col gap-3 border p-4" aria-labelledby="safety-settings">
+        <app-section-label id="safety-settings">Alertas de seguridad</app-section-label>
+        <p class="text-caption text-muted-foreground">Funcionan con la ubicación encendida. Enciéndelas después de la prueba de terreno de 2 horas. En simulacros los avisos dicen «SIMULACRO».</p>
+
+        <div class="min-h-touch text-body flex items-center gap-2">
+          <app-toggle ariaLabel="Alerta de inmovilidad" [checked]="$immobility()" (changed)="$immobility.set($event)" />
+          <span><b>Inmovilidad:</b> si no se mueve, su celular pregunta «¿Estás bien?»; sin respuesta, avisa al mando, la central y el jefe del sector.</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <app-field label="Minutos quieto" for="sf-minutes" hint="De 2 a 10.">
+            <input app-input mono id="sf-minutes" type="number" inputmode="numeric" min="2" max="10" [disabled]="!$immobility()" [value]="$minutes()" (input)="$minutes.set($any($event.target).value)" />
+          </app-field>
+          <app-field label="Metros" for="sf-meters" hint="De 5 a 50.">
+            <input app-input mono id="sf-meters" type="number" inputmode="numeric" min="5" max="50" [disabled]="!$immobility()" [value]="$meters()" (input)="$meters.set($any($event.target).value)" />
+          </app-field>
+          <app-field label="Para responder (s)" for="sf-answer" hint="De 30 a 180.">
+            <input app-input mono id="sf-answer" type="number" inputmode="numeric" min="30" max="180" [disabled]="!$immobility()" [value]="$answer()" (input)="$answer.set($any($event.target).value)" />
+          </app-field>
+        </div>
+
+        <div class="min-h-touch text-body flex items-center gap-2">
+          <app-toggle ariaLabel="Aviso al salir del sector" [checked]="$leftSector()" (changed)="$leftSector.set($event)" />
+          <span><b>Salida del sector:</b> avisa al jefe del sector y al mando. Solo en sectores con área dibujada.</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <app-field label="Metros fuera" for="sf-out-meters" hint="De 20 a 500.">
+            <input app-input mono id="sf-out-meters" type="number" inputmode="numeric" min="20" max="500" [disabled]="!$leftSector()" [value]="$outMeters()" (input)="$outMeters.set($any($event.target).value)" />
+          </app-field>
+          <app-field label="Minutos fuera" for="sf-out-minutes" hint="De 1 a 10.">
+            <input app-input mono id="sf-out-minutes" type="number" inputmode="numeric" min="1" max="10" enterkeyhint="done" [disabled]="!$leftSector()" [value]="$outMinutes()" (input)="$outMinutes.set($any($event.target).value)" />
+          </app-field>
+        </div>
+
+        <div class="min-h-touch text-body flex items-center gap-2">
+          <app-toggle ariaLabel="SOS del voluntario" [checked]="$sos()" (changed)="$sos.set($event)" />
+          <span><b>SOS:</b> el voluntario mantiene 3 segundos el botón y declara un MAYDAY con su posición.</span>
+        </div>
+        <div class="min-h-touch text-body flex items-center gap-2">
+          <app-toggle ariaLabel="El celular suena después del SOS" [checked]="$sosSound()" [disabled]="!$sos()" (changed)="$sosSound.set($event)" />
+          El celular suena 30 segundos después del SOS, para encontrarlo por el ruido
+        </div>
+
+        @if ($safetyError(); as error) {
+          <app-notice variant="warning">{{ error }}</app-notice>
+        }
+        <button app-button type="button" variant="tonal" class="self-start" [loading]="$safetyBusy()" (click)="saveSafety(safety)"><app-icon name="save" [size]="20" />Guardar alertas</button>
+      </section>
+    }
+
     <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs flex flex-col gap-2 border p-4" aria-labelledby="tracking-tests">
       <app-section-label id="tracking-tests">Pruebas de terreno</app-section-label>
       <p class="text-caption text-muted-foreground">Cada voluntario la hace desde su perfil: 2 horas con la pantalla apagada. Un corte es un tramo de más de 2 minutos sin posiciones.</p>
@@ -72,8 +125,22 @@ export class ResponderTrackingAdminComponent {
   protected readonly $tests = signal<readonly TrackingTest[]>([]);
   protected readonly $cursor = signal<string | null>(null);
 
+  protected readonly $safety = signal<SafetySettings | null>(null);
+  protected readonly $immobility = signal(false);
+  protected readonly $minutes = signal('3');
+  protected readonly $meters = signal('10');
+  protected readonly $answer = signal('60');
+  protected readonly $leftSector = signal(false);
+  protected readonly $outMeters = signal('50');
+  protected readonly $outMinutes = signal('2');
+  protected readonly $sos = signal(false);
+  protected readonly $sosSound = signal(true);
+  protected readonly $safetyBusy = signal(false);
+  protected readonly $safetyError = signal<string | null>(null);
+
   constructor() {
     this.#load();
+    this.#loadSafety();
     this.more();
   }
 
@@ -113,6 +180,51 @@ export class ResponderTrackingAdminComponent {
           if (code === 'STALE_TRACKING_SETTINGS') this.#load();
         },
       });
+  }
+
+  protected saveSafety(settings: SafetySettings) {
+    const [minutes, meters, answer, outMeters, outMinutes] = [this.$minutes(), this.$meters(), this.$answer(), this.$outMeters(), this.$outMinutes()].map(Number);
+    const within = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+    if (!within(minutes!, 2, 10) || !within(meters!, 5, 50) || !within(answer!, 30, 180)) return this.$safetyError.set('Inmovilidad: de 2 a 10 minutos, de 5 a 50 metros y de 30 a 180 segundos para responder.');
+    if (!within(outMeters!, 20, 500) || !within(outMinutes!, 1, 10)) return this.$safetyError.set('Salida del sector: de 20 a 500 metros y de 1 a 10 minutos.');
+    this.$safetyError.set(null);
+    this.$safetyBusy.set(true);
+    this.#api
+      .saveSafetySettings({
+        immobility: { enabled: this.$immobility(), minutes: minutes!, meters: meters!, answerSeconds: answer! },
+        leftSector: { enabled: this.$leftSector(), meters: outMeters!, minutes: outMinutes! },
+        sos: { enabled: this.$sos(), sound: this.$sosSound() },
+        version: settings.version,
+      })
+      .pipe(finalize(() => this.$safetyBusy.set(false)))
+      .subscribe({
+        next: (saved) => {
+          this.#applySafety(saved);
+          this.#toast.show('Alertas de seguridad guardadas.', 'success');
+        },
+        error: (error: unknown) => {
+          const code = (error as { error?: { code?: string } })?.error?.code;
+          this.#toast.show(code === 'STALE_SAFETY_SETTINGS' ? 'Otra persona cambió las alertas. Se cargaron las últimas.' : 'No se pudo guardar.', 'error');
+          if (code === 'STALE_SAFETY_SETTINGS') this.#loadSafety();
+        },
+      });
+  }
+
+  #loadSafety() {
+    this.#api.safetySettings().subscribe({ next: (s) => this.#applySafety(s), error: () => this.$safety.set(null) });
+  }
+
+  #applySafety(settings: SafetySettings) {
+    this.$safety.set(settings);
+    this.$immobility.set(settings.immobility.enabled);
+    this.$minutes.set(String(settings.immobility.minutes));
+    this.$meters.set(String(settings.immobility.meters));
+    this.$answer.set(String(settings.immobility.answerSeconds));
+    this.$leftSector.set(settings.leftSector.enabled);
+    this.$outMeters.set(String(settings.leftSector.meters));
+    this.$outMinutes.set(String(settings.leftSector.minutes));
+    this.$sos.set(settings.sos.enabled);
+    this.$sosSound.set(settings.sos.sound);
   }
 
   #load() {

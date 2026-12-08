@@ -95,6 +95,7 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
       [tilesUrl]="tilesUrl"
       [dark]="$dark()"
       [center]="$center()"
+      [focus]="$focus()"
       [zoom]="$active() ? 14 : 17"
       [fit]="false"
       [label]="$label()"
@@ -296,6 +297,8 @@ export class TacticalMapComponent {
 
   readonly $map = input<TacticalMap | null>(null, { alias: 'map' });
   readonly $center = input.required<MapPoint>({ alias: 'center' });
+  /** Contrato 58: lleva el mapa a un punto (la persona de «Ver en el mapa»). */
+  readonly $focus = input<MapPoint | null>(null, { alias: 'focus' });
   readonly $label = input('Mapa táctico', { alias: 'label' });
   /** La emergencia (siempre a la vista) y los carros (capa Unidades). */
   readonly $markers = input<readonly MapMarker[]>([], { alias: 'markers' });

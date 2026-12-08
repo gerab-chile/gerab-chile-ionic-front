@@ -130,7 +130,7 @@ const INACTIVE_MS = 30 * 60_000;
         </ng-container>
       </app-unit-header>
 
-      <app-officer-mayday [incidentId]="incidentId()" />
+      <app-officer-mayday [incidentId]="incidentId()" [alerts]="true" [canLocate]="false" />
 
       @if (wildfire.$pending()[0]; as alert) {
         <app-notice variant="critical" icon="triangle-alert" title="Alerta forestal">

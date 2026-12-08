@@ -21,7 +21,14 @@ export class ResponderPositionsStore {
   readonly $now = signal(Date.now());
   /** Quienes están compartiendo (los que terminaron hace poco también, hasta que salen del mapa). */
   readonly $people = computed(() => this.$data()?.people ?? []);
-  readonly $shapes = computed(() => responderShapes(this.$people(), this.$now()));
+  /** Contrato 58: la persona de «Ver en el mapa» (`?responder=`), marcada y con el mapa sobre ella. */
+  readonly $selectedId = signal<string | null>(null);
+  readonly $shapes = computed(() => responderShapes(this.$people(), this.$now(), this.$selectedId()));
+  readonly $focus = computed(() => {
+    const id = this.$selectedId();
+    const last = id ? this.$people().find((p) => p.firefighterId === id)?.last : null;
+    return last ? { lat: last.lat, lng: last.lng } : null;
+  });
   /** firefighterId → la persona, para el control de personal y el MAYDAY. */
   readonly $byId = computed(() => new Map(this.$people().map((p) => [p.firefighterId, p])));
   readonly $lastSeen = computed(() => lastSeenTexts(this.$people(), this.$now()));

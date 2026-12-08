@@ -4,6 +4,7 @@
 import { LocationPermission } from '../models/location-permission';
 import { ResponderLastResponseDto } from '../models/responder-last-response-dto';
 import { ResponderPositionStatus } from '../models/responder-position-status';
+import { ResponderSafetyResponseDto } from '../models/responder-safety-response-dto';
 import { TrackingEndReason } from '../models/tracking-end-reason';
 import { TrackingReason } from '../models/tracking-reason';
 import { TrailPointResponseDto } from '../models/trail-point-response-dto';
@@ -17,6 +18,11 @@ export interface ResponderPositionResponseDto {
   pausedUntil: string | null;
   permission: LocationPermission | null;
   reason: TrackingReason;
+
+  /**
+   * Contract 58: its open alerts
+   */
+  safety: ResponderSafetyResponseDto;
   sectorName: string | null;
   sessionId: string;
   startedAt: string;

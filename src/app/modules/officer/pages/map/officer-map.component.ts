@@ -50,6 +50,7 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
       <app-tactical-map
         [damages]="damages.$items()"
             [responders]="responders.$shapes()"
+        [focus]="responders.$focus()"
         class="min-h-0 flex-1"
         label="Mapa táctico de la emergencia"
         [center]="center"
@@ -98,6 +99,8 @@ export class OfficerMapComponent {
   };
 
   readonly incidentId = input.required<string>();
+  /** Contrato 58: `?responder=` de «Ver en el mapa». */
+  readonly responder = input<string>();
 
   protected readonly $center = computed(() => this.store.$panel()?.incident.location ?? null);
   readonly #catalog = inject(HydrantsStore);
@@ -156,6 +159,7 @@ export class OfficerMapComponent {
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.damages.connect(this.incidentId()));
     effect(() => this.responders.connect(this.incidentId()));
+    effect(() => this.responders.$selectedId.set(this.responder() ?? null));
   }
 
   protected acknowledge(alertId: string) {

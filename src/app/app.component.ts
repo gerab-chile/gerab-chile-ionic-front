@@ -5,7 +5,7 @@ import { ConfirmDialogComponent, EnvironmentBandComponent, ToastComponent } from
 import { environment } from 'src/environments/environment';
 import { NativeService } from './core/services/native';
 import { PushService } from './core/services/push';
-import { ResponderTrackingService } from './shared/responder-positions';
+import { ResponderSafetyOverlayComponent, ResponderTrackingService } from './shared/responder-positions';
 import { AuthService } from './modules/auth/pages/data-access';
 import { ThemeService } from './core/services/theme.service';
 import { ResponsiveHelperComponent } from './shared/components/responsive-helper/responsive-helper.component';
@@ -14,7 +14,7 @@ import { ResponsiveHelperComponent } from './shared/components/responsive-helper
   selector: 'app-root',
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent, ConfirmDialogComponent, EnvironmentBandComponent],
+  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent, ConfirmDialogComponent, EnvironmentBandComponent, ResponderSafetyOverlayComponent],
 })
 export class AppComponent {
   readonly themeService = inject(ThemeService);

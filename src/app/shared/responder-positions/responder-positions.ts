@@ -1,10 +1,18 @@
 import {
+  CompassDirection,
   LocationPermission,
+  MySafetyResponseDto,
   MyTrackingResponseDto,
+  ResponderAlertCloseReason,
+  ResponderAlertKind,
+  ResponderAlertResponseDto,
+  ResponderAlertStatus,
   ResponderCoverageResponseDto,
   ResponderPositionResponseDto,
   ResponderPositionsResponseDto,
   ResponderPositionStatus,
+  ResponderSafetyResponseDto,
+  SafetySettingsResponseDto,
   TrackingReason,
   TrackingSessionResponseDto,
   TrackingSettingsResponseDto,
@@ -21,6 +29,12 @@ export type ResponderCoverage = Readonly<ResponderCoverageResponseDto>;
 export type TrackingTest = Readonly<TrackingTestResponseDto>;
 export type TrackingSettings = Readonly<TrackingSettingsResponseDto>;
 export type { LocationPermission, ResponderPositionStatus, TrackingReason };
+/** Contrato 58: alertas de seguridad del personal. */
+export type MySafety = Readonly<MySafetyResponseDto>;
+export type ResponderSafety = Readonly<ResponderSafetyResponseDto>;
+export type ResponderAlert = Readonly<ResponderAlertResponseDto>;
+export type SafetySettings = Readonly<SafetySettingsResponseDto>;
+export type { CompassDirection, ResponderAlertCloseReason, ResponderAlertKind, ResponderAlertStatus };
 
 /** Lo que llega en `responder-positions.updated`: la última posición de cada uno. */
 export type LivePosition = Readonly<{ firefighterId: string; lat: number; lng: number; at: string; accuracyM: number | null; batteryPct: number | null }>;
@@ -135,14 +149,17 @@ export function responderShapes(people: readonly ResponderPosition[], now = Date
   for (const person of people) {
     const status = statusAt(person, now);
     if (!person.last || status === 'ENDED') continue;
+    // Contrato 58: el SOS y la inmovilidad en rojo, fuera del sector en naranjo; siempre con su texto.
+    const safety = safetyText(person.safety, now);
+    const tone: MapAreaTone = person.safety?.sos || person.safety?.immobileSince ? 'alarm' : person.safety?.outsideSector || person.safety?.asking ? 'warning' : STATUS_TONES[status];
     if (person.trail.length > 1)
-      shapes.push({ id: `responder-trail:${person.firefighterId}`, geometry: { type: 'LineString', points: person.trail.map((p) => ({ lat: p.lat, lng: p.lng })) }, tone: STATUS_TONES[status], dashed: true });
+      shapes.push({ id: `responder-trail:${person.firefighterId}`, geometry: { type: 'LineString', points: person.trail.map((p) => ({ lat: p.lat, lng: p.lng })) }, tone, dashed: true });
     shapes.push({
       id: `responder:${person.firefighterId}`,
       geometry: { type: 'Point', point: { lat: person.last.lat, lng: person.last.lng } },
       letter: initials(person.name),
-      label: `${person.name} · ${statusText(person, now)}`,
-      tone: STATUS_TONES[status],
+      label: `${person.name} · ${safety ? safety + ' · ' : ''}${statusText(person, now)}`,
+      tone,
       selected: person.firefighterId === selectedId,
     });
   }
@@ -171,5 +188,75 @@ export function applyLive(data: ResponderPositions, live: readonly LivePosition[
 
 /** firefighterId → «Ubicación: en vivo · hace 20 s», para el control de personal y el MAYDAY. */
 export function lastSeenTexts(people: readonly ResponderPosition[], now = Date.now()): Readonly<Record<string, string>> {
-  return Object.fromEntries(people.filter((p) => p.last || p.status === 'PAUSED' || p.status === 'NO_PERMISSION').map((p) => [p.firefighterId, `Ubicación: ${statusText(p, now).toLowerCase()}`]));
+  return Object.fromEntries(
+    people
+      .filter((p) => p.last || p.status === 'PAUSED' || p.status === 'NO_PERMISSION')
+      .map((p) => {
+        // Contrato 58: la marca de seguridad va delante («SOS desde su celular · …», «Inmóvil · …»).
+        const safety = safetyText(p.safety, now);
+        return [p.firefighterId, `${safety ? safety[0]!.toUpperCase() + safety.slice(1) + ' · ' : ''}Ubicación: ${statusText(p, now).toLowerCase()}`];
+      }),
+  );
+}
+
+// ---------- Contrato 58: inmovilidad, salida del sector y SOS ----------
+
+export const DIRECTION_LABELS: Record<CompassDirection, string> = { N: 'al norte', NE: 'al noreste', E: 'al este', SE: 'al sureste', S: 'al sur', SW: 'al suroeste', W: 'al oeste', NW: 'al noroeste' };
+
+/** «120 m al norte». */
+export function outsideText(outside: Readonly<{ distanceM: number | null; direction: CompassDirection | null }>): string {
+  return [outside.distanceM !== null ? `${Math.round(outside.distanceM)} m` : null, outside.direction ? DIRECTION_LABELS[outside.direction] : null].filter(Boolean).join(' ');
+}
+
+/** «hace 4 min» como «4 min», para «sin moverse hace 4 min». */
+function minutesSince(iso: string, now: number): number {
+  return Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+}
+
+/** Lo que el mando ve de la seguridad de una persona en el mapa y el control de personal; nulo si no hay nada. */
+export function safetyText(safety: ResponderSafety | null | undefined, now = Date.now()): string | null {
+  if (!safety) return null;
+  const parts: string[] = [];
+  if (safety.sos) parts.push('SOS desde su celular');
+  if (safety.immobileSince) parts.push(`inmóvil · sin moverse hace ${minutesSince(safety.immobileSince, now)} min`);
+  else if (safety.asking) parts.push('se le pregunta «¿Estás bien?»');
+  if (safety.outsideSector) parts.push(`fuera del ${safety.outsideSector.sectorName} · ${outsideText(safety.outsideSector)}`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+export const ALERT_KIND_LABELS: Record<ResponderAlertKind, string> = { IMMOBILE: 'Inmóvil', LEFT_SECTOR: 'Fuera del sector', SOS: 'SOS' };
+export const ALERT_KIND_ICONS: Record<ResponderAlertKind, string> = { IMMOBILE: 'hourglass', LEFT_SECTOR: 'log-out', SOS: 'siren' };
+export const ALERT_STATUS_LABELS: Record<ResponderAlertStatus, string> = { ASKING: 'Preguntando «¿Estás bien?»', OPEN: 'Abierta', ANSWERED: 'Respondió «Estoy bien»', CLOSED: 'Cerrada', MAYDAY: 'MAYDAY declarado' };
+export const CLOSE_REASON_LABELS: Record<ResponderAlertCloseReason, string> = {
+  COMMAND: '«Está bien» del mando',
+  MOVED: 'Se movió',
+  RETURNED: 'Volvió al sector',
+  SECTOR_CHANGED: 'Cambió de sector',
+  SESSION_ENDED: 'Terminó su ubicación',
+  MAYDAY_RESOLVED: 'Terminó el MAYDAY',
+};
+
+export function alertIsOpen(alert: ResponderAlert): boolean {
+  return alert.status === 'ASKING' || alert.status === 'OPEN';
+}
+
+/** «J. Pérez sin moverse hace 4 min · sin respuesta», «J. Pérez salió del Sector A · 120 m al norte», «SOS de J. Pérez». */
+export function alertTitle(alert: ResponderAlert, now = Date.now()): string {
+  const drill = alert.isDrill ? 'SIMULACRO · ' : '';
+  switch (alert.kind) {
+    case 'IMMOBILE':
+      return `${drill}${alert.name} sin moverse hace ${minutesSince(alert.since, now)} min${alert.status === 'ASKING' ? ' · se le pregunta' : alert.status === 'OPEN' ? ' · sin respuesta' : ''}`;
+    case 'LEFT_SECTOR':
+      return `${drill}${alert.name} salió del ${alert.sectorName ?? 'sector'}${alert.distanceM !== null ? ' · ' + outsideText(alert) : ''}`;
+    case 'SOS':
+      return `${drill}SOS de ${alert.name} desde su celular`;
+  }
+}
+
+/** «B-1 · Sector A · desde 14:32» y, si está cerrada, por qué. */
+export function alertDetail(alert: ResponderAlert): string {
+  const closed = alert.status === 'CLOSED' && alert.closeReason ? CLOSE_REASON_LABELS[alert.closeReason] : !alertIsOpen(alert) ? ALERT_STATUS_LABELS[alert.status] : null;
+  return [alert.vehicleCode, alert.kind !== 'LEFT_SECTOR' ? alert.sectorName : null, `desde ${clockText(alert.since)}`, closed ? `${closed}${alert.closedAt ? ' ' + clockText(alert.closedAt) : ''}` : null, alert.note ? `«${alert.note}»` : null]
+    .filter(Boolean)
+    .join(' · ');
 }

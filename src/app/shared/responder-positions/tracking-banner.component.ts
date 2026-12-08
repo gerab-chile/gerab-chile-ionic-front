@@ -1,17 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { ButtonComponent, IconComponent, ToastService } from 'src/ui';
-import { clockText } from './responder-positions';
+import { clockText, outsideText } from './responder-positions';
+import { ResponderSafetyService } from './responder-safety.service';
+import { SosButtonComponent } from './sos-button.component';
 import { ResponderTrackingService } from './responder-tracking.service';
 
 /**
  * «Compartiendo tu ubicación con el mando · N° 245» (contrato 57): se ve mientras hay una sesión de ubicación, con
  * «Pausar 15 min» (el mando lo ve «en pausa») o «Seguir compartiendo». Sin el permiso «Siempre» lo dice y lleva a los
  * ajustes del teléfono. Sin sesión no se muestra.
+ *
+ * Contrato 58: el botón «SOS» (mantener 3 s) cuando el cuerpo lo tiene encendido, «Saliste del Sector A» y el aviso de
+ * un MAYDAY sobre él (la ubicación va cada 5 s y no se puede pausar).
  */
 @Component({
   selector: 'app-tracking-banner',
-  imports: [ButtonComponent, IconComponent],
+  imports: [ButtonComponent, IconComponent, SosButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -26,8 +31,21 @@ import { ResponderTrackingService } from './responder-tracking.service';
           <span class="text-caption text-warning flex items-center gap-1 font-bold"><app-icon name="triangle-alert" [size]="16" />Sin permiso: actívalo en los ajustes del teléfono («Siempre»).</span>
         } @else if (tracking.$paused()) {
           <button app-button type="button" variant="tonal" [loading]="$busy()" (click)="resume()"><app-icon name="play" [size]="18" />Seguir compartiendo</button>
-        } @else if (session.reason !== 'TEST') {
+        } @else if (session.reason !== 'TEST' && !tracking.$fast()) {
           <button app-button type="button" variant="text" [loading]="$busy()" (click)="pause()"><app-icon name="pause" [size]="18" />Pausar 15 min</button>
+        }
+        @if (safety.$sosEnabled()) {
+          <app-sos-button />
+        }
+        @if (safety.$leftSector(); as left) {
+          <span class="text-body text-warning flex basis-full items-center gap-1.5 font-bold" role="alert">
+            <app-icon name="log-out" [size]="18" />Saliste del {{ left.sectorName }}{{ left.distanceM ? ' · ' + outside(left) : '' }}. Vuelve o avisa por radio.
+          </span>
+        }
+        @if (tracking.$fast()) {
+          <span class="text-body text-accent flex basis-full items-center gap-1.5 font-bold" role="status">
+            <app-icon name="siren" [size]="18" />MAYDAY sobre ti: tu ubicación va cada 5 s. Usa la radio.
+          </span>
         }
       </section>
     }
@@ -35,6 +53,8 @@ import { ResponderTrackingService } from './responder-tracking.service';
 })
 export class TrackingBannerComponent {
   protected readonly tracking = inject(ResponderTrackingService);
+  protected readonly safety = inject(ResponderSafetyService);
+  protected readonly outside = outsideText;
   readonly #toast = inject(ToastService);
   protected readonly $busy = signal(false);
 
