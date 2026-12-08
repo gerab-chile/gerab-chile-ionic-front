@@ -50,6 +50,13 @@
           <app-icon name="package" [size]="20" />
           Logística
         </a>
+        <!-- T-138 · contrato 56: catastro de daños, informe con costos y salud. -->
+        @if ($wildfire()) {
+          <a app-button variant="tonal" size="lg" routerLink="after-fire">
+            <app-icon name="clipboard-list" [size]="20" />
+            Después del incendio
+          </a>
+        }
       </div>
       <!-- T-067 · contrato 43: en el lugar, quien tiene el mando le pasa el enlace a Carabineros. -->
       @if (store.$isCommander() && !$closed() && !panel.incident.isDrill) {

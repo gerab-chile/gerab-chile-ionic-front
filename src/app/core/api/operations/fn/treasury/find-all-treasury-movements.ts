@@ -29,6 +29,11 @@ export interface FindAllTreasuryMovements$Params {
  * Also the voided ones
  */
   includeVoided?: boolean;
+
+/**
+ * Contract 56: the expenses joined to an emergency
+ */
+  incidentId?: string;
 }
 
 export function findAllTreasuryMovements(http: HttpClient, rootUrl: string, params: FindAllTreasuryMovements$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<TreasuryMovementResponseDto>>> {
@@ -41,6 +46,7 @@ export function findAllTreasuryMovements(http: HttpClient, rootUrl: string, para
     rb.query('fundId', params.fundId, {});
     rb.query('withoutFile', params.withoutFile, {});
     rb.query('includeVoided', params.includeVoided, {});
+    rb.query('incidentId', params.incidentId, {});
   }
 
   return http.request(

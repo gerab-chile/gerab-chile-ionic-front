@@ -6,6 +6,7 @@ import { MyAgreementsComponent } from 'src/app/shared/minutes';
 import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
 import { MyLogisticsTasksComponent } from 'src/app/shared/logistics';
 import { FireRiskCardComponent, MyWildfireAvailabilityComponent, WildfirePrealertStore } from 'src/app/shared/wildfire-prealert';
+import { HealthCheckCardComponent } from 'src/app/shared/after-fire';
 import { PERMISSIONS } from 'src/app/core/permissions';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
@@ -46,6 +47,7 @@ import {
     MyLogisticsTasksComponent,
     FireRiskCardComponent,
     MyWildfireAvailabilityComponent,
+    HealthCheckCardComponent,
     HomeHeaderComponent,
     IncidentCardComponent,
     IncidentStatusCardComponent,
@@ -82,6 +84,8 @@ export class HomeComponent {
   private readonly agreements = viewChild(MyAgreementsComponent);
   /** La disponibilidad para la guardia preventiva (contrato 55). */
   private readonly wildfireAvailability = viewChild(MyWildfireAvailabilityComponent);
+  /** «¿Cómo quedaste después del incendio?» (contrato 56). */
+  private readonly healthCheck = viewChild(HealthCheckCardComponent);
   /** «Riesgo forestal» con la guardia preventiva: solo la comandancia (contrato 55). */
   readonly prealert = inject(WildfirePrealertStore);
   readonly $command = computed(() => this.#whoami.$permissions().has(PERMISSIONS.INCIDENTS.COMMAND));
@@ -95,6 +99,7 @@ export class HomeComponent {
       this.meeting()?.reload();
       this.agreements()?.reload();
       this.wildfireAvailability()?.reload();
+      this.healthCheck()?.reload();
       if (this.$command()) this.prealert.refresh();
       return this.store.refresh();
     });

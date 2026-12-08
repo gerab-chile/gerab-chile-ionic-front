@@ -16,7 +16,7 @@ export type SegmentedOption<T extends string = string> = Readonly<{ value: T; la
     role: 'radiogroup',
     '[attr.aria-label]': '$label()',
     class:
-      'flex overflow-hidden rounded-full border border-muted-foreground ios:rounded-lg ios:border-0 ios:bg-muted ios:p-0.5',
+      'flex shrink-0 overflow-hidden rounded-full border border-muted-foreground ios:rounded-lg ios:border-0 ios:bg-muted ios:p-0.5',
   },
   template: `
     @for (option of $options(); track option.value; let first = $first) {

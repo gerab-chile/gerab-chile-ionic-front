@@ -11,6 +11,9 @@
 <!-- T-137 · contrato 55: «¿Puedes estar disponible mañana?» con «Sí, puedo» y «No puedo». -->
 <app-my-wildfire-availability />
 
+<!-- T-138 · contrato 56: «¿Cómo quedaste después del incendio?». -->
+<app-health-check-card />
+
 @for (search of $searches(); track search.incidentId) {
   <a app-button size="lg" class="@2xl:col-span-2" [routerLink]="['/my-searches', search.incidentId]">
     <app-icon name="user-search" [size]="22" />

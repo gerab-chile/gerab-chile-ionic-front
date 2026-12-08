@@ -1,3 +1,4 @@
+import type { TabletDamageRequestDto } from 'src/app/core/api/operations/models';
 import type { BoardEventInput } from 'src/app/shared/command-board/command-board';
 import type { MaydayEventInput } from 'src/app/shared/mayday/mayday';
 import type { PersonnelEventInput } from 'src/app/shared/personnel/personnel';
@@ -171,6 +172,9 @@ export type VehicleTabletEvent =
     | Readonly<{ type: 'WILDFIRE_ALERT_ACKNOWLEDGED'; alertId: string }>
     | Readonly<{ type: 'WILDFIRE_ALERT_RAISED'; alert: TabletWildfireAlertInput }>
     | Readonly<{ type: 'TAKE_COMMAND'; firefighterId: string }>
+    /** Contrato 56: el catastro de daños sin señal (alta o corrección; gana el `occurredAt` más nuevo) y su anulación. */
+    | Readonly<{ type: 'DAMAGE_RECORDED'; damage: TabletDamageRequestDto }>
+    | Readonly<{ type: 'DAMAGE_VOIDED'; damage: Readonly<{ id: string; reason: string }> }>
   ));
 
 /**

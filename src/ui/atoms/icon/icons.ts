@@ -1,4 +1,6 @@
 import {
+  LucideSchool,
+  LucideStethoscope,
   LucideCloudOff,
   LucideSatellite,
   LucideUtensils,
@@ -162,6 +164,8 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucideSchool,
+      LucideStethoscope,
       LucideCloudOff,
       LucideSatellite,
       LucideRoute,

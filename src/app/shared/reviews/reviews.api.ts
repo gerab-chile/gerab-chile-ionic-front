@@ -12,8 +12,9 @@ import {
   findIncidentReview,
   updateIncidentReviewItem,
   updateIncidentReviewTask,
+  updateIncidentReviewWildfireQuestion,
 } from 'src/app/core/api/operations/functions';
-import { ImprovementTaskPageResponseDto, IncidentReviewPageResponseDto, PutImprovementTaskRequestDto, PutReviewItemRequestDto } from 'src/app/core/api/operations/models';
+import { ImprovementTaskPageResponseDto, IncidentReviewPageResponseDto, PutImprovementTaskRequestDto, PutReviewItemRequestDto, WildfireQuestionAnswer, WildfireQuestionCode } from 'src/app/core/api/operations/models';
 import { withEtag } from 'src/app/core/interceptor';
 import { ImprovementTask, ImprovementTaskStatus, IncidentReview, IncidentReviewStatusFilter, ReviewCategory } from './reviews';
 
@@ -41,6 +42,11 @@ export class ReviewsApi {
   }
 
   /** Sin `version` la crea; con `version`, la edita (409 STALE_IMPROVEMENT_TASK). */
+  /** Contrato 56: la respuesta a una pregunta forestal. */
+  answerQuestion(incidentId: string, code: WildfireQuestionCode, answer: WildfireQuestionAnswer, note: string | null): Observable<IncidentReview> {
+    return this.#api.invoke(updateIncidentReviewWildfireQuestion, { id: incidentId, code, body: { answer, note } });
+  }
+
   saveTask(incidentId: string, taskId: string, body: PutImprovementTaskRequestDto): Observable<ImprovementTask> {
     return this.#api.invoke(updateIncidentReviewTask, { id: incidentId, taskId, body });
   }

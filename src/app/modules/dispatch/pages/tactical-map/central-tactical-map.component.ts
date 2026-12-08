@@ -1,3 +1,4 @@
+import { DamagesStore } from 'src/app/shared/after-fire';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -28,7 +29,7 @@ const POLL_MS = 10_000;
 @Component({
   selector: 'app-central-tactical-map',
   imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, IconComponent, NoticeComponent, SegmentedComponent, LogisticsComponent, TacticalMapComponent, TaskForceComponent, WildfirePanelComponent],
-  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore],
+  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, DamagesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-background text-foreground flex h-dvh flex-col' },
   template: `
@@ -44,6 +45,7 @@ const POLL_MS = 10_000;
       @if ($incident(); as incident) {
         @if (incident.location; as location) {
           <app-tactical-map
+            [damages]="damages.$items()"
             class="rounded-card border-border min-h-96 flex-1 border"
             [label]="'Mapa táctico de la ' + title(incident)"
             [center]="location"
@@ -192,9 +194,13 @@ export class CentralTacticalMapComponent {
     return markers;
   });
 
+  /** Contrato 56: la capa «Daños». */
+  protected readonly damages = inject(DamagesStore);
+
   constructor() {
     effect(() => this.tactical.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
+    effect(() => this.damages.connect(this.incidentId()));
     effect(() => this.taskForce.connect(this.incidentId()));
     effect(() => this.logistics.connect(this.incidentId()));
     effect(() => {

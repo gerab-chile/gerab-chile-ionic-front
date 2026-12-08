@@ -34,6 +34,11 @@ export interface CreateTreasuryMovementRequestDto {
   id: string;
 
   /**
+   * Contract 56: the emergency of the expense («Emergencia (opcional)»)
+   */
+  incidentId?: string | null;
+
+  /**
    * Not in the future; not in a closed month (409 PERIOD_CLOSED)
    */
   occurredOn: string;

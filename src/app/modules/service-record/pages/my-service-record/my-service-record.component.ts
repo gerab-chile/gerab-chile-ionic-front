@@ -1,3 +1,4 @@
+import { MyExposureComponent } from 'src/app/shared/after-fire';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, finalize, firstValueFrom, forkJoin, Observable, switchMap, tap } from 'rxjs';
@@ -24,7 +25,7 @@ import { ConfirmService, HeadingComponent, ListSkeletonComponent, NoticeComponen
  */
 @Component({
   selector: 'app-my-service-record',
-  imports: [PersonPositionsComponent, AttendanceClaimSheetComponent, HeadingComponent, LeaveRequestSheetComponent, ListSkeletonComponent, NoticeComponent, ServiceRecordViewComponent],
+  imports: [MyExposureComponent, PersonPositionsComponent, AttendanceClaimSheetComponent, HeadingComponent, LeaveRequestSheetComponent, ListSkeletonComponent, NoticeComponent, ServiceRecordViewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid items-start gap-3.5 @2xl:grid-cols-2' },
   template: `
@@ -47,6 +48,8 @@ import { ConfirmService, HeadingComponent, ListSkeletonComponent, NoticeComponen
         (claim)="$claimFor.set($event)"
         (requestLeave)="$leaveOpen.set(true)"
         (withdrawLeave)="withdraw($event)" />
+      <!-- T-138 · contrato 56: horas de exposición al humo del año. -->
+      <app-my-exposure [year]="$year()" />
       @if ($positions(); as positions) {
         <app-person-positions class="@2xl:col-span-2" self [positions]="positions" />
       }

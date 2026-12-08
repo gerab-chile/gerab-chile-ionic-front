@@ -38,6 +38,7 @@ import { VehicleLogComponent } from '../../ui/vehicle-log.component';
 import { UnitAlarmComponent } from '../../ui/unit-alarm.component';
 import { UnitEnRouteComponent } from '../../ui/unit-en-route.component';
 import { UnitEventSheetComponent, UnitSheetKind } from '../../ui/unit-event-sheet.component';
+import { UnitDamageSheetComponent } from '../../ui/unit-damage-sheet.component';
 import { HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
 import { AedStatusReport, AedStatusSheetComponent, AedStatusView, aedOpenNow, hoursText } from 'src/app/shared/aeds';
 import { UnitOnSceneComponent } from '../../ui/unit-on-scene.component';
@@ -60,6 +61,7 @@ import { LogisticsComponent, logisticsPeople, logisticsSectors, UnitLogisticsCom
     IconComponent,
     TacticalMapComponent,
     UnitWildfireAlertComponent,
+    UnitDamageSheetComponent,
     CommandBoardComponent,
     TaskForceComponent,
     LogisticsComponent,
@@ -291,6 +293,8 @@ import { LogisticsComponent, logisticsPeople, logisticsSectors, UnitLogisticsCom
               [vehiclePosition]="$position()"
               [now]="$now()"
               (openSheet)="$sheet.set($event)"
+              [wildfire]="wildfire.$active()"
+              (damage)="$damageOpen.set(true)"
               (radio)="radio($event)"
               (pump)="event({ type: $event })"
               (disconnectHydrant)="disconnectHydrant()" />
@@ -316,6 +320,8 @@ import { LogisticsComponent, logisticsPeople, logisticsSectors, UnitLogisticsCom
 
     <!-- Contrato 52: la alerta forestal encima de todo, con su tono, hasta «Visto». -->
     <app-unit-wildfire-alert />
+
+    <app-unit-damage-sheet [open]="$damageOpen()" [vehiclePosition]="$position()" (dismiss)="$damageOpen.set(false)" />
 
     <app-unit-event-sheet
       [kind]="$sheet()"
@@ -416,6 +422,7 @@ export class UnitHomeComponent {
   protected readonly $now = this.#store.$now;
   protected readonly $position = this.#store.$position;
   protected readonly $sheet = signal<UnitSheetKind | null>(null);
+  protected readonly $damageOpen = signal(false);
   protected readonly catalog = inject(UnitHydrants);
   /** El grifo tocado: del catastro guardado o, si todavía no llega, de los cercanos de la emergencia. */
   protected readonly $selectedHydrant = computed<HydrantStatusView | null>(() => {

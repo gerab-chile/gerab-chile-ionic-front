@@ -164,6 +164,10 @@ export function localEventText(event: VehicleTabletEvent): string {
       return `Alerta forestal: zona en riesgo a ${Math.round(event.alert.distanceM)} m`;
     case 'TAKE_COMMAND':
       return 'Toma el mando (7-0)';
+    case 'DAMAGE_RECORDED':
+      return 'Daño registrado para el catastro';
+    case 'DAMAGE_VOIDED':
+      return 'Daño anulado';
     case 'TASK_ASSIGNED':
       return `Tarea: ${event.task.label || TASK_LABELS[event.task.kind]}`;
     case 'TASK_CLEARED':

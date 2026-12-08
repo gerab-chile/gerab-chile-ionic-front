@@ -17816,6 +17816,2206 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/damages": {
+      "get": {
+        "description": "Contract 56. The survey: each construction seen (protected, damaged or destroyed) with its photos, the interface zone that contains it and the counts without the voided ones («12 viviendas protegidas · 3 con daño · 1 destruida»). With If-None-Match: 304. Ask again after damage.updated.",
+        "operationId": "findAllIncidentDamages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagesResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The damages of a wildfire",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "reports:see"
+        ]
+      },
+      "post": {
+        "description": "Contract 56. By the officers of the emergency (also the tablet of the command post). Idempotent by id (201, the same again: 200). The point at 20 km or less of the emergency (422 DAMAGE_OUT_OF_RANGE); the interface zone that contains it, by itself. Until the report is closed (409 REPORT_CLOSED). The tablet of the vehicle: DAMAGE_RECORDED in its batch.",
+        "operationId": "createIncidentDamage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDamageRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · ID_CONFLICT · DAMAGE_VOIDED · DAMAGE_TOO_MANY_PHOTOS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DAMAGE_OUT_OF_RANGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Registrar daño»",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/damages/{damageId}": {
+      "patch": {
+        "description": "Contract 56. The whole damage with the version read (409 STALE_UPDATE with the current in details.current).",
+        "operationId": "updateIncidentDamage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "damageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDamageRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · ID_CONFLICT · DAMAGE_VOIDED · DAMAGE_TOO_MANY_PHOTOS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "DAMAGE_OUT_OF_RANGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct a damage",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/damages/{damageId}/void": {
+      "post": {
+        "description": "Contract 56. With a reason; it stays in the list (voided: true) and does not count. Idempotent.",
+        "operationId": "createIncidentDamageVoid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "damageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DamageVoidRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · ID_CONFLICT · DAMAGE_VOIDED · DAMAGE_TOO_MANY_PHOTOS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Void a damage",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/damages/{damageId}/photos": {
+      "post": {
+        "description": "Contract 56. A presigned URL in the signed folder damage_photos (image, 10 MB, up to 5 per damage); then the confirmation.",
+        "operationId": "createIncidentDamagePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "damageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DamagePhotoRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagePhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · ID_CONFLICT · DAMAGE_VOIDED · DAMAGE_TOO_MANY_PHOTOS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a photo of a damage",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/damages/{damageId}/photos/{fileId}/confirmation": {
+      "post": {
+        "description": "Contract 56. Checks the upload and the photo enters the damage (idempotent).",
+        "operationId": "createIncidentDamagePhotoConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "damageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · ID_CONFLICT · DAMAGE_VOIDED · DAMAGE_TOO_MANY_PHOTOS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm a photo of a damage",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/damages/export": {
+      "get": {
+        "description": "Contract 56. The list for SENAPRED and the municipality, without the voided ones: N°;Tipo;Estado;Habitable;Personas;Dirección;Latitud;Longitud;Zona de interfaz;Nota;Fotos;Registró;Hora (the photos: how many; the signed URLs expire).",
+        "operationId": "exportIncidentDamages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The damages in CSV",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire-report": {
+      "get": {
+        "description": "Contract 56. DRAFT: computed in each read with what GERAB has (perimeter, vehicles, people, water, supply, material, costs, damages and the counts of health); a datum that can not be computed is null («sin dato», never 0) and goes to missing[]. CLOSED: frozen. With If-None-Match: 304. Ask again after wildfire-report.updated.",
+        "operationId": "findIncidentWildfireReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireReportResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `reports:see` or `incidents:command` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · INCIDENT_NOT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The report of the wildfire",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "reports:see",
+          "incidents:command",
+          "dispatch-center:operate"
+        ]
+      },
+      "patch": {
+        "description": "Contract 56. The other costs (EXPENSE or VALUATION), the cost of replacement of the material and the notes, with the version read (409 STALE_UPDATE). incidents:close or who took the 7-0 (403 NOT_COMMANDER).",
+        "operationId": "updateIncidentWildfireReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WildfireReportPatchRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireReportResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · INCIDENT_NOT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete the report of the wildfire",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire-report/close": {
+      "post": {
+        "description": "Contract 56. Freezes it with who and when; only after the operational close (409 INCIDENT_NOT_CLOSED).",
+        "operationId": "createIncidentWildfireReportClose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WildfireReportCloseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireReportResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · INCIDENT_NOT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close the report of the wildfire",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire-report/reopen": {
+      "post": {
+        "description": "Contract 56. Back to DRAFT with a reason (computed again). Idempotent.",
+        "operationId": "createIncidentWildfireReportReopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WildfireReportReopenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireReportResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE · REPORT_CLOSED · STALE_UPDATE (details.current) · INCIDENT_NOT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reopen the report of the wildfire",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wildfire-report/export": {
+      "get": {
+        "description": "Contract 56. Sección;Concepto;Cantidad;Unidad;Tarifa;Monto;Nota, with the totals («gastos reales», «valorización», material); «Sin dato» where a datum is missing.",
+        "operationId": "exportIncidentWildfireReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv in UTF-8 with BOM, separator «;» (Content-Disposition: attachment)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `reports:see` or `incidents:command` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WILDFIRE_NOT_ACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The report of the wildfire in CSV",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "reports:see",
+          "incidents:command",
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/injuries": {
+      "post": {
+        "description": "Contract 56. The injury of a firefighter registered by an officer (the milestone INJURED still writes the log). Idempotent by id. The push INJURY_REPORTED (without the kind of injury) to who is in charge and the captain of its company.",
+        "operationId": "createIncidentInjury",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficerInjuryRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjuryResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjuryResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register an injury",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/health-summary": {
+      "get": {
+        "description": "Contract 56. Only counts: in the field, answered, «Estoy bien», with symptoms, injuries and without an answer («2 con síntomas · 1 lesión»). The detail: GET /health-records.",
+        "operationId": "findIncidentHealthSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthSummaryResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `incidents:close` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The health after the wildfire (counts)",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "incidents:close",
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/review/wildfire-questions/{code}": {
+      "put": {
+        "description": "Contract 56. YES, PARTIAL, NO or NA with an optional note, by who writes the review (incidents:close or who took the 7-0), while it is a draft. A NO or PARTIAL offers «Crear tarea»: PUT …/review/tasks/{taskId} with wildfireQuestionCode.",
+        "operationId": "updateIncidentReviewWildfireQuestion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/WildfireQuestionCode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutWildfireQuestionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REVIEW_NOT_FOUND · the emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REVIEW_COMPLETED · WILDFIRE_NOT_ACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer a wildfire question of the review",
+        "tags": [
+          "Incident reviews"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/me/health-checks": {
+      "get": {
+        "description": "Contract 56. The ones sent to me (2 hours after the operational close of a wildfire where I was in the field), newest first, with my answer and my exposure.",
+        "operationId": "findAllMyHealthChecks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HealthCheckResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My «¿Cómo quedaste?»",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/health-checks/{id}": {
+      "put": {
+        "description": "Contract 56. «Estoy bien» (OK) or the symptoms (OTHER with a text), an injury (null removes it) and the contaminated pieces (the report CONTAMINATED of the contract 50 joined to the emergency, once per piece). Editable 7 days (409 HEALTH_CHECK_CLOSED). A new injury or «Me cuesta respirar» send INJURY_REPORTED.",
+        "operationId": "updateMyHealthCheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthAnswerRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthCheckResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HEALTH_CHECK_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer «¿Cómo quedaste?»",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/exposure": {
+      "get": {
+        "description": "Contract 56. The minutes in the field of the wildfires of the year, without the drills: «32 horas de exposición al humo en 2026».",
+        "operationId": "findMyExposure",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "This year by default",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My exposure to the smoke",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/wildfire-costs": {
+      "get": {
+        "description": "Contract 56. Administración › «Modo forestal» › «Costos»: pesos per hour by type of vehicle, per person-hour (0 by default), per m³ delivered by the tankers and per km. version 0: never saved.",
+        "operationId": "findTenantWildfireCostSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireCostSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The rates of the wildfires",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 56. The whole table with the version read (409 STALE_UPDATE with the current in details.current). With history.",
+        "operationId": "updateTenantWildfireCostSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WildfireCostSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WildfireCostSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the rates of the wildfires",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/damages/{damageId}/photos": {
+      "post": {
+        "description": "Contract 56. When there is signal again, of a damage of an emergency where the vehicle was dispatched (X-Kiosk-Token); then the confirmation.",
+        "operationId": "createVehicleTabletDamagePhoto",
+        "parameters": [
+          {
+            "name": "damageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DamagePhotoRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagePhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Upload a photo of a damage from the tablet",
+        "tags": [
+          "After the fire"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/damages/{damageId}/photos/{fileId}/confirmation": {
+      "post": {
+        "description": "Contract 56. Checks the upload and the photo enters the damage (idempotent).",
+        "operationId": "createVehicleTabletDamagePhotoConfirmation",
+        "parameters": [
+          {
+            "name": "damageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "Confirm a photo of a damage from the tablet",
+        "tags": [
+          "After the fire"
+        ]
+      }
+    },
+    "/operations/api/wildfire-reports": {
+      "get": {
+        "description": "Contract 56. Informes › «Incendios forestales»: the emergencies with the wildfire mode received in the range (the date of the fire department), newest first, with their hectares and, closed, their totals.",
+        "operationId": "findAllWildfireReports",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "isDrill",
+            "required": false,
+            "in": "query",
+            "description": "Only drills (true) or only real ones (false)",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WildfireReportRowResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:close` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The reports of the wildfires",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "incidents:close",
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/health-records": {
+      "get": {
+        "description": "Contract 56. Only personnel:see-sensitive: «¿Cómo quedaste?», the symptoms and the injuries of each firefighter. Each firefighter read stays audited once a day. Never in logs.",
+        "operationId": "findAllHealthRecords",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "firefighterId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HealthRecordResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:see-sensitive`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The health records",
+        "tags": [
+          "After the fire"
+        ],
+        "x-required-permissions": [
+          "personnel:see-sensitive"
+        ]
+      }
+    },
+    "/operations/api/treasury-movements/{id}/incident": {
+      "put": {
+        "description": "Contract 56. The emergency of the expense (null lets it go), with its history; the report of the wildfire adds it. A voided movement: 409 MOVEMENT_ALREADY_VOIDED.",
+        "operationId": "updateTreasuryMovementIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMovementIncidentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryMovementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `treasury:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MOVEMENT_ALREADY_VOIDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join an expense to an emergency",
+        "tags": [
+          "Treasury"
+        ],
+        "x-required-permissions": [
+          "treasury:manage"
+        ]
+      }
+    },
     "/operations/api/tenant-settings/wildfire-prealert": {
       "get": {
         "description": "Contract 55. The watched communes (by default, one per commune with a station), the wildland companies, the preventive guard, the hotspots, the suggested type and the phone of CONAF. version 0: never saved.",
@@ -22404,6 +24604,16 @@
             "description": "Also the voided ones",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "incidentId",
+            "required": false,
+            "in": "query",
+            "description": "Contract 56: the expenses joined to an emergency",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -48224,6 +50434,10 @@
       "description": ""
     },
     {
+      "name": "After the fire",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -63146,7 +65360,9 @@
           "task-force.check-in",
           "logistics.updated",
           "wildfire-prealert.updated",
-          "interface-zones.updated"
+          "interface-zones.updated",
+          "damage.updated",
+          "wildfire-report.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -77339,6 +79555,3397 @@
           "recordedBy"
         ]
       },
+      "DamageKind": {
+        "type": "string",
+        "enum": [
+          "HOME",
+          "OUTBUILDING",
+          "BUSINESS",
+          "CRITICAL_SITE",
+          "OTHER"
+        ]
+      },
+      "DamageKindCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageKind"
+              }
+            ]
+          },
+          "protected": {
+            "type": "number"
+          },
+          "affected": {
+            "type": "number"
+          },
+          "destroyed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "protected",
+          "affected",
+          "destroyed"
+        ]
+      },
+      "DamageSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "protected": {
+            "type": "number",
+            "example": 12
+          },
+          "affected": {
+            "type": "number",
+            "example": 3
+          },
+          "destroyed": {
+            "type": "number",
+            "example": 1
+          },
+          "uninhabitable": {
+            "type": "number",
+            "example": 2,
+            "description": "«¿Habitable?» no"
+          },
+          "people": {
+            "type": "number",
+            "example": 9,
+            "description": "The people who lived there (the known ones)"
+          },
+          "byKind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageKindCountResponseDto"
+            }
+          }
+        },
+        "required": [
+          "protected",
+          "affected",
+          "destroyed",
+          "uninhabitable",
+          "people",
+          "byKind"
+        ]
+      },
+      "DamagePointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4397
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7479
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "DamageStatus": {
+        "type": "string",
+        "enum": [
+          "PROTECTED",
+          "AFFECTED",
+          "DESTROYED"
+        ]
+      },
+      "DamagePhotoResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL (10 min); renew with GET /files/{fileId}/url"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "url",
+          "urlExpiresAt"
+        ]
+      },
+      "DamageZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Villa Los Pinos"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DamageSource": {
+        "type": "string",
+        "enum": [
+          "OFFICER",
+          "VEHICLE_TABLET"
+        ]
+      },
+      "DamageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/DamagePointResponseDto"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageStatus"
+              }
+            ]
+          },
+          "habitable": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "null: not known"
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "description": "null: not known"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamagePhotoResponseDto"
+            }
+          },
+          "interfaceZone": {
+            "nullable": true,
+            "description": "The interface zone that contains it (contract 55)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageZoneResponseDto"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageSource"
+              }
+            ]
+          },
+          "recordedBy": {
+            "type": "string",
+            "example": "Juan Pérez · B-1"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it was seen"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "voided": {
+            "type": "boolean",
+            "description": "Voided: it does not count"
+          },
+          "voidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "voidReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "point",
+          "address",
+          "kind",
+          "status",
+          "habitable",
+          "people",
+          "note",
+          "photos",
+          "interfaceZone",
+          "source",
+          "recordedBy",
+          "occurredAt",
+          "recordedAt",
+          "version",
+          "voided",
+          "voidedAt",
+          "voidReason"
+        ]
+      },
+      "DamagesResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "description": "Without the voided ones",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageSummaryResponseDto"
+              }
+            ]
+          },
+          "summaryText": {
+            "type": "string",
+            "example": "12 viviendas protegidas · 3 con daño · 1 destruida"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageResponseDto"
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "summaryText",
+          "items"
+        ]
+      },
+      "DamagePointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4397
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7479
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateDamageRequestDto": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "description": "GPS of the device or a tap on the map (20 km or less of the emergency: 422 DAMAGE_OUT_OF_RANGE)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamagePointRequestDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Camino a Malalhue km 3"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageStatus"
+              }
+            ]
+          },
+          "habitable": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "«¿Habitable?»; null: not known"
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who lived there; null: not known"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "Se quemó el techo; la familia está en el albergue"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: idempotent"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it was seen (now by default)"
+          }
+        },
+        "required": [
+          "point",
+          "kind",
+          "status",
+          "id"
+        ]
+      },
+      "UpdateDamageRequestDto": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "description": "GPS of the device or a tap on the map (20 km or less of the emergency: 422 DAMAGE_OUT_OF_RANGE)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamagePointRequestDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Camino a Malalhue km 3"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageStatus"
+              }
+            ]
+          },
+          "habitable": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "«¿Habitable?»; null: not known"
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who lived there; null: not known"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "Se quemó el techo; la familia está en el albergue"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "The version read (409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "point",
+          "kind",
+          "status",
+          "version"
+        ]
+      },
+      "DamageVoidRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Registrado dos veces"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DamagePhotoRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "example": "casa-1.jpg"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "image/jpeg, image/png or image/webp"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 2400000,
+            "description": "Up to 10 MB"
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "DamagePhotoUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "PUT the file here, then the confirmation"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "WildfireReportStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "CLOSED"
+        ],
+        "description": "DRAFT: computed in each read; CLOSED: frozen"
+      },
+      "WildfireReportZoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "WildfireReportSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 245
+          },
+          "typeCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-2-5"
+          },
+          "typeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "communeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "alarmAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "controlledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "6-7"
+          },
+          "operationallyClosedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "durationMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "From the alarm to the operational close; null: «sin dato»"
+          },
+          "hectares": {
+            "type": "number",
+            "nullable": true,
+            "description": "The last perimeter; null: «sin dato»"
+          },
+          "interfaceZones": {
+            "description": "The interface zones of the emergency and of its damages",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportZoneResponseDto"
+            }
+          }
+        },
+        "required": [
+          "number",
+          "typeCode",
+          "typeName",
+          "address",
+          "communeName",
+          "alarmAt",
+          "controlledAt",
+          "operationallyClosedAt",
+          "durationMinutes",
+          "hectares",
+          "interfaceZones"
+        ]
+      },
+      "WildfireReportFinalPerimeterResponseDto": {
+        "type": "object",
+        "properties": {
+          "geometry": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "GeoJSON (Polygon or MultiPolygon)"
+          },
+          "hectares": {
+            "type": "number"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "geometry",
+          "hectares",
+          "savedAt"
+        ]
+      },
+      "WildfireReportPerimeterVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "hectares": {
+            "type": "number"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deltaHectares": {
+            "type": "number",
+            "nullable": true,
+            "description": "null: the first one"
+          },
+          "text": {
+            "type": "string",
+            "example": "+23,0 ha entre 16:00 y 17:00"
+          }
+        },
+        "required": [
+          "version",
+          "hectares",
+          "savedAt",
+          "deltaHectares",
+          "text"
+        ]
+      },
+      "WildfireReportPerimeterResponseDto": {
+        "type": "object",
+        "properties": {
+          "final": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireReportFinalPerimeterResponseDto"
+              }
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportPerimeterVersionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "final",
+          "versions"
+        ]
+      },
+      "WildfireReportVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "type": {
+            "type": "string",
+            "example": "PUMP"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "onSceneAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "6-3"
+          },
+          "leftSceneAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "6-9"
+          },
+          "inStationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "6-10"
+          },
+          "minutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "From the departure to the 6-10; null without 6-10"
+          },
+          "km": {
+            "type": "number",
+            "nullable": true,
+            "description": "Of its closed vehicle log; null without it"
+          },
+          "pumpMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true
+          },
+          "fuelLiters": {
+            "type": "number",
+            "nullable": true,
+            "description": "Fuel loaded (contract 54)"
+          }
+        },
+        "required": [
+          "vehicleId",
+          "code",
+          "type",
+          "companyNumber",
+          "departedAt",
+          "onSceneAt",
+          "leftSceneAt",
+          "inStationAt",
+          "minutes",
+          "km",
+          "pumpMinutes",
+          "waterUsedLiters",
+          "fuelLiters"
+        ]
+      },
+      "WildfireReportCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "number": {
+            "type": "number",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "people": {
+            "type": "number"
+          },
+          "fieldMinutes": {
+            "type": "number",
+            "description": "In the field, without the rests (contract 53)"
+          },
+          "logisticsMinutes": {
+            "type": "number",
+            "description": "In the tasks of the logistics (contract 54)"
+          }
+        },
+        "required": [
+          "companyId",
+          "number",
+          "name",
+          "people",
+          "fieldMinutes",
+          "logisticsMinutes"
+        ]
+      },
+      "WildfireReportExternalUnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "callSign": {
+            "type": "string"
+          },
+          "agencyName": {
+            "type": "string"
+          },
+          "people": {
+            "type": "number"
+          },
+          "minutes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "callSign",
+          "agencyName",
+          "people",
+          "minutes"
+        ]
+      },
+      "WildfireReportAirAssetResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "callSign": {
+            "type": "string"
+          },
+          "agencyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "minutes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "callSign",
+          "agencyName",
+          "minutes"
+        ]
+      },
+      "WildfireReportPeopleResponseDto": {
+        "type": "object",
+        "properties": {
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportCompanyResponseDto"
+            }
+          },
+          "externalUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportExternalUnitResponseDto"
+            }
+          },
+          "airAssets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportAirAssetResponseDto"
+            }
+          }
+        },
+        "required": [
+          "companies",
+          "externalUnits",
+          "airAssets"
+        ]
+      },
+      "WildfireReportWaterResponseDto": {
+        "type": "object",
+        "properties": {
+          "tankerLiters": {
+            "type": "number",
+            "description": "Delivered by the tankers (contract 54)"
+          },
+          "vehicleLiters": {
+            "type": "number",
+            "nullable": true,
+            "description": "Used by the vehicles (their logs); null without a closed log"
+          }
+        },
+        "required": [
+          "tankerLiters",
+          "vehicleLiters"
+        ]
+      },
+      "WildfireReportSupplyResponseDto": {
+        "type": "object",
+        "properties": {
+          "portions": {
+            "type": "number"
+          },
+          "donationsIn": {
+            "type": "number",
+            "description": "Entries of donations to its collection centers"
+          }
+        },
+        "required": [
+          "portions",
+          "donationsIn"
+        ]
+      },
+      "WildfireReportMaterialResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "example": "LOST",
+            "description": "LOST, DAMAGED or CONTAMINATED"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitCost": {
+            "type": "number",
+            "nullable": true,
+            "description": "Written by hand; null: «sin costo»"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "reason",
+          "quantity",
+          "unitCost",
+          "total"
+        ]
+      },
+      "VehicleRateResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "hourly": {
+            "type": "number",
+            "example": 60000
+          }
+        },
+        "required": [
+          "type",
+          "hourly"
+        ]
+      },
+      "WildfireCostRatesResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleRateResponseDto"
+            }
+          },
+          "personHour": {
+            "type": "number",
+            "example": 0
+          },
+          "waterM3": {
+            "type": "number",
+            "example": 3000
+          },
+          "km": {
+            "type": "number",
+            "example": 900
+          }
+        },
+        "required": [
+          "vehicleTypes",
+          "personHour",
+          "waterM3",
+          "km"
+        ]
+      },
+      "WildfireCostKind": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_HOURS",
+          "PERSON_HOURS",
+          "WATER",
+          "KM"
+        ]
+      },
+      "WildfireReportComputedCostResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireCostKind"
+              }
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "nullable": true,
+            "description": "The code of the vehicle (VEHICLE_HOURS)"
+          },
+          "label": {
+            "type": "string",
+            "example": "Carro B-1"
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "example": "h"
+          },
+          "rate": {
+            "type": "number",
+            "nullable": true,
+            "description": "null: without a rate"
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "null: «sin dato» (out of the total)"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "label",
+          "quantity",
+          "unit",
+          "rate",
+          "amount"
+        ]
+      },
+      "WildfireReportExpenseResponseDto": {
+        "type": "object",
+        "properties": {
+          "movementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredOn": {
+            "type": "string",
+            "example": "2026-12-07"
+          },
+          "description": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "treasuryName": {
+            "type": "string",
+            "example": "Tesorería del cuerpo"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "hasReceipt": {
+            "type": "boolean",
+            "description": "false: without a receipt (as MISSING_RECEIPTS)"
+          }
+        },
+        "required": [
+          "movementId",
+          "occurredOn",
+          "description",
+          "categoryName",
+          "treasuryName",
+          "amount",
+          "hasReceipt"
+        ]
+      },
+      "ManualCostKind": {
+        "type": "string",
+        "enum": [
+          "EXPENSE",
+          "VALUATION"
+        ]
+      },
+      "WildfireReportManualCostResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualCostKind"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "description",
+          "amount"
+        ]
+      },
+      "WildfireReportTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "expenses": {
+            "type": "number",
+            "description": "«Gastos reales»: the treasury and the EXPENSE by hand"
+          },
+          "valuation": {
+            "type": "number",
+            "description": "«Valorización»: the rates and the VALUATION by hand"
+          },
+          "material": {
+            "type": "number",
+            "description": "The replacement of the material"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "expenses",
+          "valuation",
+          "material",
+          "total"
+        ]
+      },
+      "WildfireReportCostsResponseDto": {
+        "type": "object",
+        "properties": {
+          "rates": {
+            "$ref": "#/components/schemas/WildfireCostRatesResponseDto"
+          },
+          "computed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportComputedCostResponseDto"
+            }
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportExpenseResponseDto"
+            }
+          },
+          "manual": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportManualCostResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/WildfireReportTotalsResponseDto"
+          },
+          "missingReceipts": {
+            "type": "number",
+            "description": "Expenses joined without a receipt"
+          }
+        },
+        "required": [
+          "rates",
+          "computed",
+          "expenses",
+          "manual",
+          "totals",
+          "missingReceipts"
+        ]
+      },
+      "WildfireReportHealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "number"
+          },
+          "withSymptoms": {
+            "type": "number"
+          },
+          "injuries": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "checked",
+          "withSymptoms",
+          "injuries"
+        ]
+      },
+      "WildfireReportMissingResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VEHICLE_HOURS",
+            "description": "PERIMETER, VEHICLE_HOURS, VEHICLE_RATE, VEHICLE_KM or MATERIAL_COST"
+          },
+          "ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "example": "El carro B-1 no marcó 6-10: sin horas"
+          }
+        },
+        "required": [
+          "code",
+          "ref",
+          "text"
+        ]
+      },
+      "WildfireReportChangeKind": {
+        "type": "string",
+        "enum": [
+          "UPDATED",
+          "CLOSED",
+          "REOPENED"
+        ]
+      },
+      "WildfireReportChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireReportChangeKind"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "by",
+          "at"
+        ]
+      },
+      "WildfireReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "DRAFT: computed in each read; CLOSED: frozen",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireReportStatus"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "0: never saved"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Who reads can complete and close it (incidents:close or it took the 7-0)"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/WildfireReportSummaryResponseDto"
+          },
+          "perimeter": {
+            "$ref": "#/components/schemas/WildfireReportPerimeterResponseDto"
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportVehicleResponseDto"
+            }
+          },
+          "people": {
+            "$ref": "#/components/schemas/WildfireReportPeopleResponseDto"
+          },
+          "water": {
+            "$ref": "#/components/schemas/WildfireReportWaterResponseDto"
+          },
+          "supply": {
+            "$ref": "#/components/schemas/WildfireReportSupplyResponseDto"
+          },
+          "material": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportMaterialResponseDto"
+            }
+          },
+          "costs": {
+            "$ref": "#/components/schemas/WildfireReportCostsResponseDto"
+          },
+          "damages": {
+            "$ref": "#/components/schemas/DamageSummaryResponseDto"
+          },
+          "health": {
+            "description": "Only counts",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireReportHealthResponseDto"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "missing": {
+            "description": "What could not be computed («sin dato», never 0)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportMissingResponseDto"
+            }
+          },
+          "readyAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The push REPORT_READY (operational close)"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireReportChangeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "status",
+          "version",
+          "isDrill",
+          "canEdit",
+          "summary",
+          "perimeter",
+          "vehicles",
+          "people",
+          "water",
+          "supply",
+          "material",
+          "costs",
+          "damages",
+          "health",
+          "notes",
+          "missing",
+          "readyAt",
+          "closedAt",
+          "closedBy",
+          "changes"
+        ]
+      },
+      "ManualCostRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "EXPENSE: a real expense out of the treasury; VALUATION: what it would cost",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualCostKind"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Arriendo de retroexcavadora"
+          },
+          "amount": {
+            "type": "number",
+            "example": 450000,
+            "description": "Whole pesos"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "description",
+          "amount"
+        ]
+      },
+      "MaterialCostRequestDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The item of the catalog (contract 50)"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaterialReportReason"
+              }
+            ]
+          },
+          "unitCost": {
+            "type": "number",
+            "example": 85000,
+            "description": "The cost of replacement of one, in whole pesos"
+          }
+        },
+        "required": [
+          "itemId",
+          "reason",
+          "unitCost"
+        ]
+      },
+      "WildfireReportPatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "manualCosts": {
+            "description": "The other costs (all of them; up to 50)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualCostRequestDto"
+            }
+          },
+          "materialCosts": {
+            "description": "The cost of replacement of the material (all of them)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialCostRequestDto"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "The version read (0: never saved; 409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "manualCosts",
+          "materialCosts",
+          "version"
+        ]
+      },
+      "WildfireReportCloseRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "The version read (409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "WildfireReportReopenRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "example": "Llegó la boleta del arriendo"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "InjuryKind": {
+        "type": "string",
+        "enum": [
+          "BURN",
+          "CUT",
+          "SPRAIN",
+          "HEAT",
+          "SMOKE",
+          "OTHER"
+        ]
+      },
+      "OfficerInjuryRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: idempotent"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InjuryKind"
+              }
+            ]
+          },
+          "bodyPart": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Mano derecha"
+          },
+          "needsCare": {
+            "type": "boolean",
+            "description": "It needed medical care"
+          },
+          "carePlace": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "SAPU de Lanco"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The injured firefighter"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "bodyPart",
+          "needsCare",
+          "firefighterId"
+        ]
+      },
+      "InjurySource": {
+        "type": "string",
+        "enum": [
+          "SELF",
+          "OFFICER"
+        ]
+      },
+      "InjuryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InjuryKind"
+              }
+            ]
+          },
+          "bodyPart": {
+            "type": "string"
+          },
+          "needsCare": {
+            "type": "boolean"
+          },
+          "carePlace": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InjurySource"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "bodyPart",
+          "needsCare",
+          "carePlace",
+          "note",
+          "source",
+          "createdAt"
+        ]
+      },
+      "HealthSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "inField": {
+            "type": "number",
+            "description": "Firefighters in the field (who get «¿Cómo quedaste?»)"
+          },
+          "checked": {
+            "type": "number"
+          },
+          "ok": {
+            "type": "number"
+          },
+          "withSymptoms": {
+            "type": "number"
+          },
+          "injuries": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number",
+            "description": "Sent and without an answer"
+          }
+        },
+        "required": [
+          "inField",
+          "checked",
+          "ok",
+          "withSymptoms",
+          "injuries",
+          "pending"
+        ]
+      },
+      "WildfireQuestionAnswer": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "PARTIAL",
+          "NO",
+          "NA"
+        ]
+      },
+      "PutWildfireQuestionRequestDto": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireQuestionAnswer"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "WildfireQuestionCode": {
+        "type": "string",
+        "enum": [
+          "WIND",
+          "ESCAPE_ROUTES",
+          "WATER",
+          "LOGISTICS",
+          "CONAF",
+          "INTERFACE"
+        ]
+      },
+      "IncidentReviewStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "COMPLETED"
+        ]
+      },
+      "ReviewTimeResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "callToAlarm",
+            "description": "callToAlarm, alarmToDeparture, departureToOnScene or onSceneToControlled (contract 12)"
+          },
+          "label": {
+            "type": "string",
+            "example": "Llamado → alarma"
+          },
+          "seconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 72,
+            "description": "null: a time is missing"
+          },
+          "targetSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 60,
+            "description": "responseTimeTargets; null without a target"
+          },
+          "overTarget": {
+            "type": "boolean",
+            "description": "false if seconds or targetSeconds is null"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "seconds",
+          "targetSeconds",
+          "overTarget"
+        ]
+      },
+      "ReviewCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "number",
+            "example": 4
+          },
+          "late": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "done",
+          "late"
+        ]
+      },
+      "ReviewRequestsResponseDto": {
+        "type": "object",
+        "properties": {
+          "made": {
+            "type": "number",
+            "example": 2
+          },
+          "done": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "made",
+          "done"
+        ]
+      },
+      "ReviewCommandResponseDto": {
+        "type": "object",
+        "properties": {
+          "commanderAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The first 7-0"
+          },
+          "commanderName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Juan Soto"
+          },
+          "transfers": {
+            "type": "number",
+            "example": 1,
+            "description": "COMMAND_TAKEN with via TRANSFER"
+          },
+          "effectiveSci": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EffectiveSci"
+              }
+            ]
+          },
+          "reassessments": {
+            "description": "The «Reevaluado»; late: after their dueAt",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCountResponseDto"
+              }
+            ]
+          },
+          "requests": {
+            "description": "The requests to the dispatch center; done: DONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRequestsResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "commanderAt",
+          "commanderName",
+          "transfers",
+          "effectiveSci",
+          "reassessments",
+          "requests"
+        ]
+      },
+      "ReviewChecksResponseDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "number",
+            "example": 3
+          },
+          "late": {
+            "type": "number",
+            "example": 1,
+            "description": "Started after their time"
+          },
+          "unconfirmed": {
+            "type": "number",
+            "example": 1,
+            "description": "People left without confirming in a check"
+          }
+        },
+        "required": [
+          "done",
+          "late",
+          "unconfirmed"
+        ]
+      },
+      "ReviewPersonnelResponseDto": {
+        "type": "object",
+        "properties": {
+          "peopleInZone": {
+            "type": "number",
+            "example": 14,
+            "description": "Different people with an entry with ERA"
+          },
+          "checks": {
+            "nullable": true,
+            "description": "null without checks of personnel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewChecksResponseDto"
+              }
+            ]
+          },
+          "eraLowAlerts": {
+            "type": "number",
+            "example": 2,
+            "description": "The notices of low autonomy sent"
+          },
+          "rescueTeamMissingMinutes": {
+            "type": "number",
+            "example": 12,
+            "description": "Minutes with someone in ERA and no vehicle with the task RAPID_INTERVENTION"
+          }
+        },
+        "required": [
+          "peopleInZone",
+          "checks",
+          "eraLowAlerts",
+          "rescueTeamMissingMinutes"
+        ]
+      },
+      "ReviewMaydayResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "declaredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "rescueSentSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 95,
+            "description": "From the declaration to the rescue team sent"
+          },
+          "locatedSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 240
+          },
+          "resolvedSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 540
+          },
+          "outcome": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaydayOutcome"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "declaredAt",
+          "rescueSentSeconds",
+          "locatedSeconds",
+          "resolvedSeconds",
+          "outcome"
+        ]
+      },
+      "ReviewSearchFinding": {
+        "type": "string",
+        "enum": [
+          "ALIVE",
+          "DECEASED"
+        ]
+      },
+      "ReviewSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "personHours": {
+            "type": "number",
+            "example": 236.7,
+            "description": "Contract 38"
+          },
+          "reliefs": {
+            "type": "number",
+            "example": 3,
+            "description": "The reliefs (SEARCH_RELIEF_STARTED)"
+          },
+          "lateReports": {
+            "type": "number",
+            "example": 2,
+            "description": "Reports of a team after the interval of the fire department from the previous one"
+          },
+          "finding": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSearchFinding"
+              }
+            ]
+          },
+          "findingHidden": {
+            "type": "boolean",
+            "description": "There is a finding, but who reads can not see its result (contract 26)"
+          }
+        },
+        "required": [
+          "personHours",
+          "reliefs",
+          "lateReports",
+          "finding",
+          "findingHidden"
+        ]
+      },
+      "ReviewVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "departureSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 95,
+            "description": "From the alarm to its departure"
+          },
+          "onSceneSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 480,
+            "description": "From its departure to its 6-3"
+          },
+          "waterUsedLiters": {
+            "type": "number",
+            "nullable": true,
+            "example": 4000
+          },
+          "hydrantCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "G-112",
+            "description": "The last hydrant connected"
+          },
+          "logStatus": {
+            "type": "string",
+            "nullable": true,
+            "example": "APPROVED",
+            "description": "The status of its vehicle log (VehicleLogStatus); null without a log"
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleCode",
+          "departureSeconds",
+          "onSceneSeconds",
+          "waterUsedLiters",
+          "hydrantCode",
+          "logStatus"
+        ]
+      },
+      "ReviewSignalCode": {
+        "type": "string",
+        "enum": [
+          "CALL_TO_ALARM_OVER_TARGET",
+          "CALL_TO_ALARM_ON_TARGET",
+          "DEPARTURE_OVER_TARGET",
+          "DEPARTURE_ON_TARGET",
+          "ARRIVAL_OVER_TARGET",
+          "ARRIVAL_ON_TARGET",
+          "CONTROL_OVER_TARGET",
+          "CONTROL_ON_TARGET",
+          "COMMAND_NOT_TAKEN",
+          "REASSESSMENT_LATE",
+          "REQUESTS_PENDING",
+          "ACCOUNTABILITY_LATE",
+          "ACCOUNTABILITY_UNCONFIRMED",
+          "ERA_LOW",
+          "RESCUE_TEAM_MISSING",
+          "MAYDAY",
+          "SEARCH_REPORTS_LATE",
+          "SEARCH_RELIEF_DUE",
+          "VEHICLE_LOGS_PENDING",
+          "WIND_ALERT_UNACKNOWLEDGED",
+          "LACES_MISSING",
+          "WATER_SHORTAGE",
+          "SUPPLY_OVERDUE",
+          "CREW_WITHOUT_REST",
+          "PERIMETER_STALE"
+        ]
+      },
+      "ReviewSignalSeverity": {
+        "type": "string",
+        "enum": [
+          "GOOD",
+          "WARNING",
+          "CRITICAL"
+        ]
+      },
+      "ReviewSignalResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalCode"
+              }
+            ]
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalSeverity"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "Llamado → alarma 1:12, meta 1:00."
+          },
+          "ref": {
+            "type": "string",
+            "nullable": true,
+            "description": "The id of what made it (the MAYDAY); send it as signalRef of the item"
+          },
+          "taken": {
+            "type": "boolean",
+            "description": "There is an item made from it (signalCode and signalRef)"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "text",
+          "ref",
+          "taken"
+        ]
+      },
+      "ReviewItemKind": {
+        "type": "string",
+        "enum": [
+          "WORKED",
+          "IMPROVE"
+        ]
+      },
+      "ReviewCategory": {
+        "type": "string",
+        "enum": [
+          "RESPONSE",
+          "COMMAND",
+          "SAFETY",
+          "WATER",
+          "EQUIPMENT",
+          "TRAINING",
+          "OTHER"
+        ]
+      },
+      "ReviewItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItemKind"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "La primera salida fue rápida"
+          },
+          "signalCode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSignalCode"
+              }
+            ]
+          },
+          "signalRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "text",
+          "signalCode",
+          "signalRef",
+          "createdBy",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ReviewIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ReviewIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewIncidentTypeResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "isDrill",
+          "receivedAt",
+          "type"
+        ]
+      },
+      "ImprovementTaskOwnerResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pablo Pérez"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name"
+        ]
+      },
+      "ImprovementTaskStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "DONE",
+          "CANCELLED"
+        ]
+      },
+      "ImprovementTaskResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/ReviewIncidentResponseDto"
+          },
+          "title": {
+            "type": "string",
+            "example": "Revisar el grifo G-112"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "owner": {
+            "nullable": true,
+            "description": "A firefighter, or null with ownerRole",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImprovementTaskOwnerResponseDto"
+              }
+            ]
+          },
+          "ownerRole": {
+            "type": "string",
+            "nullable": true,
+            "example": "Teniente de máquinas"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-15",
+            "description": "In the time zone of the fire department"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImprovementTaskStatus"
+              }
+            ]
+          },
+          "doneAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "doneBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "doneNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "OPEN and past its date (today of the fire department)"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Send it in the PUT (409 STALE_IMPROVEMENT_TASK)"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incident",
+          "title",
+          "detail",
+          "category",
+          "itemId",
+          "owner",
+          "ownerRole",
+          "dueOn",
+          "status",
+          "doneAt",
+          "doneBy",
+          "doneNote",
+          "overdue",
+          "createdBy",
+          "createdAt",
+          "version"
+        ]
+      },
+      "WildfireQuestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireQuestionCode"
+              }
+            ]
+          },
+          "topic": {
+            "type": "string",
+            "example": "Viento"
+          },
+          "text": {
+            "type": "string",
+            "example": "¿Se avisó a tiempo el cambio de viento a todas las tripulaciones?"
+          },
+          "answer": {
+            "nullable": true,
+            "description": "null: without an answer",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireQuestionAnswer"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The task of improvement created from it (wildfireQuestionCode)"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "topic",
+          "text",
+          "answer",
+          "note",
+          "taskId",
+          "updatedBy",
+          "updatedAt"
+        ]
+      },
+      "IncidentReviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 97
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentReviewStatus"
+              }
+            ]
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "At the operational close"
+          },
+          "frozenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The report signed: the automatic part does not change anymore"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Changes with the review, its items and its tasks"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Who reads can write it (incidents:close, or it was in charge)"
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewTimeResponseDto"
+            }
+          },
+          "command": {
+            "nullable": true,
+            "description": "null: nobody took the command",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCommandResponseDto"
+              }
+            ]
+          },
+          "personnel": {
+            "nullable": true,
+            "description": "null: without ERA nor checks of personnel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewPersonnelResponseDto"
+              }
+            ]
+          },
+          "maydays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewMaydayResponseDto"
+            }
+          },
+          "search": {
+            "nullable": true,
+            "description": "null: without a board of search",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSearchResponseDto"
+              }
+            ]
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewVehicleResponseDto"
+            }
+          },
+          "signals": {
+            "description": "CRITICAL first, then WARNING, then GOOD",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSignalResponseDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemResponseDto"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImprovementTaskResponseDto"
+            }
+          },
+          "wildfireQuestions": {
+            "nullable": true,
+            "description": "Contract 56: the six wildfire questions, in order; null without the wildfire mode",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WildfireQuestionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "year",
+          "isDrill",
+          "status",
+          "generatedAt",
+          "frozenAt",
+          "completedAt",
+          "completedBy",
+          "version",
+          "canEdit",
+          "times",
+          "command",
+          "personnel",
+          "maydays",
+          "search",
+          "vehicles",
+          "signals",
+          "items",
+          "tasks",
+          "wildfireQuestions"
+        ]
+      },
+      "HealthCheckStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "OK",
+          "SYMPTOMS"
+        ]
+      },
+      "Symptom": {
+        "type": "string",
+        "enum": [
+          "COUGH",
+          "EYES",
+          "HEADACHE",
+          "BREATHING",
+          "NAUSEA",
+          "OTHER"
+        ]
+      },
+      "HealthCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 245
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "example": "¿Cómo quedaste después del incendio N° 245?"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HealthCheckStatus"
+              }
+            ]
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Symptom"
+            }
+          },
+          "symptomText": {
+            "type": "string",
+            "nullable": true
+          },
+          "injury": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InjuryResponseDto"
+              }
+            ]
+          },
+          "equipmentReportIds": {
+            "description": "The reports CONTAMINATED of the contract 50",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fieldMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minutes in the field (exposure)"
+          },
+          "usedEra": {
+            "type": "boolean"
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "editableUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "open": {
+            "type": "boolean",
+            "description": "It can still be answered (7 days)"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incidentNumber",
+          "isDrill",
+          "title",
+          "status",
+          "symptoms",
+          "symptomText",
+          "injury",
+          "equipmentReportIds",
+          "fieldMinutes",
+          "usedEra",
+          "answeredAt",
+          "editableUntil",
+          "open"
+        ]
+      },
+      "InjuryRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: idempotent"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InjuryKind"
+              }
+            ]
+          },
+          "bodyPart": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Mano derecha"
+          },
+          "needsCare": {
+            "type": "boolean",
+            "description": "It needed medical care"
+          },
+          "carePlace": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "example": "SAPU de Lanco"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "bodyPart",
+          "needsCare"
+        ]
+      },
+      "ContaminatedPieceRequestDto": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A piece by serial (contract 50)"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Or an item of what the firefighter has by quantity"
+          }
+        }
+      },
+      "HealthAnswerRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "OK: «Estoy bien» or SYMPTOMS (PENDING: 400)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HealthCheckStatus"
+              }
+            ]
+          },
+          "symptoms": {
+            "type": "array",
+            "description": "With SYMPTOMS, one or more",
+            "items": {
+              "$ref": "#/components/schemas/Symptom"
+            }
+          },
+          "symptomText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "description": "Required with OTHER"
+          },
+          "injury": {
+            "nullable": true,
+            "description": "«Tuve una lesión»; null removes it; absent leaves it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InjuryRequestDto"
+              }
+            ]
+          },
+          "contaminated": {
+            "description": "«Mi equipo quedó contaminado»: the report CONTAMINATED once per piece",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContaminatedPieceRequestDto"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ExposureResponseDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "minutes": {
+            "type": "number",
+            "example": 1920
+          },
+          "incidents": {
+            "type": "number",
+            "example": 4
+          },
+          "withEra": {
+            "type": "number",
+            "example": 2
+          },
+          "text": {
+            "type": "string",
+            "example": "32 horas de exposición al humo en 2026"
+          }
+        },
+        "required": [
+          "year",
+          "minutes",
+          "incidents",
+          "withEra",
+          "text"
+        ]
+      },
+      "WildfireCostSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleRateResponseDto"
+            }
+          },
+          "personHour": {
+            "type": "number",
+            "example": 0
+          },
+          "waterM3": {
+            "type": "number",
+            "example": 3000
+          },
+          "km": {
+            "type": "number",
+            "example": 900
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "0: never saved (everything 0)"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "vehicleTypes",
+          "personHour",
+          "waterM3",
+          "km",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "VehicleRateRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "The fixed type of the vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "hourly": {
+            "type": "number",
+            "example": 60000,
+            "description": "Pesos per hour"
+          }
+        },
+        "required": [
+          "type",
+          "hourly"
+        ]
+      },
+      "WildfireCostSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "vehicleTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleRateRequestDto"
+            }
+          },
+          "personHour": {
+            "type": "number",
+            "example": 0,
+            "description": "Pesos per person-hour (0 by default)"
+          },
+          "waterM3": {
+            "type": "number",
+            "example": 3000,
+            "description": "Pesos per m³ delivered by the tankers"
+          },
+          "km": {
+            "type": "number",
+            "example": 900,
+            "description": "Pesos per km"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0: never saved; 409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "vehicleTypes",
+          "personHour",
+          "waterM3",
+          "km",
+          "version"
+        ]
+      },
+      "WildfireReportRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "alarmAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "hectares": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireReportStatus"
+              }
+            ]
+          },
+          "totals": {
+            "nullable": true,
+            "description": "Only when CLOSED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireReportTotalsResponseDto"
+              }
+            ]
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentId",
+          "number",
+          "isDrill",
+          "alarmAt",
+          "address",
+          "hectares",
+          "status",
+          "totals",
+          "closedAt"
+        ]
+      },
+      "HealthRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HealthCheckStatus"
+              }
+            ]
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Symptom"
+            }
+          },
+          "symptomText": {
+            "type": "string",
+            "nullable": true
+          },
+          "injuries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InjuryResponseDto"
+            }
+          },
+          "fieldMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "usedEra": {
+            "type": "boolean"
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "incidentId",
+          "incidentNumber",
+          "isDrill",
+          "status",
+          "symptoms",
+          "symptomText",
+          "injuries",
+          "fieldMinutes",
+          "usedEra",
+          "answeredAt"
+        ]
+      },
+      "UpdateMovementIncidentRequestDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null lets the expense go from its emergency"
+          }
+        },
+        "required": [
+          "incidentId"
+        ]
+      },
+      "TreasuryAccountKind": {
+        "type": "string",
+        "enum": [
+          "BANK",
+          "CASH",
+          "OTHER"
+        ]
+      },
+      "TreasuryAccountRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryAccountKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ]
+      },
+      "MovementDirection": {
+        "type": "string",
+        "enum": [
+          "IN",
+          "OUT"
+        ]
+      },
+      "TreasuryRefNameResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TreasuryDocumentKind": {
+        "type": "string",
+        "enum": [
+          "RECEIPT",
+          "INVOICE",
+          "TRANSFER",
+          "OTHER"
+        ]
+      },
+      "TreasuryFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Renew the URL with GET /files/{fileId}/url"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed URL of 10 minutes"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fileId",
+          "url",
+          "urlExpiresAt"
+        ]
+      },
+      "TreasuryMovementKind": {
+        "type": "string",
+        "enum": [
+          "MANUAL",
+          "TRANSFER",
+          "DUES_PAYMENT",
+          "IMPORT"
+        ]
+      },
+      "TreasuryIncidentRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 245
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "TreasuryVoidResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "reason"
+        ]
+      },
+      "TreasuryMovementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "treasuryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account": {
+            "$ref": "#/components/schemas/TreasuryAccountRefResponseDto"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MovementDirection"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "occurredOn": {
+            "type": "string",
+            "example": "2026-11-20"
+          },
+          "category": {
+            "$ref": "#/components/schemas/TreasuryRefNameResponseDto"
+          },
+          "description": {
+            "type": "string"
+          },
+          "counterparty": {
+            "type": "string",
+            "nullable": true
+          },
+          "firefighter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryRefNameResponseDto"
+              }
+            ]
+          },
+          "documentKind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryDocumentKind"
+              }
+            ]
+          },
+          "documentNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "file": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryFileResponseDto"
+              }
+            ]
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryMovementKind"
+              }
+            ]
+          },
+          "transferGroupId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The two halves of a transfer"
+          },
+          "duesPaymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The dues payment it comes from (void the payment)"
+          },
+          "fund": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryRefNameResponseDto"
+              }
+            ]
+          },
+          "incident": {
+            "nullable": true,
+            "description": "Contract 56: the emergency of the expense",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryIncidentRefResponseDto"
+              }
+            ]
+          },
+          "voided": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryVoidResponseDto"
+              }
+            ]
+          },
+          "balanceAfter": {
+            "type": "number",
+            "nullable": true,
+            "description": "Only with accountId: the balance of the account after it"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "treasuryId",
+          "account",
+          "direction",
+          "amount",
+          "occurredOn",
+          "category",
+          "description",
+          "counterparty",
+          "firefighter",
+          "documentKind",
+          "documentNumber",
+          "file",
+          "kind",
+          "transferGroupId",
+          "duesPaymentId",
+          "fund",
+          "incident",
+          "voided",
+          "balanceAfter",
+          "createdAt",
+          "createdBy"
+        ]
+      },
       "FireRiskLevel": {
         "type": "string",
         "enum": [
@@ -80971,22 +86578,6 @@
           "reason"
         ]
       },
-      "TreasuryRefNameResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
       "DuesPaymentOrigin": {
         "type": "string",
         "enum": [
@@ -81003,31 +86594,6 @@
           "REJECTED",
           "VOIDED",
           "WITHDRAWN"
-        ]
-      },
-      "TreasuryFileResponseDto": {
-        "type": "object",
-        "properties": {
-          "fileId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Renew the URL with GET /files/{fileId}/url"
-          },
-          "url": {
-            "type": "string",
-            "nullable": true,
-            "description": "Signed URL of 10 minutes"
-          },
-          "urlExpiresAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "fileId",
-          "url",
-          "urlExpiresAt"
         ]
       },
       "DuesPaymentResponseDto": {
@@ -81442,14 +87008,6 @@
           "withoutFile"
         ]
       },
-      "TreasuryAccountKind": {
-        "type": "string",
-        "enum": [
-          "BANK",
-          "CASH",
-          "OTHER"
-        ]
-      },
       "TreasuryAccountResponseDto": {
         "type": "object",
         "properties": {
@@ -81742,215 +87300,6 @@
           "account"
         ]
       },
-      "TreasuryAccountRefResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryAccountKind"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "kind"
-        ]
-      },
-      "MovementDirection": {
-        "type": "string",
-        "enum": [
-          "IN",
-          "OUT"
-        ]
-      },
-      "TreasuryDocumentKind": {
-        "type": "string",
-        "enum": [
-          "RECEIPT",
-          "INVOICE",
-          "TRANSFER",
-          "OTHER"
-        ]
-      },
-      "TreasuryMovementKind": {
-        "type": "string",
-        "enum": [
-          "MANUAL",
-          "TRANSFER",
-          "DUES_PAYMENT",
-          "IMPORT"
-        ]
-      },
-      "TreasuryVoidResponseDto": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "by": {
-            "type": "string",
-            "nullable": true
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "by",
-          "reason"
-        ]
-      },
-      "TreasuryMovementResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "treasuryId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "account": {
-            "$ref": "#/components/schemas/TreasuryAccountRefResponseDto"
-          },
-          "direction": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MovementDirection"
-              }
-            ]
-          },
-          "amount": {
-            "type": "number"
-          },
-          "occurredOn": {
-            "type": "string",
-            "example": "2026-11-20"
-          },
-          "category": {
-            "$ref": "#/components/schemas/TreasuryRefNameResponseDto"
-          },
-          "description": {
-            "type": "string"
-          },
-          "counterparty": {
-            "type": "string",
-            "nullable": true
-          },
-          "firefighter": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryRefNameResponseDto"
-              }
-            ]
-          },
-          "documentKind": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryDocumentKind"
-              }
-            ]
-          },
-          "documentNumber": {
-            "type": "string",
-            "nullable": true
-          },
-          "file": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryFileResponseDto"
-              }
-            ]
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryMovementKind"
-              }
-            ]
-          },
-          "transferGroupId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The two halves of a transfer"
-          },
-          "duesPaymentId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The dues payment it comes from (void the payment)"
-          },
-          "fund": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryRefNameResponseDto"
-              }
-            ]
-          },
-          "voided": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TreasuryVoidResponseDto"
-              }
-            ]
-          },
-          "balanceAfter": {
-            "type": "number",
-            "nullable": true,
-            "description": "Only with accountId: the balance of the account after it"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "createdBy": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "treasuryId",
-          "account",
-          "direction",
-          "amount",
-          "occurredOn",
-          "category",
-          "description",
-          "counterparty",
-          "firefighter",
-          "documentKind",
-          "documentNumber",
-          "file",
-          "kind",
-          "transferGroupId",
-          "duesPaymentId",
-          "fund",
-          "voided",
-          "balanceAfter",
-          "createdAt",
-          "createdBy"
-        ]
-      },
       "CreateTreasuryMovementRequestDto": {
         "type": "object",
         "properties": {
@@ -82024,6 +87373,12 @@
             "format": "uuid",
             "nullable": true,
             "description": "Allocated to a fund (409 FUND_OVERSPENT)"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 56: the emergency of the expense («Emergencia (opcional)»)"
           }
         },
         "required": [
@@ -82809,6 +88164,15 @@
               }
             ]
           },
+          "incident": {
+            "nullable": true,
+            "description": "Contract 56: the emergency of the expense",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryIncidentRefResponseDto"
+              }
+            ]
+          },
           "voided": {
             "nullable": true,
             "allOf": [
@@ -82855,6 +88219,7 @@
           "transferGroupId",
           "duesPaymentId",
           "fund",
+          "incident",
           "voided",
           "balanceAfter",
           "createdAt",
@@ -94553,828 +99918,6 @@
           "version"
         ]
       },
-      "IncidentReviewStatus": {
-        "type": "string",
-        "enum": [
-          "DRAFT",
-          "COMPLETED"
-        ]
-      },
-      "ReviewTimeResponseDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "example": "callToAlarm",
-            "description": "callToAlarm, alarmToDeparture, departureToOnScene or onSceneToControlled (contract 12)"
-          },
-          "label": {
-            "type": "string",
-            "example": "Llamado → alarma"
-          },
-          "seconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 72,
-            "description": "null: a time is missing"
-          },
-          "targetSeconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 60,
-            "description": "responseTimeTargets; null without a target"
-          },
-          "overTarget": {
-            "type": "boolean",
-            "description": "false if seconds or targetSeconds is null"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "seconds",
-          "targetSeconds",
-          "overTarget"
-        ]
-      },
-      "ReviewCountResponseDto": {
-        "type": "object",
-        "properties": {
-          "done": {
-            "type": "number",
-            "example": 4
-          },
-          "late": {
-            "type": "number",
-            "example": 1
-          }
-        },
-        "required": [
-          "done",
-          "late"
-        ]
-      },
-      "ReviewRequestsResponseDto": {
-        "type": "object",
-        "properties": {
-          "made": {
-            "type": "number",
-            "example": 2
-          },
-          "done": {
-            "type": "number",
-            "example": 2
-          }
-        },
-        "required": [
-          "made",
-          "done"
-        ]
-      },
-      "ReviewCommandResponseDto": {
-        "type": "object",
-        "properties": {
-          "commanderAt": {
-            "format": "date-time",
-            "type": "string",
-            "description": "The first 7-0"
-          },
-          "commanderName": {
-            "type": "string",
-            "nullable": true,
-            "example": "Juan Soto"
-          },
-          "transfers": {
-            "type": "number",
-            "example": 1,
-            "description": "COMMAND_TAKEN with via TRANSFER"
-          },
-          "effectiveSci": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EffectiveSci"
-              }
-            ]
-          },
-          "reassessments": {
-            "description": "The «Reevaluado»; late: after their dueAt",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewCountResponseDto"
-              }
-            ]
-          },
-          "requests": {
-            "description": "The requests to the dispatch center; done: DONE",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewRequestsResponseDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "commanderAt",
-          "commanderName",
-          "transfers",
-          "effectiveSci",
-          "reassessments",
-          "requests"
-        ]
-      },
-      "ReviewChecksResponseDto": {
-        "type": "object",
-        "properties": {
-          "done": {
-            "type": "number",
-            "example": 3
-          },
-          "late": {
-            "type": "number",
-            "example": 1,
-            "description": "Started after their time"
-          },
-          "unconfirmed": {
-            "type": "number",
-            "example": 1,
-            "description": "People left without confirming in a check"
-          }
-        },
-        "required": [
-          "done",
-          "late",
-          "unconfirmed"
-        ]
-      },
-      "ReviewPersonnelResponseDto": {
-        "type": "object",
-        "properties": {
-          "peopleInZone": {
-            "type": "number",
-            "example": 14,
-            "description": "Different people with an entry with ERA"
-          },
-          "checks": {
-            "nullable": true,
-            "description": "null without checks of personnel",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewChecksResponseDto"
-              }
-            ]
-          },
-          "eraLowAlerts": {
-            "type": "number",
-            "example": 2,
-            "description": "The notices of low autonomy sent"
-          },
-          "rescueTeamMissingMinutes": {
-            "type": "number",
-            "example": 12,
-            "description": "Minutes with someone in ERA and no vehicle with the task RAPID_INTERVENTION"
-          }
-        },
-        "required": [
-          "peopleInZone",
-          "checks",
-          "eraLowAlerts",
-          "rescueTeamMissingMinutes"
-        ]
-      },
-      "ReviewMaydayResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "declaredAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "rescueSentSeconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 95,
-            "description": "From the declaration to the rescue team sent"
-          },
-          "locatedSeconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 240
-          },
-          "resolvedSeconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 540
-          },
-          "outcome": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MaydayOutcome"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "declaredAt",
-          "rescueSentSeconds",
-          "locatedSeconds",
-          "resolvedSeconds",
-          "outcome"
-        ]
-      },
-      "ReviewSearchFinding": {
-        "type": "string",
-        "enum": [
-          "ALIVE",
-          "DECEASED"
-        ]
-      },
-      "ReviewSearchResponseDto": {
-        "type": "object",
-        "properties": {
-          "personHours": {
-            "type": "number",
-            "example": 236.7,
-            "description": "Contract 38"
-          },
-          "reliefs": {
-            "type": "number",
-            "example": 3,
-            "description": "The reliefs (SEARCH_RELIEF_STARTED)"
-          },
-          "lateReports": {
-            "type": "number",
-            "example": 2,
-            "description": "Reports of a team after the interval of the fire department from the previous one"
-          },
-          "finding": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewSearchFinding"
-              }
-            ]
-          },
-          "findingHidden": {
-            "type": "boolean",
-            "description": "There is a finding, but who reads can not see its result (contract 26)"
-          }
-        },
-        "required": [
-          "personHours",
-          "reliefs",
-          "lateReports",
-          "finding",
-          "findingHidden"
-        ]
-      },
-      "ReviewVehicleResponseDto": {
-        "type": "object",
-        "properties": {
-          "dispatchId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "vehicleCode": {
-            "type": "string",
-            "example": "B-1"
-          },
-          "departureSeconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 95,
-            "description": "From the alarm to its departure"
-          },
-          "onSceneSeconds": {
-            "type": "number",
-            "nullable": true,
-            "example": 480,
-            "description": "From its departure to its 6-3"
-          },
-          "waterUsedLiters": {
-            "type": "number",
-            "nullable": true,
-            "example": 4000
-          },
-          "hydrantCode": {
-            "type": "string",
-            "nullable": true,
-            "example": "G-112",
-            "description": "The last hydrant connected"
-          },
-          "logStatus": {
-            "type": "string",
-            "nullable": true,
-            "example": "APPROVED",
-            "description": "The status of its vehicle log (VehicleLogStatus); null without a log"
-          }
-        },
-        "required": [
-          "dispatchId",
-          "vehicleCode",
-          "departureSeconds",
-          "onSceneSeconds",
-          "waterUsedLiters",
-          "hydrantCode",
-          "logStatus"
-        ]
-      },
-      "ReviewSignalCode": {
-        "type": "string",
-        "enum": [
-          "CALL_TO_ALARM_OVER_TARGET",
-          "CALL_TO_ALARM_ON_TARGET",
-          "DEPARTURE_OVER_TARGET",
-          "DEPARTURE_ON_TARGET",
-          "ARRIVAL_OVER_TARGET",
-          "ARRIVAL_ON_TARGET",
-          "CONTROL_OVER_TARGET",
-          "CONTROL_ON_TARGET",
-          "COMMAND_NOT_TAKEN",
-          "REASSESSMENT_LATE",
-          "REQUESTS_PENDING",
-          "ACCOUNTABILITY_LATE",
-          "ACCOUNTABILITY_UNCONFIRMED",
-          "ERA_LOW",
-          "RESCUE_TEAM_MISSING",
-          "MAYDAY",
-          "SEARCH_REPORTS_LATE",
-          "SEARCH_RELIEF_DUE",
-          "VEHICLE_LOGS_PENDING"
-        ]
-      },
-      "ReviewSignalSeverity": {
-        "type": "string",
-        "enum": [
-          "GOOD",
-          "WARNING",
-          "CRITICAL"
-        ]
-      },
-      "ReviewSignalResponseDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewSignalCode"
-              }
-            ]
-          },
-          "severity": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewSignalSeverity"
-              }
-            ]
-          },
-          "text": {
-            "type": "string",
-            "example": "Llamado → alarma 1:12, meta 1:00."
-          },
-          "ref": {
-            "type": "string",
-            "nullable": true,
-            "description": "The id of what made it (the MAYDAY); send it as signalRef of the item"
-          },
-          "taken": {
-            "type": "boolean",
-            "description": "There is an item made from it (signalCode and signalRef)"
-          }
-        },
-        "required": [
-          "code",
-          "severity",
-          "text",
-          "ref",
-          "taken"
-        ]
-      },
-      "ReviewItemKind": {
-        "type": "string",
-        "enum": [
-          "WORKED",
-          "IMPROVE"
-        ]
-      },
-      "ReviewCategory": {
-        "type": "string",
-        "enum": [
-          "RESPONSE",
-          "COMMAND",
-          "SAFETY",
-          "WATER",
-          "EQUIPMENT",
-          "TRAINING",
-          "OTHER"
-        ]
-      },
-      "ReviewItemResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewItemKind"
-              }
-            ]
-          },
-          "category": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewCategory"
-              }
-            ]
-          },
-          "text": {
-            "type": "string",
-            "example": "La primera salida fue rápida"
-          },
-          "signalCode": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewSignalCode"
-              }
-            ]
-          },
-          "signalRef": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdBy": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "category",
-          "text",
-          "signalCode",
-          "signalRef",
-          "createdBy",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "ReviewIncidentTypeResponseDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "10-0-1"
-          },
-          "name": {
-            "type": "string",
-            "example": "Incendio estructural"
-          }
-        },
-        "required": [
-          "code",
-          "name"
-        ]
-      },
-      "ReviewIncidentResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "number": {
-            "type": "number",
-            "example": 97
-          },
-          "year": {
-            "type": "number",
-            "example": 2026
-          },
-          "isDrill": {
-            "type": "boolean"
-          },
-          "receivedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewIncidentTypeResponseDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "number",
-          "year",
-          "isDrill",
-          "receivedAt",
-          "type"
-        ]
-      },
-      "ImprovementTaskOwnerResponseDto": {
-        "type": "object",
-        "properties": {
-          "firefighterId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "example": "Pablo Pérez"
-          }
-        },
-        "required": [
-          "firefighterId",
-          "name"
-        ]
-      },
-      "ImprovementTaskStatus": {
-        "type": "string",
-        "enum": [
-          "OPEN",
-          "DONE",
-          "CANCELLED"
-        ]
-      },
-      "ImprovementTaskResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "incidentId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "incident": {
-            "$ref": "#/components/schemas/ReviewIncidentResponseDto"
-          },
-          "title": {
-            "type": "string",
-            "example": "Revisar el grifo G-112"
-          },
-          "detail": {
-            "type": "string",
-            "nullable": true
-          },
-          "category": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewCategory"
-              }
-            ]
-          },
-          "itemId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "owner": {
-            "nullable": true,
-            "description": "A firefighter, or null with ownerRole",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImprovementTaskOwnerResponseDto"
-              }
-            ]
-          },
-          "ownerRole": {
-            "type": "string",
-            "nullable": true,
-            "example": "Teniente de máquinas"
-          },
-          "dueOn": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-12-15",
-            "description": "In the time zone of the fire department"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImprovementTaskStatus"
-              }
-            ]
-          },
-          "doneAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
-          },
-          "doneBy": {
-            "type": "string",
-            "nullable": true
-          },
-          "doneNote": {
-            "type": "string",
-            "nullable": true
-          },
-          "overdue": {
-            "type": "boolean",
-            "description": "OPEN and past its date (today of the fire department)"
-          },
-          "createdBy": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "version": {
-            "type": "number",
-            "example": 1,
-            "description": "Send it in the PUT (409 STALE_IMPROVEMENT_TASK)"
-          }
-        },
-        "required": [
-          "id",
-          "incidentId",
-          "incident",
-          "title",
-          "detail",
-          "category",
-          "itemId",
-          "owner",
-          "ownerRole",
-          "dueOn",
-          "status",
-          "doneAt",
-          "doneBy",
-          "doneNote",
-          "overdue",
-          "createdBy",
-          "createdAt",
-          "version"
-        ]
-      },
-      "IncidentReviewResponseDto": {
-        "type": "object",
-        "properties": {
-          "incidentId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "number": {
-            "type": "number",
-            "example": 97
-          },
-          "year": {
-            "type": "number",
-            "example": 2026
-          },
-          "isDrill": {
-            "type": "boolean"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/IncidentReviewStatus"
-              }
-            ]
-          },
-          "generatedAt": {
-            "format": "date-time",
-            "type": "string",
-            "description": "At the operational close"
-          },
-          "frozenAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true,
-            "description": "The report signed: the automatic part does not change anymore"
-          },
-          "completedAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
-          },
-          "completedBy": {
-            "type": "string",
-            "nullable": true
-          },
-          "version": {
-            "type": "number",
-            "example": 3,
-            "description": "Changes with the review, its items and its tasks"
-          },
-          "canEdit": {
-            "type": "boolean",
-            "description": "Who reads can write it (incidents:close, or it was in charge)"
-          },
-          "times": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewTimeResponseDto"
-            }
-          },
-          "command": {
-            "nullable": true,
-            "description": "null: nobody took the command",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewCommandResponseDto"
-              }
-            ]
-          },
-          "personnel": {
-            "nullable": true,
-            "description": "null: without ERA nor checks of personnel",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewPersonnelResponseDto"
-              }
-            ]
-          },
-          "maydays": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewMaydayResponseDto"
-            }
-          },
-          "search": {
-            "nullable": true,
-            "description": "null: without a board of search",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReviewSearchResponseDto"
-              }
-            ]
-          },
-          "vehicles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewVehicleResponseDto"
-            }
-          },
-          "signals": {
-            "description": "CRITICAL first, then WARNING, then GOOD",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewSignalResponseDto"
-            }
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReviewItemResponseDto"
-            }
-          },
-          "tasks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ImprovementTaskResponseDto"
-            }
-          }
-        },
-        "required": [
-          "incidentId",
-          "number",
-          "year",
-          "isDrill",
-          "status",
-          "generatedAt",
-          "frozenAt",
-          "completedAt",
-          "completedBy",
-          "version",
-          "canEdit",
-          "times",
-          "command",
-          "personnel",
-          "maydays",
-          "search",
-          "vehicles",
-          "signals",
-          "items",
-          "tasks"
-        ]
-      },
       "PutReviewItemRequestDto": {
         "type": "object",
         "properties": {
@@ -95467,6 +100010,14 @@
             "type": "number",
             "example": 1,
             "description": "Without it, creates; with it, edits (409 STALE_IMPROVEMENT_TASK)"
+          },
+          "wildfireQuestionCode": {
+            "description": "Contract 56: the wildfire question it was born from (its answer keeps the taskId)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WildfireQuestionCode"
+              }
+            ]
           }
         },
         "required": [
@@ -102895,7 +107446,9 @@
           "DONATION_REMAINDER",
           "LOGISTICS_TASK_SAVED",
           "LOGISTICS_TASK_CLOSED",
-          "LOGISTICS_TASK_MEMBER_SET"
+          "LOGISTICS_TASK_MEMBER_SET",
+          "DAMAGE_RECORDED",
+          "DAMAGE_VOIDED"
         ]
       },
       "CrewInputRequestDto": {
@@ -103024,6 +107577,65 @@
           "markId",
           "threat",
           "distanceM"
+        ]
+      },
+      "TabletDamageRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the damage (of the tablet)"
+          },
+          "point": {
+            "description": "DAMAGE_RECORDED: GPS of the tablet or a tap on the map (20 km or less)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PremisesPointRequestDto"
+              }
+            ]
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DamageStatus"
+              }
+            ]
+          },
+          "habitable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "people": {
+            "type": "number",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "DAMAGE_VOIDED"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "VehicleTabletEventRequestDto": {
@@ -103422,6 +108034,14 @@
               }
             ]
           },
+          "damage": {
+            "description": "Contract 56 · DAMAGE_RECORDED (a new damage or its correction: the newest occurredAt wins) and DAMAGE_VOIDED, with the dispatchId of the vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TabletDamageRequestDto"
+              }
+            ]
+          },
           "externalUnitIds": {
             "maxItems": 10,
             "description": "Contract 53 · MAYDAY_DECLARED and MAYDAY_UPDATED: the external units named",
@@ -103502,7 +108122,11 @@
           "NOT_SECTOR_LEADER",
           "NOT_COMMANDER",
           "INVALID_TASK_FORCE_FIELDS",
-          "SECTOR_AREA_INVALID"
+          "SECTOR_AREA_INVALID",
+          "DAMAGE_REQUIRED",
+          "REPORT_CLOSED",
+          "DAMAGE_OUT_OF_RANGE",
+          "DAMAGE_NOT_FOUND"
         ],
         "description": "With REJECTED"
       },

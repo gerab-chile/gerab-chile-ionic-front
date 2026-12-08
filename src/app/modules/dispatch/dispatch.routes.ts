@@ -1,3 +1,5 @@
+import { WildfireReportsComponent } from './pages/wildfire-reports/wildfire-reports.component';
+import { WildfireReportPageComponent } from './pages/wildfire-reports/wildfire-report-page.component';
 import { Routes } from '@angular/router';
 import { tenantGuard } from 'src/app/core';
 import { MATERIAL_ACCESS, PERMISSIONS, permissionGuard } from 'src/app/core/permissions';
@@ -44,6 +46,9 @@ const routes: Routes = [
           { path: '', pathMatch: 'full', component: ReportsComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.REPORTS.SEE } },
           { path: 'reviews', component: ReviewsComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
           { path: 'reviews/:incidentId', component: ReviewComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
+          // Incendios forestales (contrato 56): informes con costos y daños.
+          { path: 'wildfires', component: WildfireReportsComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
+          { path: 'wildfires/:incidentId', component: WildfireReportPageComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
           { path: 'tasks', component: ImprovementTasksComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
         ],
       },

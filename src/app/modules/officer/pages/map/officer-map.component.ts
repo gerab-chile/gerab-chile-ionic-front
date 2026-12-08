@@ -1,3 +1,4 @@
+import { DamagesStore } from 'src/app/shared/after-fire';
 import { labelSectorAreas, taskForceMarkInfo, TaskForceStore } from 'src/app/shared/task-force';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { tap } from 'rxjs';
@@ -21,7 +22,7 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
 @Component({
   selector: 'app-officer-map',
   imports: [...SKELETONS, ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, TacticalMapComponent, TopBarComponent, WildfirePanelComponent],
-  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore],
+  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, DamagesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -46,6 +47,7 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
     </div>
     @if ($center(); as center) {
       <app-tactical-map
+        [damages]="damages.$items()"
         class="min-h-0 flex-1"
         label="Mapa táctico de la emergencia"
         [center]="center"
@@ -140,11 +142,15 @@ export class OfficerMapComponent {
     void this.#router.navigate(['..', 'board'], { relativeTo: this.#route, queryParams: { view: 'taskForce' } });
   }
 
+  /** Contrato 56: la capa «Daños». */
+  protected readonly damages = inject(DamagesStore);
+
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
     effect(() => this.#taskForce.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
+    effect(() => this.damages.connect(this.incidentId()));
   }
 
   protected acknowledge(alertId: string) {

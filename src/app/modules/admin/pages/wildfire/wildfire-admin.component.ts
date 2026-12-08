@@ -7,6 +7,7 @@ import { WATER_SOURCE_KIND_LABELS, WaterSourceKind } from 'src/app/shared/tactic
 import { WaterSource, WildfireApi, wildfireErrorText, WildfireSettings } from 'src/app/shared/wildfire';
 import { environment } from 'src/environments/environment';
 import { PrealertSettingsComponent } from './prealert-settings.component';
+import { WildfireCostsSettingsComponent } from './wildfire-costs-settings.component';
 import {
   ButtonComponent,
   CheckboxComponent,
@@ -53,6 +54,7 @@ interface SettingsForm {
   selector: 'app-wildfire-admin',
   imports: [
     PrealertSettingsComponent,
+    WildfireCostsSettingsComponent,
     ButtonComponent,
     CheckboxComponent,
     ChipComponent,
@@ -148,6 +150,8 @@ interface SettingsForm {
     <!-- T-137 · contrato 55: comunas vigiladas, guardia preventiva, focos de calor y CONAF. -->
     @if ($canSettings()) {
       <app-prealert-settings class="@5xl:col-start-2" [near]="$center()" />
+      <!-- T-138 · contrato 56: las tarifas del informe del incendio. -->
+      <app-wildfire-costs-settings class="@5xl:col-start-2" />
     }
 
     <app-form-sheet [open]="!!$source()" [title]="$editing() ? 'Editar fuente de agua' : 'Nueva fuente de agua'" [autofocus]="false" (dismiss)="$source.set(null)">

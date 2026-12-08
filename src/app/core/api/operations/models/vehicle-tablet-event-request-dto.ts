@@ -18,6 +18,7 @@ import { LogisticsFieldsRequestDto } from '../models/logistics-fields-request-dt
 import { MaydayFieldsRequestDto } from '../models/mayday-fields-request-dto';
 import { MaydayOutcome } from '../models/mayday-outcome';
 import { MaydayRequestDto } from '../models/mayday-request-dto';
+import { TabletDamageRequestDto } from '../models/tablet-damage-request-dto';
 import { TabletFieldNoteRequestDto } from '../models/tablet-field-note-request-dto';
 import { TabletRadioCodeAction } from '../models/tablet-radio-code-action';
 import { TabletWildfireAlertRequestDto } from '../models/tablet-wildfire-alert-request-dto';
@@ -74,6 +75,11 @@ export interface VehicleTabletEventRequestDto {
    * NOTE: critical
    */
   critical?: boolean;
+
+  /**
+   * Contract 56 · DAMAGE_RECORDED (a new damage or its correction: the newest occurredAt wins) and DAMAGE_VOIDED, with the dispatchId of the vehicle
+   */
+  damage?: TabletDamageRequestDto;
 
   /**
    * NOTE: dictated (voice to text in the device)
