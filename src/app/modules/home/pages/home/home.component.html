@@ -5,6 +5,9 @@
 -->
 <app-home-header class="col-span-full" [company]="$company()" [firstName]="$firstName()" />
 
+<!-- T-112 · contrato 57: la ubicación compartida con el mando mientras estoy en la emergencia. -->
+<app-tracking-banner />
+
 <!-- T-065 · contrato 40: la franja de contingencia y el llamado general. -->
 <app-home-contingency [contingency]="store.$company()?.contingency ?? null" [call]="store.$company()?.generalCall ?? null" (responded)="store.refresh()" />
 

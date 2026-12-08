@@ -57,6 +57,8 @@ export class MaydayComponent {
   readonly $maydays = input.required<readonly Mayday[]>({ alias: 'maydays' });
   readonly $personnel = input<Personnel | null>(null, { alias: 'personnel' });
   readonly $now = input.required<Date>({ alias: 'now' });
+  /** Contrato 57: firefighterId → «Ubicación: en vivo · hace 40 s». */
+  readonly $lastSeen = input<Readonly<Record<string, string>>>({}, { alias: 'lastSeen' });
   readonly $rescueUnits = input<readonly RescueUnit[]>([], { alias: 'rescueUnits' });
   readonly $canCommand = input(false, { alias: 'canCommand' });
   readonly $canStartCheck = input(false, { alias: 'canStartCheck' });
@@ -133,7 +135,9 @@ export class MaydayComponent {
   }
 
   protected detail(mayday: Mayday): string | null {
-    return maydayDetail(mayday);
+    // Contrato 57: la última posición de quien está en peligro, si comparte su ubicación.
+    const seen = mayday.people.map((person) => this.$lastSeen()[person.firefighterId]).find(Boolean);
+    return [maydayDetail(mayday), seen].filter(Boolean).join(' · ') || null;
   }
 
   protected elapsed(mayday: Mayday): string {

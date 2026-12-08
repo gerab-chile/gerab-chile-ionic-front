@@ -7,6 +7,8 @@
 
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
   <div class="mx-auto flex w-full max-w-2xl flex-col gap-3.5 px-4 pt-3.5 pb-5">
+    <!-- T-112 · contrato 57: la ubicación del oficial también se comparte mientras está en la emergencia. -->
+    <app-tracking-banner />
     @if (panel) {
       <app-officer-incident-header [panel]="panel" [elapsed]="store.$elapsed()" [isCommander]="store.$isCommander()" (confirmType)="openType()" />
       <!-- Contrato 41: quien tiene el mando corrige la dirección o marca el punto. -->

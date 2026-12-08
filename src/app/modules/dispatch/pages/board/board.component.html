@@ -93,6 +93,7 @@
         [maydays]="$maydays()"
         [personnel]="$personnel()"
         [now]="$now()"
+        [lastSeen]="positions.$lastSeen()"
         [sound]="false"
         [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'"
         (send)="sendMayday($event)" />

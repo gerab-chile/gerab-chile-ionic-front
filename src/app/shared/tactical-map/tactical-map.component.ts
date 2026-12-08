@@ -309,6 +309,8 @@ export class TacticalMapComponent {
   readonly $wildfire = input<Wildfire | null>(null, { alias: 'wildfire' });
   /** Contrato 56: el catastro de daños, capa «Daños». */
   readonly $damages = input<readonly Damage[]>([], { alias: 'damages' });
+  /** Contrato 57: los voluntarios y sus rastros (ya armados con su estado), capa «Voluntarios». */
+  readonly $responders = input<readonly MapShape[]>([], { alias: 'responders' });
   /** Una versión pasada del perímetro (línea de tiempo), dibujada aparte. */
   readonly $perimeterPreview = input<TacticalGeometry | null>(null, { alias: 'perimeterPreview' });
   /** Contrato 53: la ficha de las zonas que son de la fuerza de tarea (sectores y zona de espera). */
@@ -331,7 +333,7 @@ export class TacticalMapComponent {
   protected readonly $now = signal(Date.now());
   protected readonly $active = computed(() => !!this.$wildfire()?.mode.active);
   protected readonly $layerList = computed(() => {
-    const layers = TACTICAL_LAYERS.filter((layer) => (layer.key !== 'INTERFACE' || !!this.$map()?.interfaceZones?.length) && (layer.key !== 'DAMAGES' || this.$damages().length > 0));
+    const layers = TACTICAL_LAYERS.filter((layer) => (layer.key !== 'INTERFACE' || !!this.$map()?.interfaceZones?.length) && (layer.key !== 'DAMAGES' || this.$damages().length > 0) && (layer.key !== 'RESPONDERS' || this.$responders().length > 0));
     return this.$active() ? [...layers, ...WILDFIRE_LAYERS] : layers;
   });
   protected readonly $kindOrder = computed(() => (this.$active() ? WILDFIRE_KIND_ORDER : TACTICAL_KIND_ORDER.filter((kind) => !TACTICAL_KINDS[kind].wildfire)));
@@ -384,7 +386,8 @@ export class TacticalMapComponent {
     const zones = this.$layers().has('INTERFACE') ? (map.interfaceZones ?? []) : [];
     const interfaceShapes = [...zoneShapes(zones.map((zone) => ({ ...zone, area: zone.area as { type: string; coordinates: unknown } }))), ...zones.flatMap((zone) => preplanShapes(zone))];
     const damages = this.$layers().has('DAMAGES') ? damageShapes(this.$damages()) : [];
-    const shapes = [...interfaceShapes, ...damages, ...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now()))];
+    const responders = this.$layers().has('RESPONDERS') ? this.$responders() : [];
+    const shapes = [...interfaceShapes, ...damages, ...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now())), ...responders];
     // Los focos ya cerrados del perímetro que se está dibujando.
     (this.$picking()?.rings ?? []).forEach((ring, index) => shapes.push({ id: `draft-ring-${index}`, geometry: { type: 'Polygon', ring }, tone: 'accent', dashed: true }));
     if (!this.$layers().has('HYDRANTS')) return shapes;

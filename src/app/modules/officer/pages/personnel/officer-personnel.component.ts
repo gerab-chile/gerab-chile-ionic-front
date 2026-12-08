@@ -1,3 +1,4 @@
+import { ResponderPositionsStore } from 'src/app/shared/responder-positions';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommandBoardStore, taskText } from 'src/app/shared/command-board';
@@ -23,7 +24,7 @@ import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
 @Component({
   selector: 'app-officer-personnel',
   imports: [...SKELETONS, ButtonComponent, IconComponent, NoticeComponent, OfficerMaydayComponent, PersonnelBoardComponent, TopBarComponent],
-  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore],
+  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore, ResponderPositionsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -40,7 +41,7 @@ import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
         @if (!$canAccount() && !personnel.frozen) {
           <app-notice variant="info">El control de personal lo hace quien está a cargo. Tú puedes anotar entradas, lecturas y salidas con ERA.</app-notice>
         }
-        <app-personnel-board layout="stacked" [personnel]="personnel" [now]="$now()" [tasks]="$tasks()" [canAccount]="$canAccount()" [canEra]="true" [mayday]="true" [inMayday]="mayday.$inMayday()" (send)="send($event)" (declareMayday)="mayday.declare([$event])" />
+        <app-personnel-board layout="stacked" [personnel]="personnel" [now]="$now()" [lastSeen]="positions.$lastSeen()" [tasks]="$tasks()" [canAccount]="$canAccount()" [canEra]="true" [mayday]="true" [inMayday]="mayday.$inMayday()" (send)="send($event)" (declareMayday)="mayday.declare([$event])" />
       } @else if (store.$failed()) {
         <app-notice variant="critical">No pudimos abrir el control de personal. Revisa la conexión.</app-notice>
         <button app-button type="button" variant="tonal" (click)="store.refresh()"><app-icon name="rotate-ccw" [size]="20" />Reintentar</button>
@@ -90,7 +91,11 @@ export class OfficerPersonnelComponent {
       .flatMap((item) => item.warnings.map((code) => PERSONNEL_WARNING_LABELS[code]).filter(Boolean)),
   );
 
+  /** Contrato 57: la última posición de cada uno en el control de personal. */
+  protected readonly positions = inject(ResponderPositionsStore);
+
   constructor() {
+    effect(() => this.positions.connect(this.incidentId()));
     effect(() => this.panel.connect(this.incidentId()));
     effect(() => this.store.connect(this.incidentId()));
     effect(() => this.#board.connect(this.incidentId()));

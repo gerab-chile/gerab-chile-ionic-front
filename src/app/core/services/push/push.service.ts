@@ -2,6 +2,7 @@ import { WhoamiService } from 'src/app/core/services/whoami';
 import { MeetingAnswers, MeetingsApi } from 'src/app/shared/meetings';
 import { prealertErrorText, WildfirePrealertApi } from 'src/app/shared/wildfire-prealert';
 import { afterFireErrorText, AfterFireApi } from 'src/app/shared/after-fire';
+import { ResponderTrackingService } from 'src/app/shared/responder-positions';
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
@@ -42,7 +43,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -68,6 +69,7 @@ export class PushService {
   readonly #meetingAnswers = inject(MeetingAnswers);
   readonly #prealert = inject(WildfirePrealertApi);
   readonly #afterFire = inject(AfterFireApi);
+  readonly #tracking = inject(ResponderTrackingService);
   readonly #native = Capacitor.isNativePlatform();
   #listening = false;
   #registeredToken: string | null = null;
@@ -130,6 +132,9 @@ export class PushService {
 
   #received(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
+    // Contrato 57: el push silencioso de la ubicación (START | STOP) y cualquier alarma vuelven a preguntar la sesión.
+    if (data.type === 'RESPONDER_TRACKING') return void this.#tracking.refresh();
+    if (data.type === 'INCIDENT_ALERT' || data.type === 'MAYDAY') void this.#tracking.refresh();
     if (data.type === 'PRE_ALERT_CANCELLED') return this.#toast.show('Preaviso cancelado: no hay salida por ahora.', 'warning');
     // Con la app abierta, «Te piden reporte» (contrato 25) solo avisa: la búsqueda lo muestra arriba.
     if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');

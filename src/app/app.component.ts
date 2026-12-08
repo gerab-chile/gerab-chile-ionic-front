@@ -5,6 +5,7 @@ import { ConfirmDialogComponent, EnvironmentBandComponent, ToastComponent } from
 import { environment } from 'src/environments/environment';
 import { NativeService } from './core/services/native';
 import { PushService } from './core/services/push';
+import { ResponderTrackingService } from './shared/responder-positions';
 import { AuthService } from './modules/auth/pages/data-access';
 import { ThemeService } from './core/services/theme.service';
 import { ResponsiveHelperComponent } from './shared/components/responsive-helper/responsive-helper.component';
@@ -20,6 +21,7 @@ export class AppComponent {
   readonly #native = inject(NativeService);
   readonly #push = inject(PushService);
   readonly #auth = inject(AuthService);
+  readonly #tracking = inject(ResponderTrackingService);
   /** Develop y local muestran la banda de ambiente; producción, nunca (Anexo A). */
   protected readonly envBand = environment.name === 'production' ? null : environment.name;
 
@@ -30,5 +32,10 @@ export class AppComponent {
     effect(() => {
       if (this.#auth.$user()) untracked(() => void this.#push.register());
     });
+    // Contrato 57: la ubicación del voluntario mientras está en una emergencia (pregunta la sesión al backend).
+    effect(() => {
+      if (this.#auth.$user()) untracked(() => this.#tracking.start());
+    });
+    this.#auth.onBeforeLogout(() => this.#tracking.stop());
   }
 }

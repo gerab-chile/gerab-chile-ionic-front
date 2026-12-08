@@ -19926,6 +19926,976 @@
         ]
       }
     },
+    "/operations/api/me/tracking": {
+      "get": {
+        "description": "Contract 57. Whether the phone shares its position now: the emergency, since when, until when at most (12 hours), the pause and the cadence (15 s in movement, 30 s still, 60 s with low battery; a batch each 30 s). Ask it when the app opens, when answering an alarm, with each push of the emergency and with the silent push RESPONDER_TRACKING. Only while the firefighter is in the emergency: «Voy al lugar», the 6-3 of its vehicle or its check-in; until the 6-10, its exit, the operational close or 12 hours.",
+        "operationId": "findMyTracking",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTrackingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My session of position",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/positions/batch": {
+      "post": {
+        "description": "Contract 57. A batch (1 to 500) of the queue of the phone, idempotent by the id of each point and by session and time (duplicates). Each bad point comes back in rejected[] (OUT_OF_RANGE: impossible coordinates or a time in the future; OUTSIDE_SESSION: out of the session) and the rest is kept. The batch of a session already ended keeps what falls inside it (it was offline); session.active false: stop.",
+        "operationId": "createMyPositionBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionsBatchRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsBatchResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION · TRACKING_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send my positions",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/tracking/pause": {
+      "post": {
+        "description": "Contract 57. «Pausar 15 min»: the map of the command shows «en pausa hasta 15:10»; it comes back by itself. Not with an active MAYDAY on the firefighter (409 MAYDAY_ACTIVE).",
+        "operationId": "createMyTrackingPause",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingPauseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTrackingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION · TRACKING_DISABLED · MAYDAY_ACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pause 15 minutes",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/tracking/resume": {
+      "post": {
+        "description": "Contract 57. Back to share before the end of the pause (idempotent).",
+        "operationId": "createMyTrackingResume",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTrackingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION · TRACKING_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resume before the 15 minutes",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/tracking/device": {
+      "put": {
+        "description": "Contract 57. The permission of location (ALWAYS, WHEN_IN_USE, DENIED), the platform and the versions. Without «Siempre» the command sees «sin permiso».",
+        "operationId": "updateMyTrackingDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingDeviceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTrackingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION: not a firefighter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The permission of my phone",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/tracking/trail": {
+      "get": {
+        "description": "Contract 57. Only mine: the open session or the last one of the last 12 hours, simplified (5 m, up to 240 points).",
+        "operationId": "findMyTrackingTrail",
+        "parameters": [
+          {
+            "name": "minutes",
+            "required": false,
+            "in": "query",
+            "description": "1 to 720 (60 by default)",
+            "schema": {
+              "example": 60,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTrailResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My trail",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/tracking-tests": {
+      "post": {
+        "description": "Contract 57. A test of 2 hours without an emergency (only the firefighter and who manages the settings see it). Idempotent by id (201; the same id again: 200). With a session of an emergency open: 409 TRACKING_SESSION_ACTIVE.",
+        "operationId": "createMyTrackingTest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingTestRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingTestResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingTestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION · TRACKING_DISABLED · TRACKING_SESSION_ACTIVE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Probar la ubicación en segundo plano»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      },
+      "get": {
+        "description": "Contract 57. Newest first, with the result: «2 h 0 min · 478 posiciones · 1 corte de 3 min a las 15:42 · cobertura 98 %», the phone, the system and the version of the app.",
+        "operationId": "findAllMyTrackingTests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrackingTestResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION: not a firefighter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My tests",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/tracking-tests/{id}/finish": {
+      "post": {
+        "description": "Contract 57. Before the 2 hours, with its result frozen (idempotent).",
+        "operationId": "createMyTrackingTestFinish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingTestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_TRACKING_SESSION: not a firefighter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End my test",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/tracking-tests": {
+      "get": {
+        "description": "Contract 57. Who manages the settings: every test, newest first, to compare iOS and Android; nextCursor for the next page.",
+        "operationId": "findAllTrackingTests",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the page before",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingTestPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tests of the fire department",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/responder-positions": {
+      "get": {
+        "description": "Contract 57. The layer «Voluntarios» of the tactical map (the central, incidents:command and the tablet of the command post): each firefighter with a session, its state (LIVE, STALE, LOST, PAUSED, NO_PERMISSION, WAITING, ENDED for 10 minutes), its last position and its trail simplified (60 minutes by default). Move the points with responder-positions.updated (room responders:<incidentId>) without asking again. More than 60 minutes, or a closed emergency: audited. With If-None-Match: 304.",
+        "operationId": "findIncidentResponderPositions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trailMinutes",
+            "required": false,
+            "in": "query",
+            "description": "1 to 720 (60 by default); more than 60 is audited",
+            "schema": {
+              "example": 60,
+              "type": "number"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponderPositionsResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The positions of the firefighters",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/responder-positions/coverage": {
+      "get": {
+        "description": "Contract 57. Per person, without coordinates (also Informes): minutes, positions, the gaps of more than 2 minutes and the coverage, with the phone. Frozen at the end of each session (it stays after the purge).",
+        "operationId": "findIncidentResponderCoverage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResponderCoverageResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The coverage of the positions",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/responder-tracking": {
+      "get": {
+        "description": "Contract 57. Administración: on or off (off by default), each how much (15 s), the batch (30 s) and how many days the positions are kept (30). version 0: never saved.",
+        "operationId": "findTenantResponderTrackingSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Ubicación de los voluntarios»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 57. With the version read (409 STALE_TRACKING_SETTINGS with the current in details.current). Turned off, the open sessions end. With history.",
+        "operationId": "updateTenantResponderTrackingSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_TRACKING_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Ubicación de los voluntarios»",
+        "tags": [
+          "Responder positions"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/treasury-movements/{id}/incident": {
       "put": {
         "description": "Contract 56. The emergency of the expense (null lets it go), with its history; the report of the wildfire adds it. A voided movement: 409 MOVEMENT_ALREADY_VOIDED.",
@@ -50438,6 +51408,10 @@
       "description": ""
     },
     {
+      "name": "Responder positions",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -65362,7 +66336,9 @@
           "wildfire-prealert.updated",
           "interface-zones.updated",
           "damage.updated",
-          "wildfire-report.updated"
+          "wildfire-report.updated",
+          "responder-positions.updated",
+          "responder-tracking.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -82645,6 +83621,860 @@
           "fieldMinutes",
           "usedEra",
           "answeredAt"
+        ]
+      },
+      "TrackingReason": {
+        "type": "string",
+        "enum": [
+          "GOING_TO_SCENE",
+          "ON_SCENE",
+          "CHECK_IN",
+          "TEST"
+        ]
+      },
+      "TrackingSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: a test"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 245
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackingReason"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string",
+            "description": "At most: 12 hours after the start (a test: 2 hours)"
+          },
+          "pausedUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "«en pausa hasta 15:10»"
+          },
+          "intervalSeconds": {
+            "type": "number",
+            "example": 15,
+            "description": "In movement"
+          },
+          "stationaryIntervalSeconds": {
+            "type": "number",
+            "example": 30,
+            "description": "Still"
+          },
+          "lowBatteryIntervalSeconds": {
+            "type": "number",
+            "example": 60,
+            "description": "With the battery under lowBatteryPct"
+          },
+          "lowBatteryPct": {
+            "type": "number",
+            "example": 20
+          },
+          "batchSeconds": {
+            "type": "number",
+            "example": 30,
+            "description": "Each how much a batch (or when the signal comes back)"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incidentNumber",
+          "isDrill",
+          "reason",
+          "startedAt",
+          "until",
+          "pausedUntil",
+          "intervalSeconds",
+          "stationaryIntervalSeconds",
+          "lowBatteryIntervalSeconds",
+          "lowBatteryPct",
+          "batchSeconds"
+        ]
+      },
+      "MyTrackingResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "false: the fire department turned off the positions (do not ask for the permission)"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "session": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackingSessionResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "active",
+          "session"
+        ]
+      },
+      "PositionPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the phone: a resend does not duplicate"
+          },
+          "at": {
+            "type": "string",
+            "example": "2026-12-08T15:42:10.000Z",
+            "description": "The real time of the point (ISO)"
+          },
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          },
+          "speedKmh": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.5
+          },
+          "headingDeg": {
+            "type": "number",
+            "nullable": true,
+            "example": 270
+          },
+          "batteryPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 64
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "lat",
+          "lng"
+        ]
+      },
+      "PositionsBatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The session of GET /me/tracking"
+          },
+          "points": {
+            "description": "1 to 500 points",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionPointRequestDto"
+            }
+          }
+        },
+        "required": [
+          "sessionId",
+          "points"
+        ]
+      },
+      "PositionRejection": {
+        "type": "string",
+        "enum": [
+          "OUT_OF_RANGE",
+          "OUTSIDE_SESSION"
+        ]
+      },
+      "PositionRejectedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositionRejection"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code"
+        ]
+      },
+      "PositionsBatchSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "false: stop (the session ended)"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pausedUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "active",
+          "until",
+          "pausedUntil"
+        ]
+      },
+      "PositionsBatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "number",
+            "example": 2
+          },
+          "duplicates": {
+            "type": "number",
+            "example": 0,
+            "description": "Already received (the same id, or the same session and time)"
+          },
+          "rejected": {
+            "description": "Drop them from the queue",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionRejectedResponseDto"
+            }
+          },
+          "session": {
+            "$ref": "#/components/schemas/PositionsBatchSessionResponseDto"
+          }
+        },
+        "required": [
+          "accepted",
+          "duplicates",
+          "rejected",
+          "session"
+        ]
+      },
+      "TrackingPauseRequestDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "example": 15,
+            "description": "Only 15"
+          }
+        },
+        "required": [
+          "minutes"
+        ]
+      },
+      "LocationPermission": {
+        "type": "string",
+        "enum": [
+          "ALWAYS",
+          "WHEN_IN_USE",
+          "DENIED"
+        ]
+      },
+      "TrackingDeviceRequestDto": {
+        "type": "object",
+        "properties": {
+          "permission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationPermission"
+              }
+            ]
+          },
+          "platform": {
+            "example": "IOS",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DevicePlatform"
+              }
+            ]
+          },
+          "osVersion": {
+            "type": "string",
+            "nullable": true,
+            "example": "18.2"
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true,
+            "example": "1.4.0"
+          }
+        },
+        "required": [
+          "permission",
+          "platform"
+        ]
+      },
+      "TrailPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng"
+        ]
+      },
+      "MyTrailResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "points": {
+            "description": "Simplified (5 m), up to 240",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sessionId",
+          "incidentId",
+          "points"
+        ]
+      },
+      "TrackingTestRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the phone: the same id again answers the same test"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "TrackingGapResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-12-08T18:42:00.000Z"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-12-08T18:45:00.000Z"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "minutes"
+        ]
+      },
+      "TrackingTestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "number",
+            "example": 478
+          },
+          "minutes": {
+            "type": "number",
+            "example": 120,
+            "description": "Without the pauses"
+          },
+          "gaps": {
+            "description": "More than 2 minutes without positions",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackingGapResponseDto"
+            }
+          },
+          "coveragePct": {
+            "type": "number",
+            "nullable": true,
+            "example": 98.1
+          },
+          "text": {
+            "type": "string",
+            "example": "2 h 0 min · 478 posiciones · 1 corte de 3 min a las 15:42 · cobertura 98 %"
+          },
+          "platform": {
+            "type": "string",
+            "nullable": true,
+            "example": "IOS"
+          },
+          "osVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "firefighterId",
+          "name",
+          "startedAt",
+          "until",
+          "endedAt",
+          "active",
+          "points",
+          "minutes",
+          "gaps",
+          "coveragePct",
+          "text",
+          "platform",
+          "osVersion",
+          "appVersion"
+        ]
+      },
+      "TrackingTestPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackingTestResponseDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ResponderPositionStatus": {
+        "type": "string",
+        "enum": [
+          "LIVE",
+          "STALE",
+          "LOST",
+          "PAUSED",
+          "NO_PERMISSION",
+          "WAITING",
+          "ENDED"
+        ]
+      },
+      "TrackingEndReason": {
+        "type": "string",
+        "enum": [
+          "LEFT",
+          "INCIDENT_CLOSED",
+          "MAX_DURATION",
+          "SUPERSEDED",
+          "DISABLED",
+          "FINISHED"
+        ]
+      },
+      "ResponderLastResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          },
+          "batteryPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 64
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng",
+          "accuracyM",
+          "batteryPct"
+        ]
+      },
+      "ResponderPositionResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          },
+          "sectorName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sector A"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackingReason"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderPositionStatus"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "endReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackingEndReason"
+              }
+            ]
+          },
+          "pausedUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "permission": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationPermission"
+              }
+            ]
+          },
+          "last": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderLastResponseDto"
+              }
+            ]
+          },
+          "trail": {
+            "description": "Simplified (5 m), up to 240, in order of time",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "vehicleCode",
+          "sectorName",
+          "sessionId",
+          "reason",
+          "status",
+          "startedAt",
+          "endedAt",
+          "endReason",
+          "pausedUntil",
+          "permission",
+          "last",
+          "trail"
+        ]
+      },
+      "ResponderPositionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trailMinutes": {
+            "type": "number",
+            "example": 60
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponderPositionResponseDto"
+            }
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "incidentId",
+          "trailMinutes",
+          "people",
+          "updatedAt"
+        ]
+      },
+      "ResponderCoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "sessions": {
+            "type": "number",
+            "example": 1
+          },
+          "minutes": {
+            "type": "number",
+            "example": 180
+          },
+          "points": {
+            "type": "number",
+            "example": 702
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackingGapResponseDto"
+            }
+          },
+          "coveragePct": {
+            "type": "number",
+            "nullable": true,
+            "example": 97.4
+          },
+          "platform": {
+            "type": "string",
+            "nullable": true
+          },
+          "osVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "sessions",
+          "minutes",
+          "points",
+          "gaps",
+          "coveragePct",
+          "platform",
+          "osVersion",
+          "appVersion"
+        ]
+      },
+      "TrackingSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "false by default: each fire department turns it on after informing its firefighters"
+          },
+          "intervalSeconds": {
+            "type": "number",
+            "example": 15
+          },
+          "batchSeconds": {
+            "type": "number",
+            "example": 30
+          },
+          "retentionDays": {
+            "type": "number",
+            "example": 30
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "0: never saved"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "intervalSeconds",
+          "batchSeconds",
+          "retentionDays",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "TrackingSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "intervalSeconds": {
+            "type": "number",
+            "example": 15,
+            "description": "10 to 60 seconds"
+          },
+          "batchSeconds": {
+            "type": "number",
+            "example": 30,
+            "description": "10 to 60 seconds"
+          },
+          "retentionDays": {
+            "type": "number",
+            "example": 30,
+            "description": "1 to 365 days"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0: never saved)"
+          }
+        },
+        "required": [
+          "enabled",
+          "intervalSeconds",
+          "batchSeconds",
+          "retentionDays",
+          "version"
         ]
       },
       "UpdateMovementIncidentRequestDto": {

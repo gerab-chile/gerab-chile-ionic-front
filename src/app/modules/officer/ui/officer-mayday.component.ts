@@ -1,4 +1,5 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
+import { ResponderPositionsStore } from 'src/app/shared/responder-positions';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { CommandBoardStore, taskText } from 'src/app/shared/command-board';
 import { applyPendingMaydays, MAYDAY_EVENT_TYPES, MaydayComponent, MaydayEventInput, PendingMaydayEvent, RescueUnit } from 'src/app/shared/mayday';
 import { PersonnelStore } from 'src/app/shared/personnel';
@@ -17,12 +18,14 @@ const ACTIVE_STATUSES = new Set(['ALERTED', 'EN_ROUTE', 'ON_SCENE']);
   imports: [MaydayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
+  providers: [ResponderPositionsStore],
   template: `
     @if (panel.$panel(); as data) {
       <app-mayday
         [maydays]="$maydays()"
         [personnel]="$personnel()"
         [now]="$now()"
+        [lastSeen]="positions.$lastSeen()"
         [rescueUnits]="$rescueUnits()"
         [canCommand]="$canCommand()"
         [canStartCheck]="$canCommand() && !!$personnel()"
@@ -42,6 +45,8 @@ export class OfficerMaydayComponent {
   private readonly control = viewChild(MaydayComponent);
 
   readonly incidentId = input.required<string>();
+  /** Contrato 57: la última posición de quien está en peligro (solo se pide con un MAYDAY activo). */
+  protected readonly positions = inject(ResponderPositionsStore);
   /** «Bombero en peligro» en esta pantalla. */
   readonly $button = input(true, { alias: 'button' });
   /** Franjas chicas y sin sirena: encima de otra pantalla que ya la muestra (la tablet de mando, contrato 37). */
@@ -97,6 +102,9 @@ export class OfficerMaydayComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (this.$maydays().some((mayday) => mayday.status === 'ACTIVE')) this.positions.connect(this.incidentId());
+    });
     const timer = setInterval(() => this.$now.set(new Date()), 1_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }

@@ -7,6 +7,7 @@ import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
 import { MyLogisticsTasksComponent } from 'src/app/shared/logistics';
 import { FireRiskCardComponent, MyWildfireAvailabilityComponent, WildfirePrealertStore } from 'src/app/shared/wildfire-prealert';
 import { HealthCheckCardComponent } from 'src/app/shared/after-fire';
+import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
 import { PERMISSIONS } from 'src/app/core/permissions';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
@@ -48,6 +49,7 @@ import {
     FireRiskCardComponent,
     MyWildfireAvailabilityComponent,
     HealthCheckCardComponent,
+    TrackingBannerComponent,
     HomeHeaderComponent,
     IncidentCardComponent,
     IncidentStatusCardComponent,

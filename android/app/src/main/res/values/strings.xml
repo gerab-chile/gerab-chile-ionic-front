@@ -4,6 +4,6 @@
     <string name="title_activity_main">Gerab</string>
     <string name="package_name">cl.gerab.app</string>
     <string name="custom_url_scheme">cl.gerab.app</string>
-    <!-- Aviso fijo mientras la tablet registra la posición del carro en una salida (background-geolocation). -->
-    <string name="capacitor_background_geolocation_notification_channel_name">Posición del carro</string>
+    <!-- Aviso fijo mientras se registra la posición: el carro en una salida o el voluntario en una emergencia (background-geolocation). -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Ubicación en emergencias</string>
 </resources>

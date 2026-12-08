@@ -9,6 +9,8 @@
 
   @if (current) {
     <div class="bg-background rounded-t-sheet -mt-5 flex flex-col gap-4 px-4 pt-4 pb-5">
+      <!-- T-112 · contrato 57: «Voy al lugar» comparte la ubicación con el mando. -->
+      <app-tracking-banner />
       @if (view?.isDrill) {
         <app-drill-banner />
       }

@@ -1,6 +1,6 @@
 import { CentralContingencyComponent } from './contingency/central-contingency.component';
 import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { filter, finalize, forkJoin, map, Observable, of } from 'rxjs';
@@ -106,6 +106,7 @@ import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { MaydayBannerComponent } from 'src/ui';
+import { ResponderPositionsStore } from 'src/app/shared/responder-positions';
 import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsComponent, WildfirePrealertApi, WildfirePrealertStore, zoneShapes } from 'src/app/shared/wildfire-prealert';
 
 @Component({
@@ -147,7 +148,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
     HotspotAlertsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore, WildfirePrealertStore],
+  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore, WildfirePrealertStore, ResponderPositionsStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -380,8 +381,15 @@ export class BoardComponent {
 
   private readonly log = viewChild(EventLogComponent);
 
+  /** Contrato 57: la última posición del bombero en peligro (se pide solo con un MAYDAY activo en la elegida). */
+  protected readonly positions = inject(ResponderPositionsStore);
+
   constructor() {
     this.prealert.connect({ risk: true, hotspots: true, zones: true });
+    effect(() => {
+      const id = this.$selectedId();
+      if (id && this.$hasActiveMayday()) untracked(() => this.positions.connect(id));
+    });
     this.#board.settings().subscribe({ next: (settings) => this.$settings.set(settings), error: () => undefined });
     // Contrato 17: el cuerpo y la emergencia elegida avisan qué cambió; sin conexión, cada 5 s como antes.
     const realtime = inject(RealtimeService);

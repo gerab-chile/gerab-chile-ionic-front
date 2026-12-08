@@ -1,3 +1,4 @@
+import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -25,7 +26,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-en-route',
-  imports: [DrillBannerComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent, StationCheckInSheetComponent],
+  imports: [TrackingBannerComponent, DrillBannerComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent, StationCheckInSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './en-route.component.html',
