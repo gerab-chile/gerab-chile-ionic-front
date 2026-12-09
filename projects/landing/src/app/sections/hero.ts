@@ -23,11 +23,17 @@ import { CHIP_STATES, UI } from '../ui/classes';
             id="hero-title"
             class="font-display mt-5.5 mb-6.5 text-5xl font-bold leading-none sm:text-6xl lg:text-7xl">
             <span class="lnd-line block overflow-hidden pb-1"><span>La central</span></span>
-            <span class="lnd-line block overflow-hidden pb-1" style="--d: 0.08s"><span>de alarmas</span></span>
-            <span class="lnd-line block overflow-hidden pb-1" style="--d: 0.16s"><span>que tu cuerpo</span></span>
-            <span class="lnd-line block overflow-hidden pb-1" style="--d: 0.24s"
-              ><span><em class="text-alarm not-italic">merece.</em></span></span
-            >
+            <span class="lnd-line block overflow-hidden pb-1" style="--d: 0.08s"><span>de alarmas,</span></span>
+            <!-- Se escribe, se borra y se vuelve a escribir (ui/effects.ts); sin script o con movimiento reducido, «siempre 0-9.». -->
+            <span class="sr-only">siempre 0-9.</span>
+            <span
+              class="lnd-line min-h-24 sm:min-h-30 lg:min-h-36 block overflow-hidden pb-1"
+              style="--d: 0.16s"
+              aria-hidden="true"
+              ><span
+                ><em id="hero-typed" class="text-alarm not-italic" [attr.data-phrases]="phrases">siempre 0-9.</em
+                ><i class="animate-blink bg-alarm lg:h-15 ml-1 inline-block h-10 w-1 not-italic sm:h-12"></i></span
+            ></span>
           </h1>
           <p [class]="ui.leadDark + ' lnd-fade'" style="--d: 0.35s">
             GERAB une la central, los carros y los voluntarios en una sola emergencia: del llamado al parte, con hora y
@@ -162,6 +168,13 @@ import { CHIP_STATES, UI } from '../ui/classes';
   `,
 })
 export class Hero {
+  /** Lo que se escribe después de «La central de alarmas,», en orden. */
+  protected readonly phrases = JSON.stringify([
+    'siempre 0-9.',
+    'del llamado al 6-10.',
+    'con hora y autor.',
+    'también sin señal.',
+  ]);
   protected readonly ui = UI;
   protected readonly chips = CHIP_STATES;
   /** Dos vueltas iguales: la cinta corre hasta la mitad y vuelve a empezar sin salto. */
