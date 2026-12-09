@@ -18,6 +18,11 @@ import {
   createMySearchPositions,
   createMySearchReport,
   findIncidentSearchTeamPositions,
+  findIncidentSearchCoverage,
+  findIncidentSearchCoverageGrid,
+  findMySearchCoverage,
+  findTenantSearchCoverageSettings,
+  updateTenantSearchCoverageSettings,
   findIncidentSearchTracks,
   createIncidentSearchPersonRest,
   updateIncidentSearchClue,
@@ -35,6 +40,8 @@ import {
   updateIncidentSearchSector,
   updateIncidentSearchTeam,
 } from 'src/app/core/api/operations/functions';
+import { SearchCoverageSettingsRequestDto } from 'src/app/core/api/operations/models';
+import { MySearchCoverage, SearchCoverage, SearchCoverageGrid, SearchCoverageSettings, SearchCoverageWindow } from './search-coverage';
 import {
   CreateSearchCaseReportRequestDto,
   SearchCaseReportPdfResponseDto,
@@ -139,6 +146,28 @@ export class SearchesApi {
   /** Posición y recorrido (6 h) de cada equipo, con ETag: se pide con cada `search.positions.updated`. */
   teamPositions(incidentId: string): Observable<readonly SearchTeamPositions[]> {
     return this.#api.invoke(findIncidentSearchTeamPositions, { id: incidentId }, withEtag());
+  }
+
+  // ---------- Cobertura (contrato 59) ----------
+  coverage(incidentId: string, window: SearchCoverageWindow = 'ALL'): Observable<SearchCoverage> {
+    return this.#api.invoke(findIncidentSearchCoverage, { id: incidentId, window }, withEtag());
+  }
+
+  coverageGrid(incidentId: string, window: SearchCoverageWindow = 'ALL', sectorId?: string): Observable<SearchCoverageGrid> {
+    return this.#api.invoke(findIncidentSearchCoverageGrid, { id: incidentId, window, ...(sectorId ? { sectorId } : {}) }, withEtag());
+  }
+
+  /** El jefe de equipo: solo su sector. */
+  myCoverage(incidentId: string, window: SearchCoverageWindow = 'ALL'): Observable<MySearchCoverage> {
+    return this.#api.invoke(findMySearchCoverage, { incidentId, window }, withEtag());
+  }
+
+  coverageSettings(): Observable<SearchCoverageSettings> {
+    return this.#api.invoke(findTenantSearchCoverageSettings, undefined);
+  }
+
+  saveCoverageSettings(body: SearchCoverageSettingsRequestDto): Observable<SearchCoverageSettings> {
+    return this.#api.invoke(updateTenantSearchCoverageSettings, { body });
   }
 
   // ---------- Indicios (contrato 25): el puesto y quien está en terreno ----------

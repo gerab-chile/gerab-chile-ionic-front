@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
+import { SearchCoverageSettings, SearchesApi, SWEEP_TYPES } from 'src/app/shared/searches';
+import { SearchTeamType } from 'src/app/core/api/operations/models';
 import { ResponderPositionsApi, SafetySettings, TrackingSettings, TrackingTest } from 'src/app/shared/responder-positions';
 import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService, ToggleComponent } from 'src/ui';
 
@@ -10,6 +12,9 @@ import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, Input
  *
  * Contrato 58: «Alertas de seguridad» (inmovilidad, salida del sector y SOS), apagadas por defecto hasta la prueba de
  * 2 horas.
+ *
+ * Contrato 59: «Cobertura de las búsquedas»: el ancho que ve una persona al recorrer, por tipo de equipo, y el umbral del
+ * aviso «marcado cubierto con poco recorrido».
  */
 @Component({
   selector: 'app-responder-tracking-admin',
@@ -94,6 +99,27 @@ import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, Input
       </section>
     }
 
+    @if ($coverage(); as coverage) {
+      <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs flex flex-col gap-3 border p-4" aria-labelledby="coverage-settings">
+        <app-section-label id="coverage-settings">Cobertura de las búsquedas</app-section-label>
+        <p class="text-caption text-muted-foreground">Con los recorridos de los voluntarios y de los jefes de equipo, GERAB calcula cuánto se recorrió de cada sector. El ancho es lo que una persona ve a cada lado al recorrer.</p>
+        <div class="grid grid-cols-2 gap-2 @lg:grid-cols-3">
+          @for (item of sweepTypes; track item.type) {
+            <app-field [label]="item.label + ' (m)'" [for]="'sweep-' + item.type" hint="De 5 a 300.">
+              <input app-input mono [id]="'sweep-' + item.type" type="number" inputmode="numeric" min="5" max="300" [value]="$sweep()[item.type]" (input)="setSweep(item.type, $any($event.target).value)" />
+            </app-field>
+          }
+        </div>
+        <app-field label="Aviso si un sector marcado cubierto tiene menos de (%)" for="coverage-mismatch" hint="De 10 a 100. Solo avisa: no cambia el estado del sector.">
+          <input app-input mono id="coverage-mismatch" type="number" inputmode="numeric" min="10" max="100" enterkeyhint="done" [value]="$mismatch()" (input)="$mismatch.set($any($event.target).value)" />
+        </app-field>
+        @if ($coverageError(); as error) {
+          <app-notice variant="warning">{{ error }}</app-notice>
+        }
+        <button app-button type="button" variant="tonal" class="self-start" [loading]="$coverageBusy()" (click)="saveCoverage(coverage)"><app-icon name="save" [size]="20" />Guardar cobertura</button>
+      </section>
+    }
+
     <section class="bg-card border-border rounded-card material:border-0 material:shadow-xs flex flex-col gap-2 border p-4" aria-labelledby="tracking-tests">
       <app-section-label id="tracking-tests">Pruebas de terreno</app-section-label>
       <p class="text-caption text-muted-foreground">Cada voluntario la hace desde su perfil: 2 horas con la pantalla apagada. Un corte es un tramo de más de 2 minutos sin posiciones.</p>
@@ -138,8 +164,17 @@ export class ResponderTrackingAdminComponent {
   protected readonly $safetyBusy = signal(false);
   protected readonly $safetyError = signal<string | null>(null);
 
+  readonly #searches = inject(SearchesApi);
+  protected readonly sweepTypes = SWEEP_TYPES;
+  protected readonly $coverage = signal<SearchCoverageSettings | null>(null);
+  protected readonly $sweep = signal<Record<SearchTeamType, string>>({ FOOT: '20', K9: '60', DRONE: '100', VEHICLE: '30', WATER: '30', OTHER: '20' });
+  protected readonly $mismatch = signal('60');
+  protected readonly $coverageBusy = signal(false);
+  protected readonly $coverageError = signal<string | null>(null);
+
   constructor() {
     this.#load();
+    this.#loadCoverage();
     this.#loadSafety();
     this.more();
   }
@@ -208,6 +243,43 @@ export class ResponderTrackingAdminComponent {
           if (code === 'STALE_SAFETY_SETTINGS') this.#loadSafety();
         },
       });
+  }
+
+  protected setSweep(type: SearchTeamType, value: string) {
+    this.$sweep.update((sweep) => ({ ...sweep, [type]: value }));
+  }
+
+  protected saveCoverage(settings: SearchCoverageSettings) {
+    const sweep = Object.fromEntries(Object.entries(this.$sweep()).map(([type, value]) => [type, Number(value)])) as Record<SearchTeamType, number>;
+    const mismatch = Number(this.$mismatch());
+    if (!Object.values(sweep).every((n) => Number.isInteger(n) && n >= 5 && n <= 300)) return this.$coverageError.set('El ancho va de 5 a 300 metros.');
+    if (!Number.isInteger(mismatch) || mismatch < 10 || mismatch > 100) return this.$coverageError.set('El aviso va de 10 a 100 %.');
+    this.$coverageError.set(null);
+    this.$coverageBusy.set(true);
+    this.#searches
+      .saveCoverageSettings({ sweepMeters: sweep, mismatchPct: mismatch, version: settings.version })
+      .pipe(finalize(() => this.$coverageBusy.set(false)))
+      .subscribe({
+        next: (saved) => {
+          this.#applyCoverage(saved);
+          this.#toast.show('Cobertura guardada. Las búsquedas abiertas se recalculan.', 'success');
+        },
+        error: (error: unknown) => {
+          const code = (error as { error?: { code?: string } })?.error?.code;
+          this.#toast.show(code === 'STALE_COVERAGE_SETTINGS' ? 'Otra persona cambió la cobertura. Se cargó la última.' : 'No se pudo guardar.', 'error');
+          if (code === 'STALE_COVERAGE_SETTINGS') this.#loadCoverage();
+        },
+      });
+  }
+
+  #loadCoverage() {
+    this.#searches.coverageSettings().subscribe({ next: (s) => this.#applyCoverage(s), error: () => this.$coverage.set(null) });
+  }
+
+  #applyCoverage(settings: SearchCoverageSettings) {
+    this.$coverage.set(settings);
+    this.$sweep.set(Object.fromEntries(Object.entries(settings.sweepMeters).map(([type, value]) => [type, String(value)])) as Record<SearchTeamType, string>);
+    this.$mismatch.set(String(settings.mismatchPct));
   }
 
   #loadSafety() {

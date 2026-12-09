@@ -1,11 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, filter, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { DispatchBoardApi, IncidentDetail } from 'src/app/modules/dispatch/data-access/dispatch-board.api';
 import { OfficerApi } from 'src/app/modules/officer/data-access/officer.api';
-import { SearchBoard, SearchesApi, SearchTeamPositions } from 'src/app/shared/searches';
+import { coverageShapes, SearchBoard, SearchCoverage, SearchCoverageGrid, SearchCoverageWindow, SearchesApi, SearchTeamPositions } from 'src/app/shared/searches';
 
 /** Sin conexión en vivo, el tablero se vuelve a pedir cada 15 s (casi siempre 304). */
 const POLL_MS = 15_000;
@@ -29,6 +29,13 @@ export class SearchBoardStore {
   readonly $incident = signal<IncidentDetail | null>(null);
   readonly $error = signal<'NOT_FOUND' | 'OFFLINE' | null>(null);
   readonly $canCommand = computed(() => !!this.$board()?.me.canCommand);
+  /** Contrato 59: la cobertura por sector y su cuadrícula, con el rango elegido («todo» o «últimas 6 horas»). */
+  readonly $window = signal<SearchCoverageWindow>('ALL');
+  readonly $coverage = signal<SearchCoverage | null>(null);
+  readonly $grid = signal<SearchCoverageGrid | null>(null);
+  readonly $coverageShapes = computed(() => coverageShapes(this.$grid()));
+  /** sectorId → su cobertura. */
+  readonly $sectorCoverage = computed(() => new Map((this.$coverage()?.sectors ?? []).map((sector) => [sector.sectorId, sector])));
 
   constructor() {
     const realtime = inject(RealtimeService);
@@ -55,6 +62,34 @@ export class SearchBoardStore {
         takeUntilDestroyed(),
       )
       .subscribe((positions) => this.$positions.set(positions));
+    // Contrato 59: se calcula en el servidor como mucho una vez por minuto y avisa con `search.coverage.updated`.
+    const coverageTicks = realtime.watch({
+      rooms: () => {
+        const id = this.$incidentId();
+        return id ? [`incident:${id}`] : [];
+      },
+      types: ['search.coverage.updated'],
+      pollMs: 60_000,
+    });
+    combineLatest([toObservable(this.$incidentId), toObservable(this.$window)])
+      .pipe(
+        filter((pair): pair is [string, SearchCoverageWindow] => !!pair[0]),
+        switchMap(([id, window]) =>
+          coverageTicks.pipe(
+            switchMap(() =>
+              forkJoin({ coverage: this.#searches.coverage(id, window), grid: this.#searches.coverageGrid(id, window) }).pipe(
+                // Sin permiso o sin señal: queda lo último.
+                catchError(() => EMPTY),
+              ),
+            ),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ coverage, grid }) => {
+        this.$coverage.set(coverage);
+        this.$grid.set(grid);
+      });
     toObservable(this.$incidentId)
       .pipe(
         filter((id): id is string => !!id),

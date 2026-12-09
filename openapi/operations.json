@@ -46333,6 +46333,449 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search/coverage": {
+      "get": {
+        "description": "Contract 59. What was swept of each sector (the tracks of the firefighters of contract 57 and of the team leaders of contract 25, with the sweep width of the type of team) next to the evaluation of the leader, with the passes, the minutes, the teams, the last pass and the warning of difference (mismatch). Computed by the server at most once per minute (pending: queued). window: ALL or LAST_6H. Read it again after search.coverage.updated, with If-None-Match.",
+        "operationId": "findIncidentSearchCoverage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "description": "ALL or the last 6 hours",
+            "schema": {
+              "$ref": "#/components/schemas/SearchCoverageWindow"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCoverageResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "COVERAGE_TOO_LARGE: the sectors do not fit even with cells of 80 m",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Coverage of the sectors",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/coverage/grid": {
+      "get": {
+        "description": "Contract 59. The grid of the search (cells of 10 m, or 20, 40 or 80 if the sectors do not fit in 250,000 cells) with the passes per cell, one byte per cell in base64: 0 not swept (draw it hatched), 1, 2, 3 (3 and more), 255 outside every sector. sectorId: only that sector. With If-None-Match: 304.",
+        "operationId": "findIncidentSearchCoverageGrid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "description": "ALL or the last 6 hours",
+            "schema": {
+              "$ref": "#/components/schemas/SearchCoverageWindow"
+            }
+          },
+          {
+            "name": "sectorId",
+            "required": false,
+            "in": "query",
+            "description": "Only this sector (its rectangle)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCoverageGridResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "COVERAGE_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Heat map of the coverage",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/me/searches/{incidentId}/coverage": {
+      "get": {
+        "description": "Contract 59. The team leader in the field: the coverage and the grid of the sector of its team now, before «Sector terminado». Without the other sectors nor the totals. sector null: its team has no sector. With If-None-Match: 304.",
+        "operationId": "findMySearchCoverage",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "description": "ALL or the last 6 hours",
+            "schema": {
+              "$ref": "#/components/schemas/SearchCoverageWindow"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySearchCoverageResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "COVERAGE_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The coverage of my sector",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/search-coverage": {
+      "get": {
+        "description": "Contract 59. Administración › búsqueda › «Cobertura»: the sweep width per type of team and the threshold of the warning (marked covered with less swept). version 0: never saved (the defaults). Also for those who read the board (the legend).",
+        "operationId": "findTenantSearchCoverageSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCoverageSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Cobertura» of the searches",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      },
+      "put": {
+        "description": "Contract 59. With the version read (409 STALE_COVERAGE_SETTINGS with the current in details.current). With history. The open searches are computed again.",
+        "operationId": "updateTenantSearchCoverageSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchCoverageSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCoverageSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_COVERAGE_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Cobertura»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/incidents/{incidentId}/missing-persons/{id}": {
       "put": {
         "description": "Any emergency accepts records. Idempotent by id: without version it creates it (the same content again: 200); with the version read it replaces it (an omitted field is empty, except sensitive, which is not changed). The log keeps a line without personal data, and incident.updated is published.",
@@ -66961,7 +67404,8 @@
           "wildfire-report.updated",
           "responder-positions.updated",
           "responder-tracking.updated",
-          "responder-alert.updated"
+          "responder-alert.updated",
+          "search.coverage.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -83219,7 +83663,8 @@
           "PERIMETER_STALE",
           "IMMOBILITY_ALERT",
           "LEFT_SECTOR",
-          "SELF_SOS"
+          "SELF_SOS",
+          "SEARCH_COVERAGE_GAP"
         ]
       },
       "ReviewSignalSeverity": {
@@ -105840,6 +106285,504 @@
           "reportIntervalMinutes",
           "clues",
           "demobilization"
+        ]
+      },
+      "SearchCoverageWindow": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "LAST_6H"
+        ]
+      },
+      "SearchSweepMetersResponseDto": {
+        "type": "object",
+        "properties": {
+          "FOOT": {
+            "type": "number",
+            "example": 20
+          },
+          "K9": {
+            "type": "number",
+            "example": 60
+          },
+          "DRONE": {
+            "type": "number",
+            "example": 100
+          },
+          "VEHICLE": {
+            "type": "number",
+            "example": 30
+          },
+          "WATER": {
+            "type": "number",
+            "example": 30
+          },
+          "OTHER": {
+            "type": "number",
+            "example": 20
+          }
+        },
+        "required": [
+          "FOOT",
+          "K9",
+          "DRONE",
+          "VEHICLE",
+          "WATER",
+          "OTHER"
+        ]
+      },
+      "SearchCoverageSettingsValuesResponseDto": {
+        "type": "object",
+        "properties": {
+          "sweepMeters": {
+            "description": "The width a person sees while walking, per type of team (m)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSweepMetersResponseDto"
+              }
+            ]
+          },
+          "mismatchPct": {
+            "type": "number",
+            "example": 60,
+            "description": "Marked covered with less swept than this: the warning"
+          }
+        },
+        "required": [
+          "sweepMeters",
+          "mismatchPct"
+        ]
+      },
+      "SearchCoverageTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "areaM2": {
+            "type": "number",
+            "example": 160000
+          },
+          "coveredM2": {
+            "type": "number",
+            "example": 60000
+          },
+          "pct": {
+            "type": "number",
+            "example": 38
+          }
+        },
+        "required": [
+          "areaM2",
+          "coveredM2",
+          "pct"
+        ]
+      },
+      "SearchCoverageTeamResponseDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Equipo 1"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 42,
+            "description": "Minutes of the team in the sector"
+          }
+        },
+        "required": [
+          "teamId",
+          "name",
+          "minutes"
+        ]
+      },
+      "SearchSectorCoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "A1"
+          },
+          "status": {
+            "description": "The evaluation of the leader (contract 24)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSectorStatus"
+              }
+            ]
+          },
+          "areaM2": {
+            "type": "number",
+            "example": 40000,
+            "description": "The area of its cells (m²)"
+          },
+          "coveredM2": {
+            "type": "number",
+            "example": 24800,
+            "description": "Swept (m²)"
+          },
+          "pct": {
+            "type": "number",
+            "example": 62,
+            "description": "0 to 100 (100 only when all of it)"
+          },
+          "passes": {
+            "type": "number",
+            "example": 1.4,
+            "description": "The average passes of what was swept"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 95,
+            "description": "With somebody in the sector (the union, not the sum per person)"
+          },
+          "lastPassAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchCoverageTeamResponseDto"
+            }
+          },
+          "mismatch": {
+            "type": "boolean",
+            "description": "Marked COVERED or COVERED_LOW_CONFIDENCE with pct under mismatchPct: only a warning"
+          }
+        },
+        "required": [
+          "sectorId",
+          "code",
+          "status",
+          "areaM2",
+          "coveredM2",
+          "pct",
+          "passes",
+          "minutes",
+          "lastPassAt",
+          "teams",
+          "mismatch"
+        ]
+      },
+      "SearchCoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCoverageWindow"
+              }
+            ]
+          },
+          "computedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "null: never computed (the sectors with 0)"
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "A computation is queued (within a minute): «Calculando…»"
+          },
+          "purged": {
+            "type": "boolean",
+            "description": "The tracks were deleted by the retention: only the numbers per sector stay"
+          },
+          "cellMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 10,
+            "description": "10, 20, 40 or 80 m"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SearchCoverageSettingsValuesResponseDto"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SearchCoverageTotalsResponseDto"
+          },
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSectorCoverageResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "window",
+          "computedAt",
+          "pending",
+          "purged",
+          "cellMeters",
+          "settings",
+          "totals",
+          "sectors"
+        ]
+      },
+      "SearchCoverageOriginResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.453
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.775
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "SearchCoverageGridResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCoverageWindow"
+              }
+            ]
+          },
+          "computedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "purged": {
+            "type": "boolean"
+          },
+          "origin": {
+            "nullable": true,
+            "description": "Fixed for the search: the cell (col, row) has its south-west corner col·cellMeters east and row·cellMeters north of it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCoverageOriginResponseDto"
+              }
+            ]
+          },
+          "cellMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 10
+          },
+          "col0": {
+            "type": "number",
+            "example": -3,
+            "description": "The column of the first cell (west)"
+          },
+          "row0": {
+            "type": "number",
+            "example": 0,
+            "description": "The row of the first cell (south)"
+          },
+          "cols": {
+            "type": "number",
+            "example": 40
+          },
+          "rows": {
+            "type": "number",
+            "example": 40
+          },
+          "data": {
+            "type": "string",
+            "nullable": true,
+            "description": "Base64, one byte per cell, row by row from south to north and west to east: 0 not swept, 1, 2, 3 (3 and more) passes, 255 outside every sector (not drawn). null: never computed or purged"
+          }
+        },
+        "required": [
+          "incidentId",
+          "window",
+          "computedAt",
+          "purged",
+          "origin",
+          "cellMeters",
+          "col0",
+          "row0",
+          "cols",
+          "rows",
+          "data"
+        ]
+      },
+      "MySearchCoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCoverageWindow"
+              }
+            ]
+          },
+          "computedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "purged": {
+            "type": "boolean"
+          },
+          "cellMeters": {
+            "type": "number",
+            "nullable": true
+          },
+          "sector": {
+            "nullable": true,
+            "description": "The sector of my team now (null: without a sector)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSectorCoverageResponseDto"
+              }
+            ]
+          },
+          "grid": {
+            "nullable": true,
+            "description": "The grid cut to my sector",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCoverageGridResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "window",
+          "computedAt",
+          "pending",
+          "purged",
+          "cellMeters",
+          "sector",
+          "grid"
+        ]
+      },
+      "SearchCoverageSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "sweepMeters": {
+            "description": "The width a person sees while walking, per type of team (m)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSweepMetersResponseDto"
+              }
+            ]
+          },
+          "mismatchPct": {
+            "type": "number",
+            "example": 60,
+            "description": "Marked covered with less swept than this: the warning"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "0: never saved (the defaults)"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "sweepMeters",
+          "mismatchPct",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "SearchSweepMetersRequestDto": {
+        "type": "object",
+        "properties": {
+          "FOOT": {
+            "type": "number",
+            "example": 20
+          },
+          "K9": {
+            "type": "number",
+            "example": 60
+          },
+          "DRONE": {
+            "type": "number",
+            "example": 100
+          },
+          "VEHICLE": {
+            "type": "number",
+            "example": 30
+          },
+          "WATER": {
+            "type": "number",
+            "example": 30
+          },
+          "OTHER": {
+            "type": "number",
+            "example": 20
+          }
+        },
+        "required": [
+          "FOOT",
+          "K9",
+          "DRONE",
+          "VEHICLE",
+          "WATER",
+          "OTHER"
+        ]
+      },
+      "SearchCoverageSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "sweepMeters": {
+            "description": "5 to 300 m per type of team",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSweepMetersRequestDto"
+              }
+            ]
+          },
+          "mismatchPct": {
+            "type": "number",
+            "example": 60,
+            "description": "10 to 100 %"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0: never saved)"
+          }
+        },
+        "required": [
+          "sweepMeters",
+          "mismatchPct",
+          "version"
         ]
       },
       "MissingPersonRequestDto": {

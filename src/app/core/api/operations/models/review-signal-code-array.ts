@@ -34,5 +34,6 @@ export const REVIEW_SIGNAL_CODE: ReviewSignalCode[] = [
   'PERIMETER_STALE',
   'IMMOBILITY_ALERT',
   'LEFT_SECTOR',
-  'SELF_SOS'
+  'SELF_SOS',
+  'SEARCH_COVERAGE_GAP'
 ];

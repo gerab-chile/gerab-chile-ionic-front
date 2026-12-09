@@ -127,6 +127,10 @@ export type { UpdateTenantBreathingSettings$Params as UpdateTenantBreathingSetti
 export { updateTenantBreathingSettings as updateTenantBreathingSettings } from './fn/tenant-settings/update-tenant-breathing-settings';
 export type { FindTenantBreathingSettingChanges$Params as FindTenantBreathingSettingChanges$Params } from './fn/tenant-settings/find-tenant-breathing-setting-changes';
 export { findTenantBreathingSettingChanges as findTenantBreathingSettingChanges } from './fn/tenant-settings/find-tenant-breathing-setting-changes';
+export type { FindTenantSearchCoverageSettings$Params as FindTenantSearchCoverageSettings$Params } from './fn/tenant-settings/find-tenant-search-coverage-settings';
+export { findTenantSearchCoverageSettings as findTenantSearchCoverageSettings } from './fn/tenant-settings/find-tenant-search-coverage-settings';
+export type { UpdateTenantSearchCoverageSettings$Params as UpdateTenantSearchCoverageSettings$Params } from './fn/tenant-settings/update-tenant-search-coverage-settings';
+export { updateTenantSearchCoverageSettings as updateTenantSearchCoverageSettings } from './fn/tenant-settings/update-tenant-search-coverage-settings';
 export type { FindIncidentCommandBoard$Params as FindIncidentCommandBoard$Params } from './fn/command-board/find-incident-command-board';
 export { findIncidentCommandBoard as findIncidentCommandBoard } from './fn/command-board/find-incident-command-board';
 export type { CreateIncidentCommandRequestStatusChange$Params as CreateIncidentCommandRequestStatusChange$Params } from './fn/command-board/create-incident-command-request-status-change';
@@ -223,6 +227,8 @@ export type { FindAllMySearches$Params as FindAllMySearches$Params } from './fn/
 export { findAllMySearches as findAllMySearches } from './fn/firefighter-app/find-all-my-searches';
 export type { FindMySearch$Params as FindMySearch$Params } from './fn/firefighter-app/find-my-search';
 export { findMySearch as findMySearch } from './fn/firefighter-app/find-my-search';
+export type { FindMySearchCoverage$Params as FindMySearchCoverage$Params } from './fn/firefighter-app/find-my-search-coverage';
+export { findMySearchCoverage as findMySearchCoverage } from './fn/firefighter-app/find-my-search-coverage';
 export type { FindMyCompany$Params as FindMyCompany$Params } from './fn/firefighter-app/find-my-company';
 export { findMyCompany as findMyCompany } from './fn/firefighter-app/find-my-company';
 export type { CreateMyVehicleBoarding$Params as CreateMyVehicleBoarding$Params } from './fn/firefighter-app/create-my-vehicle-boarding';
@@ -389,6 +395,10 @@ export type { CreateIncidentSearchSectorStatusChange$Params as CreateIncidentSea
 export { createIncidentSearchSectorStatusChange as createIncidentSearchSectorStatusChange } from './fn/searches/create-incident-search-sector-status-change';
 export type { UpdateIncidentSearchTeam$Params as UpdateIncidentSearchTeam$Params } from './fn/searches/update-incident-search-team';
 export { updateIncidentSearchTeam as updateIncidentSearchTeam } from './fn/searches/update-incident-search-team';
+export type { FindIncidentSearchCoverage$Params as FindIncidentSearchCoverage$Params } from './fn/searches/find-incident-search-coverage';
+export { findIncidentSearchCoverage as findIncidentSearchCoverage } from './fn/searches/find-incident-search-coverage';
+export type { FindIncidentSearchCoverageGrid$Params as FindIncidentSearchCoverageGrid$Params } from './fn/searches/find-incident-search-coverage-grid';
+export { findIncidentSearchCoverageGrid as findIncidentSearchCoverageGrid } from './fn/searches/find-incident-search-coverage-grid';
 export type { FindAllPositions$Params as FindAllPositions$Params } from './fn/positions/find-all-positions';
 export { findAllPositions as findAllPositions } from './fn/positions/find-all-positions';
 export type { FindPosition$Params as FindPosition$Params } from './fn/positions/find-position';
