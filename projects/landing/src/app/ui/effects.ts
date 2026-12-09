@@ -32,6 +32,38 @@ export function startLandingEffects(doc: Document): () => void {
   /* ---------- Hero: entrada ---------- */
   win.requestAnimationFrame(() => win.setTimeout(() => $('#inicio')?.classList.add('ready'), 60));
 
+  /* ---------- Hero: la frase que se escribe, se borra y se vuelve a escribir ---------- */
+  const typed = $('#hero-typed');
+  if (typed && !reduce) {
+    const phrases = JSON.parse(typed.dataset['phrases'] ?? '[]') as string[];
+    let phrase = 0;
+    let shown = phrases[0]?.length ?? 0;
+    let erasing = true;
+    let timer = 0;
+    const step = () => {
+      const text = phrases[phrase] ?? '';
+      if (erasing) {
+        shown--;
+        if (shown <= 0) {
+          erasing = false;
+          phrase = (phrase + 1) % phrases.length;
+          timer = win.setTimeout(step, 350);
+        } else timer = win.setTimeout(step, 35);
+      } else {
+        shown++;
+        if (shown >= text.length) {
+          erasing = true;
+          // Se queda escrita un rato antes de borrarse.
+          timer = win.setTimeout(step, 2600);
+        } else timer = win.setTimeout(step, 75);
+      }
+      typed.textContent = (phrases[phrase] ?? '').slice(0, Math.max(0, shown));
+    };
+    // La primera ya está escrita (viene del prerender): se lee y después empieza el ciclo.
+    timer = win.setTimeout(step, 3200);
+    cleanups.push(() => win.clearTimeout(timer));
+  }
+
   /* ---------- Reloj de Santiago ---------- */
   const clock = $('#clock');
   const fmt = new Intl.DateTimeFormat('es-CL', {
