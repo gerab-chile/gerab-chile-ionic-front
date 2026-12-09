@@ -24,6 +24,8 @@ import {
   findVehicleLogCloseDraft,
   findVehicleTabletDispatchLog,
   findVehicleTabletFileUrl,
+  createVehicleTabletDamagePhoto,
+  createVehicleTabletDamagePhotoConfirmation,
   findVehicleTabletState,
   updateVehicleTabletDriver,
 } from 'src/app/core/api/operations/functions';
@@ -126,6 +128,14 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
 
   equipmentMovement(input: EquipmentMovementInput): Observable<EquipmentMovement> {
     return this.#withToken((context) => this.#api.invoke(createVehicleTabletEquipmentMovement, { body: input }, context));
+  }
+
+  damagePhoto(damageId: string, file: Readonly<{ contentType: string; sizeBytes: number; name?: string }>): Observable<Readonly<{ fileId: string; uploadUrl: string; uploadHeaders: Readonly<Record<string, string>> }>> {
+    return this.#withToken((context) => this.#api.invoke(createVehicleTabletDamagePhoto, { damageId, body: { ...file } }, context));
+  }
+
+  confirmDamagePhoto(damageId: string, fileId: string): Observable<unknown> {
+    return this.#withToken((context) => this.#api.invoke(createVehicleTabletDamagePhotoConfirmation, { damageId, fileId }, context));
   }
 
   fileUrl(fileId: string): Observable<Readonly<{ url: string; expiresAt: string | null }>> {

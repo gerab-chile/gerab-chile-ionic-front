@@ -67,6 +67,13 @@ import { VehicleLogComponent } from './vehicle-log.component';
           <app-icon name="flag" [size]="20" />
           Tomar el mando (7-0)
         </button>
+        <!-- Contrato 56: el catastro de daños en un incendio forestal. -->
+        @if (wildfire()) {
+          <button app-button type="button" variant="tonal" (click)="damage.emit()">
+            <app-icon name="house" [size]="20" />
+            Registrar daño
+          </button>
+        }
         <button app-button type="button" variant="text" (click)="$openSheet.emit('codes')">Otras claves</button>
       </div>
     </div>
@@ -91,6 +98,9 @@ export class UnitOnSceneComponent {
   readonly $vehiclePosition = input<GeoPoint | null>(null, { alias: 'vehiclePosition' });
   readonly $now = input.required<Date>({ alias: 'now' });
   readonly $openSheet = output<UnitSheetKind>({ alias: 'openSheet' });
+  /** Contrato 56: la emergencia tiene modo forestal (ofrece «Registrar daño»). */
+  readonly wildfire = input(false);
+  readonly damage = output<void>();
   readonly $radio = output<'MARK_LEAVING_SCENE' | 'MARK_IN_STATION'>({ alias: 'radio' });
   /** Bomba: un toque, sin hoja. */
   /** Contrato 21: el carro está conectado y lo deja (la confirmación la pide la pantalla). */

@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, EMPTY, finalize, switchMap, tap } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import { WhoamiService } from 'src/app/core/services/whoami';
+import { AfterFireApi, afterFireErrorText, incidentLabel } from 'src/app/shared/after-fire';
+import { OperationsApi } from 'src/app/core/api/operations';
+import { updateTreasuryMovementIncident } from 'src/app/core/api/operations/functions';
 import { readApiError } from 'src/app/core/utils';
 import { saveFile } from 'src/app/modules/dispatch/data-access/fleet.api';
 import { NoteSheetComponent, NoteSheetRequest, printSheet } from 'src/app/shared/service-record';
@@ -67,6 +71,8 @@ interface Form {
   documentKind: DocumentKind | '';
   documentNumber: string;
   fundId: string;
+  /** Contrato 56: el incendio al que pertenece el gasto (opcional). */
+  incidentId: string;
 }
 
 /**
@@ -179,7 +185,7 @@ interface Form {
                   <td app-td>
                     <span class="flex flex-col">
                       <b>{{ m.description }}</b>
-                      <span class="text-caption text-muted-foreground">{{ m.category.name }}{{ m.counterparty || m.firefighter ? ' · ' + (m.firefighter?.name ?? m.counterparty) : '' }}{{ doc(m) ? ' · ' + doc(m) : '' }}{{ m.fund ? ' · fondo ' + m.fund.name : '' }}</span>
+                      <span class="text-caption text-muted-foreground">{{ m.category.name }}{{ m.counterparty || m.firefighter ? ' · ' + (m.firefighter?.name ?? m.counterparty) : '' }}{{ doc(m) ? ' · ' + doc(m) : '' }}{{ m.fund ? ' · fondo ' + m.fund.name : '' }}{{ m.incident ? ' · incendio N° ' + m.incident.number : '' }}</span>
                       @if (m.voided) {
                         <span class="text-caption text-accent">Anulado: {{ m.voided.reason }}</span>
                       } @else if (!m.file && m.direction === 'OUT') {
@@ -199,6 +205,9 @@ interface Form {
                       }
                       @if ($treasury().canManage && !m.voided) {
                         <button app-icon-button type="button" variant="ghost" icon="receipt" [label]="'Comprobante de ' + m.description" [attr.aria-label]="'Comprobante de ' + m.description" (click)="openReceipt(m)"></button>
+                        @if (m.direction === 'OUT' && $incidentOptions().length) {
+                          <button app-icon-button type="button" variant="ghost" icon="flame" [label]="'Emergencia de ' + m.description" [attr.aria-label]="'Emergencia de ' + m.description" (click)="openIncident(m)"></button>
+                        }
                         @if (m.kind !== 'DUES_PAYMENT') {
                           <button app-icon-button type="button" variant="ghost" icon="ban" [label]="'Anular ' + m.description" [attr.aria-label]="'Anular ' + m.description" (click)="$voiding.set(m)"></button>
                         }
@@ -279,6 +288,16 @@ interface Form {
                 <input app-input mono id="mv-doc-number" maxlength="40" autocomplete="off" enterkeyhint="done" [value]="form.documentNumber" (input)="patch({ documentNumber: $any($event.target).value })" />
               </app-field>
             </div>
+            @if (form.kind === 'OUT' && $incidentOptions().length) {
+              <app-field label="Emergencia (opcional)" for="mv-incident" hint="El gasto sale en el informe del incendio y en la solicitud de reembolso.">
+                <select app-select id="mv-incident" [value]="form.incidentId" (change)="patch({ incidentId: $any($event.target).value })">
+                  <option value="">Ninguna</option>
+                  @for (i of $incidentOptions(); track i.id) {
+                    <option [value]="i.id" [selected]="form.incidentId === i.id">{{ i.label }}</option>
+                  }
+                </select>
+              </app-field>
+            }
             @if (form.kind === 'OUT' && $funds().length) {
               <app-field label="Se rinde con el fondo (opcional)" for="mv-fund" hint="Para rendirlo, necesita comprobante.">
                 <select app-select id="mv-fund" [value]="form.fundId" (change)="patch({ fundId: $any($event.target).value })">
@@ -308,6 +327,22 @@ interface Form {
       <ng-container sheetActions>
         <button app-button type="button" variant="outline" (click)="$form.set(null)">Volver</button>
         <button app-button type="submit" form="movement-form" [loading]="$saving()">Registrar</button>
+      </ng-container>
+    </app-form-sheet>
+
+    <!-- Contrato 56: unir un gasto que ya existe a un incendio, o soltarlo. -->
+    <app-form-sheet [open]="!!$linking()" title="Emergencia del gasto" [description]="$linking()?.description ?? null" (dismiss)="$linking.set(null)">
+      <app-field label="Emergencia" for="mv-link-incident">
+        <select app-select id="mv-link-incident" [value]="$linkIncidentId()" (change)="$linkIncidentId.set($any($event.target).value)">
+          <option value="">Ninguna</option>
+          @for (i of $incidentOptions(); track i.id) {
+            <option [value]="i.id" [selected]="$linkIncidentId() === i.id">{{ i.label }}</option>
+          }
+        </select>
+      </app-field>
+      <ng-container sheetActions>
+        <button app-button variant="outline" type="button" (click)="$linking.set(null)">Cancelar</button>
+        <button app-button type="button" [loading]="$saving()" (click)="saveIncident()">Guardar</button>
       </ng-container>
     </app-form-sheet>
 
@@ -443,8 +478,32 @@ export class MovementsPanelComponent {
   protected readonly $crestUrl = computed(() => this.#whoami.$whoami()?.user.tenantLogoUrl ?? null);
   private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
   readonly #reload = signal(0);
+  readonly #operations = inject(OperationsApi);
+  /** Contrato 56: los incendios forestales de los últimos 6 meses, para «Emergencia (opcional)». */
+  protected readonly $incidentOptions = signal<readonly { id: string; label: string }[]>([]);
+  protected readonly $linking = signal<Movement | null>(null);
+  protected readonly $linkIncidentId = signal('');
+  /** `?incident=` desde «Agregar gasto» del informe del incendio: abre el egreso con la emergencia puesta. */
+  readonly #fromIncident = inject(ActivatedRoute).snapshot.queryParamMap.get('incident');
 
   constructor() {
+    const since = new Date(Date.now() - 183 * 86_400_000).toISOString().slice(0, 10);
+    inject(AfterFireApi)
+      .reports({ from: since })
+      .subscribe({
+        next: (rows) => this.$incidentOptions.set(rows.map((r) => ({ id: r.incidentId, label: `Incendio ${incidentLabel(r.number, r.isDrill)}${r.address ? ' · ' + r.address : ''}` }))),
+        error: () => undefined,
+      });
+    let pending = this.#fromIncident;
+    effect(() => {
+      if (!pending || !this.$accounts().length || !this.$treasury().canManage) return;
+      const incidentId = pending;
+      pending = null;
+      untracked(() => {
+        this.open('OUT');
+        this.patch({ incidentId });
+      });
+    });
     effect(() => {
       const value = this.$withoutFile();
       untracked(() => this.$withoutFileOnly.set(value));
@@ -485,6 +544,28 @@ export class MovementsPanelComponent {
       .subscribe();
   }
 
+  protected openIncident(m: Movement) {
+    this.$linkIncidentId.set(m.incident?.id ?? '');
+    this.$linking.set(m);
+  }
+
+  protected saveIncident() {
+    const m = this.$linking();
+    if (!m || this.$saving()) return;
+    this.$saving.set(true);
+    this.#operations
+      .invoke(updateTreasuryMovementIncident, { id: m.id, body: { incidentId: this.$linkIncidentId() || null } })
+      .pipe(finalize(() => this.$saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.$linking.set(null);
+          this.#toast.show(this.$linkIncidentId() ? 'Gasto unido al incendio.' : 'Gasto separado del incendio.', 'success');
+          this.#reload.update((n) => n + 1);
+        },
+        error: (error: unknown) => this.#toast.show(afterFireErrorText(error), 'error'),
+      });
+  }
+
   protected open(kind: Kind) {
     this.$sheetError.set(null);
     this.$file.set(null);
@@ -502,6 +583,7 @@ export class MovementsPanelComponent {
       documentKind: kind === 'OUT' ? 'RECEIPT' : '',
       documentNumber: '',
       fundId: '',
+      incidentId: '',
     });
     this.#loadTargets();
     setTimeout(() => document.getElementById('mv-amount')?.focus(), 50);
@@ -562,6 +644,7 @@ export class MovementsPanelComponent {
               documentNumber: form.documentNumber.trim() || null,
               fileId,
               fundId: form.fundId || null,
+              incidentId: form.incidentId || null,
             })
             .subscribe({ next: resolve, error: reject }),
         );

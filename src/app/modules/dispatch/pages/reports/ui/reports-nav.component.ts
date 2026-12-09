@@ -36,6 +36,8 @@ export class ReportsNavComponent {
       ...(permissions.has('reports:see') ? [{ label: 'Tiempos y emergencias', icon: 'clock', route: '/dispatch/reports', exact: true }] : []),
       { label: 'Revisiones', icon: 'clipboard-check', route: '/dispatch/reports/reviews', exact: false },
       { label: 'Tareas de mejora', icon: 'list-checks', route: '/dispatch/reports/tasks', exact: true },
+      // Contrato 56: los informes de los incendios forestales.
+      { label: 'Incendios forestales', icon: 'flame', route: '/dispatch/reports/wildfires', exact: false },
     ];
   });
 }

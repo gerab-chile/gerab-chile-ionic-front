@@ -5,6 +5,7 @@ import { MovementDirection } from '../models/movement-direction';
 import { TreasuryAccountRefResponseDto } from '../models/treasury-account-ref-response-dto';
 import { TreasuryDocumentKind } from '../models/treasury-document-kind';
 import { TreasuryFileResponseDto } from '../models/treasury-file-response-dto';
+import { TreasuryIncidentRefResponseDto } from '../models/treasury-incident-ref-response-dto';
 import { TreasuryMovementKind } from '../models/treasury-movement-kind';
 import { TreasuryRefNameResponseDto } from '../models/treasury-ref-name-response-dto';
 import { TreasuryVoidResponseDto } from '../models/treasury-void-response-dto';
@@ -33,6 +34,11 @@ export interface TreasuryMovementResponseDto {
   firefighter: TreasuryRefNameResponseDto | null;
   fund: TreasuryRefNameResponseDto | null;
   id: string;
+
+  /**
+   * Contract 56: the emergency of the expense
+   */
+  incident: TreasuryIncidentRefResponseDto | null;
   kind: TreasuryMovementKind;
   occurredOn: string;
 

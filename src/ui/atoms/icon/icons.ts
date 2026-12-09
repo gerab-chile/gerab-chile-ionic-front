@@ -1,4 +1,8 @@
 import {
+  LucidePause,
+  LucideLoader,
+  LucideSchool,
+  LucideStethoscope,
   LucideCloudOff,
   LucideSatellite,
   LucideUtensils,
@@ -149,6 +153,10 @@ import {
   LucideCoffee,
   LucideGraduationCap,
   LucideListChecks,
+  LucideHeartOff,
+  LucideFootprints,
+  LucideMapPinCheck,
+  LucideMinimize2,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -162,6 +170,10 @@ export function provideAppIcons() {
   return [
     provideLucideConfig({ strokeWidth: 1.8 }),
     provideLucideIcons(
+      LucidePause,
+      LucideLoader,
+      LucideSchool,
+      LucideStethoscope,
       LucideCloudOff,
       LucideSatellite,
       LucideRoute,
@@ -314,6 +326,11 @@ export function provideAppIcons() {
       LucideCalendarDays,
       LucideHandHelping,
       LucideUserMinus,
+      // Contrato 60: primer respondedor (sin DEA cerca, «Voy», «Llegué» y «Ocultar»).
+      LucideHeartOff,
+      LucideFootprints,
+      LucideMapPinCheck,
+      LucideMinimize2,
     ),
   ];
 }

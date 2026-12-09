@@ -114,6 +114,11 @@
 </section>
 
 <!-- Seguridad -->
+<!-- T-112 · contrato 57: la ubicación en emergencias y la prueba de 2 horas con la pantalla apagada. -->
+<app-my-tracking-settings />
+<!-- T-069 · contrato 60: aceptar los avisos de primer respondedor. -->
+<app-my-first-responder />
+
 <section id="change-password" class="bg-card border-border rounded-card flex scroll-mt-4 flex-col gap-4 border p-4 material:border-0 material:shadow-xs" aria-labelledby="security-title">
   <app-section-label id="security-title">Cambiar contraseña</app-section-label>
   <form class="flex flex-col gap-4" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>

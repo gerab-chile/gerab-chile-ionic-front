@@ -137,6 +137,7 @@
       [areas]="$areas()"
       [draft]="$draft()"
       [tracks]="$tracks()"
+      [shapes]="$showCoverage() ? store.$coverageShapes() : []"
       [pickable]="$mode() !== 'idle'"
       (pick)="picked($event)"
       (markerClick)="markerClicked($event)"
@@ -159,6 +160,8 @@
         Bajar recorridos (GPX)
       </button>
     </div>
+    <!-- Contrato 59: cuánto se recorrió de cada sector y el mapa de calor. -->
+    <app-search-coverage [coverage]="store.$coverage()" [(showMap)]="$showCoverage" [window]="store.$window()" (windowChange)="store.$window.set($event)" (open)="openSector($event)" />
   } @else if (!store.$error()) {
     <div class="flex flex-1 flex-col gap-4" role="status">
       <span class="sr-only">Cargando la búsqueda…</span>

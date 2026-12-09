@@ -10,7 +10,7 @@ import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, Missi
 import { ButtonComponent, CentralHeaderComponent, ChipComponent, ConfirmService, DrillBannerComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, MapContextLevel, MapMarker, MapPoint, MapTrack, NoticeComponent, SKELETONS, ToastService, TplOps3colComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
 
 type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding';
 type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | null;
@@ -45,6 +45,7 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
     NoticeComponent,
     SearchPersonnelComponent,
     SearchTeamsComponent,
+    SearchCoverageComponent,
     SectorSheetComponent,
     TeamSheetComponent,
     TplOps3colComponent,
@@ -144,7 +145,16 @@ export class SearchBoardComponent {
     return `${incident.isDrill ? 'Simulacro S-' : 'Emergencia '}${incident.number} · ${incident.address.label ?? 'Punto en el mapa'}${commander}`;
   });
 
-  protected readonly $areas = computed(() => toMapAreas(this.store.$board()?.sectors ?? [], this.$sector()?.id ?? null));
+  /** Contrato 59: el mapa de calor de la cobertura, encendido por defecto. */
+  protected readonly $showCoverage = signal(true);
+  /** Los sectores con su porcentaje recorrido en la etiqueta («A1 · Cubierto · 62 %»). */
+  protected readonly $areas = computed(() => {
+    const coverage = this.store.$sectorCoverage();
+    return toMapAreas(this.store.$board()?.sectors ?? [], this.$sector()?.id ?? null).map((area) => {
+      const sector = coverage.get(area.id);
+      return sector && this.store.$coverage()?.computedAt ? { ...area, label: `${area.label} · ${sector.pct} %` } : area;
+    });
+  });
   protected readonly $counts = computed(() => {
     const sectors = this.store.$board()?.sectors ?? [];
     return this.statuses.map((status) => ({ status, count: sectors.filter((sector) => sector.status === status).length })).filter((item) => item.count);

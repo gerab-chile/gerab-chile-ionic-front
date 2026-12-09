@@ -2,6 +2,7 @@ import { OfficerBoardComponent } from './pages/board/officer-board.component';
 import { OfficerPersonnelComponent } from './pages/personnel/officer-personnel.component';
 import { OfficerLogisticsComponent } from './pages/logistics/officer-logistics.component';
 import { OfficerReviewComponent } from './pages/review/officer-review.component';
+import { OfficerAfterFireComponent } from './pages/after-fire/officer-after-fire.component';
 import { Routes } from '@angular/router';
 import { tenantGuard } from 'src/app/core';
 import { OfficerFieldReportComponent } from './pages/field-report/officer-field-report.component';
@@ -28,6 +29,8 @@ const routes: Routes = [
       { path: ':incidentId/logistics', component: OfficerLogisticsComponent },
       // Revisión post-emergencia (T-071, contrato 39).
       { path: ':incidentId/review', component: OfficerReviewComponent },
+      // Después del incendio (T-138, contrato 56): daños, informe con costos y salud.
+      { path: ':incidentId/after-fire', component: OfficerAfterFireComponent },
       { path: '**', redirectTo: '/home' },
     ],
   },

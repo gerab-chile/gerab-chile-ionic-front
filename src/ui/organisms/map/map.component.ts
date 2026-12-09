@@ -41,6 +41,8 @@ export type MapShape = Readonly<{
   dashed?: boolean;
   hatch?: boolean;
   selected?: boolean;
+  /** Un área sin borde (las celdas del mapa de calor de una búsqueda, contrato 59). */
+  noOutline?: boolean;
 }>;
 
 const HYDRANT_SOURCE = 'gerab-hydrants';
@@ -502,7 +504,7 @@ export class MapComponent {
   async #applyShapes(map: MaplibreMap, shapes: readonly MapShape[]) {
     const features: GeoJSON.Feature[] = [];
     for (const shape of shapes) {
-      const properties = { id: shape.id, tone: shape.tone, hatch: !!shape.hatch, dashed: !!shape.dashed, selected: !!shape.selected };
+      const properties = { id: shape.id, tone: shape.tone, hatch: !!shape.hatch, dashed: !!shape.dashed, selected: !!shape.selected, noOutline: !!shape.noOutline };
       const geometry = shape.geometry;
       let anchor: [number, number];
       if (geometry.type === 'Point') {
@@ -538,7 +540,7 @@ export class MapComponent {
     this.#hatchImage(map, color('foreground'));
     const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string;
     const isPolygon = ['==', ['geometry-type'], 'Polygon'];
-    const isLine = ['!=', ['geometry-type'], 'Point'];
+    const isLine = ['all', ['!=', ['geometry-type'], 'Point'], ['!', ['get', 'noOutline']]];
     map.addSource(SHAPE_SOURCE, { type: 'geojson', data });
     map.addLayer({ id: `${SHAPE_SOURCE}-fill`, type: 'fill', source: SHAPE_SOURCE, filter: isPolygon as never, paint: { 'fill-color': toneColor, 'fill-opacity': ['case', ['get', 'selected'], 0.4, 0.22] } });
     map.addLayer({ id: `${SHAPE_SOURCE}-hatch`, type: 'fill', source: SHAPE_SOURCE, filter: ['all', isPolygon, ['get', 'hatch']] as never, paint: { 'fill-pattern': 'gerab-hatch', 'fill-opacity': 0.45 } });

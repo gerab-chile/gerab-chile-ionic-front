@@ -24,8 +24,8 @@ type Phase = Readonly<{
           <span [class]="ui.eyebrowDark" data-reveal>Hoja de ruta</span>
           <h2 id="road-title" [class]="ui.h2" data-split>En qué va el proyecto.</h2>
           <p [class]="ui.leadDark" data-reveal style="--d: 0.1s">
-            GERAB se construye por fases. La base y casi todo el núcleo operativo ya están hechos; lo que sigue es el
-            piloto con un cuerpo real.
+            GERAB se construye por fases. La base, casi todo el núcleo operativo y la mayor parte de los diferenciadores
+            ya están hechos; lo que sigue es el piloto con un cuerpo real.
           </p>
         </div>
         <div class="grid gap-4">
@@ -38,7 +38,7 @@ type Phase = Readonly<{
             [style.--d]="i * 0.08 + 's'">
             <div class="min-w-0 flex-1 lg:w-52 lg:flex-none">
               <span class="text-micro text-alarm font-mono tracking-wider">{{ phase.tag }}</span>
-              <h3 class="font-display mt-1 text-4xl font-bold leading-none">{{ phase.title }}</h3>
+              <h3 class="font-display mt-1 text-3xl font-bold leading-none sm:text-4xl">{{ phase.title }}</h3>
             </div>
             <div class="order-last basis-full lg:order-none lg:flex-1 lg:basis-0">
               <p class="text-body text-night-muted">{{ phase.text }}</p>
@@ -70,7 +70,7 @@ type Phase = Readonly<{
           </article>
           }
         </div>
-        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 2 de diciembre de 2026.</p>
+        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 9 de diciembre de 2026.</p>
       </div>
     </section>
   `,
@@ -82,9 +82,9 @@ export class Roadmap {
       tag: 'FASE 0',
       title: 'Base',
       text: 'Plataforma, aislamiento por cuerpo, cargos con alcance y archivos seguros.',
-      done: 27,
+      done: 28,
       total: 28,
-      pct: 96,
+      pct: 100,
       items: [
         ['App en Android, iOS y web', true],
         ['Cada cuerpo aislado', true],
@@ -111,27 +111,29 @@ export class Roadmap {
       tag: 'FASE 2',
       title: 'Diferenciadores',
       text: 'Seguridad del bombero, mapa táctico, central inteligente y red entre cuerpos.',
-      done: 14,
+      done: 24,
       total: 29,
-      pct: 48,
+      pct: 83,
       items: [
         ['Control de personal y ERA', true],
         ['MAYDAY', true],
+        ['Modo forestal', true],
+        ['Ubicación y SOS del voluntario', true],
+        ['Primer respondedor con DEA', true],
         ['Bitácora desde la radio con IA', false],
-        ['Tarjeta de ataque', true],
       ],
     },
     {
       tag: 'FASE 3',
       title: 'Administración e inteligencia',
       text: 'Directorio, informes para el municipio, predicción y equipos conectados al cuartel.',
-      done: 7,
+      done: 9,
       total: 22,
-      pct: 32,
+      pct: 41,
       items: [
         ['Citaciones y actas', true],
         ['Informe municipal', false],
-        ['Focos de calor', false],
+        ['Focos de calor', true],
         ['Cuartel conectado', false],
       ],
     },

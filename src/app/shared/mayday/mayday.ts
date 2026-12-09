@@ -87,7 +87,11 @@ export function maydayTitle(mayday: Mayday): string {
 /** «Acceso A, 2º piso · equipo de rescate: Q-1». */
 export function maydayDetail(mayday: Mayday): string | null {
   const where = maydayWhere(mayday);
-  const parts = [where ? where[0]!.toUpperCase() + where.slice(1) : null, mayday.rescue.length ? `equipo de rescate: ${mayday.rescue.map((item) => item.vehicleCode).join(', ')}` : 'sin equipo de rescate enviado'];
+  const parts = [
+    // Contrato 58: el SOS del propio voluntario.
+    mayday.source === 'SELF' ? 'Desde su celular' : null,
+    where ? where[0]!.toUpperCase() + where.slice(1) : null,
+    mayday.rescue.length ? `equipo de rescate: ${mayday.rescue.map((item) => item.vehicleCode).join(', ')}` : 'sin equipo de rescate enviado'];
   return parts.filter(Boolean).join(' · ') || null;
 }
 

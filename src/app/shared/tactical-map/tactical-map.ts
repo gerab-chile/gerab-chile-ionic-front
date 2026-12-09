@@ -78,7 +78,7 @@ export function markFields(draft: TacticalMarkDraft) {
 }
 
 /** Las capas que se encienden y apagan (decisión del front, sección «Lo que hará el front»). */
-export type TacticalLayer = 'UNITS' | 'HYDRANTS' | 'AEDS' | 'SIDES' | 'ACCESS' | 'PEOPLE' | 'WATER' | 'FIRE' | 'NOTES' | 'WIND' | 'SAFETY' | 'EVACUATION' | 'AIR' | 'INTERFACE';
+export type TacticalLayer = 'UNITS' | 'HYDRANTS' | 'AEDS' | 'SIDES' | 'ACCESS' | 'PEOPLE' | 'WATER' | 'FIRE' | 'NOTES' | 'WIND' | 'SAFETY' | 'EVACUATION' | 'AIR' | 'INTERFACE' | 'DAMAGES' | 'RESPONDERS';
 
 export const TACTICAL_LAYERS: readonly Readonly<{ key: TacticalLayer; label: string }>[] = [
   { key: 'UNITS', label: 'Unidades' },
@@ -93,6 +93,10 @@ export const TACTICAL_LAYERS: readonly Readonly<{ key: TacticalLayer; label: str
   { key: 'WIND', label: 'Viento' },
   // Contrato 55: la zona de interfaz y su pre-plan, de solo lectura (solo se ofrece si la emergencia tiene una cerca).
   { key: 'INTERFACE', label: 'Interfaz' },
+  // Contrato 56: el catastro de daños (solo se ofrece si la emergencia tiene alguno).
+  { key: 'DAMAGES', label: 'Daños' },
+  // Contrato 57: los voluntarios que comparten su ubicación, con su rastro (solo si hay alguno).
+  { key: 'RESPONDERS', label: 'Voluntarios' },
 ];
 
 /** Las capas del modo forestal (contrato 52): solo se ofrecen con el modo activo. */

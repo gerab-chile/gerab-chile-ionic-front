@@ -164,6 +164,10 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
                   </span>
                 </div>
                 <span class="text-body text-muted-foreground">{{ role(row.person) }}</span>
+                <!-- Contrato 57: la última posición que mandó su celular. -->
+                @if ($lastSeen()[row.person.firefighterId]; as seen) {
+                  <span class="text-caption text-muted-foreground inline-flex items-center gap-1"><app-icon name="map-pin" [size]="14" />{{ seen }}</span>
+                }
                 @if (row.entry && row.calc; as calc) {
                   <div class="flex items-center gap-3">
                     <app-icon name="gauge" [size]="18" class="text-muted-foreground" />
@@ -335,6 +339,8 @@ const ACCESSES = ['Acceso A', 'Acceso B', 'Acceso C', 'Acceso D'];
 export class PersonnelBoardComponent {
   readonly $personnel = input.required<Personnel>({ alias: 'personnel' });
   readonly $now = input.required<Date>({ alias: 'now' });
+  /** Contrato 57: firefighterId → «Ubicación: en vivo · hace 20 s». */
+  readonly $lastSeen = input<Readonly<Record<string, string>>>({}, { alias: 'lastSeen' });
   /** La tarea de cada carro por `dispatchId`. */
   readonly $tasks = input<Readonly<Record<string, PersonnelUnitTask>>>({}, { alias: 'tasks' });
   readonly $canAccount = input(false, { alias: 'canAccount' });

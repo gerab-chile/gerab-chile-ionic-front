@@ -7,6 +7,8 @@ import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { FieldNoteSheetComponent, toAttackCard } from 'src/app/shared/premises';
 import { InterfaceZonesCardComponent } from 'src/app/shared/wildfire-prealert';
+import { WildfireApi } from 'src/app/shared/wildfire';
+import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
 import { FilesService } from 'src/app/core/services/files';
 import { AED_STATUS_LABELS, AedsApi, AedStatusReport, AedStatusSheetComponent, AedStatusView } from 'src/app/shared/aeds';
 import { HYDRANT_STATUS_LABELS, HydrantsApi, HydrantStatusReport, HydrantStatusSheetComponent, HydrantStatusView } from 'src/app/shared/hydrants';
@@ -30,6 +32,7 @@ import { OfficerNote, OfficerNoteSheetComponent } from '../../ui/officer-note-sh
 import { OfficerTasksComponent } from '../../ui/officer-tasks.component';
 import { OfficerTypeSheetComponent, TypeChoice } from '../../ui/officer-type-sheet.component';
 import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
+import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
 import { CommandBoardStore } from 'src/app/shared/command-board';
 import { PersonnelStore } from 'src/app/shared/personnel';
 
@@ -47,7 +50,7 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [InterfaceZonesCardComponent, 
+  imports: [TrackingBannerComponent, InterfaceZonesCardComponent, 
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,
@@ -66,6 +69,7 @@ const REJECTION_TEXT: Record<string, string> = {
     NoticeComponent,
     OfficerIncidentHeaderComponent,
     OfficerMaydayComponent,
+    IncidentFirstRespondersComponent,
     OfficerNoteSheetComponent,
     OfficerTasksComponent,
     OfficerTypeSheetComponent,
@@ -221,8 +225,16 @@ export class OfficerPanelComponent {
     return this.outbox.$events().filter((item) => item.incidentId === id).length + this.outbox.$fields().filter((field) => field.incidentId === id).length + this.outbox.$photos().filter((photo) => photo.incidentId === id).length;
   });
 
+  /** Contrato 56: «Después del incendio» solo en emergencias con modo forestal (se pregunta una vez al abrir). */
+  readonly #wildfireApi = inject(WildfireApi);
+  protected readonly $wildfire = signal(false);
+
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
+    effect(() => {
+      const id = this.incidentId();
+      this.#wildfireApi.get(id).subscribe({ next: (w) => this.$wildfire.set(w.mode.active), error: () => this.$wildfire.set(false) });
+    });
     const personnel = inject(PersonnelStore);
     const board = inject(CommandBoardStore);
     effect(() => personnel.connect(this.incidentId()));
