@@ -92,7 +92,11 @@ export class Modules {
     { value: 1, unit: 'toque', text: 'para salir a una emergencia, en el celular o en la tablet.' },
     { value: 20, unit: 's', text: 'para el SMS de respaldo si el voluntario no confirma la alarma.' },
     { value: 150, unit: 'm', text: 'radio para avisar de un llamado duplicado en la última hora.' },
-    { value: 16, unit: 'módulos', text: 'de la configuración del cuerpo al parte, la hoja de servicios y la tesorería.' },
+    {
+      value: 16,
+      unit: 'módulos',
+      text: 'de la configuración del cuerpo al parte, los incendios forestales y la tesorería.',
+    },
   ];
   /** Íconos de trazo (Lucide), como trazados SVG. */
   protected readonly modules: readonly Module[] = [
@@ -164,8 +168,49 @@ export class Modules {
       code: 'M10',
       name: 'Búsqueda',
       title: 'Búsqueda de personas',
-      text: 'Reportes de un toque, indicios con foto y GPS, y desmovilización segura de los equipos.',
+      text: 'Reportes de un toque, indicios con foto y GPS, cobertura por sector con mapa de calor y desmovilización segura de los equipos.',
       icon: ['M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0', 'm21 21-4.3-4.3'],
+    },
+    {
+      code: 'M3 · M7',
+      name: 'Forestal',
+      wide: true,
+      title: 'Incendios forestales',
+      text: 'Modo forestal con perímetro y evacuación, prealerta por la regla 30-30-30 y focos satelitales cerca de la interfaz, y después del incendio el catastro de daños, la salud de la dotación y el informe con costos.',
+      icon: [
+        'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z',
+      ],
+    },
+    {
+      code: 'M4 · M7',
+      name: 'Seguridad',
+      title: 'Seguridad del voluntario',
+      text: 'Su posición y su rastro en el mapa del mando durante la emergencia, «¿Estás bien?» si no se mueve, aviso si sale de su sector y SOS que declara el MAYDAY.',
+      icon: [
+        'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
+        'M12 8v4M12 16h.01',
+      ],
+    },
+    {
+      code: 'M4',
+      name: 'Primer respondedor',
+      title: 'Primer respondedor con DEA',
+      text: 'En un paro, avisa a los voluntarios habilitados que están cerca con el desfibrilador en su camino. Nadie comparte dónde está hasta que dice «Voy».',
+      icon: [
+        'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+        'M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27',
+      ],
+    },
+    {
+      code: 'M3 · M7',
+      name: 'Fuerza de tarea',
+      title: 'Relevos y logística',
+      text: 'Sectores con su jefe, relevos y apoyos de otros cuerpos, y la logística de agua, alimentación, combustible y donaciones con su responsable.',
+      icon: [
+        'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+        'M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
+        'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+      ],
     },
   ];
 }
