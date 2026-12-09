@@ -64,6 +64,10 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Mando en la emergencia', icon: 'shield', route: '/admin/command', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Fuentes de agua permanentes y alertas del modo forestal (contrato 52).
     { label: 'Modo forestal', icon: 'flame', route: '/admin/wildfire', permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
+    // La ubicación de los voluntarios en emergencias y las pruebas de terreno (contrato 57).
+    { label: 'Ubicación de los voluntarios', icon: 'locate-fixed', route: '/admin/responder-tracking', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    // Primer respondedor cercano con DEA (contrato 60).
+    { label: 'Primeros respondedores', icon: 'heart-pulse', route: '/admin/first-responder', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Zonas de interfaz con su pre-plan (contrato 55).
     { label: 'Zonas de interfaz', icon: 'house', route: '/admin/interface-zones', permission: INTERFACE_ZONES_ACCESS },
     // Desfibriladores (contrato 31): también para quien solo los carga, con aeds:manage.

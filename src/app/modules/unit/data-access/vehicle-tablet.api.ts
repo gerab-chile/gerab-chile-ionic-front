@@ -63,6 +63,9 @@ export abstract class VehicleTabletApi {
    */
   /** `GET /vehicle-tablet/files/{fileId}/url` (contrato 30): solo planos de la tarjeta de su emergencia; 404 si no. */
   abstract fileUrl(fileId: string): Observable<Readonly<{ url: string; expiresAt: string | null }>>;
+  /** Contrato 56: la foto de un daño, cuando vuelve la señal (el daño ya llegó por la cola). */
+  abstract damagePhoto(damageId: string, file: Readonly<{ contentType: string; sizeBytes: number; name?: string }>): Observable<Readonly<{ fileId: string; uploadUrl: string; uploadHeaders: Readonly<Record<string, string>> }>>;
+  abstract confirmDamagePhoto(damageId: string, fileId: string): Observable<unknown>;
   abstract hydrants(etag: string | null): Observable<Readonly<{ etag: string | null; hydrants: readonly Hydrant[] }> | null>;
 
   /** `GET /vehicle-tablet/aeds` con `If-None-Match` (contrato 31): `null` si no cambió nada (304). */

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
+import { ResponderTrackingService } from 'src/app/shared/responder-positions';
 import { OperationsApi } from 'src/app/core/api/operations';
 import {
   createAlertReceipt,
@@ -18,6 +19,7 @@ import { AlertAnswer, AlertResponse, Availability, AvailabilityInput, MyAlert } 
 @Injectable({ providedIn: 'root' })
 export class FirefighterAlertApi {
   readonly #api = inject(OperationsApi);
+  readonly #tracking = inject(ResponderTrackingService);
 
   /** Alarmas de emergencias abiertas y preavisos vigentes. */
   activeAlerts(): Observable<MyAlert[]> {
@@ -48,7 +50,8 @@ export class FirefighterAlertApi {
 
   /** 201, o 200 si se repite el mismo id. Cambiar de opinión es otro id. */
   respond(alertId: string, id: string, response: AlertResponse): Observable<AlertAnswer> {
-    return this.#api.invoke(createMyAlertResponse, { alertId, body: { id, response, respondedAt: new Date().toISOString() } });
+    // Contrato 57: «Voy al lugar» abre la sesión de ubicación y otra respuesta la cierra; se vuelve a preguntar.
+    return this.#api.invoke(createMyAlertResponse, { alertId, body: { id, response, respondedAt: new Date().toISOString() } }).pipe(tap(() => void this.#tracking.refresh()));
   }
 
   availability(): Observable<Availability> {

@@ -19,6 +19,10 @@ import { fieldTime,
   reportDueLabel,
   SearchCheckInOutbox,
   SearchesApi,
+  coverageShapes,
+  coverageStatusText,
+  MySearchCoverage,
+  sectorCoverageDetail,
   searchErrorText,
   SearchSectorStatus,
   SECTOR_STATUS_LABELS,
@@ -127,6 +131,16 @@ const POLL_MS = 30_000;
       @if (search.me.isTeamLeader && $sector(); as sector) {
         <section class="flex flex-col gap-2" aria-labelledby="leader-actions">
           <h2 id="leader-actions"><app-section-label>Mi sector · {{ sector.code }}</app-section-label></h2>
+          <!-- Contrato 59: cuánto se recorrió de su sector antes de marcarlo terminado. -->
+          @if ($coverage(); as coverage) {
+            @if (coverage.sector; as mine) {
+              <p class="text-body-lg font-bold">{{ mine.pct }} % recorrido</p>
+              <p class="text-caption text-muted-foreground">{{ coverageDetail(mine) }} · {{ coverageStatus(coverage) }}</p>
+              @if (mine.pct < 100 && !coverage.purged) {
+                <p class="text-caption text-muted-foreground">En el mapa, lo sin recorrer va con trama.</p>
+              }
+            }
+          }
           @if (sector.status !== 'SEARCHING') {
             <button app-button type="button" size="lg" [loading]="$sending() === 'SEARCHING'" (click)="sectorStatus('SEARCHING')">
               <app-icon name="play" [size]="20" />
@@ -147,7 +161,8 @@ const POLL_MS = 30_000;
         [center]="search.commandPost?.location ?? defaultCenter"
         [zoom]="15"
         [markers]="$markers()"
-        [areas]="$areas()" />
+        [areas]="$areas()"
+        [shapes]="$coverageShapes()" />
 
       @if (!search.me.checkedOutAt && $findingPersons().length) {
         <button app-button type="button" size="xl" variant="alarm" (click)="$findingOpen.set(true)">
@@ -198,6 +213,11 @@ const POLL_MS = 30_000;
 })
 export class MySearchComponent {
   readonly #api = inject(SearchesApi);
+  /** Contrato 59: la cobertura de su sector, solo si es jefe de equipo. */
+  protected readonly $coverage = signal<MySearchCoverage | null>(null);
+  protected readonly $coverageShapes = computed(() => coverageShapes(this.$coverage()?.grid ?? null));
+  protected readonly coverageDetail = sectorCoverageDetail;
+  protected readonly coverageStatus = coverageStatusText;
   readonly #toast = inject(ToastService);
   readonly #confirm = inject(ConfirmService);
   readonly #qr = inject(QrActionsService);
@@ -309,6 +329,19 @@ export class MySearchComponent {
         this.$lastReportAt.set(null);
       });
     });
+    const coverageTicks = realtime.watch({ rooms: () => [`incident:${this.incidentId()}`], types: ['search.coverage.updated'], pollMs: 60_000 });
+    toObservable(computed(() => (this.$search()?.me.isTeamLeader && !this.$search()?.me.checkedOutAt ? this.incidentId() : null)))
+      .pipe(
+        switchMap((id) => {
+          if (!id) {
+            this.$coverage.set(null);
+            return EMPTY;
+          }
+          return coverageTicks.pipe(switchMap(() => this.#api.myCoverage(id).pipe(catchError(() => EMPTY))));
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((coverage) => this.$coverage.set(coverage));
     const clockTimer = setInterval(() => this.$now.set(new Date()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(clockTimer));
   }

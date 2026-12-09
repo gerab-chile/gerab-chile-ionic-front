@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { OfficerMaydayComponent } from 'src/app/modules/officer/ui/officer-mayday.component';
+import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
 import { commandModeLabel, commanderTitle } from 'src/app/shared/command';
 import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, boardPeople, CommandBoardComponent, CommandBoardStore, PendingBoardEvent, taskText, BoardView } from 'src/app/shared/command-board';
 import {
@@ -79,6 +80,7 @@ const INACTIVE_MS = 30 * 60_000;
     IconComponent,
     NoticeComponent,
     OfficerMaydayComponent,
+    IncidentFirstRespondersComponent,
     PersonnelBoardComponent,
     PersonnelSummaryComponent,
     TacticalMapComponent,
@@ -130,7 +132,9 @@ const INACTIVE_MS = 30 * 60_000;
         </ng-container>
       </app-unit-header>
 
-      <app-officer-mayday [incidentId]="incidentId()" />
+      <app-officer-mayday [incidentId]="incidentId()" [alerts]="true" [canLocate]="false" />
+      <!-- Contrato 60: primeros respondedores. -->
+      <app-incident-first-responders [incidentId]="incidentId()" [editable]="$open()" />
 
       @if (wildfire.$pending()[0]; as alert) {
         <app-notice variant="critical" icon="triangle-alert" title="Alerta forestal">
@@ -356,6 +360,11 @@ export class CommandHomeComponent {
     return panel?.commander ? { label: `${title}: ${panel.commander.name}`, variant: 'neutral' as const } : { label: 'Sin nadie a cargo', variant: 'warning' as const };
   });
   protected readonly $editable = computed(() => this.panel.$isCommander() && !this.board.$board()?.frozen);
+  /** La emergencia sigue activa: se puede avisar a primeros respondedores. */
+  protected readonly $open = computed(() => {
+    const status = this.panel.$panel()?.incident.status;
+    return status !== 'CLOSED' && status !== 'OPERATIONALLY_CLOSED';
+  });
   protected readonly $hasMayday = computed(() => !!this.panel.$panel()?.maydays?.some((mayday) => mayday.status === 'ACTIVE'));
 
   /** Lo del tablero que se marcó en la tablet y todavía no llega (o llegó y el tablero aún no lo trae). */

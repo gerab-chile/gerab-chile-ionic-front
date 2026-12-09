@@ -1,6 +1,7 @@
+import { Router } from '@angular/router';
 import { CentralContingencyComponent } from './contingency/central-contingency.component';
 import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { filter, finalize, forkJoin, map, Observable, of } from 'rxjs';
@@ -106,6 +107,8 @@ import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { MaydayBannerComponent } from 'src/ui';
+import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
+import { ResponderAlert, ResponderAlertsComponent, ResponderAlertsStore, ResponderPositionsStore } from 'src/app/shared/responder-positions';
 import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsComponent, WildfirePrealertApi, WildfirePrealertStore, zoneShapes } from 'src/app/shared/wildfire-prealert';
 
 @Component({
@@ -143,11 +146,13 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
     CentralCommandComponent,
     MaydayBannerComponent,
     MaydayComponent,
+    ResponderAlertsComponent,
+    IncidentFirstRespondersComponent,
     FireRiskCardComponent,
     HotspotAlertsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore, WildfirePrealertStore],
+  providers: [HydrantsStore, AedsStore, CommandBoardStore, PersonnelStore, WildfirePrealertStore, ResponderPositionsStore, ResponderAlertsStore],
   templateUrl: './board.component.html',
 })
 export class BoardComponent {
@@ -380,8 +385,17 @@ export class BoardComponent {
 
   private readonly log = viewChild(EventLogComponent);
 
+  /** Contrato 57: la última posición del bombero en peligro (se pide solo con un MAYDAY activo en la elegida). */
+  protected readonly positions = inject(ResponderPositionsStore);
+  readonly #responderAlerts = inject(ResponderAlertsStore);
+  readonly #router = inject(Router);
+
   constructor() {
     this.prealert.connect({ risk: true, hotspots: true, zones: true });
+    effect(() => {
+      const id = this.$selectedId();
+      if (id && this.$hasActiveMayday()) untracked(() => this.positions.connect(id));
+    });
     this.#board.settings().subscribe({ next: (settings) => this.$settings.set(settings), error: () => undefined });
     // Contrato 17: el cuerpo y la emergencia elegida avisan qué cambió; sin conexión, cada 5 s como antes.
     const realtime = inject(RealtimeService);
@@ -460,6 +474,8 @@ export class BoardComponent {
       const id = this.$selectedId();
       if (id) this.commandBoard.connect(id);
       if (id) this.#personnel.connect(id);
+      // Contrato 58: «Alertas del personal» de la emergencia elegida.
+      if (id) this.#responderAlerts.connect(id);
     });
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(clock));
@@ -531,6 +547,11 @@ export class BoardComponent {
   }
 
   /** «SAMU (1-2)» en un toque mientras hay un MAYDAY (el aviso a la institución, contrato 07). */
+  /** Contrato 58: «Ver en el mapa» abre el mapa táctico de la central con la persona marcada. */
+  protected locateResponder(alert: ResponderAlert) {
+    void this.#router.navigate(['/dispatch/incidents', alert.incidentId, 'map'], { queryParams: { responder: alert.firefighterId } });
+  }
+
   protected maydaySamu() {
     this.#notify('1-2', 'SAMU');
   }

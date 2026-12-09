@@ -24,6 +24,15 @@ import {
   signalKind,
 } from './reviews';
 import { ReviewsApi } from './reviews.api';
+import { WildfireQuestionAnswer, WildfireQuestionCode, WildfireQuestionResponseDto } from 'src/app/core/api/operations/models';
+
+type WildfireQuestion = Readonly<WildfireQuestionResponseDto>;
+const QUESTION_ANSWERS: readonly Readonly<{ value: WildfireQuestionAnswer; label: string }>[] = [
+  { value: 'YES', label: 'Sí' },
+  { value: 'PARTIAL', label: 'En parte' },
+  { value: 'NO', label: 'No' },
+  { value: 'NA', label: 'No aplica' },
+];
 
 /** Sin conexión al tiempo real, se consulta cada 30 s. */
 const POLL_MS = 30_000;
@@ -114,6 +123,34 @@ const LOG_LABELS: Record<string, string> = { OPEN: 'sin cerrar', PENDING_VALIDAT
             }
           </section>
 
+          <!-- T-138 · contrato 56: las seis preguntas forestales, con «Crear tarea» desde un «No» o «En parte». -->
+          @if (review.wildfireQuestions; as questions) {
+            <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="review-wildfire">
+              <h2 id="review-wildfire" class="inline-flex items-center gap-1.5"><app-icon name="flame" [size]="18" /><app-section-label>Preguntas forestales</app-section-label></h2>
+              @for (q of questions; track q.code) {
+                <div class="border-border flex flex-col gap-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
+                  <p class="text-body"><b>{{ q.topic }}.</b> {{ q.text }}</p>
+                  @if (editable) {
+                    <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="q.topic">
+                      @for (option of answers; track option.value) {
+                        <button app-button type="button" role="radio" [variant]="q.answer === option.value ? 'primary' : 'tonal'" [attr.aria-checked]="q.answer === option.value" [disabled]="$busy() === 'q:' + q.code" (click)="answer(q.code, option.value, q.note)">
+                          {{ option.label }}
+                        </button>
+                      }
+                    </div>
+                    <input app-input [attr.aria-label]="'Nota sobre ' + q.topic" placeholder="Nota (opcional)" maxlength="500" autocomplete="off" enterkeyhint="done" [value]="q.note ?? ''" (change)="q.answer && answer(q.code, q.answer, $any($event.target).value)" />
+                  } @else {
+                    <p class="text-body text-muted-foreground">{{ q.answer ? answerLabels[q.answer] : 'Sin responder' }}{{ q.note ? ' · ' + q.note : '' }}</p>
+                  }
+                  @if (q.taskId) {
+                    <span class="text-caption text-muted-foreground inline-flex items-center gap-1"><app-icon name="list-checks" [size]="14" />Tiene tarea de mejora</span>
+                  } @else if (editable && (q.answer === 'NO' || q.answer === 'PARTIAL')) {
+                    <button app-button type="button" variant="text" class="self-start" (click)="taskFromQuestion(q)"><app-icon name="plus" [size]="16" />Crear tarea</button>
+                  }
+                </div>
+              }
+            </section>
+          }
           <section class="bg-card border-border rounded-card flex flex-col gap-3 border p-4" aria-labelledby="review-facts">
             <h2 id="review-facts"><app-section-label>Resumen</app-section-label></h2>
             @if (review.command; as command) {
@@ -217,6 +254,7 @@ const LOG_LABELS: Record<string, string> = { OPEN: 'sin cerrar', PENDING_VALIDAT
         [min]="$minDue()"
         [task]="$editing()"
         [from]="$fromItem()"
+        [question]="$fromQuestion()"
         [items]="itemsOf(review, 'IMPROVE')"
         (saved)="taskSaved()"
         (cancelTask)="changeTask($event, 'CANCELLED')"
@@ -247,6 +285,9 @@ export class IncidentReviewComponent {
   protected readonly $sheetOpen = signal(false);
   protected readonly $editing = signal<ImprovementTask | null>(null);
   protected readonly $fromItem = signal<ReviewItem | null>(null);
+  protected readonly $fromQuestion = signal<WildfireQuestion | null>(null);
+  protected readonly answers = QUESTION_ANSWERS;
+  protected readonly answerLabels = Object.fromEntries(QUESTION_ANSWERS.map((a) => [a.value, a.label])) as Record<WildfireQuestionAnswer, string>;
   protected readonly drafts = signal<Record<ReviewItemKind, string>>({ WORKED: '', IMPROVE: '' });
   protected readonly draftCategories = signal<Record<ReviewItemKind, ReviewCategory>>({ WORKED: 'RESPONSE', IMPROVE: 'RESPONSE' });
 
@@ -350,7 +391,26 @@ export class IncidentReviewComponent {
     });
   }
 
+  protected answer(code: WildfireQuestionCode, answer: WildfireQuestionAnswer, note: string | null) {
+    this.$busy.set(`q:${code}`);
+    this.#api.answerQuestion(this.incidentId(), code, answer, note?.trim() || null).subscribe({
+      next: (review) => {
+        this.$busy.set(null);
+        this.$review.set(review);
+      },
+      error: (error) => this.#fail(error),
+    });
+  }
+
+  protected taskFromQuestion(question: WildfireQuestion) {
+    this.$editing.set(null);
+    this.$fromItem.set(null);
+    this.$fromQuestion.set(question);
+    this.$sheetOpen.set(true);
+  }
+
   protected openTask(task: ImprovementTask | null, from: ReviewItem | null) {
+    this.$fromQuestion.set(null);
     this.$editing.set(task);
     this.$fromItem.set(from);
     this.$sheetOpen.set(true);

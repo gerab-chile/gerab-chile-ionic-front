@@ -1,4 +1,7 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { WhoamiService } from 'src/app/core/services/whoami';
+import { ResponderAlert, ResponderAlertsComponent, ResponderAlertsStore, ResponderPositionsStore } from 'src/app/shared/responder-positions';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { CommandBoardStore, taskText } from 'src/app/shared/command-board';
 import { applyPendingMaydays, MAYDAY_EVENT_TYPES, MaydayComponent, MaydayEventInput, PendingMaydayEvent, RescueUnit } from 'src/app/shared/mayday';
 import { PersonnelStore } from 'src/app/shared/personnel';
@@ -11,18 +14,23 @@ const ACTIVE_STATUSES = new Set(['ALERTED', 'EN_ROUTE', 'ON_SCENE']);
  * con lo marcado en el celular encima de la lectura del panel. Usa los almacenes de la página (`OfficerPanelStore`, y
  * si están, `PersonnelStore` y `CommandBoardStore`). Envían al equipo de rescate y cierran quien está a cargo y, con
  * SCI completo, el oficial de seguridad.
+ *
+ * Contrato 58: debajo, «Alertas del personal» (inmovilidad, fuera del sector y SOS) para quien tiene `incidents:command`
+ * o la central, y la tablet de mando (`alerts`).
  */
 @Component({
   selector: 'app-officer-mayday',
-  imports: [MaydayComponent],
+  imports: [MaydayComponent, ResponderAlertsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
+  providers: [ResponderPositionsStore, ResponderAlertsStore],
   template: `
     @if (panel.$panel(); as data) {
       <app-mayday
         [maydays]="$maydays()"
         [personnel]="$personnel()"
         [now]="$now()"
+        [lastSeen]="positions.$lastSeen()"
         [rescueUnits]="$rescueUnits()"
         [canCommand]="$canCommand()"
         [canStartCheck]="$canCommand() && !!$personnel()"
@@ -32,6 +40,9 @@ const ACTIVE_STATUSES = new Set(['ALERTED', 'EN_ROUTE', 'ON_SCENE']);
         [sound]="$sound()"
         (send)="send($event)"
         (startCheck)="startCheck()" />
+      @if ($showAlerts()) {
+        <app-responder-alerts [canLocate]="$canLocate()" [editable]="!data.incident.operationallyClosedAt && data.incident.status !== 'CLOSED'" (locate)="locate($event)" />
+      }
     }
   `,
 })
@@ -42,11 +53,27 @@ export class OfficerMaydayComponent {
   private readonly control = viewChild(MaydayComponent);
 
   readonly incidentId = input.required<string>();
+  /** Contrato 57: la última posición de quien está en peligro (solo se pide con un MAYDAY activo). */
+  protected readonly positions = inject(ResponderPositionsStore);
   /** «Bombero en peligro» en esta pantalla. */
   readonly $button = input(true, { alias: 'button' });
   /** Franjas chicas y sin sirena: encima de otra pantalla que ya la muestra (la tablet de mando, contrato 37). */
   readonly $compact = input(false, { alias: 'compact', transform: booleanAttribute });
   readonly $sound = input(true, { alias: 'sound' });
+  /** Contrato 58: «Alertas del personal». `null`: según los permisos; la tablet de mando pasa `true`. */
+  readonly $alerts = input<boolean | null>(null, { alias: 'alerts' });
+  /** «Ver en el mapa» lleva al mapa del oficial (la tablet de mando no lo tiene). */
+  readonly $canLocate = input(true, { alias: 'canLocate' });
+  readonly #alerts = inject(ResponderAlertsStore);
+  readonly #router = inject(Router);
+  readonly #whoami = inject(WhoamiService);
+  protected readonly $showAlerts = computed(() => {
+    const explicit = this.$alerts();
+    if (explicit !== null) return explicit;
+    if (this.$compact()) return false;
+    const permissions = this.#whoami.$permissions();
+    return permissions.has('incidents:command') || permissions.has('dispatch-center:operate');
+  });
 
   protected readonly $now = signal(new Date());
   protected readonly $personnel = computed(() => this.#personnel?.$personnel() ?? null);
@@ -97,8 +124,19 @@ export class OfficerMaydayComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (this.$maydays().some((mayday) => mayday.status === 'ACTIVE')) this.positions.connect(this.incidentId());
+    });
+    effect(() => {
+      if (this.$showAlerts()) this.#alerts.connect(this.incidentId());
+    });
     const timer = setInterval(() => this.$now.set(new Date()), 1_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** «Ver en el mapa»: el mapa táctico con la persona marcada. */
+  protected locate(alert: ResponderAlert) {
+    void this.#router.navigate(['/officer', this.incidentId(), 'map'], { queryParams: { responder: alert.firefighterId } });
   }
 
   /** Declara un MAYDAY (con las personas del control de personal) y abre la hoja. */

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, finalize, of } from 'rxjs';
 import { readApiError } from 'src/app/core/utils';
+import { WildfireQuestionCode } from 'src/app/core/api/operations/models';
 import { ButtonComponent, FieldComponent, FormSheetComponent, InputComponent, NoticeComponent, SelectComponent, ToastService } from 'src/ui';
 import { ImprovementTask, REVIEW_CATEGORIES, ReviewCategory, reviewErrorText, ReviewItem } from './reviews';
 import { ReviewsApi } from './reviews.api';
@@ -86,6 +87,8 @@ export class ReviewTaskSheetComponent {
   readonly $items = input<readonly ReviewItem[]>([], { alias: 'items' });
   /** Al crear desde un «Qué mejorar»: su texto, su categoría y su id. */
   readonly $from = input<ReviewItem | null>(null, { alias: 'from' });
+  /** Contrato 56: la tarea nace de una pregunta forestal respondida «No» o «En parte». */
+  readonly $question = input<Readonly<{ code: WildfireQuestionCode; topic: string; text: string }> | null>(null, { alias: 'question' });
   readonly $saved = output<ImprovementTask>({ alias: 'saved' });
   readonly $cancelTask = output<ImprovementTask>({ alias: 'cancelTask' });
   readonly $reopenTask = output<ImprovementTask>({ alias: 'reopenTask' });
@@ -121,12 +124,13 @@ export class ReviewTaskSheetComponent {
       if (!this.$open()) return;
       const task = this.$task();
       const from = this.$from();
+      const question = this.$question();
       untracked(() => {
         this.$tried.set(false);
         this.$problem.set(null);
-        this.$title.set(task?.title ?? from?.text ?? '');
-        this.$detail.set(task?.detail ?? '');
-        this.$category.set(task?.category ?? from?.category ?? 'OTHER');
+        this.$title.set(task?.title ?? from?.text ?? (question ? `Mejorar: ${question.topic.toLowerCase()}` : ''));
+        this.$detail.set(task?.detail ?? (question ? question.text : ''));
+        this.$category.set(task?.category ?? from?.category ?? (question ? QUESTION_CATEGORY[question.code] : 'OTHER'));
         this.$dueOn.set(task?.dueOn?.slice(0, 10) ?? inDays(14));
         this.$itemId.set(task?.itemId ?? from?.id ?? null);
         this.#ownerId.set(task?.owner?.firefighterId ?? null);
@@ -162,6 +166,7 @@ export class ReviewTaskSheetComponent {
         itemId: this.$itemId(),
         ...(this.#ownerId() ? { ownerFirefighterId: this.#ownerId() } : { ownerRole: owner || null }),
         ...(task ? { version: task.version } : {}),
+        ...(!task && this.$question() ? { wildfireQuestionCode: this.$question()!.code } : {}),
       })
       .pipe(finalize(() => this.$saving.set(false)))
       .subscribe({
@@ -176,6 +181,16 @@ export class ReviewTaskSheetComponent {
       });
   }
 }
+
+/** La categoría de la revisión que corresponde a cada pregunta forestal. */
+const QUESTION_CATEGORY: Record<WildfireQuestionCode, ReviewCategory> = {
+  WIND: 'SAFETY',
+  ESCAPE_ROUTES: 'SAFETY',
+  WATER: 'WATER',
+  LOGISTICS: 'EQUIPMENT',
+  CONAF: 'COMMAND',
+  INTERFACE: 'OTHER',
+};
 
 function inDays(days: number): string {
   const date = new Date(Date.now() + days * 86_400_000);

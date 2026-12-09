@@ -67,7 +67,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>GERAB usa tu ubicación durante una alarma para mostrar tu ruta y la del carro.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>En la tablet del carro, GERAB registra la posición durante una salida, aunque la pantalla esté apagada, hasta el 6-10.</string>
+	<string>Mientras estás en una emergencia (desde «Voy al lugar» hasta el 6-10 o tu salida), GERAB comparte tu ubicación con el mando, aunque la pantalla esté apagada. En la tablet del carro, registra la posición durante una salida.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

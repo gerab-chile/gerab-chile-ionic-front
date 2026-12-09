@@ -9,5 +9,6 @@ import { MaydaySource } from './mayday-source';
 export const MAYDAY_SOURCE: MaydaySource[] = [
   'OFFICER',
   'TABLET',
-  'DISPATCH_CENTER'
+  'DISPATCH_CENTER',
+  'SELF'
 ];

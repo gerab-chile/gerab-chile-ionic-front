@@ -11,6 +11,7 @@ import { ReviewSearchResponseDto } from '../models/review-search-response-dto';
 import { ReviewSignalResponseDto } from '../models/review-signal-response-dto';
 import { ReviewTimeResponseDto } from '../models/review-time-response-dto';
 import { ReviewVehicleResponseDto } from '../models/review-vehicle-response-dto';
+import { WildfireQuestionResponseDto } from '../models/wildfire-question-response-dto';
 export interface IncidentReviewResponseDto {
 
   /**
@@ -63,5 +64,10 @@ export interface IncidentReviewResponseDto {
    * Changes with the review, its items and its tasks
    */
   version: number;
+
+  /**
+   * Contract 56: the six wildfire questions, in order; null without the wildfire mode
+   */
+  wildfireQuestions: Array<WildfireQuestionResponseDto> | null;
   year: number;
 }
