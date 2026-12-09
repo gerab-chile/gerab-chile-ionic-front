@@ -110,6 +110,13 @@ const routes: Routes = [
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
   {
+    // Primer respondedor cercano con DEA (contrato 60).
+    path: 'first-responder',
+    loadComponent: () => import('./pages/first-responder/first-responder-admin.component').then((m) => m.FirstResponderAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
     // Zonas de interfaz con su pre-plan (contrato 55).
     path: 'interface-zones',
     loadComponent: () => import('./pages/interface-zones/interface-zones.component').then((m) => m.InterfaceZonesComponent),

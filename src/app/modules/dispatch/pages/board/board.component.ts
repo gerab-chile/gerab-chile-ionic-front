@@ -107,6 +107,7 @@ import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { MaydayBannerComponent } from 'src/ui';
+import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
 import { ResponderAlert, ResponderAlertsComponent, ResponderAlertsStore, ResponderPositionsStore } from 'src/app/shared/responder-positions';
 import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsComponent, WildfirePrealertApi, WildfirePrealertStore, zoneShapes } from 'src/app/shared/wildfire-prealert';
 
@@ -146,6 +147,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
     MaydayBannerComponent,
     MaydayComponent,
     ResponderAlertsComponent,
+    IncidentFirstRespondersComponent,
     FireRiskCardComponent,
     HotspotAlertsComponent,
   ],

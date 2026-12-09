@@ -1,4 +1,5 @@
 import { MyTrackingSettingsComponent } from 'src/app/shared/responder-positions';
+import { MyFirstResponderComponent } from 'src/app/shared/first-responder';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -40,6 +41,7 @@ const PASSWORD_SECTION = 'change-password';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MyTrackingSettingsComponent,
+    MyFirstResponderComponent,
     AlarmTonesComponent,
     PersonPositionsComponent,
     RouterLink,

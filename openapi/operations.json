@@ -20967,6 +20967,730 @@
         ]
       }
     },
+    "/operations/api/tenant-settings/first-responder": {
+      "get": {
+        "description": "Contract 60. Administración › «Primeros respondedores»: on or off, the types that open the call by themselves, the courses or specialties that qualify, the radius, how many are enough and the drills. Off by default; version 0: never saved.",
+        "operationId": "findTenantFirstResponderSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstResponderSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Primeros respondedores»",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 60. With the version read (409 STALE_FIRST_RESPONDER_SETTINGS with the current in details.current). On needs a course or a specialty. With history.",
+        "operationId": "updateTenantFirstResponderSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstResponderSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstResponderSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_FIRST_RESPONDER_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Primeros respondedores»",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/me/first-responder": {
+      "get": {
+        "description": "Contract 60. Whether I accepted, whether I can be called and why not (reasons), and the valid courses or specialties that qualify me. The availability of the moment (0-8, leave, another emergency) is not here.",
+        "operationId": "findMyFirstResponder",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFirstResponderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Primer respondedor» in my profile",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      },
+      "put": {
+        "description": "Contract 60. Idempotent. Accepting needs a valid course or specialty of the ones of the fire department (403 NOT_ELIGIBLE); stopping, always.",
+        "operationId": "updateMyFirstResponder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyFirstResponderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFirstResponderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept or stop being a first responder",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/first-responder-calls/{callId}": {
+      "get": {
+        "description": "Contract 60. The emergency (point, address, type), the radius, stationWithin, the candidate AEDs with openNow, hours and access (the phone chooses the one on its way with firstResponderAed), the status and how many are going. 404 NOT_NOTIFIED if it never reached me.",
+        "operationId": "findMyFirstResponderCall",
+        "parameters": [
+          {
+            "name": "callId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFirstResponderCallResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A call of first responder that reached me",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/first-responder-calls/{callId}/responses": {
+      "post": {
+        "description": "Contract 60. Idempotent by id; the last one by its real time counts (an older one: OUT_OF_ORDER). «Voy» sends its point (the first one it shares) and opens its session of position (contract 57, FIRST_RESPONDER) until the first vehicle on the scene, «Me retiro» or one hour; in ENOUGH it is accepted with ENOUGH_ALREADY. 409 FIRST_RESPONDER_CLOSED when it is no longer needed.",
+        "operationId": "createMyFirstResponderResponse",
+        "parameters": [
+          {
+            "name": "callId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstResponderResponseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstResponderAnswerResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FIRST_RESPONDER_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Voy», «Voy con el DEA» or «No puedo»",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/first-responder-calls/{callId}/events": {
+      "post": {
+        "description": "Contract 60. Idempotent by id, also without signal (what happened before the close counts). «Me retiro» ends its session of position.",
+        "operationId": "createMyFirstResponderEvent",
+        "parameters": [
+          {
+            "name": "callId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstResponderEventRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstResponderEventResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FIRST_RESPONDER_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Llegué», «Tengo el DEA» or «Me retiro»",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/first-responders": {
+      "get": {
+        "description": "Contract 60. Who is going, at what distance and in how many minutes on foot, with the AED or not, «Llegó 14:32», and how many were called (only the names of the ones who answered). callId null: never called. Refresh with first-responder.updated (rooms incident and tenant); the positions with responder-positions.updated.",
+        "operationId": "findIncidentFirstResponders",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentFirstRespondersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Primeros respondedores» of the emergency",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/first-responders/calls": {
+      "post": {
+        "description": "Contract 60. The call by hand (any active emergency with a point), or, with a call open, a round with a larger radius to the eligible ones not called before. Idempotent by id.",
+        "operationId": "createIncidentFirstResponderCall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstResponderCallRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentFirstRespondersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FIRST_RESPONDER_DISABLED · FIRST_RESPONDER_CLOSED · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INCIDENT_WITHOUT_LOCATION: the emergency has no point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Avisar a primeros respondedores» / «Avisar a más»",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/first-responders/cancel": {
+      "post": {
+        "description": "Contract 60. The call closes (CANCELLED): the screens of the ones without an answer close and the ones going end their position. Idempotent.",
+        "operationId": "createIncidentFirstResponderCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentFirstRespondersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel the call of first responders",
+        "tags": [
+          "First responders"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
     "/operations/api/me/safety/immobile": {
       "post": {
         "description": "Contract 58. The phone asked and nobody answered in time (also without signal: send it when it comes back). The question of the server becomes OPEN, or a new OPEN one with this id; the command gets the push IMMOBILE. Idempotent by id. If the positions show it moved after `at`, it is kept closed (MOVED) without a push.",
@@ -52470,6 +53194,10 @@
       "description": ""
     },
     {
+      "name": "First responders",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -63530,7 +64258,10 @@
           "RESPONDER_OK",
           "RESPONDER_ALERT_CLOSED",
           "RESPONDER_RETURNED_TO_SECTOR",
-          "RESPONDER_SOS"
+          "RESPONDER_SOS",
+          "FIRST_RESPONDERS_CALLED",
+          "FIRST_RESPONDER_GOING",
+          "FIRST_RESPONDER_ARRIVED"
         ]
       },
       "IncidentEventCategory": {
@@ -67405,7 +68136,8 @@
           "responder-positions.updated",
           "responder-tracking.updated",
           "responder-alert.updated",
-          "search.coverage.updated"
+          "search.coverage.updated",
+          "first-responder.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -83664,7 +84396,9 @@
           "IMMOBILITY_ALERT",
           "LEFT_SECTOR",
           "SELF_SOS",
-          "SEARCH_COVERAGE_GAP"
+          "SEARCH_COVERAGE_GAP",
+          "FIRST_RESPONDER_FIRST",
+          "FIRST_RESPONDER_NONE"
         ]
       },
       "ReviewSignalSeverity": {
@@ -84700,7 +85434,8 @@
           "GOING_TO_SCENE",
           "ON_SCENE",
           "CHECK_IN",
-          "TEST"
+          "TEST",
+          "FIRST_RESPONDER"
         ]
       },
       "SafetyImmobilityCheckResponseDto": {
@@ -85790,6 +86525,880 @@
         },
         "required": [
           "closed"
+        ]
+      },
+      "FirstResponderSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "incidentTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "courseIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "specialtyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "radiusMeters": {
+            "type": "number",
+            "example": 1000
+          },
+          "enough": {
+            "type": "number",
+            "example": 2
+          },
+          "drills": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "0: never saved (off)"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "incidentTypeIds",
+          "courseIds",
+          "specialtyIds",
+          "radiusMeters",
+          "enough",
+          "drills",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "FirstResponderSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Off by default; on needs at least one course or specialty"
+          },
+          "incidentTypeIds": {
+            "description": "The types (preliminary or confirmed) that open the call by themselves",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "courseIds": {
+            "description": "The courses of the catalog (contract 48) that qualify, valid",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "specialtyIds": {
+            "description": "The specialties (contract 16) that qualify, valid",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "radiusMeters": {
+            "type": "number",
+            "example": 1000,
+            "description": "300 to 3000 m"
+          },
+          "enough": {
+            "type": "number",
+            "example": 2,
+            "description": "1 to 5: going this many, the rest are told «Ya van…»"
+          },
+          "drills": {
+            "type": "boolean",
+            "description": "Also in the drills (with «SIMULACRO ·»)"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0: never saved)"
+          }
+        },
+        "required": [
+          "enabled",
+          "incidentTypeIds",
+          "courseIds",
+          "specialtyIds",
+          "radiusMeters",
+          "enough",
+          "drills",
+          "version"
+        ]
+      },
+      "FirstResponderIneligibility": {
+        "type": "string",
+        "enum": [
+          "NOT_OPTED_IN",
+          "NO_COURSE",
+          "NO_PUSH_DEVICE",
+          "NOT_CONFIGURED"
+        ]
+      },
+      "FirstResponderQualification": {
+        "type": "string",
+        "enum": [
+          "COURSE",
+          "SPECIALTY"
+        ]
+      },
+      "FirstResponderQualificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderQualification"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "RCP y DEA"
+          },
+          "expiresOn": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-06-30",
+            "description": "null: it does not expire"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "expiresOn"
+        ]
+      },
+      "MyFirstResponderResponseDto": {
+        "type": "object",
+        "properties": {
+          "optedIn": {
+            "type": "boolean"
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "It can be called (the availability of the moment apart)"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirstResponderIneligibility"
+            }
+          },
+          "qualifiedBy": {
+            "description": "The valid courses or specialties that qualify it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirstResponderQualificationResponseDto"
+            }
+          }
+        },
+        "required": [
+          "optedIn",
+          "eligible",
+          "reasons",
+          "qualifiedBy"
+        ]
+      },
+      "MyFirstResponderRequestDto": {
+        "type": "object",
+        "properties": {
+          "optedIn": {
+            "type": "boolean",
+            "description": "Accept being a first responder (needs a valid course or specialty); false whenever it wants"
+          }
+        },
+        "required": [
+          "optedIn"
+        ]
+      },
+      "FirstResponderPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "FirstResponderAedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Farmacia Cruz Verde"
+          },
+          "place": {
+            "type": "string",
+            "nullable": true,
+            "example": "Junto a la caja"
+          },
+          "point": {
+            "$ref": "#/components/schemas/FirstResponderPointResponseDto"
+          },
+          "openNow": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "null: «Horario no informado»"
+          },
+          "hoursText": {
+            "type": "string",
+            "nullable": true,
+            "example": "L-V 09:00-21:00"
+          },
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedAccess"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place",
+          "point",
+          "openNow",
+          "hoursText",
+          "access",
+          "status"
+        ]
+      },
+      "FirstResponderCallStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "ENOUGH",
+          "CLOSED"
+        ]
+      },
+      "FirstResponderResponse": {
+        "type": "string",
+        "enum": [
+          "GOING",
+          "GOING_WITH_AED",
+          "NOT_AVAILABLE"
+        ]
+      },
+      "MyFirstResponderCallResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 812
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Los Aromos 123"
+          },
+          "point": {
+            "$ref": "#/components/schemas/FirstResponderPointResponseDto"
+          },
+          "typeName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Paro cardiorrespiratorio"
+          },
+          "radiusMeters": {
+            "type": "number",
+            "example": 1000
+          },
+          "stationWithin": {
+            "type": "boolean",
+            "description": "The station of my company is within the radius (it rings without my location)"
+          },
+          "aeds": {
+            "description": "The candidates: the phone chooses the one on its way (firstResponderAed)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirstResponderAedResponseDto"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderCallStatus"
+              }
+            ]
+          },
+          "enough": {
+            "type": "number",
+            "example": 2
+          },
+          "going": {
+            "type": "number",
+            "example": 1,
+            "description": "Going now"
+          },
+          "myResponse": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "number",
+          "isDrill",
+          "address",
+          "point",
+          "typeName",
+          "radiusMeters",
+          "stationWithin",
+          "aeds",
+          "status",
+          "enough",
+          "going",
+          "myResponse"
+        ]
+      },
+      "FirstResponderPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6693
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 12
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "FirstResponderResponseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the phone: a resend does not duplicate"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderResponse"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "example": "2026-12-08T15:42:10.000Z",
+            "description": "The real time of the answer"
+          },
+          "point": {
+            "nullable": true,
+            "description": "Only with «Voy»: where it is (the first point it shares)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderPointRequestDto"
+              }
+            ]
+          },
+          "aedId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "GOING_WITH_AED: the AED it chose (one of the call)"
+          }
+        },
+        "required": [
+          "id",
+          "response",
+          "at"
+        ]
+      },
+      "FirstResponderWarning": {
+        "type": "string",
+        "enum": [
+          "ENOUGH_ALREADY",
+          "OUT_OF_ORDER"
+        ]
+      },
+      "FirstResponderChosenAedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Farmacia Cruz Verde"
+          },
+          "place": {
+            "type": "string",
+            "nullable": true,
+            "example": "Junto a la caja"
+          },
+          "point": {
+            "$ref": "#/components/schemas/FirstResponderPointResponseDto"
+          },
+          "openNow": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "null: «Horario no informado»"
+          },
+          "hoursText": {
+            "type": "string",
+            "nullable": true,
+            "example": "L-V 09:00-21:00"
+          },
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedAccess"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AedStatus"
+              }
+            ]
+          },
+          "detourM": {
+            "type": "number",
+            "example": 120,
+            "description": "How much it lengthens the way (m)"
+          },
+          "fromMeM": {
+            "type": "number",
+            "nullable": true,
+            "example": 120,
+            "description": "From the point of «Voy» (m)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place",
+          "point",
+          "openNow",
+          "hoursText",
+          "access",
+          "status",
+          "detourM",
+          "fromMeM"
+        ]
+      },
+      "FirstResponderSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The session of position (contract 57, reason FIRST_RESPONDER)"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "until"
+        ]
+      },
+      "FirstResponderAnswerResponseDto": {
+        "type": "object",
+        "properties": {
+          "duplicate": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirstResponderWarning"
+            }
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderCallStatus"
+              }
+            ]
+          },
+          "aed": {
+            "nullable": true,
+            "description": "The AED on its way (from the point of «Voy»), or the one it chose",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderChosenAedResponseDto"
+              }
+            ]
+          },
+          "distanceM": {
+            "type": "number",
+            "nullable": true,
+            "example": 450
+          },
+          "session": {
+            "nullable": true,
+            "description": "Going: send the positions (contract 57)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderSessionResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "duplicate",
+          "warnings",
+          "status",
+          "aed",
+          "distanceM",
+          "session"
+        ]
+      },
+      "FirstResponderEventType": {
+        "type": "string",
+        "enum": [
+          "ARRIVED",
+          "HAS_AED",
+          "LEFT"
+        ]
+      },
+      "FirstResponderEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderEventType"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "example": "2026-12-08T15:48:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "at"
+        ]
+      },
+      "FirstResponderEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "duplicate": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderCallStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "duplicate",
+          "status"
+        ]
+      },
+      "FirstResponderCallOrigin": {
+        "type": "string",
+        "enum": [
+          "AUTO",
+          "MANUAL"
+        ]
+      },
+      "FirstResponderCloseReason": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_ON_SCENE",
+          "INCIDENT_CLOSED",
+          "TIMEOUT",
+          "CANCELLED"
+        ]
+      },
+      "FirstResponderAedRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "FirstResponderPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderResponse"
+              }
+            ]
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "distanceM": {
+            "type": "number",
+            "nullable": true,
+            "example": 450,
+            "description": "From its last position (or the point of «Voy»); null when it arrived or without a point"
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 6,
+            "description": "On foot (1.3 m/s), through the AED if it carries it"
+          },
+          "withAed": {
+            "type": "boolean"
+          },
+          "aed": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderAedRefResponseDto"
+              }
+            ]
+          },
+          "hasAedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "leftAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "positionStatus": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderPositionStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "response",
+          "respondedAt",
+          "distanceM",
+          "etaMinutes",
+          "withAed",
+          "aed",
+          "hasAedAt",
+          "arrivedAt",
+          "leftAt",
+          "positionStatus"
+        ]
+      },
+      "IncidentFirstRespondersResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "callId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: never called («Avisar a primeros respondedores»)"
+          },
+          "status": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderCallStatus"
+              }
+            ]
+          },
+          "origin": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderCallOrigin"
+              }
+            ]
+          },
+          "closeReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstResponderCloseReason"
+              }
+            ]
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "radiusMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 1000
+          },
+          "rounds": {
+            "type": "number",
+            "example": 1
+          },
+          "notified": {
+            "type": "number",
+            "example": 4,
+            "description": "How many were called (their names only if they answered)"
+          },
+          "enough": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FirstResponderPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "callId",
+          "status",
+          "origin",
+          "closeReason",
+          "openedAt",
+          "closedAt",
+          "radiusMeters",
+          "rounds",
+          "notified",
+          "enough",
+          "people"
+        ]
+      },
+      "FirstResponderCallRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: a resend does not call again"
+          },
+          "radiusMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 1500,
+            "description": "300 to 3000 m (by default the one of the settings; «Avisar a más»: 500 m more)"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "SafetyPointRequestDto": {

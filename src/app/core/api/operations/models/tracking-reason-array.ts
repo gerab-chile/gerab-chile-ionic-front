@@ -10,5 +10,6 @@ export const TRACKING_REASON: TrackingReason[] = [
   'GOING_TO_SCENE',
   'ON_SCENE',
   'CHECK_IN',
-  'TEST'
+  'TEST',
+  'FIRST_RESPONDER'
 ];

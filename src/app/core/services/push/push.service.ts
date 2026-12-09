@@ -3,6 +3,7 @@ import { MeetingAnswers, MeetingsApi } from 'src/app/shared/meetings';
 import { prealertErrorText, WildfirePrealertApi } from 'src/app/shared/wildfire-prealert';
 import { afterFireErrorText, AfterFireApi } from 'src/app/shared/after-fire';
 import { ResponderSafetyService, ResponderTrackingService } from 'src/app/shared/responder-positions';
+import { FirstResponderCallService, FirstResponderPush } from 'src/app/shared/first-responder';
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
@@ -43,7 +44,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -71,6 +72,7 @@ export class PushService {
   readonly #afterFire = inject(AfterFireApi);
   readonly #tracking = inject(ResponderTrackingService);
   readonly #safety = inject(ResponderSafetyService);
+  readonly #firstResponder = inject(FirstResponderCallService);
   readonly #native = Capacitor.isNativePlatform();
   #listening = false;
   #registeredToken: string | null = null;
@@ -136,6 +138,11 @@ export class PushService {
     // Contrato 57: el push silencioso de la ubicación (START | STOP) y cualquier alarma vuelven a preguntar la sesión.
     if (data.type === 'RESPONDER_TRACKING') return void this.#tracking.refresh();
     if (data.type === 'INCIDENT_ALERT' || data.type === 'MAYDAY') void this.#tracking.refresh();
+    // Contrato 60: con la app abierta, el celular decide si suena (su ubicación o su cuartel); los demás cierran la pantalla.
+    if (data.type === 'FIRST_RESPONDER') {
+      if (data.kind === 'CALL') return void this.#firstResponder.receive(data as FirstResponderPush);
+      return this.#firstResponder.closed(data as FirstResponderPush);
+    }
     // Contrato 58: «¿Estás bien?» lo muestra la pantalla completa con la sesión; los avisos al mando suenan y abren la emergencia.
     if (data.type === 'RESPONDER_SAFETY') {
       const text = [data.title, data.body].filter(Boolean).join(' · ');
@@ -239,6 +246,16 @@ export class PushService {
    */
   #acted(actionId: string, notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
+    // Contrato 60: la notificación ya sonó (la decidió el sistema). «Voy», «Voy con el DEA» y «No puedo» desde ella
+    // (`data.actions`, categoría iOS FIRST_RESPONDER_CALL) abren el aviso y responden con la hora del toque.
+    if (data.type === 'FIRST_RESPONDER' && data.callId) {
+      if (data.kind !== 'CALL') return;
+      const callId = data.callId;
+      void this.#firstResponder.open(callId).then(() => {
+        if ((actionId === 'GOING' || actionId === 'GOING_WITH_AED' || actionId === 'NOT_AVAILABLE') && this.#firstResponder.$call()?.id === callId) void this.#firstResponder.answer(actionId);
+      });
+      return;
+    }
     if ((actionId === 'GOING' || actionId === 'NOT_GOING') && data.meetingId) {
       this.#meetingAnswers.answer({ id: data.meetingId, title: data.title ?? 'la citación' }, actionId, null, new Date().toISOString()).subscribe();
       return;

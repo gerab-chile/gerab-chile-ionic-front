@@ -31,7 +31,7 @@ import { ResponderTrackingService } from './responder-tracking.service';
           <span class="text-caption text-warning flex items-center gap-1 font-bold"><app-icon name="triangle-alert" [size]="16" />Sin permiso: actívalo en los ajustes del teléfono («Siempre»).</span>
         } @else if (tracking.$paused()) {
           <button app-button type="button" variant="tonal" [loading]="$busy()" (click)="resume()"><app-icon name="play" [size]="18" />Seguir compartiendo</button>
-        } @else if (session.reason !== 'TEST' && !tracking.$fast()) {
+        } @else if (session.reason !== 'TEST' && session.reason !== 'FIRST_RESPONDER' && !tracking.$fast()) {
           <button app-button type="button" variant="text" [loading]="$busy()" (click)="pause()"><app-icon name="pause" [size]="18" />Pausar 15 min</button>
         }
         @if (safety.$sosEnabled()) {

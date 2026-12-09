@@ -1,3 +1,4 @@
+import { FirstResponderOverlayComponent } from 'src/app/shared/first-responder';
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { NgxSonnerToaster } from 'ngx-sonner';
@@ -14,7 +15,7 @@ import { ResponsiveHelperComponent } from './shared/components/responsive-helper
   selector: 'app-root',
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent, ConfirmDialogComponent, EnvironmentBandComponent, ResponderSafetyOverlayComponent],
+  imports: [IonApp, IonRouterOutlet, ResponsiveHelperComponent, NgxSonnerToaster, ToastComponent, ConfirmDialogComponent, EnvironmentBandComponent, ResponderSafetyOverlayComponent, FirstResponderOverlayComponent],
 })
 export class AppComponent {
   readonly themeService = inject(ThemeService);
