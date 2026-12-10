@@ -38,6 +38,8 @@
       <app-officer-mayday [incidentId]="incidentId()" />
       <!-- T-069 · contrato 60: primeros respondedores (quién va, a qué distancia y con DEA). -->
       <app-incident-first-responders [incidentId]="incidentId()" [editable]="!$closed() && !$operationallyClosed()" />
+      <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros. -->
+      <app-incident-mutual-aid [incidentId]="incidentId()" [editable]="!$closed() && !$operationallyClosed()" />
       <!-- T-056 · contrato 34: tareas por unidad, reevaluación, transferencia y pedidos a la central. -->
       <div class="grid gap-3 sm:grid-cols-2">
         <a app-button variant="tonal" size="lg" routerLink="board">

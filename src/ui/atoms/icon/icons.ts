@@ -157,6 +157,9 @@ import {
   LucideFootprints,
   LucideMapPinCheck,
   LucideMinimize2,
+  LucideHandshake,
+  LucidePhoneCall,
+  LucideInbox,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -331,6 +334,10 @@ export function provideAppIcons() {
       LucideFootprints,
       LucideMapPinCheck,
       LucideMinimize2,
+      // Contrato 61: apoyo entre cuerpos (convenio, «llamar a la central» y pedidos recibidos).
+      LucideHandshake,
+      LucidePhoneCall,
+      LucideInbox,
     ),
   ];
 }

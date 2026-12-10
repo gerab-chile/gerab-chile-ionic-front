@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { IncidentMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
@@ -71,6 +72,7 @@ const INACTIVE_MS = 30 * 60_000;
 @Component({
   selector: 'app-command-home',
   imports: [
+    IncidentMutualAidComponent,
     ShareLinksSheetComponent,
     IncidentLocationSheetComponent,
     ...SKELETONS,
@@ -135,6 +137,8 @@ const INACTIVE_MS = 30 * 60_000;
       <app-officer-mayday [incidentId]="incidentId()" [alerts]="true" [canLocate]="false" />
       <!-- Contrato 60: primeros respondedores. -->
       <app-incident-first-responders [incidentId]="incidentId()" [editable]="$open()" />
+      <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros. -->
+      <app-incident-mutual-aid [incidentId]="incidentId()" [editable]="$open()" />
 
       @if (wildfire.$pending()[0]; as alert) {
         <app-notice variant="critical" icon="triangle-alert" title="Alerta forestal">

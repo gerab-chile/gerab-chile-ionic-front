@@ -21691,6 +21691,1808 @@
         ]
       }
     },
+    "/operations/api/mutual-aid/agreements": {
+      "get": {
+        "description": "Contract 61. The agreements of this fire department with others of GERAB: PENDING (one side), ACTIVE (both), SUSPENDED or ENDED; with what each one says of itself (the phone of its central, the common channel, its base and whether it shares the positions of its people). Refresh with mutual-aid.updated (part AGREEMENT).",
+        "operationId": "findMutualAidAgreements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Apoyo entre cuerpos»: the agreements",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "post": {
+        "description": "Contract 61. This side ACCEPTED: the agreement is PENDING until the other one accepts. Idempotent by id (201 the first time, 200 again). 409 AGREEMENT_EXISTS with an agreement not ended with that fire department.",
+        "operationId": "createMutualAidAgreement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidInviteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AGREEMENT_EXISTS · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invite a fire department to an agreement",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid/tenants": {
+      "get": {
+        "description": "Contract 61. Only the id and the name, by at least 3 letters of the name, up to 20.",
+        "operationId": "findMutualAidTenants",
+        "parameters": [
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "description": "At least 3 letters of the name",
+            "schema": {
+              "example": "Valdivia",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MutualAidTenantResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search a fire department of GERAB to invite",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid/agreements/{id}/accept": {
+      "post": {
+        "description": "Contract 61. With the phone of the central, the channel and whether it shares the positions of its people: the agreement becomes ACTIVE. Idempotent.",
+        "operationId": "createMutualAidAgreementAcceptance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidSideRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AGREEMENT_NOT_PENDING: the agreement ended or is not waiting for this fire department · AGREEMENT_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept the invitation of another fire department",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid/agreements/{id}/suspend": {
+      "post": {
+        "description": "Contract 61. No new requests (403 NO_AGREEMENT); the ones accepted go on to their end. Idempotent, with its line in the history.",
+        "operationId": "createMutualAidAgreementSuspension",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidReasonRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AGREEMENT_NOT_PENDING: the agreement ended or is not waiting for this fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend an agreement",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid/agreements/{id}/resume": {
+      "post": {
+        "description": "Contract 61. Idempotent.",
+        "operationId": "createMutualAidAgreementResumption",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidReasonRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AGREEMENT_NOT_PENDING: the agreement ended or is not waiting for this fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resume an agreement suspended by this fire department",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid/agreements/{id}/end": {
+      "post": {
+        "description": "Contract 61. For good: to go back, a new invitation. What already happened stays in the reports. Idempotent.",
+        "operationId": "createMutualAidAgreementEnd",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidReasonRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End an agreement (also an invitation not accepted)",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid/agreements/{id}": {
+      "put": {
+        "description": "Contract 61. The phone of the central, the channel, the base and whether it shares the positions, with the version of my side (409 STALE_UPDATE with the current one in details.current).",
+        "operationId": "updateMutualAidAgreement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidSideUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAgreementResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE (details.current) · AGREEMENT_NOT_PENDING: the agreement ended or is not waiting for this fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change my side of an agreement",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/common-codes": {
+      "get": {
+        "description": "Contract 61. The template RM: the types (with their parent) or the radio codes (with their fixed action). The own codes of the fire department are associated to one of them (commonCode); «Claves sin equivalencia»: standardCode and commonCode null.",
+        "operationId": "findCommonCodes",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CommonCodeKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommonCodeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The common catalog of the codes",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests": {
+      "get": {
+        "description": "Contract 61. INCOMING: the ones asked to this fire department (the alert with the type in its numbering, the address, what is needed, the command and the channel of the other one); OUTGOING: the ones asked by it. Newest first, with cursor.",
+        "operationId": "findMutualAidRequests",
+        "parameters": [
+          {
+            "name": "direction",
+            "required": true,
+            "in": "query",
+            "description": "INCOMING: asked to this fire department; OUTGOING: asked by it",
+            "schema": {
+              "$ref": "#/components/schemas/MutualAidDirection"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MutualAidStatus"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The requests of mutual aid of the central",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests/{id}": {
+      "get": {
+        "description": "Contract 61. For the two fire departments of the request.",
+        "operationId": "findMutualAidRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A request of mutual aid",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests/{id}/cancel": {
+      "post": {
+        "description": "Contract 61. The one who asked (the dispatch center or who is in charge): if the other one accepted, its vehicles are released. The other one receives it at once. Idempotent.",
+        "operationId": "createMutualAidRequestCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidReasonRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MUTUAL_AID_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a request of mutual aid",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests/{id}/units/{unitId}/release": {
+      "post": {
+        "description": "Contract 61. The same as RELEASED of its external unit (contract 53): it leaves its sector and the other one receives it at once. Idempotent.",
+        "operationId": "createMutualAidRequestUnitRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MUTUAL_AID_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Release a vehicle of the other fire department",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests/{id}/answer": {
+      "post": {
+        "description": "Contract 61. The central of the fire department asked. ACCEPT with its vehicles (409 VEHICLE_NOT_AVAILABLE with details.vehicleIds): its own emergency of support is created by the way of POST /incidents (number, call, log, dispatches and alarm), only once; PARTIAL if they are fewer than asked. REJECT with a reason. One answer per request, idempotent by id (409 MUTUAL_AID_CLOSED for another one or a request cancelled).",
+        "operationId": "createMutualAidRequestAnswer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidAnswerRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidAnswerResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MUTUAL_AID_CLOSED (details.status) · VEHICLE_NOT_AVAILABLE (details.vehicleIds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer a request of mutual aid",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests/{id}/view": {
+      "get": {
+        "description": "Contract 61. The fire department that helps, while the support lasts: the type translated, the address, who is in charge and the channel, the sector and the task of each of its vehicles, in wildfire mode the perimeter, the escape routes, the safety zones and the alerts, the MAYDAY that name its vehicles and the radio codes of the other one translated. Never the log nor the personnel of the other one. With ETag. 409 MUTUAL_AID_CLOSED after the end.",
+        "operationId": "findMutualAidRequestView",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidViewResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MUTUAL_AID_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What this fire department sees of the emergency of the other one",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incident-types/{id}/common-code": {
+      "put": {
+        "description": "Contract 61. Only the types created by the fire department (409 HAS_STANDARD_CODE for the ones of the template); several can share one. null removes it. Idempotent.",
+        "operationId": "updateIncidentTypeCommonCode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommonCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonCodeResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HAS_STANDARD_CODE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "UNKNOWN_COMMON_CODE: the code is not in the template RM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Associate an own type to a common code",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/radio-codes/{id}/common-code": {
+      "put": {
+        "description": "Contract 61. Only the radio codes created or changed by the fire department without standardCode (409 HAS_STANDARD_CODE). null removes it. Idempotent.",
+        "operationId": "updateRadioCodeCommonCode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommonCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonCodeResultResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HAS_STANDARD_CODE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "UNKNOWN_COMMON_CODE: the code is not in the template RM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Associate an own radio code to a common code",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/mutual-aid-requests": {
+      "post": {
+        "description": "Contract 61. The dispatch center, who is in charge (403 NOT_COMMANDER) or the tablet of the command post, to a fire department with an active agreement (403 NO_AGREEMENT): what is needed, a message, where to report and urgent. «Pedir más» is another request. Idempotent by id (201, 200 again). The other one receives the push MUTUAL_AID REQUESTED with the type in its numbering.",
+        "operationId": "createIncidentMutualAidRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidRequestRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INCIDENT_WITHOUT_LOCATION: the emergency has no point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Pedir apoyo a otro cuerpo»",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "get": {
+        "description": "Contract 61. The follow-up of each request (status, answer, callSuggestedAt for «Sin respuesta · llamar a la central», the phone of the other one) and of each vehicle (state from its tablet, 6-3, left, released, people, its point). Refresh with mutual-aid.updated.",
+        "operationId": "findIncidentMutualAidRequests",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The requests of mutual aid of the emergency",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "reports:see"
+        ]
+      }
+    },
+    "/operations/api/vehicle-tablet/mutual-aid-view": {
+      "get": {
+        "description": "Contract 61. The same view of the central (its sector, its task, the channel, the wildfire map and alerts), of the active support of this vehicle (X-Kiosk-Token). 404 when it is not in a mutual aid. With ETag.",
+        "operationId": "findVehicleTabletMutualAidView",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidViewResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "KIOSK_TOKEN_INVALID, or KIOSK_REVOKED (pair the tablet again)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kioskToken": []
+          }
+        ],
+        "summary": "The tablet of a vehicle sent to another fire department: what it sees",
+        "tags": [
+          "Vehicle tablet (device)"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/mutual-aid": {
+      "get": {
+        "description": "Contract 61. The type of the emergencies of support (null: the 10-11-1 of the template RM, or the 10-11) and the roles that receive the request besides the central (COMMANDER by default). version 0: never saved.",
+        "operationId": "findTenantMutualAidSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Apoyo entre cuerpos»: the settings",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "dispatch-center:operate"
+        ]
+      },
+      "put": {
+        "description": "Contract 61. With the version read (409 STALE_MUTUAL_AID_SETTINGS with the current one in details.current).",
+        "operationId": "updateTenantMutualAidSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutualAidSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_MUTUAL_AID_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Apoyo entre cuerpos»",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/me/safety/immobile": {
       "post": {
         "description": "Contract 58. The phone asked and nobody answered in time (also without signal: send it when it comes back). The question of the server becomes OPEN, or a new OPEN one with this id; the command gets the push IMMOBILE. Idempotent by id. If the positions show it moved after `at`, it is kept closed (MOVED) without a push.",
@@ -53198,6 +55000,10 @@
       "description": ""
     },
     {
+      "name": "Mutual aid",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -55835,6 +57641,12 @@
             "nullable": true,
             "description": "Code of the template RM; not editable"
           },
+          "commonCode": {
+            "type": "string",
+            "example": "10-3-2",
+            "nullable": true,
+            "description": "Contract 61: an own type associated to a code of the template RM (PUT /incident-types/{id}/common-code); with standardCode null too: «Claves sin equivalencia»"
+          },
           "priority": {
             "allOf": [
               {
@@ -55978,6 +57790,7 @@
           "name",
           "parentId",
           "standardCode",
+          "commonCode",
           "priority",
           "minimumResources",
           "minimumResourcesCustomized",
@@ -56148,6 +57961,12 @@
             "nullable": true,
             "description": "Code of the template RM; not editable"
           },
+          "commonCode": {
+            "type": "string",
+            "example": "10-3-2",
+            "nullable": true,
+            "description": "Contract 61: an own type associated to a code of the template RM (PUT /incident-types/{id}/common-code); with standardCode null too: «Claves sin equivalencia»"
+          },
           "priority": {
             "allOf": [
               {
@@ -56284,6 +58103,7 @@
           "name",
           "parentId",
           "standardCode",
+          "commonCode",
           "priority",
           "minimumResources",
           "minimumResourcesCustomized",
@@ -56447,6 +58267,12 @@
             "nullable": true,
             "description": "Code of the template RM"
           },
+          "commonCode": {
+            "type": "string",
+            "example": "0-1",
+            "nullable": true,
+            "description": "Contract 61: an own radio code associated to a code of the template RM (PUT /radio-codes/{id}/common-code)"
+          },
           "action": {
             "nullable": true,
             "description": "What the code does in the system (fixed, not editable); null = informative",
@@ -56462,6 +58288,7 @@
           "code",
           "name",
           "standardCode",
+          "commonCode",
           "action"
         ]
       },
@@ -63674,6 +65501,57 @@
           "coordinator"
         ]
       },
+      "MutualAidStatus": {
+        "type": "string",
+        "enum": [
+          "REQUESTED",
+          "ACCEPTED",
+          "PARTIAL",
+          "REJECTED",
+          "CANCELLED",
+          "ENDED"
+        ]
+      },
+      "IncidentMutualAidResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "GET /mutual-aid-requests/{id} and its view"
+          },
+          "fromTenantName": {
+            "type": "string",
+            "example": "Cuerpo A"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 211
+          },
+          "drill": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidStatus"
+              }
+            ]
+          },
+          "typeText": {
+            "type": "string",
+            "example": "10-2-1 · Incendio de pastizales (en Cuerpo A: 10-2-3)"
+          }
+        },
+        "required": [
+          "requestId",
+          "fromTenantName",
+          "incidentNumber",
+          "drill",
+          "status",
+          "typeText"
+        ]
+      },
       "WildfireSource": {
         "type": "string",
         "enum": [
@@ -64059,6 +65937,15 @@
               }
             ]
           },
+          "mutualAid": {
+            "nullable": true,
+            "description": "Contract 61, only in GET /incidents/{id}: an emergency of support of another fire department («Apoyo a Cuerpo A · Emergencia N° 211»); null: it is not",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentMutualAidResponseDto"
+              }
+            ]
+          },
           "wildfire": {
             "nullable": true,
             "description": "Contract 52: the wildfire mode (null: it never had it)",
@@ -64261,7 +66148,13 @@
           "RESPONDER_SOS",
           "FIRST_RESPONDERS_CALLED",
           "FIRST_RESPONDER_GOING",
-          "FIRST_RESPONDER_ARRIVED"
+          "FIRST_RESPONDER_ARRIVED",
+          "MUTUAL_AID_REQUESTED",
+          "MUTUAL_AID_ANSWERED",
+          "MUTUAL_AID_CANCELLED",
+          "MUTUAL_AID_RELEASED",
+          "MUTUAL_AID_SUPPORT",
+          "MUTUAL_AID_MAYDAY"
         ]
       },
       "IncidentEventCategory": {
@@ -68137,7 +70030,8 @@
           "responder-tracking.updated",
           "responder-alert.updated",
           "search.coverage.updated",
-          "first-responder.updated"
+          "first-responder.updated",
+          "mutual-aid.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -77873,7 +79767,8 @@
         "enum": [
           "COMMAND",
           "DISPATCH_CENTER",
-          "CHECK_IN"
+          "CHECK_IN",
+          "MUTUAL_AID"
         ]
       },
       "ExternalUnitTaskResponseDto": {
@@ -84365,6 +86260,68 @@
           "logStatus"
         ]
       },
+      "MutualAidDecision": {
+        "type": "string",
+        "enum": [
+          "ACCEPT",
+          "REJECT"
+        ]
+      },
+      "ReviewMutualAidResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantName": {
+            "type": "string",
+            "example": "Cuerpo B"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "answerMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "decision": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidDecision"
+              }
+            ]
+          },
+          "firstArrivalMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 27,
+            "description": "From the request to the first 6-3 of its vehicles"
+          },
+          "vehicles": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "requestId",
+          "tenantName",
+          "requestedAt",
+          "answeredAt",
+          "answerMinutes",
+          "decision",
+          "firstArrivalMinutes",
+          "vehicles"
+        ]
+      },
       "ReviewSignalCode": {
         "type": "string",
         "enum": [
@@ -84398,7 +86355,8 @@
           "SELF_SOS",
           "SEARCH_COVERAGE_GAP",
           "FIRST_RESPONDER_FIRST",
-          "FIRST_RESPONDER_NONE"
+          "FIRST_RESPONDER_NONE",
+          "MUTUAL_AID_NO_ANSWER"
         ]
       },
       "ReviewSignalSeverity": {
@@ -84881,6 +86839,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReviewVehicleResponseDto"
+            }
+          },
+          "mutualAid": {
+            "description": "Contract 61: the requests of mutual aid (absent in the reviews frozen before)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewMutualAidResponseDto"
             }
           },
           "signals": {
@@ -87399,6 +89364,1628 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "MutualAidTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Valdivia"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MutualAidAgreementStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "ACTIVE",
+          "SUSPENDED",
+          "ENDED"
+        ],
+        "description": "PENDING: the other one has not accepted; ACTIVE: both"
+      },
+      "MutualAidSideStatus": {
+        "type": "string",
+        "enum": [
+          "ACCEPTED",
+          "SUSPENDED",
+          "ENDED"
+        ]
+      },
+      "MutualAidPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "MutualAidSideResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidSideStatus"
+              }
+            ]
+          },
+          "centralPhone": {
+            "type": "string",
+            "example": "+56 63 221 2222"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Canal 3"
+          },
+          "basePoint": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointResponseDto"
+              }
+            ]
+          },
+          "sharePositions": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "centralPhone",
+          "radioChannel",
+          "basePoint",
+          "sharePositions",
+          "version",
+          "changedAt"
+        ]
+      },
+      "MutualAidAgreementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant": {
+            "description": "The other fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidTenantResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "description": "PENDING: the other one has not accepted; ACTIVE: both",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidAgreementStatus"
+              }
+            ]
+          },
+          "invitedByMe": {
+            "type": "boolean",
+            "description": "This fire department sent the invitation (the other one accepts it)"
+          },
+          "mine": {
+            "nullable": true,
+            "description": "What this fire department says of itself",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidSideResponseDto"
+              }
+            ]
+          },
+          "theirs": {
+            "nullable": true,
+            "description": "What the other one says: its central and its channel",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidSideResponseDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant",
+          "status",
+          "invitedByMe",
+          "mine",
+          "theirs",
+          "createdAt"
+        ]
+      },
+      "MutualAidPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "MutualAidInviteRequestDto": {
+        "type": "object",
+        "properties": {
+          "centralPhone": {
+            "type": "string",
+            "example": "+56 63 221 2222",
+            "description": "The phone of the central of this fire department (for when GERAB fails)"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Canal 3 · 155.250",
+            "description": "The common radio channel"
+          },
+          "basePoint": {
+            "nullable": true,
+            "description": "Its base (the distance to the place); without it, its first station with a point",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointRequestDto"
+              }
+            ]
+          },
+          "sharePositions": {
+            "type": "boolean",
+            "description": "The other one sees the positions of its people (contract 57) during the support. false by default"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: the same id again answers the same (idempotent)"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fire department invited (GET /mutual-aid/tenants)"
+          }
+        },
+        "required": [
+          "centralPhone",
+          "sharePositions",
+          "id",
+          "tenantId"
+        ]
+      },
+      "MutualAidSideRequestDto": {
+        "type": "object",
+        "properties": {
+          "centralPhone": {
+            "type": "string",
+            "example": "+56 63 221 2222",
+            "description": "The phone of the central of this fire department (for when GERAB fails)"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Canal 3 · 155.250",
+            "description": "The common radio channel"
+          },
+          "basePoint": {
+            "nullable": true,
+            "description": "Its base (the distance to the place); without it, its first station with a point",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointRequestDto"
+              }
+            ]
+          },
+          "sharePositions": {
+            "type": "boolean",
+            "description": "The other one sees the positions of its people (contract 57) during the support. false by default"
+          }
+        },
+        "required": [
+          "centralPhone",
+          "sharePositions"
+        ]
+      },
+      "MutualAidReasonRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sin material disponible"
+          }
+        }
+      },
+      "MutualAidSideUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "centralPhone": {
+            "type": "string",
+            "example": "+56 63 221 2222",
+            "description": "The phone of the central of this fire department (for when GERAB fails)"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Canal 3 · 155.250",
+            "description": "The common radio channel"
+          },
+          "basePoint": {
+            "nullable": true,
+            "description": "Its base (the distance to the place); without it, its first station with a point",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointRequestDto"
+              }
+            ]
+          },
+          "sharePositions": {
+            "type": "boolean",
+            "description": "The other one sees the positions of its people (contract 57) during the support. false by default"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "The version of my side read (409 STALE_UPDATE)"
+          }
+        },
+        "required": [
+          "centralPhone",
+          "sharePositions",
+          "version"
+        ]
+      },
+      "CommonCodeKind": {
+        "type": "string",
+        "enum": [
+          "INCIDENT_TYPE",
+          "RADIO_CODE"
+        ]
+      },
+      "CommonCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-2-3"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio de pastizales"
+          },
+          "parentCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-2",
+            "description": "The types: the parent in the template"
+          },
+          "action": {
+            "nullable": true,
+            "description": "The radio codes: the fixed action",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RadioCodeAction"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "parentCode",
+          "action"
+        ]
+      },
+      "MutualAidDirection": {
+        "type": "string",
+        "enum": [
+          "INCOMING",
+          "OUTGOING"
+        ]
+      },
+      "CodeMatch": {
+        "type": "string",
+        "enum": [
+          "STANDARD",
+          "PARENT",
+          "ACTION",
+          "NAME"
+        ]
+      },
+      "MutualAidTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The type of this fire department that matched (null: none)"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-2-1"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Incendio de pastizales"
+          },
+          "matchedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CodeMatch"
+              }
+            ]
+          },
+          "matchedCommonCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-2-3"
+          },
+          "sourceCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-2-3",
+            "description": "In the other fire department"
+          },
+          "sourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "example": "10-2-1 · Incendio de pastizales (en Cuerpo A: 10-2-3)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "matchedBy",
+          "matchedCommonCode",
+          "sourceCode",
+          "sourceName",
+          "text"
+        ]
+      },
+      "MutualAidIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only for the one who asked: its emergency"
+          },
+          "number": {
+            "type": "number",
+            "example": 211
+          },
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "drill": {
+            "type": "boolean"
+          },
+          "addressLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "addressReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "communeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "point": {
+            "$ref": "#/components/schemas/MutualAidPointResponseDto"
+          },
+          "type": {
+            "description": "For the one who helps: translated to its numbering",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidTypeResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "drill",
+          "addressLabel",
+          "addressReference",
+          "communeName",
+          "point",
+          "type"
+        ]
+      },
+      "MutualAidNeedResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "specialtyKey": {
+            "type": "string",
+            "nullable": true,
+            "example": "WILDLAND"
+          },
+          "count": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "vehicleType",
+          "specialtyKey",
+          "count"
+        ]
+      },
+      "MutualAidMeetingPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Plaza de Malalhue"
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "label",
+          "markId"
+        ]
+      },
+      "MutualAidAnswerResponseDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidDecision"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "supportIncidentNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 88
+          },
+          "supportIncidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only for the one who answered: its emergency of support"
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "answeredAt",
+          "supportIncidentNumber",
+          "supportIncidentId"
+        ]
+      },
+      "MutualAidUnitStatus": {
+        "type": "string",
+        "enum": [
+          "DISPATCHED",
+          "EN_ROUTE",
+          "ON_SCENE",
+          "LEFT"
+        ],
+        "description": "From the tablet of the other one: LEFT at its 6-9 (or 6-10)"
+      },
+      "MutualAidTimedPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.4523
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.7747
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "at"
+        ]
+      },
+      "MutualAidUnitPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Pedro Muñoz"
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointResponseDto"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "point",
+          "at"
+        ]
+      },
+      "MutualAidUnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Also the id of the external unit in the emergency of the one who asked (contract 53)"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-2"
+          },
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "status": {
+            "description": "From the tablet of the other one: LEFT at its 6-9 (or 6-10)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidUnitStatus"
+              }
+            ]
+          },
+          "statusAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dispatchedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enRouteAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Its 6-3"
+          },
+          "leftAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Released by the one who asked"
+          },
+          "peopleCount": {
+            "type": "number",
+            "example": 5
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pedro Muñoz"
+          },
+          "crew": {
+            "nullable": true,
+            "description": "The names of the crew while the support lasts (null after)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "point": {
+            "nullable": true,
+            "description": "The GPS of its tablet",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidTimedPointResponseDto"
+              }
+            ]
+          },
+          "people": {
+            "description": "Only if the other one shares the positions of its people",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidUnitPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "vehicleType",
+          "status",
+          "statusAt",
+          "dispatchedAt",
+          "enRouteAt",
+          "arrivedAt",
+          "leftAt",
+          "releasedAt",
+          "peopleCount",
+          "leaderName",
+          "crew",
+          "point",
+          "people"
+        ]
+      },
+      "MutualAidRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidDirection"
+              }
+            ]
+          },
+          "tenant": {
+            "description": "The other fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidTenantResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidStatus"
+              }
+            ]
+          },
+          "incident": {
+            "$ref": "#/components/schemas/MutualAidIncidentResponseDto"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidNeedResponseDto"
+            }
+          },
+          "needsText": {
+            "type": "string",
+            "example": "2 bombas, 1 Forestal"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "meetingPoint": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidMeetingPointResponseDto"
+              }
+            ]
+          },
+          "urgent": {
+            "type": "boolean"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "callSuggestedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "From this time, while REQUESTED: «Sin respuesta · llamar a la central»"
+          },
+          "centralPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The phone of the central of the other one"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The common channel"
+          },
+          "commanderName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who is in charge of the emergency of the one who asked"
+          },
+          "distanceKm": {
+            "type": "number",
+            "nullable": true,
+            "example": 18.4,
+            "description": "Only for the one who asks: from the base of the other one to the place"
+          },
+          "answer": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidAnswerResponseDto"
+              }
+            ]
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidUnitResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "tenant",
+          "status",
+          "incident",
+          "needs",
+          "needsText",
+          "note",
+          "meetingPoint",
+          "urgent",
+          "requestedAt",
+          "requestedBy",
+          "callSuggestedAt",
+          "centralPhone",
+          "radioChannel",
+          "commanderName",
+          "distanceKm",
+          "answer",
+          "cancelledAt",
+          "cancelReason",
+          "closedAt",
+          "vehicles"
+        ]
+      },
+      "MutualAidRequestListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "MutualAidAnswerRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client: one answer per request (idempotent by this id)"
+          },
+          "decision": {
+            "description": "ACCEPT with the vehicles (PARTIAL if they are fewer than asked), or REJECT",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidDecision"
+              }
+            ]
+          },
+          "vehicleIds": {
+            "description": "ACCEPT: 1 to 20 vehicles available (409 VEHICLE_NOT_AVAILABLE)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "example": "Sin material disponible"
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ]
+      },
+      "MutualAidAnswerResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidStatus"
+              }
+            ]
+          },
+          "supportIncidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "ACCEPT: the emergency of support of this fire department"
+          },
+          "request": {
+            "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+          }
+        },
+        "required": [
+          "status",
+          "supportIncidentId",
+          "request"
+        ]
+      },
+      "MutualAidViewIncidentResponseDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "year": {
+            "type": "number"
+          },
+          "drill": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "addressLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "addressReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointResponseDto"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/MutualAidTypeResponseDto"
+          },
+          "wildfire": {
+            "type": "boolean",
+            "description": "The wildfire mode (contract 52) is active"
+          }
+        },
+        "required": [
+          "number",
+          "year",
+          "drill",
+          "status",
+          "addressLabel",
+          "addressReference",
+          "point",
+          "type",
+          "wildfire"
+        ]
+      },
+      "MutualAidViewCommandResponseDto": {
+        "type": "object",
+        "properties": {
+          "commanderName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. Pérez"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "commandPost": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidPointResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "commanderName",
+          "radioChannel",
+          "commandPost"
+        ]
+      },
+      "MutualAidViewSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "S-2"
+          },
+          "name": {
+            "type": "string",
+            "example": "Flanco norte"
+          },
+          "kind": {
+            "type": "string",
+            "example": "OPERATIONS"
+          },
+          "objective": {
+            "type": "string",
+            "nullable": true
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind",
+          "objective",
+          "radioChannel",
+          "leaderName"
+        ]
+      },
+      "MutualAidGeometryResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "Polygon"
+          },
+          "coordinates": {
+            "type": "object",
+            "description": "GeoJSON coordinates"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "MutualAidFeatureResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "example": "ESCAPE_ROUTE"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/MutualAidGeometryResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "geometry"
+        ]
+      },
+      "MutualAidViewTaskResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Ataque"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "label",
+          "detail"
+        ]
+      },
+      "MutualAidViewUnitResponseDto": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the vehicle in the request (MutualAidUnit.id)"
+          },
+          "status": {
+            "type": "string",
+            "example": "ASSIGNED",
+            "description": "Its status as an external unit (contract 53)"
+          },
+          "sector": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidViewSectorResponseDto"
+              }
+            ]
+          },
+          "sectorArea": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidGeometryResponseDto"
+              }
+            ]
+          },
+          "hazards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidFeatureResponseDto"
+            }
+          },
+          "task": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidViewTaskResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "unitId",
+          "status",
+          "sector",
+          "sectorArea",
+          "hazards",
+          "task"
+        ]
+      },
+      "MutualAidViewMapResponseDto": {
+        "type": "object",
+        "properties": {
+          "perimeter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidGeometryResponseDto"
+              }
+            ]
+          },
+          "escapeRoutes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidFeatureResponseDto"
+            }
+          },
+          "safetyZones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidFeatureResponseDto"
+            }
+          },
+          "fireFronts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidFeatureResponseDto"
+            }
+          }
+        },
+        "required": [
+          "perimeter",
+          "escapeRoutes",
+          "safetyZones",
+          "fireFronts"
+        ]
+      },
+      "MutualAidViewAlertResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "example": "WIND_SHIFT"
+          },
+          "text": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "raisedAt"
+        ]
+      },
+      "MutualAidViewMaydayResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "declaredAt": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "place": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "unitIds",
+          "declaredAt",
+          "active",
+          "place"
+        ]
+      },
+      "MutualAidViewRadioCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "6-3"
+          },
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "description": "In the numbering of this fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidTypeResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "translation"
+        ]
+      },
+      "MutualAidViewResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromTenant": {
+            "$ref": "#/components/schemas/MutualAidTenantResponseDto"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidStatus"
+              }
+            ]
+          },
+          "incident": {
+            "$ref": "#/components/schemas/MutualAidViewIncidentResponseDto"
+          },
+          "command": {
+            "$ref": "#/components/schemas/MutualAidViewCommandResponseDto"
+          },
+          "meetingPoint": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidMeetingPointResponseDto"
+              }
+            ]
+          },
+          "units": {
+            "description": "Its own vehicles: the sector and the task given by the one who asked",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidViewUnitResponseDto"
+            }
+          },
+          "map": {
+            "description": "Of the wildfire mode: the perimeter, the escape routes, the safety zones and the fronts",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidViewMapResponseDto"
+              }
+            ]
+          },
+          "alerts": {
+            "description": "The wildfire alerts of the last hours",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidViewAlertResponseDto"
+            }
+          },
+          "maydays": {
+            "description": "The MAYDAY that name its vehicles",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidViewMaydayResponseDto"
+            }
+          },
+          "radioCodes": {
+            "description": "The radio codes of the one who asked, translated",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidViewRadioCodeResponseDto"
+            }
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "requestId",
+          "fromTenant",
+          "status",
+          "incident",
+          "command",
+          "meetingPoint",
+          "units",
+          "map",
+          "alerts",
+          "maydays",
+          "radioCodes",
+          "updatedAt"
+        ]
+      },
+      "CommonCodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "commonCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-3-2",
+            "description": "A code of the template RM (GET /common-codes); null removes it"
+          }
+        },
+        "required": [
+          "commonCode"
+        ]
+      },
+      "CommonCodeResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonCodeKind"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "example": "10-3-7"
+          },
+          "standardCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "commonCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "10-3-2"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "standardCode",
+          "commonCode"
+        ]
+      },
+      "MutualAidNeedRequestDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "specialtyKey": {
+            "type": "string",
+            "nullable": true,
+            "example": "WILDLAND",
+            "description": "The key of the template of specialties (WILDLAND: brigada forestal)"
+          },
+          "count": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "MutualAidMeetingPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.45
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.77
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Plaza de Malalhue"
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A mark STAGING of the tactical map (contract 32) instead of lat and lng"
+          }
+        }
+      },
+      "MutualAidRequestRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client (idempotent)"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fire department asked (with an active agreement)"
+          },
+          "needs": {
+            "description": "1 to 10: a type of vehicle (fixed list) or a specialty, with how many",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MutualAidNeedRequestDto"
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "example": "Entrar por el camino a Malalhue"
+          },
+          "meetingPoint": {
+            "nullable": true,
+            "description": "Where to report; without it, the place",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidMeetingPointRequestDto"
+              }
+            ]
+          },
+          "urgent": {
+            "type": "boolean",
+            "description": "Urgent: the push with the sound of the alarm; if not, «para coordinar»"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "needs",
+          "urgent"
+        ]
+      },
+      "MutualAidSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "supportIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "effectiveSupportIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The one used: the chosen, or the 10-11-1 of the template RM (or the 10-11)"
+          },
+          "notifyRoleCodes": {
+            "example": [
+              "COMMANDER"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "0: never saved"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "supportIncidentTypeId",
+          "effectiveSupportIncidentTypeId",
+          "notifyRoleCodes",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "MutualAidSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "supportIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The type of the emergencies of support; null: the 10-11-1 of the template RM (or the 10-11)"
+          },
+          "notifyRoleCodes": {
+            "example": [
+              "COMMANDER"
+            ],
+            "description": "The roles that also receive the request (the central always)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read (0: never saved)"
+          }
+        },
+        "required": [
+          "supportIncidentTypeId",
+          "notifyRoleCodes",
+          "version"
         ]
       },
       "SafetyPointRequestDto": {
@@ -112490,6 +116077,106 @@
           "leaderName"
         ]
       },
+      "DispatchMutualAidSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "S-2"
+          },
+          "name": {
+            "type": "string",
+            "example": "Flanco norte"
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "radioChannel",
+          "leaderName"
+        ]
+      },
+      "DispatchMutualAidTaskResponseDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Ataque"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "label",
+          "detail"
+        ]
+      },
+      "DispatchMutualAidResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromTenantName": {
+            "type": "string",
+            "example": "Cuerpo A"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 211
+          },
+          "sector": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMutualAidSectorResponseDto"
+              }
+            ]
+          },
+          "task": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMutualAidTaskResponseDto"
+              }
+            ]
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "commanderName": {
+            "type": "string",
+            "nullable": true
+          },
+          "released": {
+            "type": "boolean",
+            "description": "Released by the one who asked: it may go back"
+          }
+        },
+        "required": [
+          "requestId",
+          "fromTenantName",
+          "incidentNumber",
+          "sector",
+          "task",
+          "radioChannel",
+          "commanderName",
+          "released"
+        ]
+      },
       "DispatchRescueResponseDto": {
         "type": "object",
         "properties": {
@@ -112637,6 +116324,15 @@
               }
             ]
           },
+          "mutualAid": {
+            "nullable": true,
+            "description": "Contract 61: sent to another fire department (its sector, its task, the channel); the whole view in GET /vehicle-tablet/mutual-aid-view; mutual-aid.updated in the room vehicle",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DispatchMutualAidResponseDto"
+              }
+            ]
+          },
           "rescue": {
             "nullable": true,
             "description": "Contract 36: this vehicle was sent as the rescue team of an active MAYDAY («Ir al rescate», full screen); the MAYDAY is in incident.maydays",
@@ -112670,6 +116366,7 @@
           "commandPost",
           "task",
           "sector",
+          "mutualAid",
           "rescue"
         ]
       },

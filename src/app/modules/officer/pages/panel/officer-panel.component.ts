@@ -1,4 +1,5 @@
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { IncidentMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -50,7 +51,7 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [TrackingBannerComponent, InterfaceZonesCardComponent, 
+  imports: [IncidentMutualAidComponent, TrackingBannerComponent, InterfaceZonesCardComponent, 
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,

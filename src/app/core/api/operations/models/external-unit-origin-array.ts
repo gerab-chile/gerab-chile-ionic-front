@@ -9,5 +9,6 @@ import { ExternalUnitOrigin } from './external-unit-origin';
 export const EXTERNAL_UNIT_ORIGIN: ExternalUnitOrigin[] = [
   'COMMAND',
   'DISPATCH_CENTER',
-  'CHECK_IN'
+  'CHECK_IN',
+  'MUTUAL_AID'
 ];

@@ -70,5 +70,6 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'responder-tracking.updated',
   'responder-alert.updated',
   'search.coverage.updated',
-  'first-responder.updated'
+  'first-responder.updated',
+  'mutual-aid.updated'
 ];

@@ -1,3 +1,4 @@
+import type { MutualAidView } from 'src/app/shared/mutual-aid/mutual-aid';
 import type { TaskForce } from 'src/app/shared/task-force/task-force';
 import type { VehicleTabletLogisticsResponseDto } from 'src/app/core/api/operations/models';
 export type VehicleTabletLogistics = Readonly<VehicleTabletLogisticsResponseDto>;
@@ -82,4 +83,6 @@ export abstract class VehicleTabletApi {
   abstract tacticalMap(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; map: TacticalMap }> | null>;
   /** `GET /vehicle-tablet/incidents/{id}/wildfire` con `If-None-Match` (contrato 52): `null` si no cambió (304). */
   abstract wildfire(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; wildfire: Wildfire }> | null>;
+  /** Contrato 61: lo que ve este carro de la emergencia del otro cuerpo al que apoya (con ETag; `null` si no cambió). */
+  abstract mutualAidView(etag: string | null): Observable<Readonly<{ etag: string | null; view: MutualAidView }> | null>;
 }

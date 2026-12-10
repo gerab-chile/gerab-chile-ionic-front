@@ -175,6 +175,15 @@ const LOG_LABELS: Record<string, string> = { OPEN: 'sin cerrar', PENDING_VALIDAT
                 <p class="text-body">Equipo de rescate {{ after(mayday.rescueSentSeconds) }} · ubicado {{ after(mayday.locatedSeconds) }} · terminó {{ after(mayday.resolvedSeconds) }}{{ mayday.outcome ? ' (' + outcome(mayday.outcome) + ')' : '' }}</p>
               </div>
             }
+            <!-- Contrato 61: el apoyo pedido a otros cuerpos. -->
+            @for (aid of review.mutualAid ?? []; track aid.requestId) {
+              <div class="flex flex-col gap-0.5">
+                <h3 class="text-body font-bold inline-flex items-center gap-1.5"><app-icon name="handshake" [size]="16" />Apoyo de {{ aid.tenantName }} · pedido {{ clock(aid.requestedAt) }}</h3>
+                <p class="text-body">
+                  {{ aid.decision === 'ACCEPT' ? 'Aceptado' : aid.decision === 'REJECT' ? 'Rechazado' : 'Sin respuesta' }}{{ aid.answerMinutes !== null ? ' en ' + aid.answerMinutes + ' min' : '' }}{{ aid.vehicles ? ' · ' + aid.vehicles + (aid.vehicles === 1 ? ' carro' : ' carros') : '' }}{{ aid.firstArrivalMinutes !== null ? ' · primer 6-3 a los ' + aid.firstArrivalMinutes + ' min' : '' }}
+                </p>
+              </div>
+            }
             @if (review.search; as search) {
               <div class="flex flex-col gap-0.5">
                 <h3 class="text-body font-bold inline-flex items-center gap-1.5"><app-icon name="user-search" [size]="16" />Búsqueda</h3>

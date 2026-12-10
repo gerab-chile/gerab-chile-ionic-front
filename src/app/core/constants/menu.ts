@@ -68,6 +68,8 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Ubicación de los voluntarios', icon: 'locate-fixed', route: '/admin/responder-tracking', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Primer respondedor cercano con DEA (contrato 60).
     { label: 'Primeros respondedores', icon: 'heart-pulse', route: '/admin/first-responder', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    // Convenios con otros cuerpos y equivalencias de claves (contrato 61).
+    { label: 'Apoyo entre cuerpos', icon: 'handshake', route: '/admin/mutual-aid', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Zonas de interfaz con su pre-plan (contrato 55).
     { label: 'Zonas de interfaz', icon: 'house', route: '/admin/interface-zones', permission: INTERFACE_ZONES_ACCESS },
     // Desfibriladores (contrato 31): también para quien solo los carga, con aeds:manage.

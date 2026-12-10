@@ -1,4 +1,5 @@
 import { Router } from '@angular/router';
+import { IncidentMutualAidComponent, IncomingMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { CentralContingencyComponent } from './contingency/central-contingency.component';
 import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
@@ -113,7 +114,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
 
 @Component({
   selector: 'app-dispatch-board',
-  imports: [CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, ...SKELETONS, 
+  imports: [IncomingMutualAidComponent, IncidentMutualAidComponent, CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, ...SKELETONS, 
     RouterLink,
     TplOps3colComponent,
     CentralHeaderComponent,
@@ -571,6 +572,12 @@ export class BoardComponent {
         this.commandBoard.refresh();
       },
     });
+  }
+
+  /** Contrato 61: la emergencia de apoyo recién creada al aceptar; se recarga la lista para que aparezca. */
+  openSupport(incidentId: string) {
+    this.#refresh();
+    this.select(incidentId);
   }
 
   select(incidentId: string) {

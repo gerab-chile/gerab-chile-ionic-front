@@ -17,6 +17,8 @@
         [drill]="incident.isDrill"
         (open)="select(incident.id)" />
     }
+    <!-- T-066 · contrato 61: los pedidos de apoyo de otros cuerpos, arriba como las emergencias. -->
+    <app-incoming-mutual-aid [fleet]="$fleet()" (openIncident)="openSupport($event)" />
     <!-- T-137 · contrato 55: las prealertas de focos de calor, arriba como las emergencias. -->
     <app-hotspot-alerts [selectedId]="$hotspotAlertId()" [suggestedTypeId]="$suggestedTypeId()" (locate)="focusHotspot($event)" />
     <!-- T-065 · contrato 40: la contingencia, la cola, el llamado general y los eventos mayores. -->
@@ -101,6 +103,8 @@
       <app-responder-alerts canLocate [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" (locate)="locateResponder($event)" />
       <!-- Contrato 60: quién va como primer respondedor, «Avisar», «Avisar a más» y «Cancelar». -->
       <app-incident-first-responders [incidentId]="incident.id" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
+      <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros; o, si es de apoyo, la emergencia del otro cuerpo. -->
+      <app-incident-mutual-aid [incidentId]="incident.id" [support]="incident.mutualAid" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
       @if ($hasActiveMayday()) {
         <div class="grid grid-cols-2 gap-2">
           <button app-button type="button" variant="tonal" (click)="openDispatch()"><app-icon name="truck" [size]="20" />2ª alarma · despachar</button>
