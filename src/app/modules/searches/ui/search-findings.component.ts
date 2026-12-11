@@ -27,7 +27,7 @@ import { ButtonComponent, IconComponent } from 'src/ui';
           <p class="text-caption font-bold tracking-wide uppercase">Restringido · no compartir por radio ni por mensajes</p>
         }
         <p class="text-body">
-          {{ clock(finding.foundAt) }} · {{ finding.source === 'FIELD' ? 'desde terreno' : 'desde el puesto' }}{{ finding.reportedBy.name ? ' · ' + finding.reportedBy.name : '' }}{{ sectorOf(finding) }} · {{ stateOf(finding) }}
+          {{ clock(finding.foundAt) }} · {{ finding.source === 'MUTUAL_AID' ? 'desde el otro cuerpo' : finding.source === 'FIELD' ? 'desde terreno' : 'desde el puesto' }}{{ finding.reportedBy.name ? ' · ' + finding.reportedBy.name : '' }}{{ sectorOf(finding) }} · {{ stateOf(finding) }}
         </p>
         @if (finding.note) {
           <p class="text-body">{{ finding.note }}</p>

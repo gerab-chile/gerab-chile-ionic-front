@@ -540,6 +540,8 @@ export class NewIncidentComponent {
           this.#toast.show(this.#createdMessage(incident, dispatch));
           this.#warnDispatches(incident);
           this.reset();
+          // A la emergencia recién creada, abierta en el tablero: para otra, «Nueva emergencia».
+          void this.#router.navigate(['/dispatch'], { queryParams: { incident: incident.id } });
         },
         error: (error) => {
           const code = readApiError(error).code;
@@ -573,6 +575,7 @@ export class NewIncidentComponent {
         next: () => {
           this.#toast.show(`Llamado unido a la emergencia ${duplicate.number}.`);
           this.reset();
+          void this.#router.navigate(['/dispatch'], { queryParams: { incident: duplicate.incidentId } });
         },
         error: (error) => {
           if (readApiError(error).code === 'INCIDENT_CLOSED') {

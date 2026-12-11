@@ -11,7 +11,10 @@ import {
   MutualAidStatus,
   MutualAidUnitResponseDto,
   MutualAidUnitStatus,
+  MutualAidKind,
+  MutualAidSearchSummaryResponseDto,
   MutualAidViewResponseDto,
+  SearchCapability,
   VehicleType,
 } from 'src/app/core/api/operations/models';
 import { readApiError } from 'src/app/core/utils';
@@ -27,7 +30,8 @@ export type MutualAidView = Readonly<MutualAidViewResponseDto>;
 export type MutualAidSettings = Readonly<MutualAidSettingsResponseDto>;
 export type IncidentMutualAid = Readonly<IncidentMutualAidResponseDto>;
 export type CommonCode = Readonly<CommonCodeResponseDto>;
-export type { CodeMatch, MutualAidAgreementStatus, MutualAidStatus, MutualAidUnitStatus };
+export type MutualAidSearchSummary = Readonly<MutualAidSearchSummaryResponseDto>;
+export type { CodeMatch, MutualAidAgreementStatus, MutualAidKind, MutualAidStatus, MutualAidUnitStatus, SearchCapability };
 
 /** Lo que se puede pedir: un tipo de carro o la brigada forestal (especialidad `WILDLAND`). */
 export type NeedKey = VehicleType | 'WILDLAND';
@@ -41,6 +45,56 @@ export const NEED_OPTIONS: readonly Readonly<{ key: NeedKey; label: string }>[] 
   { key: 'SPECIALTY', label: 'Especialidad' },
 ];
 export const MAX_NEED_COUNT = 10;
+
+// ---------- Búsqueda conjunta (contrato 62) ----------
+/** En una búsqueda se piden personas por capacidad, cada una una vez. */
+export const CAPABILITY_OPTIONS: readonly Readonly<{ key: SearchCapability; label: string }>[] = [
+  { key: 'FOOT', label: 'A pie' },
+  { key: 'K9', label: 'K9 (perros)' },
+  { key: 'DRONE', label: 'Dron' },
+  { key: 'WATER', label: 'Acuático' },
+  { key: 'HORSE', label: 'A caballo' },
+  { key: 'TECHNICAL_RESCUE', label: 'Rescate técnico' },
+];
+export const CAPABILITY_LABELS = Object.fromEntries(CAPABILITY_OPTIONS.map((option) => [option.key, option.label])) as Record<SearchCapability, string>;
+/** Por capacidad, en el pedido (backend: 1 a 50). */
+export const MAX_SEARCH_PEOPLE = 50;
+/** En la respuesta de B (backend: 1 a 200). */
+export const MAX_ANSWER_PEOPLE = 200;
+
+export function isSearchRequest(request: Pick<MutualAidRequest, 'kind'>): boolean {
+  return request.kind === 'SEARCH';
+}
+
+/** Las capacidades en el formato del backend (`kind: SEARCH`). */
+export function searchNeedsBody(needs: ReadonlyMap<SearchCapability, number>): { capability: SearchCapability; people: number }[] {
+  return [...needs.entries()].filter(([, people]) => people > 0).map(([capability, people]) => ({ capability, people }));
+}
+
+/** Las capacidades que pidió A, para marcarlas de entrada en la respuesta de B. */
+export function requestedCapabilities(request: Pick<MutualAidRequest, 'needs'>): SearchCapability[] {
+  return request.needs.map((need) => need.capability).filter((capability): capability is SearchCapability => !!capability);
+}
+
+/** «8 en terreno · 2 descansando · 3 equipos · 22 horas-hombre» o «Terminó 18:05». */
+export function searchSummaryText(search: MutualAidSearchSummary | null): string | null {
+  if (!search) return null;
+  if (search.endedAt) return `Terminó ${clock(search.endedAt)} · ${search.peopleTotal} ${search.peopleTotal === 1 ? 'persona' : 'personas'} · ${hoursText(search.personHours)} horas-hombre`;
+  if (!search.firstCheckInAt) return 'Todavía no entra nadie a terreno.';
+  return [
+    `${search.inField} en terreno`,
+    search.resting ? `${search.resting} descansando` : null,
+    `${search.teams} ${search.teams === 1 ? 'equipo' : 'equipos'}`,
+    `${hoursText(search.personHours)} horas-hombre`,
+    `primera entrada ${clock(search.firstCheckInAt)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function hoursText(hours: number): string {
+  return hours.toLocaleString('es-CL', { maximumFractionDigits: 1 });
+}
 
 export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   PUMP: 'Bomba',
@@ -142,6 +196,17 @@ export function answerText(request: MutualAidRequest): string | null {
   const answer = request.answer;
   if (!answer) return null;
   const head = `${answer.decision === 'ACCEPT' ? 'Aceptado' : 'Rechazado'} ${clock(answer.answeredAt)}`;
+  if (request.kind === 'SEARCH' && answer.decision === 'ACCEPT') {
+    return [
+      head,
+      answer.people ? `${answer.people} ${answer.people === 1 ? 'persona' : 'personas'}` : null,
+      answer.capabilities.length ? answer.capabilities.map((capability) => CAPABILITY_LABELS[capability]).join(', ') : null,
+      answer.etaMinutes !== null ? `llegan en ${answer.etaMinutes} min` : null,
+      answer.supportIncidentNumber ? `su búsqueda N° ${answer.supportIncidentNumber}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
   return [head, answer.supportIncidentNumber ? `su emergencia N° ${answer.supportIncidentNumber}` : null, answer.reason]
     .filter(Boolean)
     .join(' · ');
@@ -170,9 +235,9 @@ export function needsBody(
     .map(([key, count]) => (key === 'WILDLAND' ? { specialtyKey: 'WILDLAND', count } : { vehicleType: key, count }));
 }
 
-/** Cuántos carros se pidieron en total (para saber si B acepta en parte). */
-export function neededCount(request: Pick<MutualAidRequest, 'needs'>): number {
-  return request.needs.reduce((sum, need) => sum + need.count, 0);
+/** Cuántos carros (o, en una búsqueda, cuántas personas) se pidieron en total, para saber si B acepta en parte. */
+export function neededCount(request: Pick<MutualAidRequest, 'needs' | 'kind'>): number {
+  return request.needs.reduce((sum, need) => sum + (request.kind === 'SEARCH' ? need.people ?? 0 : need.count), 0);
 }
 
 /** «Apoyo a Cuerpo A · Emergencia N° 211 · 10-2-1 Incendio de pastizales». */
@@ -211,6 +276,12 @@ export function mutualAidErrorText(error: unknown, fallback: string): string {
       return 'Esa clave viene de la plantilla: ya tiene su código común.';
     case 'UNKNOWN_COMMON_CODE':
       return 'Ese código no está en la plantilla.';
+    case 'NOT_A_SEARCH':
+      return 'Esta emergencia no es una búsqueda de personas.';
+    case 'NOT_A_SEARCH_TYPE':
+      return 'Esa clave no es de búsqueda de personas. Elige una de búsqueda.';
+    case 'MANAGED_BY_MUTUAL_AID':
+      return 'Lo administra el otro cuerpo.';
     default:
       return fallback;
   }

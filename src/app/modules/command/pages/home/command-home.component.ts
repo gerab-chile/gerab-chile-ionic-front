@@ -138,7 +138,7 @@ const INACTIVE_MS = 30 * 60_000;
       <!-- Contrato 60: primeros respondedores. -->
       <app-incident-first-responders [incidentId]="incidentId()" [editable]="$open()" />
       <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros. -->
-      <app-incident-mutual-aid [incidentId]="incidentId()" [editable]="$open()" />
+      <app-incident-mutual-aid [incidentId]="incidentId()" [search]="!!panel.$panel()?.incident?.isSearch" [editable]="$open()" />
 
       @if (wildfire.$pending()[0]; as alert) {
         <app-notice variant="critical" icon="triangle-alert" title="Alerta forestal">

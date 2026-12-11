@@ -9,6 +9,7 @@ import { SearchCommandPostResponseDto } from '../models/search-command-post-resp
 import { SearchDemobilizationResponseDto } from '../models/search-demobilization-response-dto';
 import { SearchPersonnelResponseDto } from '../models/search-personnel-response-dto';
 import { SearchSectorResponseDto } from '../models/search-sector-response-dto';
+import { SearchSupportResponseDto } from '../models/search-support-response-dto';
 export interface SearchBoardResponseDto {
 
   /**
@@ -45,5 +46,10 @@ export interface SearchBoardResponseDto {
    */
   reportIntervalMinutes: number;
   sectors: Array<SearchSectorResponseDto>;
+
+  /**
+   * Contract 62: only a search of support: «Apoyo a Cuerpo A · Búsqueda N° 45»
+   */
+  support: SearchSupportResponseDto | null;
   teams: Array<SearchBoardTeamResponseDto>;
 }

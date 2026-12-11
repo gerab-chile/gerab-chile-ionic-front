@@ -4,8 +4,10 @@
 import { MutualAidAnswerResponseDto } from '../models/mutual-aid-answer-response-dto';
 import { MutualAidDirection } from '../models/mutual-aid-direction';
 import { MutualAidIncidentResponseDto } from '../models/mutual-aid-incident-response-dto';
+import { MutualAidKind } from '../models/mutual-aid-kind';
 import { MutualAidMeetingPointResponseDto } from '../models/mutual-aid-meeting-point-response-dto';
 import { MutualAidNeedResponseDto } from '../models/mutual-aid-need-response-dto';
+import { MutualAidSearchSummaryResponseDto } from '../models/mutual-aid-search-summary-response-dto';
 import { MutualAidStatus } from '../models/mutual-aid-status';
 import { MutualAidTenantResponseDto } from '../models/mutual-aid-tenant-response-dto';
 import { MutualAidUnitResponseDto } from '../models/mutual-aid-unit-response-dto';
@@ -37,6 +39,11 @@ export interface MutualAidRequestResponseDto {
   distanceKm: number | null;
   id: string;
   incident: MutualAidIncidentResponseDto;
+
+  /**
+   * Contract 62: SEARCH asks for people for a search
+   */
+  kind: MutualAidKind;
   meetingPoint: MutualAidMeetingPointResponseDto | null;
   needs: Array<MutualAidNeedResponseDto>;
   needsText: string;
@@ -48,6 +55,11 @@ export interface MutualAidRequestResponseDto {
   radioChannel: string | null;
   requestedAt: string;
   requestedBy: string | null;
+
+  /**
+   * Contract 62: a search after the answer (the people of the one who helps, without names)
+   */
+  search: MutualAidSearchSummaryResponseDto | null;
   status: MutualAidStatus;
 
   /**

@@ -43,7 +43,7 @@ const SECTOR_LOOK: Record<SearchSectorStatus, { tone: MapAreaTone; hatch: boolea
   SECOND_PASS: { tone: 'alarm', hatch: true },
 };
 
-export const TEAM_TYPES: readonly SearchTeamType[] = ['FOOT', 'K9', 'DRONE', 'VEHICLE', 'WATER', 'OTHER'];
+export const TEAM_TYPES: readonly SearchTeamType[] = ['FOOT', 'K9', 'DRONE', 'VEHICLE', 'WATER', 'HORSE', 'TECHNICAL_RESCUE', 'OTHER'];
 
 export const TEAM_TYPE_LABELS: Record<SearchTeamType, string> = {
   FOOT: 'A pie',
@@ -51,6 +51,8 @@ export const TEAM_TYPE_LABELS: Record<SearchTeamType, string> = {
   DRONE: 'Dron',
   VEHICLE: 'Vehículo',
   WATER: 'Acuático',
+  HORSE: 'A caballo',
+  TECHNICAL_RESCUE: 'Rescate técnico',
   OTHER: 'Otro',
 };
 
@@ -217,6 +219,18 @@ export function clock(iso: string | null): string {
   return iso ? new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
 }
 
+/**
+ * Contrato 62: la gente de los cuerpos que apoyan, dentro del total en terreno: «12 de Cuerpo B» (vacío si no hay).
+ * `byTenant` trae primero a este cuerpo y después a los que apoyan.
+ */
+export function supportPeopleText(personnel: Pick<SearchBoard['personnel'], 'byTenant'>): string {
+  return personnel.byTenant
+    .slice(1)
+    .filter((item) => item.inField > 0)
+    .map((item) => `${item.inField} de ${item.tenantName}`)
+    .join(', ');
+}
+
 /** Los errores del contrato 24 en palabras. */
 export function searchErrorText(code: string | null, details: Record<string, unknown> = {}): string {
   switch (code) {
@@ -265,6 +279,16 @@ export function searchErrorText(code: string | null, details: Record<string, unk
       return 'La foto no alcanzó a subir. Inténtalo de nuevo.';
     case 'TRACKS_PURGED':
       return 'Los recorridos ya se borraron por el plazo del cuerpo.';
+    case 'MANAGED_BY_MUTUAL_AID':
+      return 'Lo administra el otro cuerpo: aquí solo se cambia el sector de sus equipos.';
+    case 'NOT_A_SEARCH':
+      return 'Esta emergencia no es una búsqueda de personas.';
+    case 'NOT_COMMANDER':
+      return 'Solo la central o quien tiene el mando puede hacerlo.';
+    case 'TOO_MANY_FAMILY_LINKS':
+      return 'Ya hay 5 enlaces activos para la familia. Revoca uno para crear otro.';
+    case 'MUTUAL_AID_CLOSED':
+      return 'Ese apoyo ya terminó.';
     case 'TRACKS_TOO_LARGE':
       return `Son demasiados puntos (${details['points'] ?? 'más de 50.000'}). Baja el recorrido de un equipo a la vez.`;
     default:

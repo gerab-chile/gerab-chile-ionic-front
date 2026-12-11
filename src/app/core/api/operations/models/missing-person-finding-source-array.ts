@@ -8,5 +8,6 @@ import { MissingPersonFindingSource } from './missing-person-finding-source';
  */
 export const MISSING_PERSON_FINDING_SOURCE: MissingPersonFindingSource[] = [
   'FIELD',
-  'COMMAND_POST'
+  'COMMAND_POST',
+  'MUTUAL_AID'
 ];

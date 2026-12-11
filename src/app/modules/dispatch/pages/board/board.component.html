@@ -104,7 +104,7 @@
       <!-- Contrato 60: quién va como primer respondedor, «Avisar», «Avisar a más» y «Cancelar». -->
       <app-incident-first-responders [incidentId]="incident.id" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
       <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros; o, si es de apoyo, la emergencia del otro cuerpo. -->
-      <app-incident-mutual-aid [incidentId]="incident.id" [support]="incident.mutualAid" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
+      <app-incident-mutual-aid [incidentId]="incident.id" [support]="incident.mutualAid" [search]="incident.isSearch" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
       @if ($hasActiveMayday()) {
         <div class="grid grid-cols-2 gap-2">
           <button app-button type="button" variant="tonal" (click)="openDispatch()"><app-icon name="truck" [size]="20" />2ª alarma · despachar</button>

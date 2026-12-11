@@ -14,6 +14,11 @@ export interface MutualAidSettingsRequestDto {
   supportIncidentTypeId: string | null;
 
   /**
+   * Contract 62: the type of the searches of support, a type of search (422 NOT_A_SEARCH_TYPE); null: the one that translates the other one, or the 10-8-15. Omitted: unchanged
+   */
+  supportSearchIncidentTypeId?: string | null;
+
+  /**
    * The version read (0: never saved)
    */
   version: number;

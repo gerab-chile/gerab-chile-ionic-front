@@ -9,6 +9,11 @@ export interface MutualAidSettingsResponseDto {
   effectiveSupportIncidentTypeId: string | null;
   notifyRoleCodes: Array<string>;
   supportIncidentTypeId: string | null;
+
+  /**
+   * Contract 62: the type of the searches of support (null: the one that translates, or the 10-8-15)
+   */
+  supportSearchIncidentTypeId: string | null;
   updatedAt: string | null;
   updatedBy: string | null;
 

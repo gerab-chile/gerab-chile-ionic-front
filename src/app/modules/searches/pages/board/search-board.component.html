@@ -5,7 +5,7 @@
   <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" [subtitle]="'Búsqueda de personas'" [homeLink]="isCentral ? '/dispatch' : '/home'">
     <ng-container centralStatus>
       @if (board) {
-        <app-chip variant="success" dot>{{ board.personnel.inField }} en terreno</app-chip>
+        <app-chip variant="success" dot>{{ board.personnel.inField }} en terreno{{ $supportPeople() ? ' (' + $supportPeople() + ')' : '' }}</app-chip>
       }
       <button app-button type="button" variant="tonal" (click)="back()">
         <app-icon name="arrow-left" [size]="18" />
@@ -15,11 +15,33 @@
   </app-central-header>
 
   <ng-container tplList>
+    <!-- Contrato 62: la búsqueda de apoyo a otro cuerpo, con su puesto, su mando y su canal. -->
+    @if (board?.support; as support) {
+      <section class="bg-card border-border rounded-card border-l-info flex flex-col gap-1.5 border border-l-4 p-3" aria-labelledby="search-support-title">
+        <div class="flex flex-wrap items-center gap-2">
+          <app-icon name="handshake" [size]="20" class="text-info shrink-0" />
+          <h2 id="search-support-title" class="text-body grow font-bold">{{ supportTitle(support) }}</h2>
+        </div>
+        @for (line of supportLines(support); track line) {
+          <span class="text-body">{{ line }}</span>
+        }
+        @if (support.demobilization; as demobilization) {
+          <app-notice variant="critical" icon="triangle-alert">
+            {{ supportDemobilization(support) }}
+          </app-notice>
+        }
+        <span class="text-caption text-muted-foreground">Los sectores de {{ support.fromTenant.name }} se ven en el mapa, sin poder cambiarlos. Arma tus equipos y asígnales uno.</span>
+      </section>
+    }
     @if (incident) {
-      <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED'" (changed)="store.refresh()" />
+      <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED' && !board?.support" (changed)="store.refresh()" />
     }
     @if (board) {
-      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" (rest)="restTeam($event)" />
+      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" (rest)="restTeam($event)" (release)="releaseTeam($event)" />
+      <!-- Contrato 62: pedir apoyo de búsqueda a otro cuerpo; sus equipos aparecen arriba. -->
+      @if (incident && !board.support) {
+        <app-incident-mutual-aid [incidentId]="incident.id" [search]="true" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
+      }
     } @else if (!store.$error()) {
       <!-- Mientras carga, la misma forma del tablero: la ficha y los equipos. -->
       <app-card-skeleton [lines]="7" label="Cargando la persona buscada…" />
@@ -52,7 +74,7 @@
     <app-search-findings [board]="board" [names]="$names()" [canCommand]="canCommand" (confirm)="confirmFinding($event)" (correct)="correctFinding($event)" (void)="voidFinding($event)" />
     @if (board.demobilization; as demobilization) {
       <app-notice variant="critical" icon="triangle-alert">
-        Desmovilización {{ demobilizationLabels[demobilization.reason] }} desde las {{ clock(demobilization.at) }}{{ demobilization.note ? ' · ' + demobilization.note : '' }}.
+        Desmovilización {{ demobilizationLabels[demobilization.reason] }} desde las {{ clock(demobilization.at) }}{{ demobilization.resumesAt ? ' · se retoma ' + when(demobilization.resumesAt) : '' }}{{ demobilization.note ? ' · ' + demobilization.note : '' }}.
         {{ board.personnel.inField ? 'Siguen ' + board.personnel.inField + ' en terreno: márcales la salida a la derecha.' : 'Nadie sigue en terreno.' }}
       </app-notice>
     }
@@ -184,6 +206,10 @@
     @if (board) {
       <app-search-personnel [board]="board" [qr]="$qr()" [now]="$now()" [canCommand]="canCommand" (register)="$sheet.set('check-in')" (regenerate)="regenerateQr()" (checkOut)="checkOut($event)" (rest)="restPerson($event)" />
       <app-search-clues [board]="board" [canCommand]="canCommand" (open)="$clueId.set($event.id)" (create)="$mode.set('clue')" />
+      <!-- Contrato 62: enlaces para la familia (no en la búsqueda de apoyo: la familia es de quien pidió). -->
+      @if (!board.support && incident?.isSearch && (canCommand || isCentral)) {
+        <app-search-family-links [incidentId]="incidentId()" [editable]="incident?.status !== 'CLOSED' && incident?.status !== 'OPERATIONALLY_CLOSED'" />
+      }
       @if (canCaseReports) {
         <app-search-case-reports [incidentId]="incidentId()" [canGenerate]="canCaseReports" [refresh]="board" [context]="searchContext" />
       }
@@ -203,6 +229,12 @@
       <button app-button type="button" size="lg" role="radio" [attr.aria-checked]="$demobilizeReason() === 'FINDING'" [variant]="$demobilizeReason() === 'FINDING' ? 'primary' : 'tonal'" (click)="$demobilizeReason.set('FINDING')">Por hallazgo</button>
       <button app-button type="button" size="lg" role="radio" [attr.aria-checked]="$demobilizeReason() === 'SUSPENDED'" [variant]="$demobilizeReason() === 'SUSPENDED' ? 'primary' : 'tonal'" (click)="$demobilizeReason.set('SUSPENDED')">Suspender</button>
     </div>
+    @if ($demobilizeReason() === 'SUSPENDED') {
+      <!-- Contrato 62: la familia ve «Búsqueda en pausa: se retoma mañana a las 07:00». -->
+      <app-field label="Se retoma a las (opcional)" for="demobilize-resumes" hint="Hoy si todavía no pasa esa hora; si no, mañana. Lo ve la familia.">
+        <input app-input mono id="demobilize-resumes" type="time" [value]="$demobilizeResumes()" (input)="$demobilizeResumes.set($any($event.target).value)" />
+      </app-field>
+    }
     <app-field label="Nota (opcional)" for="demobilize-note" hint="Por ejemplo: se retoma mañana a las 07:00.">
       <input app-input id="demobilize-note" maxlength="300" [value]="$demobilizeNote()" (input)="$demobilizeNote.set($any($event.target).value)" />
     </app-field>

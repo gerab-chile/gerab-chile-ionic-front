@@ -6,11 +6,20 @@ import { AlarmToneService } from 'src/app/core/services/alarm-tone';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, ChipComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService } from 'src/ui';
-import { incidentNumberText, MATCH_LABELS, mutualAidErrorText, MutualAidRequest, neededCount, requestMeta, VEHICLE_TYPE_LABELS } from './mutual-aid';
+import { CAPABILITY_OPTIONS, incidentNumberText, isSearchRequest, MATCH_LABELS, MAX_ANSWER_PEOPLE, mutualAidErrorText, MutualAidRequest, neededCount, requestedCapabilities, requestMeta, SearchCapability, VEHICLE_TYPE_LABELS } from './mutual-aid';
 import { MutualAidApi } from './mutual-aid.api';
 
 type Vehicle = Readonly<VehicleListItemResponseDto>;
-type Answer = Readonly<{ request: MutualAidRequest; vehicleIds: ReadonlySet<string>; reason: string; rejecting: boolean }>;
+type Answer = Readonly<{
+  request: MutualAidRequest;
+  vehicleIds: ReadonlySet<string>;
+  reason: string;
+  rejecting: boolean;
+  /** Contrato 62, búsqueda: cuántas personas van, con qué capacidades y en cuánto llegan. */
+  people: number;
+  capabilities: ReadonlySet<SearchCapability>;
+  eta: string;
+}>;
 
 /**
  * Los pedidos de apoyo que llegan de otro cuerpo (contrato 61) en la central de B, arriba como las emergencias: el cuerpo,
@@ -36,6 +45,9 @@ type Answer = Readonly<{ request: MutualAidRequest; vehicleIds: ReadonlySet<stri
             <app-chip variant="warning">Simulacro</app-chip>
           }
         </div>
+        @if (search(request)) {
+          <span class="text-body flex items-center gap-1.5 font-bold"><app-icon name="user-search" [size]="18" />Búsqueda de persona</span>
+        }
         <span class="text-body">{{ request.incident.type.text }}</span>
         <span class="text-caption text-muted-foreground">{{ matchLabels[request.incident.type.matchedBy] }} · su emergencia {{ number(request) }}</span>
         @if (request.incident.addressLabel) {
@@ -47,7 +59,7 @@ type Answer = Readonly<{ request: MutualAidRequest; vehicleIds: ReadonlySet<stri
         }
         <span class="text-caption text-muted-foreground">{{ meta(request) }}</span>
         <div class="flex flex-wrap gap-2">
-          <button app-button type="button" variant="alarm" (click)="open(request)"><app-icon name="truck" [size]="18" />Responder</button>
+          <button app-button type="button" variant="alarm" (click)="open(request)"><app-icon [name]="search(request) ? 'users' : 'truck'" [size]="18" />Responder</button>
           @if (request.centralPhone) {
             <a app-button variant="text" [href]="'tel:' + request.centralPhone"><app-icon name="phone" [size]="18" />Llamar a su central</a>
           }
@@ -57,7 +69,34 @@ type Answer = Readonly<{ request: MutualAidRequest; vehicleIds: ReadonlySet<stri
 
     <app-form-sheet [open]="!!$answer()" [title]="'Apoyo a ' + ($answer()?.request?.tenant?.name ?? '')" [description]="$answer()?.request?.needsText ?? null" [autofocus]="false" (dismiss)="$answer.set(null)">
       @if ($answer(); as answer) {
-        @if (!answer.rejecting) {
+        @if (!answer.rejecting && search(answer.request)) {
+          <app-field label="Personas que van" for="incoming-people" [hint]="'Pidieron ' + needed(answer.request) + '. Hasta ' + maxPeople + '.'">
+            <input app-input mono id="incoming-people" type="number" inputmode="numeric" enterkeyhint="next" min="1" [max]="maxPeople" [value]="answer.people || ''" (input)="setPeople($any($event.target).value)" />
+          </app-field>
+          <app-section-label>Con qué capacidades</app-section-label>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Capacidades que van">
+            @for (option of capabilityOptions; track option.key) {
+              <button app-choice-chip [selected]="answer.capabilities.has(option.key)" (click)="toggleCapability(option.key)">{{ option.label }}</button>
+            }
+          </div>
+          <app-field label="Llegan en (minutos, opcional)" for="incoming-eta" hint="Lo ve la central que pidió.">
+            <input app-input mono id="incoming-eta" type="number" inputmode="numeric" enterkeyhint="done" min="0" max="720" [value]="answer.eta" (input)="patch({ eta: $any($event.target).value })" />
+          </app-field>
+          @if ($available().length) {
+            <app-section-label>Carros que van (opcional) · {{ answer.vehicleIds.size }}</app-section-label>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Carros que van">
+              @for (vehicle of $available(); track vehicle.id) {
+                <button app-choice-chip [selected]="answer.vehicleIds.has(vehicle.id)" (click)="toggle(vehicle.id)">
+                  <span class="font-mono">{{ vehicle.code }}</span> · {{ typeLabels[vehicle.type] }}
+                </button>
+              }
+            </div>
+          }
+          @if (partialSearch(answer)) {
+            <p class="text-caption text-muted-foreground">Mandas menos personas o capacidades de lo pedido: queda «aceptado en parte».</p>
+          }
+          <p class="text-caption text-muted-foreground">Al aceptar se crea una búsqueda de apoyo en tu cuerpo: tu gente entra con su QR y su app, y ve los sectores de la búsqueda que pidió.</p>
+        } @else if (!answer.rejecting) {
           <app-section-label>Carros que van · {{ answer.vehicleIds.size }} de {{ needed(answer.request) }} pedidos</app-section-label>
           <div class="flex flex-wrap gap-2" role="group" aria-label="Carros que van">
             @for (vehicle of $available(); track vehicle.id) {
@@ -87,8 +126,8 @@ type Answer = Readonly<{ request: MutualAidRequest; vehicleIds: ReadonlySet<stri
           <button app-button type="button" variant="destructive" [loading]="$busy()" (click)="send('REJECT')">Rechazar</button>
         } @else {
           <button app-button type="button" variant="outline" (click)="patch({ rejecting: true })">Rechazar…</button>
-          <button app-button type="button" variant="primary" [disabled]="!$answer()?.vehicleIds?.size" [loading]="$busy()" (click)="send('ACCEPT')">
-            <app-icon name="check" [size]="18" />Aceptar con {{ $answer()?.vehicleIds?.size ?? 0 }} {{ $answer()?.vehicleIds?.size === 1 ? 'carro' : 'carros' }}
+          <button app-button type="button" variant="primary" [disabled]="!$canAccept()" [loading]="$busy()" (click)="send('ACCEPT')">
+            <app-icon name="check" [size]="18" />{{ $acceptText() }}
           </button>
         }
       </ng-container>
@@ -112,6 +151,19 @@ export class IncomingMutualAidComponent {
   protected readonly $error = signal<string | null>(null);
   protected readonly matchLabels = MATCH_LABELS;
   protected readonly typeLabels = VEHICLE_TYPE_LABELS;
+  protected readonly capabilityOptions = CAPABILITY_OPTIONS;
+  protected readonly maxPeople = MAX_ANSWER_PEOPLE;
+  protected readonly $canAccept = computed(() => {
+    const answer = this.$answer();
+    if (!answer) return false;
+    return isSearchRequest(answer.request) ? answer.people >= 1 && answer.people <= MAX_ANSWER_PEOPLE : answer.vehicleIds.size > 0;
+  });
+  protected readonly $acceptText = computed(() => {
+    const answer = this.$answer();
+    if (!answer) return 'Aceptar';
+    if (isSearchRequest(answer.request)) return `Aceptar con ${answer.people} ${answer.people === 1 ? 'persona' : 'personas'}`;
+    return `Aceptar con ${answer.vehicleIds.size} ${answer.vehicleIds.size === 1 ? 'carro' : 'carros'}`;
+  });
   /** Disponibles y sin despacho, los del tipo pedido primero. */
   protected readonly $available = computed(() => {
     const wanted = new Set(this.$answer()?.request.needs.map((need) => need.vehicleType).filter(Boolean));
@@ -161,7 +213,8 @@ export class IncomingMutualAidComponent {
   protected open(request: MutualAidRequest) {
     this.#answerId = null;
     this.$error.set(null);
-    this.$answer.set({ request, vehicleIds: new Set(), reason: '', rejecting: false });
+    const search = isSearchRequest(request);
+    this.$answer.set({ request, vehicleIds: new Set(), reason: '', rejecting: false, people: search ? neededCount(request) : 0, capabilities: new Set(search ? requestedCapabilities(request) : []), eta: '' });
   }
 
   protected patch(patch: Partial<Answer>) {
@@ -178,13 +231,40 @@ export class IncomingMutualAidComponent {
     });
   }
 
+  protected setPeople(value: string) {
+    const people = Math.floor(Number(value));
+    this.patch({ people: Number.isFinite(people) ? Math.max(0, people) : 0 });
+  }
+
+  protected toggleCapability(capability: SearchCapability) {
+    this.$answer.update((answer) => {
+      if (!answer) return answer;
+      const capabilities = new Set(answer.capabilities);
+      if (capabilities.has(capability)) capabilities.delete(capability);
+      else capabilities.add(capability);
+      return { ...answer, capabilities };
+    });
+  }
+
+  /** Menos personas que las pedidas, o falta una capacidad pedida. */
+  protected partialSearch(answer: Answer): boolean {
+    return answer.people > 0 && (answer.people < neededCount(answer.request) || requestedCapabilities(answer.request).some((capability) => !answer.capabilities.has(capability)));
+  }
+
   protected send(decision: 'ACCEPT' | 'REJECT') {
     const answer = this.$answer();
-    if (!answer || this.$busy()) return;
+    if (!answer || this.$busy() || (decision === 'ACCEPT' && !this.$canAccept())) return;
     this.#answerId ??= crypto.randomUUID();
     this.$busy.set(true);
     this.$error.set(null);
-    const body = decision === 'ACCEPT' ? { id: this.#answerId, decision, vehicleIds: [...answer.vehicleIds] } : { id: this.#answerId, decision, reason: answer.reason.trim() || null };
+    const search = isSearchRequest(answer.request);
+    const eta = answer.eta.trim() === '' ? null : Math.max(0, Math.min(720, Math.round(Number(answer.eta))));
+    const body =
+      decision === 'REJECT'
+        ? { id: this.#answerId, decision, reason: answer.reason.trim() || null }
+        : search
+          ? { id: this.#answerId, decision, people: answer.people, capabilities: [...answer.capabilities], etaMinutes: Number.isFinite(eta) ? eta : null, vehicleIds: [...answer.vehicleIds] }
+          : { id: this.#answerId, decision, vehicleIds: [...answer.vehicleIds] };
     this.#api.answer(answer.request.id, body).subscribe({
       next: (result) => {
         this.#answerId = null;
@@ -192,7 +272,12 @@ export class IncomingMutualAidComponent {
         this.$answer.set(null);
         this.$requests.update((list) => list.filter((item) => item.id !== answer.request.id));
         if (decision === 'REJECT') return this.#toast.show(`Rechazaste el pedido de ${answer.request.tenant.name}.`, 'success');
-        this.#toast.show(`Apoyo aceptado${result.status === 'PARTIAL' ? ' en parte' : ''}: se creó la emergencia de apoyo y se despacharon los carros.`, 'success');
+        this.#toast.show(
+          search
+            ? `Apoyo aceptado${result.status === 'PARTIAL' ? ' en parte' : ''}: se creó la búsqueda de apoyo. Tu gente entra con su QR.`
+            : `Apoyo aceptado${result.status === 'PARTIAL' ? ' en parte' : ''}: se creó la emergencia de apoyo y se despacharon los carros.`,
+          'success',
+        );
         if (result.supportIncidentId) this.openIncident.emit(result.supportIncidentId);
       },
       error: (error: unknown) => {
@@ -219,5 +304,8 @@ export class IncomingMutualAidComponent {
   }
   protected needed(request: MutualAidRequest) {
     return neededCount(request);
+  }
+  protected search(request: MutualAidRequest) {
+    return isSearchRequest(request);
   }
 }

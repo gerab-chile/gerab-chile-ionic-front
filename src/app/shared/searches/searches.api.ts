@@ -228,8 +228,9 @@ export class SearchesApi {
   }
 
   /** «Vuelvan al puesto»: push a todos los que están en terreno. */
-  demobilize(incidentId: string, reason: SearchDemobilizationReason, note: string | null): Observable<unknown> {
-    return this.#api.invoke(createIncidentSearchDemobilization, { id: incidentId, body: { id: crypto.randomUUID(), reason, note } });
+  /** Contrato 62: una pausa (`SUSPENDED`) puede llevar la hora en que se retoma, que ve la familia. */
+  demobilize(incidentId: string, reason: SearchDemobilizationReason, note: string | null, resumesAt: string | null = null): Observable<unknown> {
+    return this.#api.invoke(createIncidentSearchDemobilization, { id: incidentId, body: { id: crypto.randomUUID(), reason, note, ...(reason === 'SUSPENDED' && resumesAt ? { resumesAt } : {}) } });
   }
 
   resume(incidentId: string, note: string | null): Observable<unknown> {

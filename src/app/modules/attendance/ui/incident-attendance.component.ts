@@ -236,10 +236,13 @@ export class IncidentAttendanceComponent {
             .map(({ member, where }) => ({ key: member.id, name: member.name, specialties: '', caption: `${where === 'Sin carro' ? 'Quitado' : where.replace('En el', 'Quitado del')}: ${member.removedReason}`, dot: 'bg-inactive', member })),
         ];
         const count = (response: string | null) => waiting.filter((person) => person.response === response).length;
-        const going = count('GOING_TO_STATION');
+        // Contrato 63: quien marcó «Llegué al cuartel» ya no «va»: está en el cuartel (informado por la alerta).
+        const atStation = waiting.filter((person) => person.response === 'GOING_TO_STATION' && person.arrivedAtStationAt).length;
+        const going = count('GOING_TO_STATION') - atStation;
         const notAvailable = count('NOT_AVAILABLE');
         const line = [
           present.length ? `${present.length} en la emergencia` : null,
+          atStation ? `${atStation} en el cuartel` : null,
           going ? `${going} ${going === 1 ? 'va' : 'van'}` : null,
           count('GOING_TO_SCENE') ? `${count('GOING_TO_SCENE')} directo` : null,
           notAvailable ? `${notAvailable} no ${notAvailable === 1 ? 'puede' : 'pueden'}` : null,
@@ -380,6 +383,11 @@ export class IncidentAttendanceComponent {
 
 /** «Va directo · 01:32 · 8 min», «Sin respuesta» o «Con 0-8 (aviso sin sonido)». */
 function responseText(person: ResponderPerson, time: (iso: string) => string): string {
+  // Contrato 63: la llegada al cuartel informada con un toque; «lejos» si el GPS lo dejó a más de 300 m.
+  if (person.response === 'GOING_TO_STATION' && person.arrivedAtStationAt) {
+    const far = person.arrivedFar ? ` · lejos${person.arrivedDistanceMeters !== null ? ` (${distanceText(person.arrivedDistanceMeters)})` : ''}` : '';
+    return `En el cuartel · ${time(person.arrivedAtStationAt)}${far}`;
+  }
   const label =
     person.response === 'GOING_TO_STATION'
       ? 'Va al cuartel'
@@ -391,6 +399,10 @@ function responseText(person: ResponderPerson, time: (iso: string) => string): s
             ? 'Con 0-8 (aviso sin sonido)'
             : 'Sin respuesta';
   return [label, person.respondedAt ? time(person.respondedAt) : null, person.etaMinutes !== null ? `${person.etaMinutes} min` : null].filter(Boolean).join(' · ');
+}
+
+function distanceText(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km` : `${Math.round(meters)} m`;
 }
 
 function responseDot(response: string | null): string {

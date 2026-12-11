@@ -5,8 +5,11 @@ import { AccessService, MISSING_PERSONS_WRITE, PERMISSIONS } from 'src/app/core/
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
+import { familyWhen, resumesAtFromClock, SearchFamilyLinksComponent } from 'src/app/shared/family-links';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
-import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, toMapAreas } from 'src/app/shared/searches';
+import { IncidentMutualAidComponent, MutualAidApi, mutualAidErrorText } from 'src/app/shared/mutual-aid';
+import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, supportPeopleText, toMapAreas } from 'src/app/shared/searches';
+import { SearchSupportResponseDto } from 'src/app/core/api/operations/models';
 import { ButtonComponent, CentralHeaderComponent, ChipComponent, ConfirmService, DrillBannerComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, MapContextLevel, MapMarker, MapPoint, MapTrack, NoticeComponent, SKELETONS, ToastService, TplOps3colComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
@@ -40,6 +43,8 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
     SearchCluesComponent,
     GridSheetComponent,
     IconComponent,
+    IncidentMutualAidComponent,
+    SearchFamilyLinksComponent,
     MapComponent,
     MissingPersonsSectionComponent,
     NoticeComponent,
@@ -62,6 +67,7 @@ export class SearchBoardComponent {
   readonly #theme = inject(ThemeService);
   readonly #whoami = inject(WhoamiService);
   readonly #access = inject(AccessService);
+  readonly #mutualAid = inject(MutualAidApi);
   readonly store = inject(SearchBoardStore);
 
   /** De la ruta `search/:incidentId`. */
@@ -99,6 +105,13 @@ export class SearchBoardComponent {
   protected readonly $correcting = signal<MissingPersonFinding | null>(null);
   protected readonly $demobilizeReason = signal<'FINDING' | 'SUSPENDED'>('FINDING');
   protected readonly $demobilizeNote = signal('');
+  /** Contrato 62: «07:00», la hora de retomar una pausa. */
+  protected readonly $demobilizeResumes = signal('');
+  /** Contrato 62: «12 de Cuerpo B» dentro del total en terreno. */
+  protected readonly $supportPeople = computed(() => {
+    const board = this.store.$board();
+    return board ? supportPeopleText(board.personnel) : '';
+  });
   protected readonly $names = computed<Record<string, string>>(() => Object.fromEntries((this.store.$incident()?.missingPersons ?? []).map((person) => [person.id, missingPersonName(person)])));
   protected readonly $findingPersons = computed<FindingPerson[]>(() =>
     (this.store.$incident()?.missingPersons ?? []).filter((person) => person.status === 'MISSING').map((person) => ({ id: person.id, name: missingPersonName(person) })),
@@ -343,12 +356,14 @@ export class SearchBoardComponent {
     const found = this.store.$board()?.findings.some((finding) => finding.state !== 'VOIDED');
     this.$demobilizeReason.set(found ? 'FINDING' : 'SUSPENDED');
     this.$demobilizeNote.set('');
+    this.$demobilizeResumes.set('');
     this.$sheet.set('demobilize');
   }
 
   protected demobilize() {
     this.$busy.set(true);
-    this.#api.demobilize(this.incidentId(), this.$demobilizeReason(), this.$demobilizeNote().trim() || null).subscribe({
+    const resumesAt = this.$demobilizeReason() === 'SUSPENDED' ? resumesAtFromClock(this.$demobilizeResumes()) : null;
+    this.#api.demobilize(this.incidentId(), this.$demobilizeReason(), this.$demobilizeNote().trim() || null, resumesAt).subscribe({
       next: () => {
         this.$busy.set(false);
         this.$sheet.set(null);
@@ -371,6 +386,71 @@ export class SearchBoardComponent {
         this.store.refresh();
       },
       error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  // ---------- Búsqueda conjunta (contrato 62) ----------
+  protected when(iso: string) {
+    return familyWhen(iso);
+  }
+
+  /** «Apoyo a Cuerpo A · Búsqueda N° 45». */
+  protected supportTitle(support: SearchSupportResponseDto): string {
+    return `Apoyo a ${support.fromTenant.name} · Búsqueda ${support.drill ? 'S-' : 'N° '}${support.incidentNumber}`;
+  }
+
+  protected supportLines(support: SearchSupportResponseDto): string[] {
+    return [
+      support.commanderName ? `Mando: ${support.commanderName}` : 'Sin mando informado',
+      support.radioChannel ? `Canal: ${support.radioChannel}` : null,
+      support.reportIntervalMinutes ? `Reportes cada ${support.reportIntervalMinutes} min` : null,
+      support.commandPost ? 'Puesto de mando marcado en el mapa' : null,
+    ].filter((line): line is string => !!line);
+  }
+
+  protected supportDemobilization(support: SearchSupportResponseDto): string {
+    const demobilization = support.demobilization;
+    if (!demobilization) return '';
+    const at = new Date(demobilization.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const head = demobilization.reason === 'FINDING' ? `${support.fromTenant.name} desmovilizó por hallazgo a las ${at}` : demobilization.reason === 'SUSPENDED' ? `${support.fromTenant.name} suspendió la búsqueda a las ${at}` : `${support.fromTenant.name} desmovilizó a las ${at}`;
+    return [head, demobilization.resumesAt ? `se retoma ${familyWhen(demobilization.resumesAt)}` : null, demobilization.note, 'Tu gente vuelve al puesto de mando y registra su salida.'].filter(Boolean).join(' · ');
+  }
+
+  /**
+   * Libera un equipo de otro cuerpo. El equipo no trae su pedido: se busca entre los pedidos de búsqueda abiertos a
+   * ese cuerpo (si hay más de uno, «Pedir más», se prueba con el siguiente).
+   */
+  protected async releaseTeam(team: SearchTeam) {
+    const tenant = team.tenant;
+    if (!tenant) return;
+    const accepted = await this.#confirm.ask({
+      title: `Liberar al equipo ${team.name}`,
+      message: `Deja la búsqueda y queda sin sector. La central y el jefe de ${tenant.name} reciben el aviso para registrar la salida.`,
+      confirmText: 'Liberar',
+    });
+    if (!accepted) return;
+    this.#mutualAid.incidentRequests(this.incidentId()).subscribe({
+      next: (requests) => {
+        const ids = requests.filter((request) => request.kind === 'SEARCH' && request.tenant.id === tenant.id && request.answer?.decision === 'ACCEPT' && request.status !== 'ENDED' && request.status !== 'CANCELLED').map((request) => request.id);
+        this.#releaseWith(ids, team);
+      },
+      error: (error) => this.#toast.show(mutualAidErrorText(error, 'No se pudo liberar. Inténtalo de nuevo.'), 'error'),
+    });
+  }
+
+  #releaseWith(ids: readonly string[], team: SearchTeam) {
+    const [first, ...rest] = ids;
+    if (!first) return this.#toast.show('Ese apoyo ya terminó.', 'warning');
+    this.#mutualAid.releaseSearchTeam(first, team.id).subscribe({
+      next: () => {
+        this.#toast.show(`${team.name} liberado. Su cuerpo recibió el aviso.`, 'success');
+        this.store.refresh();
+      },
+      error: (error) => {
+        if (readApiError(error).status === 404 && rest.length) return this.#releaseWith(rest, team);
+        this.#toast.show(mutualAidErrorText(error, 'No se pudo liberar. Inténtalo de nuevo.'), 'error');
+        this.store.refresh();
+      },
     });
   }
 

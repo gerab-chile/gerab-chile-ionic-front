@@ -116,6 +116,16 @@ type Option = Readonly<{ id: string; label: string }>;
             <button app-choice-chip [selected]="$supportTypeId() === type.id" (click)="$supportTypeId.set(type.id)">{{ type.label }}</button>
           }
         </div>
+        <!-- Contrato 62: en una búsqueda se crea una búsqueda de apoyo, con una clave de búsqueda. -->
+        <span class="text-label text-muted-foreground">Clave de la búsqueda de apoyo (cuando piden personas para buscar)</span>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Clave de la búsqueda de apoyo">
+          <button app-choice-chip [selected]="$supportSearchTypeId() === null" (click)="$supportSearchTypeId.set(null)">Automática (la que traduce la suya, o la 10-8-15)</button>
+          @for (type of $searchTypes(); track type.id) {
+            <button app-choice-chip [selected]="$supportSearchTypeId() === type.id" (click)="$supportSearchTypeId.set(type.id)">{{ type.label }}</button>
+          } @empty {
+            <span class="text-caption text-muted-foreground">No hay claves de búsqueda de personas en tu plantilla.</span>
+          }
+        </div>
         <span class="text-label text-muted-foreground">Reciben el pedido, además de la central</span>
         <div class="flex flex-wrap gap-2" role="group" aria-label="Cargos que reciben el pedido">
           @for (role of roles; track role.code) {
@@ -239,6 +249,7 @@ export class MutualAidAdminComponent {
   protected readonly $supportTypeId = signal<string | null>(null);
   protected readonly $roleCodes = signal<ReadonlySet<string>>(new Set());
   protected readonly $typeQuery = signal('');
+  protected readonly $supportSearchTypeId = signal<string | null>(null);
   readonly #types = signal<readonly IncidentTypeNodeResponseDto[]>([]);
   /** Con texto, las que coinciden; sin texto, la familia 10-11; la elegida siempre. */
   protected readonly $shownTypes = computed<Option[]>(() => {
@@ -249,6 +260,13 @@ export class MutualAidAdminComponent {
       .slice(0, 12)
       .map((type) => ({ id: type.id, label: `${type.code} · ${type.name}` }));
   });
+  /** Contrato 62: solo las claves de búsqueda de personas. */
+  protected readonly $searchTypes = computed<Option[]>(() =>
+    this.#types()
+      .filter((type) => type.isSearch)
+      .slice(0, 12)
+      .map((type) => ({ id: type.id, label: `${type.code} · ${type.name}` })),
+  );
   protected readonly $supportLabel = computed(() => {
     const id = this.$supportTypeId() ?? this.$settings()?.effectiveSupportIncidentTypeId;
     const type = this.#types().find((item) => item.id === id);
@@ -437,7 +455,7 @@ export class MutualAidAdminComponent {
 
   protected saveSettings(settings: MutualAidSettings) {
     this.$busy.set('settings');
-    this.#api.saveSettings({ supportIncidentTypeId: this.$supportTypeId(), notifyRoleCodes: [...this.$roleCodes()], version: settings.version }).subscribe({
+    this.#api.saveSettings({ supportIncidentTypeId: this.$supportTypeId(), supportSearchIncidentTypeId: this.$supportSearchTypeId(), notifyRoleCodes: [...this.$roleCodes()], version: settings.version }).subscribe({
       next: (saved) => {
         this.$busy.set(null);
         this.#applySettings(saved);
@@ -462,6 +480,7 @@ export class MutualAidAdminComponent {
   #applySettings(settings: MutualAidSettings) {
     this.$settings.set(settings);
     this.$supportTypeId.set(settings.supportIncidentTypeId);
+    this.$supportSearchTypeId.set(settings.supportSearchIncidentTypeId);
     this.$roleCodes.set(new Set(settings.notifyRoleCodes));
   }
 

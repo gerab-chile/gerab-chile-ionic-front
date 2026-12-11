@@ -5040,6 +5040,106 @@
         ]
       }
     },
+    "/operations/api/me/alerts/{alertId}/station-arrival": {
+      "post": {
+        "description": "Who answered «Voy al cuartel» checks in at the station of the alert (alert.station) without a code: a check-in of the contract 09 with method ALERT, present for the capacity of the vehicles. Up to 3 hours after the alert with the emergency open at the time of the tap. The location never blocks (only the distance is kept). One arrival per alert: another tap returns the first one (200). It does not add the firefighter to the attendance of the emergency (contract 15).",
+        "operationId": "createMyAlertStationArrival",
+        "parameters": [
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyAlertStationArrivalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already recorded for this alert (same id or another tap)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationArrivalResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationArrivalResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ALERT_NOT_FOUND: does not exist, of another firefighter or fire department · FIREFIGHTER_NOT_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_GOING_TO_STATION { response } · ALERT_CLOSED { reason: StationArrivalClosedReason (INCIDENT_CLOSED, TIME_LIMIT), incidentId } · PRE_ALERT_NOT_RESPONDABLE · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_OCCURRED_AT: more than 5 min in the future · STATION_NOT_FOUND: the company has no station",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Llegué al cuartel» with one tap during an alarm (contract 63)",
+        "tags": [
+          "Firefighter app"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
     "/operations/api/me/availability": {
       "get": {
         "operationId": "findMyAvailability",
@@ -22599,7 +22699,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -22640,7 +22740,8 @@
         ],
         "x-required-permissions": [
           "dispatch-center:operate",
-          "incidents:command"
+          "incidents:command",
+          "searches:command"
         ]
       }
     },
@@ -22735,7 +22836,7 @@
     },
     "/operations/api/mutual-aid-requests/{id}/answer": {
       "post": {
-        "description": "Contract 61. The central of the fire department asked. ACCEPT with its vehicles (409 VEHICLE_NOT_AVAILABLE with details.vehicleIds): its own emergency of support is created by the way of POST /incidents (number, call, log, dispatches and alarm), only once; PARTIAL if they are fewer than asked. REJECT with a reason. One answer per request, idempotent by id (409 MUTUAL_AID_CLOSED for another one or a request cancelled).",
+        "description": "Contract 61. The central of the fire department asked. ACCEPT with its vehicles (409 VEHICLE_NOT_AVAILABLE with details.vehicleIds): its own emergency of support is created by the way of POST /incidents (number, call, log, dispatches and alarm), only once; PARTIAL if they are fewer than asked. REJECT with a reason. Contract 62, a search: ACCEPT with people (1 to 200), capabilities, etaMinutes and 0 to 20 vehicles: its own search of support (a type of search) with the copies of the public data of the persons searched and of the sectors of the other one. One answer per request, idempotent by id (409 MUTUAL_AID_CLOSED for another one or a request cancelled).",
         "operationId": "createMutualAidRequestAnswer",
         "parameters": [
           {
@@ -23118,7 +23219,7 @@
     },
     "/operations/api/incidents/{id}/mutual-aid-requests": {
       "post": {
-        "description": "Contract 61. The dispatch center, who is in charge (403 NOT_COMMANDER) or the tablet of the command post, to a fire department with an active agreement (403 NO_AGREEMENT): what is needed, a message, where to report and urgent. «Pedir más» is another request. Idempotent by id (201, 200 again). The other one receives the push MUTUAL_AID REQUESTED with the type in its numbering.",
+        "description": "Contract 61. The dispatch center, who is in charge (403 NOT_COMMANDER) or the tablet of the command post, to a fire department with an active agreement (403 NO_AGREEMENT): what is needed, a message, where to report and urgent. «Pedir más» is another request. Idempotent by id (201, 200 again). The other one receives the push MUTUAL_AID REQUESTED with the type in its numbering. Contract 62: kind SEARCH asks for people by capability (needs[{ capability, people }]) in a search, also by searches:command; without meetingPoint, the command post of the search.",
         "operationId": "createIncidentMutualAidRequest",
         "parameters": [
           {
@@ -23172,7 +23273,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -23202,7 +23303,7 @@
             }
           },
           "422": {
-            "description": "INCIDENT_WITHOUT_LOCATION: the emergency has no point",
+            "description": "INCIDENT_WITHOUT_LOCATION: the emergency has no point · NOT_A_SEARCH: kind SEARCH in an emergency that is not a search",
             "content": {
               "application/json": {
                 "schema": {
@@ -23223,7 +23324,8 @@
         ],
         "x-required-permissions": [
           "dispatch-center:operate",
-          "incidents:command"
+          "incidents:command",
+          "searches:command"
         ]
       },
       "get": {
@@ -23264,7 +23366,7 @@
             }
           },
           "403": {
-            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see`",
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `incidents:close` or `reports:see` or `searches:command`",
             "content": {
               "application/json": {
                 "schema": {
@@ -23297,7 +23399,8 @@
           "dispatch-center:operate",
           "incidents:command",
           "incidents:close",
-          "reports:see"
+          "reports:see",
+          "searches:command"
         ]
       }
     },
@@ -23424,7 +23527,7 @@
         ]
       },
       "put": {
-        "description": "Contract 61. With the version read (409 STALE_MUTUAL_AID_SETTINGS with the current one in details.current).",
+        "description": "Contract 61. With the version read (409 STALE_MUTUAL_AID_SETTINGS with the current one in details.current). Contract 62: supportSearchIncidentTypeId, a type of search (422 NOT_A_SEARCH_TYPE).",
         "operationId": "updateTenantMutualAidSettings",
         "parameters": [],
         "requestBody": {
@@ -23477,6 +23580,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH_TYPE: the type of the searches of support is not a type of search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -23490,6 +23603,647 @@
         ],
         "x-required-permissions": [
           "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/mutual-aid-requests/{id}/search-teams/{teamId}/release": {
+      "post": {
+        "description": "Contract 62. The one who asked (the dispatch center, who is in charge or searches:command): the team stays DISMISSED and without a sector on the board; its central and its leader receive the push MUTUAL_AID RELEASED and register the exit as always. Idempotent.",
+        "operationId": "createMutualAidRequestSearchTeamRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutualAidRequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MUTUAL_AID_CLOSED (details.status)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Release a team of the other fire department from the search",
+        "tags": [
+          "Mutual aid"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/family-links": {
+      "get": {
+        "description": "Contract 62. With their url while active (to copy, share or show as a QR), their views and their status (ACTIVE, REVOKED, EXPIRED 24 h after the operational close). Refresh with family-link.updated.",
+        "operationId": "findIncidentFamilyLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FamilyLinkResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH: the emergency is not a search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Enlace para la familia»: the links of the search",
+        "tags": [
+          "Family links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "searches:command"
+        ]
+      },
+      "post": {
+        "description": "Contract 62. The page {APP_URL}/f/{token} without a session shows only the status (searching, paused, ended: «el mando se comunicará contigo»), since when, the people and the fire departments in the field, the message of the command and this phone: never the map, the clues, the names nor the result. Up to 5 active. Also in a drill (drill: true). Idempotent by id (201, 200 again).",
+        "operationId": "createIncidentFamilyLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFamilyLinkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyLinkResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyLinkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TOO_MANY_FAMILY_LINKS (details.max) · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH: the emergency is not a search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a link for the family of the person searched",
+        "tags": [
+          "Family links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/family-links/{linkId}": {
+      "patch": {
+        "description": "Contract 62. For whom it is (internal), the phone and whether the name of the person is shown. Only an active link (404 FAMILY_LINK_UNAVAILABLE).",
+        "operationId": "updateIncidentFamilyLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFamilyLinkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyLinkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH: the emergency is not a search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a link of the family",
+        "tags": [
+          "Family links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/family-links/{linkId}/revocation": {
+      "post": {
+        "description": "Contract 62. From now on the page answers 404. Idempotent.",
+        "operationId": "createIncidentFamilyLinkRevocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyLinkResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH: the emergency is not a search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke a link of the family",
+        "tags": [
+          "Family links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/family-message": {
+      "put": {
+        "description": "Contract 62. One for every link of the search, up to 300 (null removes it), with its line in the log.",
+        "operationId": "updateIncidentSearchFamilyMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilyMessageRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyMessageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `searches:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH: the emergency is not a search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The message of the command to the family",
+        "tags": [
+          "Family links"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "searches:command"
+        ]
+      }
+    },
+    "/operations/api/public/family-links/{token}": {
+      "get": {
+        "description": "Contract 62. Only the status (SEARCHING, PAUSED with resumesAt, ENDED: «el mando se comunicará contigo»), since when, the people and the fire departments in the field, the last update, the message of the command and a phone. Never the map, the sectors, the clues, the names of the firefighters, the ids nor the result of a finding. Refresh each refreshSeconds with If-None-Match (304). The same 404 FAMILY_LINK_UNAVAILABLE for a token that does not exist, expired or was revoked. 120 per minute per IP and 60 per token (429 RATE_LIMITED, Retry-After).",
+        "operationId": "findPublicFamilyLink",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFamilyLinkResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "404": {
+            "description": "FAMILY_LINK_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED { details: { retryAfterSeconds } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The page of the family of a search (without a session)",
+        "tags": [
+          "Family links"
         ]
       }
     },
@@ -55004,6 +55758,10 @@
       "description": ""
     },
     {
+      "name": "Family links",
+      "description": ""
+    },
+    {
       "name": "Vehicle logs",
       "description": ""
     },
@@ -64410,6 +65168,22 @@
           "silent": {
             "type": "boolean",
             "description": "Alerted with 0-8 (silent)"
+          },
+          "arrivedAtStationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Contract 63: «Llegué al cuartel» with one tap during the alarm («En el cuartel 03:12»); null: not told"
+          },
+          "arrivedFar": {
+            "type": "boolean",
+            "description": "Contract 63: the point of the arrival was far from the station (more than 300 m less the accuracy)"
+          },
+          "arrivedDistanceMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 42,
+            "description": "Contract 63: meters to the station (null: without point)"
           }
         },
         "required": [
@@ -64419,7 +65193,10 @@
           "respondedAt",
           "etaMinutes",
           "receivedAt",
-          "silent"
+          "silent",
+          "arrivedAtStationAt",
+          "arrivedFar",
+          "arrivedDistanceMeters"
         ]
       },
       "ResponderCompanyResponseDto": {
@@ -64449,6 +65226,11 @@
             "type": "number",
             "example": 6
           },
+          "atStation": {
+            "type": "number",
+            "example": 2,
+            "description": "Contract 63: arrived at the station by the alert"
+          },
           "withoutAccount": {
             "type": "number",
             "example": 3,
@@ -64469,6 +65251,7 @@
           "goingToScene",
           "notAvailable",
           "noResponse",
+          "atStation",
           "withoutAccount",
           "people"
         ]
@@ -65614,7 +66397,8 @@
         "type": "string",
         "enum": [
           "FIELD",
-          "COMMAND_POST"
+          "COMMAND_POST",
+          "MUTUAL_AID"
         ]
       },
       "IncidentFindingResponseDto": {
@@ -66154,7 +66938,12 @@
           "MUTUAL_AID_CANCELLED",
           "MUTUAL_AID_RELEASED",
           "MUTUAL_AID_SUPPORT",
-          "MUTUAL_AID_MAYDAY"
+          "MUTUAL_AID_MAYDAY",
+          "MUTUAL_AID_SEARCH_TEAM",
+          "FAMILY_LINK_CREATED",
+          "FAMILY_LINK_UPDATED",
+          "FAMILY_LINK_REVOKED",
+          "SEARCH_FAMILY_MESSAGE"
         ]
       },
       "IncidentEventCategory": {
@@ -67268,12 +68057,18 @@
           "notAvailable": {
             "type": "number",
             "example": 2
+          },
+          "atStation": {
+            "type": "number",
+            "example": 1,
+            "description": "Contract 63: arrived at the station by the alert"
           }
         },
         "required": [
           "goingToStation",
           "goingToScene",
-          "notAvailable"
+          "notAvailable",
+          "atStation"
         ]
       },
       "MyAlertMyResponseResponseDto": {
@@ -67297,13 +68092,25 @@
           "etaMinutes": {
             "type": "number",
             "nullable": true
+          },
+          "arrivedAtStationAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Contract 63: «Llegué al cuartel» with one tap (POST /me/alerts/{alertId}/station-arrival); null: not yet"
+          },
+          "arrivedFar": {
+            "type": "boolean",
+            "description": "Contract 63: the point of the arrival was far from the station"
           }
         },
         "required": [
           "id",
           "response",
           "respondedAt",
-          "etaMinutes"
+          "etaMinutes",
+          "arrivedAtStationAt",
+          "arrivedFar"
         ]
       },
       "MyAlertResponseDto": {
@@ -67497,6 +68304,138 @@
           "respondedAt",
           "etaMinutes",
           "current"
+        ]
+      },
+      "StationArrivalPointRequestDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "example": -33.4489
+          },
+          "longitude": {
+            "type": "number",
+            "example": -70.6693
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "example": 25,
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Meters; without it, 0"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "CreateMyAlertStationArrivalRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone: the same id again (retry without signal) returns the same arrival"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The time of the tap. More than 5 min in the future: 422; before the alert, the time of the alert; later than now, now"
+          },
+          "location": {
+            "nullable": true,
+            "description": "If the phone has it. It never blocks: only the distance to the station is kept, never the point",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StationArrivalPointRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "arrivedAt"
+        ]
+      },
+      "StationArrivalStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel 2ª"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StationArrivalResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the request (or of the first arrival to this alert)"
+          },
+          "alertId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "«Llegada registrada · 03:12»"
+          },
+          "alreadyIn": {
+            "type": "boolean",
+            "description": "Already inside this station: no other check-in was opened"
+          },
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The check-in of the contract 09 (the new one, method ALERT, or the open one)"
+          },
+          "station": {
+            "$ref": "#/components/schemas/StationArrivalStationResponseDto"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 42,
+            "description": "null: without point or the station without location"
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "nullable": true,
+            "example": 25,
+            "description": "null: without point"
+          },
+          "far": {
+            "type": "boolean",
+            "description": "More than 300 m from the station, less the accuracy (at most 100 m): only marked, never rejected"
+          }
+        },
+        "required": [
+          "id",
+          "alertId",
+          "incidentId",
+          "arrivedAt",
+          "alreadyIn",
+          "attendanceId",
+          "station",
+          "distanceMeters",
+          "accuracyMeters",
+          "far"
         ]
       },
       "AvailabilityStatus": {
@@ -68571,6 +69510,15 @@
           "NO_REPORT"
         ]
       },
+      "CheckInMethod": {
+        "type": "string",
+        "enum": [
+          "PIN",
+          "CODE",
+          "ALERT"
+        ],
+        "description": "Contract 63: how it checked in (AT_STATION, otherwise null). ALERT: told by the firefighter with one tap during an alarm («Informado por la alerta»)"
+      },
       "NightGuardShiftStatus": {
         "type": "string",
         "enum": [
@@ -68630,6 +69578,15 @@
             "nullable": true,
             "description": "Since when (null with NO_REPORT)"
           },
+          "checkInMethod": {
+            "nullable": true,
+            "description": "Contract 63: how it checked in (AT_STATION, otherwise null). ALERT: told by the firefighter with one tap during an alarm («Informado por la alerta»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInMethod"
+              }
+            ]
+          },
           "source": {
             "nullable": true,
             "allOf": [
@@ -68678,6 +69635,7 @@
           "tags",
           "state",
           "since",
+          "checkInMethod",
           "source",
           "stationId",
           "attendanceId",
@@ -69175,13 +70133,6 @@
         ],
         "description": "Decided by the backend"
       },
-      "CheckInMethod": {
-        "type": "string",
-        "enum": [
-          "PIN",
-          "CODE"
-        ]
-      },
       "CheckInFirefighterResponseDto": {
         "type": "object",
         "properties": {
@@ -69493,6 +70444,15 @@
             "nullable": true,
             "description": "Since when (null with NO_REPORT)"
           },
+          "checkInMethod": {
+            "nullable": true,
+            "description": "Contract 63: how it checked in (AT_STATION, otherwise null). ALERT: told by the firefighter with one tap during an alarm («Informado por la alerta»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInMethod"
+              }
+            ]
+          },
           "source": {
             "nullable": true,
             "allOf": [
@@ -69528,6 +70488,7 @@
           "tags",
           "state",
           "since",
+          "checkInMethod",
           "source",
           "stationId",
           "attendanceId",
@@ -70031,7 +70992,8 @@
           "responder-alert.updated",
           "search.coverage.updated",
           "first-responder.updated",
-          "mutual-aid.updated"
+          "mutual-aid.updated",
+          "family-link.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -74762,6 +75724,12 @@
             "type": "string",
             "nullable": true,
             "maxLength": 300
+          },
+          "resumesAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 62, only SUSPENDED: when the search resumes (the page of the family shows it)"
           }
         },
         "required": [
@@ -74788,6 +75756,12 @@
             "nullable": true,
             "example": "Cap. Soto"
           },
+          "resumesAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 62: a pause (SUSPENDED) with the hour to resume"
+          },
           "note": {
             "type": "string",
             "nullable": true
@@ -74797,6 +75771,7 @@
           "reason",
           "at",
           "by",
+          "resumesAt",
           "note"
         ]
       },
@@ -89719,6 +90694,14 @@
           "OUTGOING"
         ]
       },
+      "MutualAidKind": {
+        "type": "string",
+        "enum": [
+          "INCIDENT",
+          "SEARCH"
+        ],
+        "description": "Contract 62: SEARCH asks for people for a search"
+      },
       "CodeMatch": {
         "type": "string",
         "enum": [
@@ -89841,6 +90824,18 @@
           "type"
         ]
       },
+      "SearchCapability": {
+        "type": "string",
+        "enum": [
+          "FOOT",
+          "K9",
+          "DRONE",
+          "WATER",
+          "HORSE",
+          "TECHNICAL_RESCUE"
+        ],
+        "description": "Contract 62: a search"
+      },
       "MutualAidNeedResponseDto": {
         "type": "object",
         "properties": {
@@ -89859,7 +90854,22 @@
           },
           "count": {
             "type": "number",
-            "example": 2
+            "example": 2,
+            "description": "In a search: the people"
+          },
+          "capability": {
+            "nullable": true,
+            "description": "Contract 62: a search",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCapability"
+              }
+            ]
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "description": "Contract 62: a search"
           }
         },
         "required": [
@@ -89923,6 +90933,24 @@
             "format": "uuid",
             "nullable": true,
             "description": "Only for the one who answered: its emergency of support"
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Contract 62: the people sent to a search"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchCapability"
+            }
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 45,
+            "description": "Contract 62: minutes to arrive"
           }
         },
         "required": [
@@ -89930,7 +90958,10 @@
           "reason",
           "answeredAt",
           "supportIncidentNumber",
-          "supportIncidentId"
+          "supportIncidentId",
+          "people",
+          "capabilities",
+          "etaMinutes"
         ]
       },
       "MutualAidUnitStatus": {
@@ -90101,12 +91132,69 @@
           "people"
         ]
       },
+      "MutualAidSearchSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "inField": {
+            "type": "number",
+            "example": 12,
+            "description": "People of the other one in the field now"
+          },
+          "resting": {
+            "type": "number",
+            "example": 2
+          },
+          "peopleTotal": {
+            "type": "number",
+            "example": 14,
+            "description": "People that entered at some time"
+          },
+          "personHours": {
+            "type": "number",
+            "example": 21.5
+          },
+          "firstCheckInAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The first entry of its people (the arrival)"
+          },
+          "teams": {
+            "type": "number",
+            "example": 3,
+            "description": "Its teams not dismissed"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Its search of support closed"
+          }
+        },
+        "required": [
+          "inField",
+          "resting",
+          "peopleTotal",
+          "personHours",
+          "firstCheckInAt",
+          "teams",
+          "endedAt"
+        ]
+      },
       "MutualAidRequestResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "kind": {
+            "description": "Contract 62: SEARCH asks for people for a search",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidKind"
+              }
+            ]
           },
           "direction": {
             "allOf": [
@@ -90219,10 +91307,20 @@
             "items": {
               "$ref": "#/components/schemas/MutualAidUnitResponseDto"
             }
+          },
+          "search": {
+            "nullable": true,
+            "description": "Contract 62: a search after the answer (the people of the one who helps, without names)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidSearchSummaryResponseDto"
+              }
+            ]
           }
         },
         "required": [
           "id",
+          "kind",
           "direction",
           "tenant",
           "status",
@@ -90243,7 +91341,8 @@
           "cancelledAt",
           "cancelReason",
           "closedAt",
-          "vehicles"
+          "vehicles",
+          "search"
         ]
       },
       "MutualAidRequestListResponseDto": {
@@ -90282,7 +91381,7 @@
             ]
           },
           "vehicleIds": {
-            "description": "ACCEPT: 1 to 20 vehicles available (409 VEHICLE_NOT_AVAILABLE)",
+            "description": "ACCEPT: 1 to 20 vehicles available (409 VEHICLE_NOT_AVAILABLE); in a search 0 to 20",
             "type": "array",
             "items": {
               "type": "string",
@@ -90293,6 +91392,25 @@
             "type": "string",
             "nullable": true,
             "example": "Sin material disponible"
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Contract 62, ACCEPT of a search: 1 to 200 people (required)"
+          },
+          "capabilities": {
+            "type": "array",
+            "description": "Contract 62, ACCEPT of a search: the capabilities that go",
+            "items": {
+              "$ref": "#/components/schemas/SearchCapability"
+            }
+          },
+          "etaMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 45,
+            "description": "Contract 62: minutes to arrive (0 to 720)"
           }
         },
         "required": [
@@ -90833,12 +91951,25 @@
           },
           "count": {
             "type": "number",
-            "example": 2
+            "example": 2,
+            "description": "INCIDENT: 1 to 10 vehicles (required)"
+          },
+          "capability": {
+            "nullable": true,
+            "description": "Contract 62, SEARCH: the capability (each one once)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCapability"
+              }
+            ]
+          },
+          "people": {
+            "type": "number",
+            "nullable": true,
+            "example": 10,
+            "description": "Contract 62, SEARCH: 1 to 50 people of that capability"
           }
-        },
-        "required": [
-          "count"
-        ]
+        }
       },
       "MutualAidMeetingPointRequestDto": {
         "type": "object",
@@ -90877,8 +92008,17 @@
             "format": "uuid",
             "description": "The fire department asked (with an active agreement)"
           },
+          "kind": {
+            "nullable": true,
+            "description": "Contract 62: SEARCH asks for people by capability in a search (422 NOT_A_SEARCH); INCIDENT (default) asks for vehicles",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutualAidKind"
+              }
+            ]
+          },
           "needs": {
-            "description": "1 to 10: a type of vehicle (fixed list) or a specialty, with how many",
+            "description": "INCIDENT: 1 to 10, a type of vehicle (fixed list) or a specialty, with count. SEARCH: 1 to 6, a capability with its people",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MutualAidNeedRequestDto"
@@ -90924,6 +92064,12 @@
             "nullable": true,
             "description": "The one used: the chosen, or the 10-11-1 of the template RM (or the 10-11)"
           },
+          "supportSearchIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 62: the type of the searches of support (null: the one that translates, or the 10-8-15)"
+          },
           "notifyRoleCodes": {
             "example": [
               "COMMANDER"
@@ -90951,6 +92097,7 @@
         "required": [
           "supportIncidentTypeId",
           "effectiveSupportIncidentTypeId",
+          "supportSearchIncidentTypeId",
           "notifyRoleCodes",
           "version",
           "updatedAt",
@@ -90965,6 +92112,12 @@
             "format": "uuid",
             "nullable": true,
             "description": "The type of the emergencies of support; null: the 10-11-1 of the template RM (or the 10-11)"
+          },
+          "supportSearchIncidentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 62: the type of the searches of support, a type of search (422 NOT_A_SEARCH_TYPE); null: the one that translates the other one, or the 10-8-15. Omitted: unchanged"
           },
           "notifyRoleCodes": {
             "example": [
@@ -90986,6 +92139,287 @@
           "supportIncidentTypeId",
           "notifyRoleCodes",
           "version"
+        ]
+      },
+      "FamilyLinkStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "REVOKED",
+          "EXPIRED"
+        ]
+      },
+      "FamilyLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Hija, María",
+            "description": "For whom it is: internal, never on the public page"
+          },
+          "contactPhone": {
+            "type": "string",
+            "example": "+56 63 221 1111",
+            "description": "The phone of the fire department shown to the family"
+          },
+          "showName": {
+            "type": "boolean",
+            "description": "The page shows the name of the person searched; if not, «la persona buscada»"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://app.gerab.cl/f/…",
+            "description": "To copy, share or show as a QR; null when it is not active"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FamilyLinkStatus"
+              }
+            ]
+          },
+          "views": {
+            "type": "number",
+            "example": 3
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "contactPhone",
+          "showName",
+          "url",
+          "status",
+          "views",
+          "lastViewedAt",
+          "createdAt",
+          "createdBy",
+          "revokedAt"
+        ]
+      },
+      "CreateFamilyLinkRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client (idempotent)"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Hija, María",
+            "description": "For whom it is: internal, never on the public page"
+          },
+          "contactPhone": {
+            "type": "string",
+            "example": "+56 63 221 1111",
+            "description": "A phone of the fire department for the family"
+          },
+          "showName": {
+            "type": "boolean",
+            "description": "Show the name of the person searched (if not, «la persona buscada»)"
+          }
+        },
+        "required": [
+          "id",
+          "contactPhone",
+          "showName"
+        ]
+      },
+      "UpdateFamilyLinkRequestDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Hija, María"
+          },
+          "contactPhone": {
+            "type": "string",
+            "example": "+56 63 221 1111"
+          },
+          "showName": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FamilyMessageRequestDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "example": "Seguimos buscando con 3 cuerpos.",
+            "description": "Up to 300; null removes it"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "FamilyMessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "example": "Seguimos buscando con 3 cuerpos. Les llamaremos a las 20:00."
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "message",
+          "at",
+          "by"
+        ]
+      },
+      "PublicFamilyTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Lanco"
+          },
+          "badgeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The crest (public)"
+          }
+        },
+        "required": [
+          "name",
+          "badgeUrl"
+        ]
+      },
+      "FamilySearchStatus": {
+        "type": "string",
+        "enum": [
+          "SEARCHING",
+          "PAUSED",
+          "ENDED"
+        ],
+        "description": "SEARCHING «Se está buscando» · PAUSED «Búsqueda en pausa» · ENDED «La búsqueda terminó: el mando se comunicará contigo» (never the result)"
+      },
+      "PublicFamilyInFieldResponseDto": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "number",
+            "example": 34,
+            "description": "People in the field now, of every fire department"
+          },
+          "tenants": {
+            "type": "number",
+            "example": 2,
+            "description": "Fire departments with someone in the field now"
+          }
+        },
+        "required": [
+          "people",
+          "tenants"
+        ]
+      },
+      "PublicFamilyLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/PublicFamilyTenantResponseDto"
+          },
+          "personLabel": {
+            "type": "string",
+            "example": "la persona buscada"
+          },
+          "status": {
+            "description": "SEARCHING «Se está buscando» · PAUSED «Búsqueda en pausa» · ENDED «La búsqueda terminó: el mando se comunicará contigo» (never the result)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FamilySearchStatus"
+              }
+            ]
+          },
+          "resumesAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "PAUSED: when it resumes, if the command said it"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Since when it is searched (the emergency)"
+          },
+          "inField": {
+            "$ref": "#/components/schemas/PublicFamilyInFieldResponseDto"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The last change of the status, the message or the people in the field (to the minute)"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "The message of the command"
+          },
+          "contactPhone": {
+            "type": "string",
+            "example": "+56 63 221 1111"
+          },
+          "drill": {
+            "type": "boolean",
+            "description": "A drill: the strip «SIMULACRO»"
+          },
+          "refreshSeconds": {
+            "type": "number",
+            "example": 60,
+            "description": "Read it again after these seconds with If-None-Match (304)"
+          }
+        },
+        "required": [
+          "tenant",
+          "personLabel",
+          "status",
+          "resumesAt",
+          "since",
+          "inField",
+          "updatedAt",
+          "message",
+          "contactPhone",
+          "drill",
+          "refreshSeconds"
         ]
       },
       "SafetyPointRequestDto": {
@@ -110091,6 +111525,33 @@
           "reliefSoon"
         ]
       },
+      "SearchTenantPeopleResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantName": {
+            "type": "string",
+            "example": "Cuerpo B"
+          },
+          "inField": {
+            "type": "number",
+            "example": 12
+          },
+          "resting": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "tenantId",
+          "tenantName",
+          "inField",
+          "resting"
+        ]
+      },
       "SearchPersonnelResponseDto": {
         "type": "object",
         "properties": {
@@ -110130,6 +111591,13 @@
             "type": "number",
             "example": 37.5,
             "description": "Contract 38: person-hours until now (all the stays, guests too, without the rests), one decimal"
+          },
+          "byTenant": {
+            "description": "Contract 62: this fire department first, then the ones that help (inField is the total)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchTenantPeopleResponseDto"
+            }
           }
         },
         "required": [
@@ -110139,7 +111607,8 @@
           "reliefDueCount",
           "reliefSoonCount",
           "restingCount",
-          "personHours"
+          "personHours",
+          "byTenant"
         ]
       },
       "SearchSectorStatus": {
@@ -110208,6 +111677,29 @@
           "coordinates"
         ]
       },
+      "SearchExternalCoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "pct": {
+            "type": "number",
+            "example": 62.5
+          },
+          "recentPct": {
+            "type": "number",
+            "example": 20,
+            "description": "The last 6 hours"
+          },
+          "lastPassAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pct",
+          "recentPct",
+          "lastPassAt"
+        ]
+      },
       "SearchSectorResponseDto": {
         "type": "object",
         "properties": {
@@ -110258,6 +111750,19 @@
             "type": "number",
             "example": 3,
             "description": "Send it in the PUT (409 STALE_SEARCH_SECTOR)"
+          },
+          "managedByTenant": {
+            "type": "boolean",
+            "description": "Contract 62: a sector of the fire department that asked, in a search of support (read only: 409 MANAGED_BY_MUTUAL_AID)"
+          },
+          "externalCoverage": {
+            "nullable": true,
+            "description": "Contract 62: its coverage in the search of the one who asked",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchExternalCoverageResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -110270,7 +111775,9 @@
           "teamIds",
           "statusChangedAt",
           "statusChangedBy",
-          "version"
+          "version",
+          "managedByTenant",
+          "externalCoverage"
         ]
       },
       "SearchTeamType": {
@@ -110281,7 +111788,9 @@
           "DRONE",
           "VEHICLE",
           "WATER",
-          "OTHER"
+          "OTHER",
+          "HORSE",
+          "TECHNICAL_RESCUE"
         ]
       },
       "SearchTeamStatus": {
@@ -110290,6 +111799,63 @@
           "ACTIVE",
           "RESTING",
           "DISMISSED"
+        ]
+      },
+      "SearchTeamTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Lanco"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SearchTeamExternalResponseDto": {
+        "type": "object",
+        "properties": {
+          "leaderName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Tte. Muñoz"
+          },
+          "peopleCount": {
+            "type": "number",
+            "example": 6
+          },
+          "inFieldCount": {
+            "type": "number",
+            "example": 5
+          },
+          "restingCount": {
+            "type": "number",
+            "example": 1
+          },
+          "activeMinutes": {
+            "type": "number",
+            "example": 140,
+            "description": "Minutes in the field of its people (without the rests)"
+          },
+          "reportRequestedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "«Pedir reporte» sent to its leader"
+          }
+        },
+        "required": [
+          "leaderName",
+          "peopleCount",
+          "inFieldCount",
+          "restingCount",
+          "activeMinutes",
+          "reportRequestedAt"
         ]
       },
       "SearchLastReportResponseDto": {
@@ -110399,6 +111965,28 @@
             "type": "boolean",
             "description": "Contract 38: someone of its people has reliefSoon (and none reliefDue)"
           },
+          "tenant": {
+            "nullable": true,
+            "description": "Contract 62: «Equipo de Cuerpo B» (null: of this fire department)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamTenantResponseDto"
+              }
+            ]
+          },
+          "managedByTenant": {
+            "type": "boolean",
+            "description": "Contract 62: managed by another fire department; only its sector is changed here (409 MANAGED_BY_MUTUAL_AID)"
+          },
+          "external": {
+            "nullable": true,
+            "description": "Contract 62: its people and its time, from the other fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamExternalResponseDto"
+              }
+            ]
+          },
           "lastReport": {
             "nullable": true,
             "allOf": [
@@ -110442,6 +112030,9 @@
           "reliefDueAt",
           "reliefDue",
           "reliefSoon",
+          "tenant",
+          "managedByTenant",
+          "external",
           "lastReport",
           "needsSupport",
           "reportDueAt",
@@ -110476,6 +112067,111 @@
           "teamId",
           "isTeamLeader",
           "canCommand"
+        ]
+      },
+      "SearchSupportPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -39.45
+          },
+          "lng": {
+            "type": "number",
+            "example": -72.77
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "SearchSupportDemobilizationResponseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "SUSPENDED"
+          },
+          "at": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "resumesAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "note",
+          "resumesAt"
+        ]
+      },
+      "SearchSupportResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromTenant": {
+            "$ref": "#/components/schemas/SearchTeamTenantResponseDto"
+          },
+          "incidentNumber": {
+            "type": "number",
+            "example": 45
+          },
+          "drill": {
+            "type": "boolean"
+          },
+          "commandPost": {
+            "nullable": true,
+            "description": "The command post of the search of the one who asked",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSupportPointResponseDto"
+              }
+            ]
+          },
+          "radioChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "commanderName": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportIntervalMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 15,
+            "description": "The interval of reports of the one who asked"
+          },
+          "demobilization": {
+            "nullable": true,
+            "description": "The demobilization of the one who asked",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSupportDemobilizationResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "fromTenant",
+          "incidentNumber",
+          "drill",
+          "commandPost",
+          "radioChannel",
+          "commanderName",
+          "reportIntervalMinutes",
+          "demobilization"
         ]
       },
       "SearchBoardResponseDto": {
@@ -110520,6 +112216,15 @@
           "me": {
             "$ref": "#/components/schemas/SearchBoardMeResponseDto"
           },
+          "support": {
+            "nullable": true,
+            "description": "Contract 62: only a search of support: «Apoyo a Cuerpo A · Búsqueda N° 45»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSupportResponseDto"
+              }
+            ]
+          },
           "reportIntervalMinutes": {
             "type": "number",
             "example": 15,
@@ -110558,6 +112263,7 @@
           "sectors",
           "teams",
           "me",
+          "support",
           "reportIntervalMinutes",
           "clues",
           "findings",
@@ -111081,6 +112787,28 @@
           "reliefSoon": {
             "type": "boolean",
             "description": "Contract 38: someone of its people has reliefSoon (and none reliefDue)"
+          },
+          "tenant": {
+            "nullable": true,
+            "description": "Contract 62: «Equipo de Cuerpo B» (null: of this fire department)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamTenantResponseDto"
+              }
+            ]
+          },
+          "managedByTenant": {
+            "type": "boolean",
+            "description": "Contract 62: managed by another fire department; only its sector is changed here (409 MANAGED_BY_MUTUAL_AID)"
+          },
+          "external": {
+            "nullable": true,
+            "description": "Contract 62: its people and its time, from the other fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTeamExternalResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -111096,7 +112824,10 @@
           "restingSince",
           "reliefDueAt",
           "reliefDue",
-          "reliefSoon"
+          "reliefSoon",
+          "tenant",
+          "managedByTenant",
+          "external"
         ]
       },
       "CreateMySearchCheckInRequestDto": {

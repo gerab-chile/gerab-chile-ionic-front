@@ -19,8 +19,10 @@ import {
 } from 'src/ui';
 import {
   answerText,
+  CAPABILITY_OPTIONS,
   IncidentMutualAid,
   MAX_NEED_COUNT,
+  MAX_SEARCH_PEOPLE,
   MutualAidAgreement,
   mutualAidErrorText,
   MutualAidRequest,
@@ -32,6 +34,9 @@ import {
   REQUEST_STATUS,
   requestIsOpen,
   requestMeta,
+  SearchCapability,
+  searchNeedsBody,
+  searchSummaryText,
   shouldCall,
   supportTitle,
   UNIT_STATUS,
@@ -41,7 +46,14 @@ import {
 import { MutualAidApi } from './mutual-aid.api';
 import { MutualAidViewComponent } from './mutual-aid-view.component';
 
-type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, number>; note: string; urgent: boolean }>;
+type Draft = Readonly<{
+  tenantId: string | null;
+  needs: ReadonlyMap<NeedKey, number>;
+  /** Contrato 62, búsqueda: personas por capacidad. */
+  people: ReadonlyMap<SearchCapability, number>;
+  note: string;
+  urgent: boolean;
+}>;
 
 /**
  * «Apoyo de otros cuerpos» de una emergencia (contrato 61, T-066) para la central, el oficial y la tablet de mando.
@@ -51,6 +63,9 @@ type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, num
  *   Los carros aparecen solos además como unidades externas (contrato 53).
  * - En el cuerpo que apoya (B), si la emergencia es de apoyo: la franja «Apoyo a Cuerpo A · Emergencia N° 211» y lo que
  *   ve de la emergencia de A.
+ *
+ * En una búsqueda (`search`, contrato 62) se piden personas por capacidad, y cada pedido muestra a la gente de B en
+ * terreno; sus equipos aparecen en el tablero de la búsqueda.
  *
  * Se pide con cada `mutual-aid.updated` de la sala de la emergencia (30 s de respaldo).
  */
@@ -77,7 +92,7 @@ type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, num
       <section class="bg-card border-border rounded-card flex flex-col gap-2 border p-3" [class.border-l-4]="$openCount() > 0" [class.border-l-info]="$openCount() > 0" aria-labelledby="mutual-aid-title" aria-live="polite">
         <div class="flex flex-wrap items-center gap-2">
           <app-icon name="handshake" [size]="20" class="text-info shrink-0" />
-          <app-section-label id="mutual-aid-title">Apoyo de otros cuerpos{{ $activeUnits() ? ' · ' + $activeUnits() + ($activeUnits() === 1 ? ' carro' : ' carros') : '' }}</app-section-label>
+          <app-section-label id="mutual-aid-title">Apoyo de otros cuerpos{{ $headline() }}</app-section-label>
         </div>
         @for (request of $requests(); track request.id) {
           @let status = statusMeta[request.status];
@@ -90,6 +105,9 @@ type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, num
             <span class="text-caption text-muted-foreground">{{ meta(request) }}</span>
             @if (answer(request); as answerLine) {
               <span class="text-caption text-muted-foreground">{{ answerLine }}</span>
+            }
+            @if (summary(request); as summaryLine) {
+              <span class="text-body flex items-center gap-1.5"><app-icon name="users" [size]="16" class="shrink-0" />{{ summaryLine }}</span>
             }
             @if (request.radioChannel || request.commanderName) {
               <span class="text-caption text-muted-foreground">{{ contact(request) }}</span>
@@ -130,13 +148,18 @@ type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, num
         }
         @if ($canRequest()) {
           <button app-button type="button" variant="outline" class="self-start" (click)="openRequest()">
-            <app-icon name="handshake" [size]="20" />{{ $requests().length ? 'Pedir más apoyo' : 'Pedir apoyo a otro cuerpo' }}
+            <app-icon name="handshake" [size]="20" />{{ $requests().length ? 'Pedir más apoyo' : $search() ? 'Pedir apoyo de búsqueda a otro cuerpo' : 'Pedir apoyo a otro cuerpo' }}
           </button>
         }
       </section>
     }
 
-    <app-form-sheet [open]="!!$draft()" title="Pedir apoyo a otro cuerpo" description="Llega como alarma a su central, con la clave en su numeración." [autofocus]="false" (dismiss)="$draft.set(null)">
+    <app-form-sheet
+      [open]="!!$draft()"
+      [title]="$search() ? 'Pedir apoyo de búsqueda' : 'Pedir apoyo a otro cuerpo'"
+      [description]="$search() ? 'Llega como alarma a su central. Su gente entra con su QR y ve tus sectores; sus equipos aparecen en tu tablero.' : 'Llega como alarma a su central, con la clave en su numeración.'"
+      [autofocus]="false"
+      (dismiss)="$draft.set(null)">
       @if ($draft(); as draft) {
         <app-section-label>Cuerpo</app-section-label>
         <div class="flex flex-wrap gap-2" role="group" aria-label="Cuerpo al que se pide">
@@ -144,6 +167,20 @@ type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, num
             <button app-choice-chip [selected]="draft.tenantId === agreement.tenant.id" (click)="patch({ tenantId: agreement.tenant.id })">{{ agreement.tenant.name }}</button>
           }
         </div>
+        @if ($search()) {
+          <app-section-label>Personas que necesitas · {{ $draftCount() }}</app-section-label>
+          <ul class="flex flex-col" aria-label="Personas por capacidad">
+            @for (option of capabilityOptions; track option.key) {
+              @let people = draft.people.get(option.key) ?? 0;
+              <li class="border-border flex items-center gap-2 border-t py-1">
+                <label class="text-body min-w-0 grow" [class.font-bold]="people > 0" [for]="'mutual-aid-people-' + option.key">{{ option.label }}</label>
+                <button app-button type="button" variant="text" [attr.aria-label]="'Una persona menos: ' + option.label" [disabled]="people === 0" (click)="stepPeople(option.key, -1)"><app-icon name="minus" [size]="18" /></button>
+                <span class="w-20 shrink-0"><input app-input mono class="text-center" type="number" inputmode="numeric" enterkeyhint="next" min="0" [max]="maxPeople" [id]="'mutual-aid-people-' + option.key" [value]="people" (input)="setPeople(option.key, $any($event.target).value)" /></span>
+                <button app-button type="button" variant="text" [attr.aria-label]="'Una persona más: ' + option.label" [disabled]="people >= maxPeople" (click)="stepPeople(option.key, 1)"><app-icon name="plus" [size]="18" /></button>
+              </li>
+            }
+          </ul>
+        } @else {
         <app-section-label>Qué necesitas · {{ $draftCount() }}</app-section-label>
         <ul class="flex flex-col" aria-label="Qué necesitas">
           @for (option of needOptions; track option.key) {
@@ -156,7 +193,8 @@ type Draft = Readonly<{ tenantId: string | null; needs: ReadonlyMap<NeedKey, num
             </li>
           }
         </ul>
-        <app-field label="Mensaje (opcional)" for="mutual-aid-note" hint="Por ejemplo: entrar por el camino a Niebla, esperar en la cancha.">
+        }
+        <app-field label="Mensaje (opcional)" for="mutual-aid-note" [hint]="$search() ? 'Sin punto de encuentro, se juntan en el puesto de mando de la búsqueda.' : 'Por ejemplo: entrar por el camino a Niebla, esperar en la cancha.'">
           <textarea app-input id="mutual-aid-note" rows="2" maxlength="300" [value]="draft.note" (input)="patch({ note: $any($event.target).value })"></textarea>
         </app-field>
         <div class="flex items-center justify-between gap-3">
@@ -194,6 +232,8 @@ export class IncidentMutualAidComponent {
   readonly $editable = input(true, { alias: 'editable' });
   /** La emergencia es de apoyo a otro cuerpo (`mutualAid` de `GET /incidents/{id}`). */
   readonly $support = input<IncidentMutualAid | null | undefined>(null, { alias: 'support' });
+  /** Contrato 62: la emergencia es una búsqueda de personas (se piden personas por capacidad, `kind: SEARCH`). */
+  readonly $search = input(false, { alias: 'search' });
 
   protected readonly $requests = signal<readonly MutualAidRequest[]>([]);
   /** Los convenios activos (vacío sin permiso para leerlos: solo se sigue lo ya pedido). */
@@ -210,10 +250,24 @@ export class IncidentMutualAidComponent {
   protected readonly unitMeta = UNIT_STATUS;
   protected readonly needOptions = NEED_OPTIONS;
   protected readonly maxCount = MAX_NEED_COUNT;
+  protected readonly capabilityOptions = CAPABILITY_OPTIONS;
+  protected readonly maxPeople = MAX_SEARCH_PEOPLE;
 
   protected readonly $openCount = computed(() => this.$requests().filter(requestIsOpen).length);
   protected readonly $activeUnits = computed(() => this.$requests().reduce((sum, request) => sum + request.vehicles.filter(unitIsActive).length, 0));
-  protected readonly $draftCount = computed(() => [...(this.$draft()?.needs.values() ?? [])].reduce((sum, count) => sum + count, 0));
+  protected readonly $draftCount = computed(() => {
+    const draft = this.$draft();
+    return [...((this.$search() ? draft?.people.values() : draft?.needs.values()) ?? [])].reduce((sum, count) => sum + count, 0);
+  });
+  /** « · 2 carros» o, en una búsqueda, « · 12 en terreno». */
+  protected readonly $headline = computed(() => {
+    if (this.$search()) {
+      const inField = this.$requests().reduce((sum, request) => sum + (request.search && !request.search.endedAt ? request.search.inField : 0), 0);
+      return inField ? ` · ${inField} en terreno` : '';
+    }
+    const units = this.$activeUnits();
+    return units ? ` · ${units} ${units === 1 ? 'carro' : 'carros'}` : '';
+  });
   protected readonly $draftValid = computed(() => !!this.$draft()?.tenantId && this.$draftCount() > 0);
 
   /** El id ya recibido (el input no existe todavía en el constructor). */
@@ -271,7 +325,7 @@ export class IncidentMutualAidComponent {
     const active = this.$active();
     this.$error.set(null);
     this.#requestId = null;
-    this.$draft.set({ tenantId: active.length === 1 ? active[0].tenant.id : null, needs: new Map([['PUMP', 1]]), note: '', urgent: true });
+    this.$draft.set({ tenantId: active.length === 1 ? active[0].tenant.id : null, needs: new Map([['PUMP', 1]]), people: new Map([['FOOT', 10]]), note: '', urgent: true });
   }
 
   protected patch(patch: Partial<Draft>) {
@@ -287,6 +341,21 @@ export class IncidentMutualAidComponent {
     });
   }
 
+  protected stepPeople(key: SearchCapability, delta: number) {
+    const current = this.$draft()?.people.get(key) ?? 0;
+    this.setPeople(key, String(current + delta));
+  }
+
+  protected setPeople(key: SearchCapability, value: string) {
+    const people = Math.floor(Number(value));
+    this.$draft.update((draft) => {
+      if (!draft) return draft;
+      const map = new Map(draft.people);
+      map.set(key, Number.isFinite(people) ? Math.max(0, Math.min(MAX_SEARCH_PEOPLE, people)) : 0);
+      return { ...draft, people: map };
+    });
+  }
+
   protected request() {
     const draft = this.$draft();
     const incidentId = this.#id();
@@ -294,7 +363,9 @@ export class IncidentMutualAidComponent {
     this.#requestId ??= crypto.randomUUID();
     this.$busy.set('request');
     this.$error.set(null);
-    this.#api.request(incidentId, { id: this.#requestId, tenantId: draft.tenantId, needs: needsBody(draft.needs), note: draft.note.trim() || null, urgent: draft.urgent }).subscribe({
+    const search = this.$search();
+    const needs = search ? searchNeedsBody(draft.people) : needsBody(draft.needs);
+    this.#api.request(incidentId, { id: this.#requestId, tenantId: draft.tenantId, ...(search ? { kind: 'SEARCH' as const } : {}), needs, note: draft.note.trim() || null, urgent: draft.urgent }).subscribe({
       next: (request) => {
         this.#requestId = null;
         this.$busy.set(null);
@@ -391,6 +462,9 @@ export class IncidentMutualAidComponent {
   }
   protected answer(request: MutualAidRequest) {
     return answerText(request);
+  }
+  protected summary(request: MutualAidRequest) {
+    return request.kind === 'SEARCH' && request.answer?.decision === 'ACCEPT' ? searchSummaryText(request.search) : null;
   }
   protected contact(request: MutualAidRequest) {
     return [request.radioChannel, request.commanderName ? `a cargo ${request.commanderName}` : null].filter(Boolean).join(' · ');

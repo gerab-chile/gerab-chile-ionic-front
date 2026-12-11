@@ -42,7 +42,7 @@
 
       <div class="flex items-center gap-2">
         <app-icon name="users" [size]="18" class="text-muted-foreground" />
-        <span class="text-body text-muted-foreground grow">{{ $goingCount() }} {{ $goingCount() === 1 ? 'voluntario va' : 'voluntarios van' }} de tu compañía</span>
+        <span class="text-body text-muted-foreground grow">{{ $goingCount() }} {{ $goingCount() === 1 ? 'voluntario va' : 'voluntarios van' }} de tu compañía{{ current.companyResponders?.atStation ? ' · ' + current.companyResponders!.atStation + ' en el cuartel' : '' }}</span>
         @if (current.myResponse; as mine) {
           <button app-button variant="text" type="button" (click)="changeResponse()">{{ responseLabels[mine.response] }} · Cambiar</button>
         }
@@ -64,11 +64,22 @@
       Llegué al lugar
     </button>
   } @else {
-    <button app-button variant="primary" size="lg" class="flex-3" type="button" (click)="$checkInOpen.set(true)">
-      <app-icon name="house" [size]="20" />
-      Llegué al cuartel
-    </button>
+    <!-- Contrato 63: un toque, sin código; la asistencia se confirma después (QR del carro, central u oficial). -->
+    @if ($arrivedAt(); as arrivedAt) {
+      <p class="bg-success-muted text-success-muted-foreground rounded-full text-body flex min-h-12 flex-3 items-center justify-center gap-2 font-bold" role="status">
+        <app-icon name="circle-check" [size]="20" />
+        En el cuartel · {{ time(arrivedAt) }}
+      </p>
+    } @else if ($pending()) {
+      <button app-button variant="tonal" size="lg" class="flex-3" type="button" disabled>
+        <app-icon name="wifi-off" [size]="20" />
+        Guardada · se enviará
+      </button>
+    } @else {
+      <button app-button variant="primary" size="lg" class="flex-3" type="button" [loading]="$arriving()" [disabled]="!current" (click)="arrive()">
+        <app-icon name="house" [size]="20" />
+        Llegué al cuartel
+      </button>
+    }
   }
 </div>
-
-<app-station-check-in-sheet [open]="$checkInOpen()" direction="IN" (dismiss)="$checkInOpen.set(false)" (marked)="marked($event)" />

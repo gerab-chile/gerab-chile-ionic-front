@@ -10,6 +10,7 @@ import {
   createMutualAidAgreementSuspension,
   createMutualAidRequestAnswer,
   createMutualAidRequestCancel,
+  createMutualAidRequestSearchTeamRelease,
   createMutualAidRequestUnitRelease,
   findCommonCodes,
   findIncidentMutualAidRequests,
@@ -119,6 +120,11 @@ export class MutualAidApi {
 
   release(id: string, unitId: string): Observable<MutualAidRequest> {
     return this.#api.invoke(createMutualAidRequestUnitRelease, { id, unitId });
+  }
+
+  /** Contrato 62: libera un equipo de B en una búsqueda (queda retirado y sin sector; B recibe el aviso). */
+  releaseSearchTeam(id: string, teamId: string): Observable<MutualAidRequest> {
+    return this.#api.invoke(createMutualAidRequestSearchTeamRelease, { id, teamId });
   }
 
   /** Una respuesta por pedido, idempotente por `id`. */

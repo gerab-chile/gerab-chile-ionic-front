@@ -237,6 +237,9 @@ export class PushService {
         if (data.incidentId && !this.#router.url.includes(data.incidentId)) this.#open(notification);
         return;
       }
+      // Contrato 62: el sector que asignó el otro cuerpo (al jefe del equipo) y el indicio de su gente (a la central y al mando).
+      if (data.kind === 'SECTOR_ASSIGNED') return this.#toast.show(text || 'Te asignaron un sector. Ábrelo en tu búsqueda.', 'warning');
+      if (data.kind === 'CLUE') return this.#toast.show(text || 'El otro cuerpo registró un indicio. Revísalo en el tablero de la búsqueda.', 'warning');
       return this.#toast.show(text || 'Cambió un apoyo entre cuerpos.', data.kind === 'ANSWERED' ? 'success' : 'warning');
     }
     // Contrato 36: con la app abierta, el MAYDAY suena y abre el panel de esa emergencia, con la franja roja arriba.
@@ -322,7 +325,11 @@ export class PushService {
     // Contrato 61: el pedido se responde en la central; lo demás abre la emergencia propia (la de A o la de apoyo de B).
     if (data.type === 'MUTUAL_AID') {
       const central = this.#whoami.$permissions().has('dispatch-center:operate');
-      if (data.kind === 'REQUESTED' || !data.incidentId) void this.#router.navigate([central ? '/dispatch' : '/home']);
+      // Contrato 62: el jefe de un equipo de apoyo abre su búsqueda en el celular; el indicio abre el tablero de A.
+      if (data.kind === 'SECTOR_ASSIGNED' && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+      else if (data.kind === 'RELEASED' && data.teamName && !central && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+      else if (data.kind === 'CLUE' && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
+      else if (data.kind === 'REQUESTED' || !data.incidentId) void this.#router.navigate([central ? '/dispatch' : '/home']);
       else void this.#router.navigate(central && !this.#whoami.$permissions().has('incidents:command') ? ['/dispatch'] : ['/officer', data.incidentId]);
     }
     // Contrato 54: la tarea abierta va al inicio (se toma ahí); lo demás abre la logística de esa emergencia.

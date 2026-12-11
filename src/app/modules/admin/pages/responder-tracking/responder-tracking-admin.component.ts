@@ -167,7 +167,7 @@ export class ResponderTrackingAdminComponent {
   readonly #searches = inject(SearchesApi);
   protected readonly sweepTypes = SWEEP_TYPES;
   protected readonly $coverage = signal<SearchCoverageSettings | null>(null);
-  protected readonly $sweep = signal<Record<SearchTeamType, string>>({ FOOT: '20', K9: '60', DRONE: '100', VEHICLE: '30', WATER: '30', OTHER: '20' });
+  protected readonly $sweep = signal<Partial<Record<SearchTeamType, string>>>({ FOOT: '20', K9: '60', DRONE: '100', VEHICLE: '30', WATER: '30', OTHER: '20' });
   protected readonly $mismatch = signal('60');
   protected readonly $coverageBusy = signal(false);
   protected readonly $coverageError = signal<string | null>(null);

@@ -1,4 +1,4 @@
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { IncidentMutualAidComponent, IncomingMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { CentralContingencyComponent } from './contingency/central-contingency.component';
 import { incidentNumberLabel, incidentTitle } from 'src/app/shared/drills';
@@ -390,9 +390,12 @@ export class BoardComponent {
   protected readonly positions = inject(ResponderPositionsStore);
   readonly #responderAlerts = inject(ResponderAlertsStore);
   readonly #router = inject(Router);
+  readonly #route = inject(ActivatedRoute);
 
   constructor() {
     this.prealert.connect({ risk: true, hotspots: true, zones: true });
+    // La emergencia recién creada en «Nueva emergencia» se abre sola (también si el tablero quedó vivo en la pila).
+    this.#route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.#openFromUrl(params.get('incident')));
     effect(() => {
       const id = this.$selectedId();
       if (id && this.$hasActiveMayday()) untracked(() => this.positions.connect(id));
@@ -572,6 +575,16 @@ export class BoardComponent {
         this.commandBoard.refresh();
       },
     });
+  }
+
+  /**
+   * Al crear una emergencia en «Nueva emergencia», la central vuelve aquí con `?incident=<id>`: se abre esa emergencia
+   * (con la lista recargada para que aparezca) y se limpia la URL.
+   */
+  #openFromUrl(incidentId: string | null) {
+    if (!incidentId) return;
+    this.openSupport(incidentId);
+    void this.#router.navigate([], { relativeTo: this.#route, queryParams: {}, replaceUrl: true });
   }
 
   /** Contrato 61: la emergencia de apoyo recién creada al aceptar; se recarga la lista para que aparezca. */
