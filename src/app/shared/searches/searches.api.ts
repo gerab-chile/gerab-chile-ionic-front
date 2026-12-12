@@ -19,6 +19,9 @@ import {
   createMySearchReport,
   findIncidentSearchTeamPositions,
   findIncidentSearchCoverage,
+  findIncidentSearchSuggestions,
+  updateIncidentSearchSuggestionStart,
+  createIncidentSearchSuggestionDecision,
   findIncidentSearchCoverageGrid,
   findMySearchCoverage,
   findTenantSearchCoverageSettings,
@@ -40,7 +43,8 @@ import {
   updateIncidentSearchSector,
   updateIncidentSearchTeam,
 } from 'src/app/core/api/operations/functions';
-import { SearchCoverageSettingsRequestDto } from 'src/app/core/api/operations/models';
+import { SearchCoverageSettingsRequestDto, SuggestionDecisionRequestDto, SuggestionDecisionResponseDto, SuggestionStartRequestDto } from 'src/app/core/api/operations/models';
+import { SearchSuggestions } from './search-suggestion';
 import { MySearchCoverage, SearchCoverage, SearchCoverageGrid, SearchCoverageSettings, SearchCoverageWindow } from './search-coverage';
 import {
   CreateSearchCaseReportRequestDto,
@@ -168,6 +172,22 @@ export class SearchesApi {
 
   saveCoverageSettings(body: SearchCoverageSettingsRequestDto): Observable<SearchCoverageSettings> {
     return this.#api.invoke(updateTenantSearchCoverageSettings, { body });
+  }
+
+  // ---------- Dónde buscar (contrato 64) ----------
+  /** La sugerencia de cada grupo de personas buscadas, con ETag (casi siempre 304). */
+  suggestions(incidentId: string): Observable<SearchSuggestions> {
+    return this.#api.invoke(findIncidentSearchSuggestions, { id: incidentId }, withEtag());
+  }
+
+  /** El punto de partida y el tipo de terreno (`terrain: null` lo deja automático). Responde ya recalculado. */
+  setSuggestionStart(incidentId: string, body: SuggestionStartRequestDto): Observable<SearchSuggestions> {
+    return this.#api.invoke(updateIncidentSearchSuggestionStart, { id: incidentId, body });
+  }
+
+  /** Aceptar o descartar un sector. Idempotente por `id`. */
+  decideSuggestion(incidentId: string, suggestionId: string, body: SuggestionDecisionRequestDto): Observable<SuggestionDecisionResponseDto> {
+    return this.#api.invoke(createIncidentSearchSuggestionDecision, { id: incidentId, suggestionId, body });
   }
 
   // ---------- Indicios (contrato 25): el puesto y quien está en terreno ----------

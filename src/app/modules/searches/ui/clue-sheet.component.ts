@@ -71,6 +71,13 @@ import { FilesService } from 'src/app/core/services/files';
                 <button app-button type="button" variant="text" [loading]="$busy() === 'REPORTED'" (click)="review('REPORTED')">Reabrir</button>
               }
             </div>
+            <!-- Contrato 64: los círculos de «Dónde buscar» parten desde aquí. -->
+            @if (clue.status === 'VERIFIED' && $canStart()) {
+              <button app-button type="button" variant="tonal" class="self-start" (click)="startFrom.emit(clue.id)">
+                <app-icon name="circle-dot" [size]="18" />
+                Partir desde este indicio
+              </button>
+            }
           </section>
         }
 
@@ -134,6 +141,10 @@ export class ClueSheetComponent {
   readonly $board = input.required<SearchBoard>({ alias: 'board' });
   readonly $clue = input<SearchClue | null>(null, { alias: 'clue' });
   readonly $canCommand = input(false, { alias: 'canCommand' });
+  /** Contrato 64: el tablero tiene «Dónde buscar» (no en la búsqueda de apoyo). */
+  readonly $canStart = input(false, { alias: 'canStart' });
+  /** «Partir desde este indicio»: abre el punto de partida con este indicio elegido. */
+  readonly startFrom = output<string>();
   readonly $dismiss = output<void>({ alias: 'dismiss' });
   readonly $changed = output<void>({ alias: 'changed' });
 

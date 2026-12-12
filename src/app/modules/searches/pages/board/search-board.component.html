@@ -112,6 +112,12 @@
             <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
           </div>
         }
+        @case ('start') {
+          <app-notice variant="info" icon="map-pin">Toca el mapa donde estuvo la persona: su auto, donde dio señal su celular u otro punto conocido.</app-notice>
+          <div class="flex gap-2">
+            <button app-button type="button" variant="text" (click)="cancelMode(); $sheet.set('start')">Volver</button>
+          </div>
+        }
         @case ('post') {
           <app-notice variant="info" icon="map-pin">Toca el mapa donde está el puesto de mando.</app-notice>
           <div class="flex gap-2">
@@ -159,7 +165,7 @@
       [areas]="$areas()"
       [draft]="$draft()"
       [tracks]="$tracks()"
-      [shapes]="$showCoverage() ? store.$coverageShapes() : []"
+      [shapes]="$shapes()"
       [pickable]="$mode() !== 'idle'"
       (pick)="picked($event)"
       (markerClick)="markerClicked($event)"
@@ -182,6 +188,10 @@
         Bajar recorridos (GPX)
       </button>
     </div>
+    <!-- Contrato 64: qué sector buscar ahora, con su porqué; la decisión es del mando. -->
+    @if ($suggestions(); as suggestions) {
+      <app-search-suggestion [suggestions]="suggestions" [names]="$names()" [canCommand]="canCommand" [(showRings)]="$showRings" (accept)="acceptSuggestion($event)" (dismiss)="openDismiss($event)" (changeStart)="openStart($event)" />
+    }
     <!-- Contrato 59: cuánto se recorrió de cada sector y el mapa de calor. -->
     <app-search-coverage [coverage]="store.$coverage()" [(showMap)]="$showCoverage" [window]="store.$window()" (windowChange)="store.$window.set($event)" (open)="openSector($event)" />
   } @else if (!store.$error()) {
@@ -220,7 +230,7 @@
 @if (board) {
   <app-sector-sheet [open]="$sheet() === 'sector'" [incidentId]="incidentId()" [board]="board" [sector]="$sector()" [points]="$draft()" [canCommand]="canCommand" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-grid-sheet [open]="$sheet() === 'grid'" [incidentId]="incidentId()" [points]="$draft()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
-  <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" [sectorId]="$presetSectorId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-check-in-sheet [open]="$sheet() === 'check-in'" [incidentId]="incidentId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-clue-new-sheet [open]="$sheet() === 'new-clue'" [incidentId]="incidentId()" [point]="$cluePoint()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-finding-sheet [open]="$sheet() === 'finding'" [incidentId]="incidentId()" [persons]="$correcting() ? [] : $findingPersons()" [point]="$findingPoint()" [correcting]="$correcting()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
@@ -243,5 +253,7 @@
       <button app-button type="button" [loading]="$busy()" (click)="demobilize()">Desmovilizar</button>
     </ng-container>
   </app-form-sheet>
-  <app-clue-sheet [incidentId]="incidentId()" [board]="board" [clue]="$clue()" [canCommand]="canCommand" (changed)="store.refresh()" (dismiss)="$clueId.set(null)" />
+  <app-clue-sheet [incidentId]="incidentId()" [board]="board" [clue]="$clue()" [canCommand]="canCommand" [canStart]="!!$suggestions()" (startFrom)="startFromClue($event)" (changed)="store.refresh()" (dismiss)="$clueId.set(null)" />
+  <app-suggestion-start-sheet [open]="$sheet() === 'start'" [incidentId]="incidentId()" [persons]="$findingPersons()" [clues]="board.clues" [preset]="$startPreset()" (pickPoint)="pickStartPoint($event)" (saved)="startSaved($event)" (dismiss)="closeSheet()" />
+  <app-suggestion-dismiss-sheet [open]="$sheet() === 'dismiss-sector'" [code]="$dismissPick()?.code ?? ''" [busy]="$deciding()" [problem]="$dismissProblem()" (confirmed)="confirmDismiss($event)" (dismiss)="closeSheet()" />
 }

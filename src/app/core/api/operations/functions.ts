@@ -409,6 +409,12 @@ export type { FindIncidentSearchCoverage$Params as FindIncidentSearchCoverage$Pa
 export { findIncidentSearchCoverage as findIncidentSearchCoverage } from './fn/searches/find-incident-search-coverage';
 export type { FindIncidentSearchCoverageGrid$Params as FindIncidentSearchCoverageGrid$Params } from './fn/searches/find-incident-search-coverage-grid';
 export { findIncidentSearchCoverageGrid as findIncidentSearchCoverageGrid } from './fn/searches/find-incident-search-coverage-grid';
+export type { FindIncidentSearchSuggestions$Params as FindIncidentSearchSuggestions$Params } from './fn/searches/find-incident-search-suggestions';
+export { findIncidentSearchSuggestions as findIncidentSearchSuggestions } from './fn/searches/find-incident-search-suggestions';
+export type { UpdateIncidentSearchSuggestionStart$Params as UpdateIncidentSearchSuggestionStart$Params } from './fn/searches/update-incident-search-suggestion-start';
+export { updateIncidentSearchSuggestionStart as updateIncidentSearchSuggestionStart } from './fn/searches/update-incident-search-suggestion-start';
+export type { CreateIncidentSearchSuggestionDecision$Params as CreateIncidentSearchSuggestionDecision$Params } from './fn/searches/create-incident-search-suggestion-decision';
+export { createIncidentSearchSuggestionDecision as createIncidentSearchSuggestionDecision } from './fn/searches/create-incident-search-suggestion-decision';
 export type { FindAllPositions$Params as FindAllPositions$Params } from './fn/positions/find-all-positions';
 export { findAllPositions as findAllPositions } from './fn/positions/find-all-positions';
 export type { FindPosition$Params as FindPosition$Params } from './fn/positions/find-position';

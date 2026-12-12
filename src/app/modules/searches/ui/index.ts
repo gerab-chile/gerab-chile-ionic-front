@@ -11,3 +11,6 @@ export * from './finding-sheet.component';
 export * from './search-findings.component';
 export * from './search-case-reports.component';
 export * from './search-coverage.component';
+export * from './search-suggestion.component';
+export * from './suggestion-start-sheet.component';
+export * from './suggestion-dismiss-sheet.component';

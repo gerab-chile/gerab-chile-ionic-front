@@ -96,6 +96,8 @@ export class TeamSheetComponent {
   readonly $incidentId = input.required<string>({ alias: 'incidentId' });
   readonly $board = input.required<SearchBoard>({ alias: 'board' });
   readonly $team = input<SearchTeam | null>(null, { alias: 'team' });
+  /** Equipo nuevo con el sector ya elegido (contrato 64: «Aceptar y asignar equipo»). */
+  readonly $presetSectorId = input<string | null>(null, { alias: 'sectorId' });
   readonly $dismiss = output<void>({ alias: 'dismiss' });
   readonly $saved = output<void>({ alias: 'saved' });
 
@@ -125,7 +127,7 @@ export class TeamSheetComponent {
         this.$name.set(team?.name ?? `E-${count}`);
         this.$type.set(team?.type ?? 'FOOT');
         this.$status.set(team?.status ?? 'ACTIVE');
-        this.$sectorId.set(team?.sectorId ?? null);
+        this.$sectorId.set(team?.sectorId ?? this.$presetSectorId());
         this.$members.set(team?.memberPersonIds ?? []);
         this.$leaderId.set(team?.leaderPersonId ?? null);
         this.$problem.set(null);

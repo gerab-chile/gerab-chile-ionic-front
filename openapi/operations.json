@@ -50056,6 +50056,323 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search/suggestions": {
+      "get": {
+        "description": "Contract 64 (T-119). One suggestion per group of persons searched: the rings of 25, 50, 75 and 95 % by profile and terrain (grown with the hours), the probability of area, of detection (the coverage of contract 59) and what remains of each sector, what falls outside the sectors and the next sector with its reasons. A suggestion of support: the command decides. Computed by the server at most once per minute; read it again after search.suggestion.updated, with If-None-Match.",
+        "operationId": "findIncidentSearchSuggestions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestionsResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID: the search of support of another fire department (contract 62)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH: the emergency is not a search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where to search",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/suggestions/start": {
+      "put": {
+        "description": "Contract 64. LAST_SEEN (the one of the record), LAST_KNOWN (a point at 50 km or less from the emergency, and its hour) or CLUE (a clue verified), and optionally the type of terrain (null: automatic). Idempotent by content; its line in the log (internal) and the suggestion computed again now.",
+        "operationId": "updateIncidentSearchSuggestionStart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionStartRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestionsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department · MISSING_PERSON_NOT_FOUND · CLUE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID: the search of support of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · NO_STARTING_POINT: LAST_SEEN without a point in the record · CLUE_NOT_VERIFIED · START_OUT_OF_RANGE { maxKm } · INVALID_OCCURRED_AT: at in the future",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The start of a person searched",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/suggestions/{suggestionId}/decisions": {
+      "post": {
+        "description": "Contract 64. ACCEPT assigns nothing: its line in the log (the front offers to assign a team). DISMISS (with reason; OTHER with a note) leaves the sector out of next for 60 minutes or until a clue verified or a change of the start or the terrain. Idempotent by id; the suggestion computed again now.",
+        "operationId": "createIncidentSearchSuggestionDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suggestionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDecisionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionDecisionResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionDecisionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SUGGESTION_STALE { current }: the suggestion changed · MANAGED_BY_MUTUAL_AID · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · SECTOR_NOT_IN_SUGGESTION · DISMISS_REASON_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept or dismiss a sector of the suggestion",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
     "/operations/api/incidents/{incidentId}/missing-persons/{id}": {
       "put": {
         "description": "Any emergency accepts records. Idempotent by id: without version it creates it (the same content again: 200); with the version read it replaces it (an omitted field is empty, except sensitive, which is not changed). The log keeps a line without personal data, and incident.updated is published.",
@@ -66943,7 +67260,10 @@
           "FAMILY_LINK_CREATED",
           "FAMILY_LINK_UPDATED",
           "FAMILY_LINK_REVOKED",
-          "SEARCH_FAMILY_MESSAGE"
+          "SEARCH_FAMILY_MESSAGE",
+          "SEARCH_START_CHANGED",
+          "SEARCH_SUGGESTION_ACCEPTED",
+          "SEARCH_SUGGESTION_DISMISSED"
         ]
       },
       "IncidentEventCategory": {
@@ -70993,7 +71313,8 @@
           "search.coverage.updated",
           "first-responder.updated",
           "mutual-aid.updated",
-          "family-link.updated"
+          "family-link.updated",
+          "search.suggestion.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -113710,6 +114031,659 @@
           "sweepMeters",
           "mismatchPct",
           "version"
+        ]
+      },
+      "SuggestionSourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Always visible: the table and «la decisión es del mando»"
+          },
+          "attribution": {
+            "type": "string",
+            "nullable": true,
+            "example": "© OpenStreetMap contributors",
+            "description": "With terrain: to show next to the map"
+          }
+        },
+        "required": [
+          "text",
+          "attribution"
+        ]
+      },
+      "SearchSuggestionStatus": {
+        "type": "string",
+        "enum": [
+          "READY",
+          "NO_STARTING_POINT",
+          "NO_SECTORS"
+        ]
+      },
+      "SearchStartKind": {
+        "type": "string",
+        "enum": [
+          "LAST_SEEN",
+          "LAST_KNOWN",
+          "CLUE"
+        ]
+      },
+      "SuggestionStartResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchStartKind"
+              }
+            ]
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the person was there (null: unknown; the hours count from the creation of the emergency)"
+          },
+          "clueId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the command changed it (null: the last seen of the record)"
+          }
+        },
+        "required": [
+          "kind",
+          "point",
+          "at",
+          "clueId",
+          "changedAt"
+        ]
+      },
+      "SearchTerrainType": {
+        "type": "string",
+        "enum": [
+          "MOUNTAIN",
+          "FLAT",
+          "URBAN",
+          "COAST"
+        ]
+      },
+      "SearchTerrainSource": {
+        "type": "string",
+        "enum": [
+          "AUTO",
+          "COMMAND"
+        ],
+        "description": "COMMAND: chosen by the command; AUTO: computed with the terrain"
+      },
+      "SuggestionTerrainResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTerrainType"
+              }
+            ]
+          },
+          "source": {
+            "description": "COMMAND: chosen by the command; AUTO: computed with the terrain",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTerrainSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "source"
+        ]
+      },
+      "SearchTerrainStatus": {
+        "type": "string",
+        "enum": [
+          "READY",
+          "PENDING",
+          "UNAVAILABLE"
+        ],
+        "description": "PENDING: on its way; UNAVAILABLE: only distance"
+      },
+      "SuggestionRingResponseDto": {
+        "type": "object",
+        "properties": {
+          "pct": {
+            "type": "number",
+            "example": 50,
+            "description": "25, 50, 75 or 95"
+          },
+          "radiusMeters": {
+            "type": "number",
+            "example": 1200
+          }
+        },
+        "required": [
+          "pct",
+          "radiusMeters"
+        ]
+      },
+      "SearchSuggestionReasonCode": {
+        "type": "string",
+        "enum": [
+          "START_INSIDE",
+          "CLUE_NEAR",
+          "RING",
+          "FEATURE",
+          "LOW_COVERAGE",
+          "HIGH_REMAINING",
+          "NO_TERRAIN"
+        ]
+      },
+      "SuggestionReasonResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSuggestionReasonCode"
+              }
+            ]
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "profile": "OLDER_ADULT_DEMENTIA",
+              "pct": 50,
+              "radiusMeters": 1200
+            },
+            "description": "RING { profile, pct, radiusMeters } · FEATURE { feature: SearchTerrainFeature, name, crosses: 0|1 } · LOW_COVERAGE { pct } · HIGH_REMAINING { pct } · CLUE_NEAR { clueId, distanceMeters } · START_INSIDE {} · NO_TERRAIN {}"
+          },
+          "text": {
+            "type": "string",
+            "example": "Adulto mayor con demencia: el 50 % se encuentra a menos de 1,2 km",
+            "description": "Already written in Spanish (log, report, fallback)"
+          }
+        },
+        "required": [
+          "code",
+          "values",
+          "text"
+        ]
+      },
+      "SuggestionSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "S-3"
+          },
+          "poa": {
+            "type": "number",
+            "example": 31.2,
+            "description": "Probability of area (%), before the search"
+          },
+          "pod": {
+            "type": "number",
+            "example": 12,
+            "description": "Probability of detection (%) from the passes of the coverage (contract 59)"
+          },
+          "remaining": {
+            "type": "number",
+            "example": 34.1,
+            "description": "Its share (%) of what remains after what was swept"
+          },
+          "rank": {
+            "type": "number",
+            "example": 1,
+            "description": "By remaining, from 1"
+          },
+          "working": {
+            "type": "boolean",
+            "description": "A team ACTIVE assigned (own or of another fire department)"
+          },
+          "dismissed": {
+            "type": "boolean",
+            "description": "Dismissed: out of next until dismissedUntil (or a change)"
+          },
+          "dismissedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reasons": {
+            "description": "At most 4, in order of importance",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestionReasonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sectorId",
+          "code",
+          "poa",
+          "pod",
+          "remaining",
+          "rank",
+          "working",
+          "dismissed",
+          "dismissedUntil",
+          "reasons"
+        ]
+      },
+      "SuggestionOutsideResponseDto": {
+        "type": "object",
+        "properties": {
+          "poa": {
+            "type": "number",
+            "example": 30
+          },
+          "remaining": {
+            "type": "number",
+            "example": 32.5
+          },
+          "direction": {
+            "nullable": true,
+            "description": "Where what is outside is (to draw a sector there)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompassDirection"
+              }
+            ]
+          }
+        },
+        "required": [
+          "poa",
+          "remaining",
+          "direction"
+        ]
+      },
+      "SuggestionNextResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "S-3"
+          },
+          "remaining": {
+            "type": "number",
+            "example": 34.1
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestionReasonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sectorId",
+          "code",
+          "remaining",
+          "reasons"
+        ]
+      },
+      "NextSuggestionNone": {
+        "type": "string",
+        "enum": [
+          "ALL_WORKING",
+          "ALL_DISMISSED",
+          "NO_SECTORS"
+        ],
+        "description": "Why there is no next"
+      },
+      "SearchSuggestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Changes only when next or the order change (the decisions carry it: SUGGESTION_STALE)"
+          },
+          "missingPersonIds": {
+            "description": "The persons with the same start, hour, profile and terrain",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissingPersonProfile"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchSuggestionStatus"
+              }
+            ]
+          },
+          "missing": {
+            "example": [],
+            "description": "What is missing: ['START'] without a point («Marca el último punto visto»)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "start": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionStartResponseDto"
+              }
+            ]
+          },
+          "terrain": {
+            "$ref": "#/components/schemas/SuggestionTerrainResponseDto"
+          },
+          "terrainStatus": {
+            "description": "PENDING: on its way; UNAVAILABLE: only distance",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTerrainStatus"
+              }
+            ]
+          },
+          "hoursSinceStart": {
+            "type": "number",
+            "nullable": true,
+            "example": 5.5
+          },
+          "rings": {
+            "description": "The rings of 25, 50, 75 and 95 % (empty without a start)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestionRingResponseDto"
+            }
+          },
+          "sectors": {
+            "description": "By remaining",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestionSectorResponseDto"
+            }
+          },
+          "outside": {
+            "nullable": true,
+            "description": "What falls outside the sectors",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionOutsideResponseDto"
+              }
+            ]
+          },
+          "outsideWarning": {
+            "type": "boolean",
+            "description": "outside.remaining of 25 % or more: «dibuja un sector hacia …»"
+          },
+          "next": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionNextResponseDto"
+              }
+            ]
+          },
+          "nextReason": {
+            "nullable": true,
+            "description": "Why there is no next",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextSuggestionNone"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "missingPersonIds",
+          "profile",
+          "status",
+          "missing",
+          "start",
+          "terrain",
+          "terrainStatus",
+          "hoursSinceStart",
+          "rings",
+          "sectors",
+          "outside",
+          "outsideWarning",
+          "next",
+          "nextReason"
+        ]
+      },
+      "SearchSuggestionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "computedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tableVersion": {
+            "type": "string",
+            "example": "2026-12-v1",
+            "description": "The version of the table by profile and terrain"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SuggestionSourceResponseDto"
+          },
+          "suggestions": {
+            "description": "One per group of persons searched (MISSING)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSuggestionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "computedAt",
+          "tableVersion",
+          "source",
+          "suggestions"
+        ]
+      },
+      "SuggestionStartRequestDto": {
+        "type": "object",
+        "properties": {
+          "missingPersonId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "LAST_SEEN: the one of the record; LAST_KNOWN: point (and at); CLUE: clueId verified",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchStartKind"
+              }
+            ]
+          },
+          "point": {
+            "nullable": true,
+            "description": "LAST_KNOWN: at 50 km or less from the emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "LAST_KNOWN: when the person was there (never future)"
+          },
+          "clueId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "CLUE: a clue VERIFIED of the search"
+          },
+          "terrain": {
+            "nullable": true,
+            "description": "The type of terrain chosen by the command; null: automatic",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchTerrainType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "missingPersonId",
+          "kind"
+        ]
+      },
+      "SuggestionDecision": {
+        "type": "string",
+        "enum": [
+          "ACCEPT",
+          "DISMISS"
+        ]
+      },
+      "SuggestionDismissReason": {
+        "type": "string",
+        "enum": [
+          "ALREADY_SEARCHED_BY_OTHERS",
+          "NO_ACCESS",
+          "UNSAFE",
+          "OTHER"
+        ],
+        "description": "Required with DISMISS"
+      },
+      "SuggestionDecisionRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client (idempotent)"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A sector of this suggestion (next or another of the list)"
+          },
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionDecision"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Required with DISMISS",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionDismissReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Required with OTHER"
+          }
+        },
+        "required": [
+          "id",
+          "sectorId",
+          "decision"
+        ]
+      },
+      "SuggestionDecisionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suggestionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "S-3"
+          },
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionDecision"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionDismissReason"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "remaining": {
+            "type": "number",
+            "example": 34.1,
+            "description": "Its remaining at the time of deciding"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dismissedUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "DISMISS: out of next until then (or a clue verified, a change of the start or the terrain)"
+          }
+        },
+        "required": [
+          "id",
+          "suggestionId",
+          "sectorId",
+          "code",
+          "decision",
+          "reason",
+          "note",
+          "remaining",
+          "decidedAt",
+          "dismissedUntil"
         ]
       },
       "MissingPersonRequestDto": {

@@ -8,15 +8,15 @@ import { readApiError } from 'src/app/core/utils';
 import { familyWhen, resumesAtFromClock, SearchFamilyLinksComponent } from 'src/app/shared/family-links';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { IncidentMutualAidComponent, MutualAidApi, mutualAidErrorText } from 'src/app/shared/mutual-aid';
-import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, supportPeopleText, toMapAreas } from 'src/app/shared/searches';
+import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, SearchSuggestions, suggestionErrorText, supportPeopleText, toMapAreas } from 'src/app/shared/searches';
 import { SearchSupportResponseDto } from 'src/app/core/api/operations/models';
 import { ButtonComponent, CentralHeaderComponent, ChipComponent, ConfirmService, DrillBannerComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, MapContextLevel, MapMarker, MapPoint, MapTrack, NoticeComponent, SKELETONS, ToastService, TplOps3colComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchSuggestionComponent, SearchTeamsComponent, SectorSheetComponent, SuggestionDismissInput, SuggestionDismissSheetComponent, SuggestionPick, SuggestionStartPreset, SuggestionStartSheetComponent, TeamSheetComponent } from '../../ui';
 
-type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding';
-type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | null;
+type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding' | 'start';
+type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | 'start' | 'dismiss-sector' | null;
 
 /**
  * Tablero de la búsqueda (T-106 y T-107 · contrato 24 · distribución de `tablet-comando-01`): a la izquierda la persona
@@ -51,6 +51,9 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
     SearchPersonnelComponent,
     SearchTeamsComponent,
     SearchCoverageComponent,
+    SearchSuggestionComponent,
+    SuggestionStartSheetComponent,
+    SuggestionDismissSheetComponent,
     SectorSheetComponent,
     TeamSheetComponent,
     TplOps3colComponent,
@@ -160,6 +163,19 @@ export class SearchBoardComponent {
 
   /** Contrato 59: el mapa de calor de la cobertura, encendido por defecto. */
   protected readonly $showCoverage = signal(true);
+  // ---------- Dónde buscar (contrato 64) ----------
+  /** Los círculos de probabilidad en el mapa, encendidos por defecto. */
+  protected readonly $showRings = signal(true);
+  /** No en la búsqueda de apoyo (la dirige el otro cuerpo) ni sin permiso: el store la deja en `null`. */
+  protected readonly $suggestions = computed(() => (this.store.$board()?.support ? null : this.store.$suggestions()));
+  protected readonly $shapes = computed(() => [...(this.$showCoverage() ? this.store.$coverageShapes() : []), ...(this.$showRings() && this.$suggestions() ? this.store.$ringShapes() : [])]);
+  protected readonly $startPreset = signal<SuggestionStartPreset | null>(null);
+  /** El sector que se acepta: la hoja del equipo nuevo lo trae elegido. */
+  protected readonly $presetSectorId = signal<string | null>(null);
+  /** El sector que se descarta. */
+  protected readonly $dismissPick = signal<SuggestionPick | null>(null);
+  protected readonly $deciding = signal(false);
+  protected readonly $dismissProblem = signal<string | null>(null);
   /** Los sectores con su porcentaje recorrido en la etiqueta («A1 · Cubierto · 62 %»). */
   protected readonly $areas = computed(() => {
     const coverage = this.store.$sectorCoverage();
@@ -187,6 +203,12 @@ export class SearchBoardComponent {
       if (finding.state === 'VOIDED' || !finding.location) continue;
       const alive = finding.outcome === 'FOUND_ALIVE';
       markers.push({ id: `finding-${finding.id}`, kind: 'station', point: finding.location, label: alive ? 'Hallazgo con vida' : 'Hallazgo', title: findingOutcomeLabel(finding.outcome, finding.condition), tone: alive ? 'success' : 'alarm' });
+    }
+    // Contrato 64: el punto de partida cuando no es el último punto visto (ese ya va como «Visto»).
+    for (const suggestion of this.$suggestions()?.suggestions ?? []) {
+      const start = suggestion.start;
+      if (!start?.point || start.kind === 'LAST_SEEN') continue;
+      markers.push({ id: `start-${suggestion.id}`, kind: 'station', point: start.point, label: 'Partida', title: `Punto de partida: ${start.kind === 'CLUE' ? 'indicio verificado' : 'último punto conocido'}`, tone: 'info' });
     }
     for (const clue of board?.clues ?? []) {
       markers.push({ id: `clue-${clue.id}`, kind: 'station', point: clue.location, label: CLUE_TYPE_LABELS[clue.type], title: `Indicio: ${CLUE_TYPE_LABELS[clue.type]} · ${CLUE_STATUS_LABELS[clue.status]}`, tone: clue.status === 'VERIFIED' ? 'success' : clue.status === 'DISCARDED' ? 'inactive' : 'warning' });
@@ -261,6 +283,11 @@ export class SearchBoardComponent {
       this.$mode.set('idle');
       this.#setPost(point, 'MAP', null);
     }
+    if (this.$mode() === 'start') {
+      this.$mode.set('idle');
+      this.$startPreset.update((preset) => (preset ? { ...preset, kind: 'LAST_KNOWN', point } : preset));
+      this.$sheet.set('start');
+    }
   }
 
   protected finishDraw(sheet: 'sector' | 'grid') {
@@ -289,6 +316,97 @@ export class SearchBoardComponent {
     this.$sheet.set(null);
     this.$sector.set(null);
     this.$team.set(null);
+  }
+
+  // ---------- Dónde buscar (contrato 64) ----------
+  /** «Cambiar partida o terreno»: la hoja trae lo vigente de esa persona. */
+  protected openStart(missingPersonId: string) {
+    const suggestion = this.store.$suggestions()?.suggestions.find((item) => item.missingPersonIds.includes(missingPersonId));
+    const start = suggestion?.start;
+    this.$startPreset.set({
+      missingPersonId,
+      kind: start?.kind ?? 'LAST_SEEN',
+      point: start?.kind === 'LAST_KNOWN' ? start.point : null,
+      clock: start?.kind === 'LAST_KNOWN' && start.at ? searchClock(start.at) : '',
+      clueId: start?.clueId ?? null,
+      terrain: suggestion?.terrain.source === 'COMMAND' ? suggestion.terrain.type : 'AUTO',
+    });
+    this.$sheet.set('start');
+  }
+
+  /** Desde la hoja del indicio: el punto de partida con ese indicio elegido. */
+  protected startFromClue(clueId: string) {
+    const first = this.$findingPersons()[0];
+    if (!first) return this.#toast.show('Nadie está siendo buscado ahora.', 'warning');
+    this.$clueId.set(null);
+    this.openStart(first.id);
+    this.$startPreset.update((preset) => (preset ? { ...preset, kind: 'CLUE', clueId } : preset));
+  }
+
+  /** La hoja se cierra para tocar el mapa y vuelve a abrirse con el punto. */
+  protected pickStartPoint(preset: SuggestionStartPreset) {
+    this.$startPreset.set(preset);
+    this.$sheet.set(null);
+    this.$mode.set('start');
+  }
+
+  protected startSaved(suggestions: SearchSuggestions) {
+    this.$sheet.set(null);
+    this.store.$suggestions.set(suggestions);
+    this.#toast.show('Punto de partida guardado. La sugerencia ya está recalculada.', 'success');
+  }
+
+  /** Aceptar no asigna nada: queda en la bitácora y se abre la hoja del equipo con ese sector elegido. */
+  protected acceptSuggestion(pick: SuggestionPick) {
+    if (this.$deciding()) return;
+    this.#decide(pick, { decision: 'ACCEPT' }, () => {
+      this.#toast.show(`${pick.code} aceptado: queda en la bitácora. Asígnale un equipo.`, 'success');
+      this.$team.set(null);
+      this.$presetSectorId.set(pick.sectorId);
+      this.$sheet.set('team');
+    });
+  }
+
+  protected openDismiss(pick: SuggestionPick) {
+    this.$dismissPick.set(pick);
+    this.$dismissProblem.set(null);
+    this.$sheet.set('dismiss-sector');
+  }
+
+  protected confirmDismiss({ reason, note }: SuggestionDismissInput) {
+    const pick = this.$dismissPick();
+    if (!pick || this.$deciding()) return;
+    this.#decide(pick, { decision: 'DISMISS', reason, note }, () => {
+      this.$sheet.set(null);
+      this.#toast.show(`${pick.code} descartado por 60 minutos.`, 'success');
+    });
+  }
+
+  /** Un id por intento (idempotente si se reintenta la misma). Si la sugerencia cambió, se muestra la nueva. */
+  #decide(pick: SuggestionPick, body: Readonly<{ decision: 'ACCEPT' | 'DISMISS'; reason?: SuggestionDismissInput['reason']; note?: string | null }>, done: () => void) {
+    this.$deciding.set(true);
+    this.$dismissProblem.set(null);
+    this.#api.decideSuggestion(this.incidentId(), pick.suggestionId, { id: crypto.randomUUID(), sectorId: pick.sectorId, ...body }).subscribe({
+      next: () => {
+        this.$deciding.set(false);
+        this.store.refreshSuggestions();
+        done();
+      },
+      error: (error) => {
+        this.$deciding.set(false);
+        const { code, details, status } = readApiError(error);
+        if (code === 'SUGGESTION_STALE' || code === 'SECTOR_NOT_IN_SUGGESTION') {
+          const current = details['current'] as SearchSuggestions | undefined;
+          if (current?.suggestions) this.store.$suggestions.set(current);
+          else this.store.refreshSuggestions();
+          if (this.$sheet() === 'dismiss-sector') this.$sheet.set(null);
+          return this.#toast.show(suggestionErrorText(code, details), 'warning');
+        }
+        const text = status === 0 || status === -1 ? 'No hay conexión. Inténtalo de nuevo.' : suggestionErrorText(code, details);
+        if (this.$sheet() === 'dismiss-sector') this.$dismissProblem.set(text);
+        else this.#toast.show(text, 'error');
+      },
+    });
   }
 
   protected async postHere() {
@@ -540,6 +658,7 @@ export class SearchBoardComponent {
   }
 
   protected openTeam(team: SearchTeam | null) {
+    this.$presetSectorId.set(null);
     this.$team.set(team);
     this.$sheet.set('team');
   }
