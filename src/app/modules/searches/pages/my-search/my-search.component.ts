@@ -33,7 +33,9 @@ import { fieldTime,
 } from 'src/app/shared/searches';
 import { ButtonComponent, ConfirmService, DrillBannerComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MapMarker, MissingPersonCardComponent, NoticeComponent, SectionLabelComponent, ToastService } from 'src/ui';
 import { environment } from 'src/environments/environment';
+import { AerialReviewRequest, AerialReviewSheetComponent } from '../../ui/aerial-review-sheet.component';
 import { ClueNewSheetComponent } from '../../ui/clue-new-sheet.component';
+import { MyAerialComponent } from '../../ui/my-aerial.component';
 import { FindingPerson, FindingSheetComponent } from '../../ui/finding-sheet.component';
 
 /** Sin conexión en vivo, cada 30 s (casi siempre 304). */
@@ -47,7 +49,7 @@ const POLL_MS = 30_000;
  */
 @Component({
   selector: 'app-my-search',
-  imports: [DrillBannerComponent, ButtonComponent, ClueNewSheetComponent, FindingSheetComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MissingPersonCardComponent, NoticeComponent, RouterLink, SectionLabelComponent],
+  imports: [AerialReviewSheetComponent, MyAerialComponent, DrillBannerComponent, ButtonComponent, ClueNewSheetComponent, FindingSheetComponent, FormSkeletonComponent, IconComponent, InputComponent, MapComponent, MissingPersonCardComponent, NoticeComponent, RouterLink, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -71,6 +73,10 @@ const POLL_MS = 30_000;
       }
       @if ($findingSent()) {
         <app-notice variant="warning" icon="clock">Hallazgo registrado: espera instrucciones del puesto.</app-notice>
+      }
+      <!-- Contrato 65: el dron del equipo (piloto y observador) y «Detener vuelos» (todos los equipos en terreno), arriba: es urgente. -->
+      @if (search.aerial; as aerial) {
+        <app-my-aerial [incidentId]="incidentId()" [aerial]="aerial" [sectors]="search.sectors" [sectorId]="$sector()?.id ?? null" [checkedOut]="!!search.me.checkedOutAt" [now]="$now()" (changed)="refreshAerial()" />
       }
 
       @if (search.me.checkedOutAt) {
@@ -107,6 +113,18 @@ const POLL_MS = 30_000;
           <p class="text-body text-muted-foreground">Todavía no estás en un equipo. El puesto de mando te asignará uno.</p>
         }
       </section>
+
+      <!-- Contrato 65: quien nombró el mando revisa el material aéreo desde aquí. -->
+      @if ($reviewPending() !== null) {
+        <section class="bg-card border-border rounded-card flex flex-col gap-2 border p-4" aria-labelledby="my-review">
+          <h2 id="my-review"><app-section-label>Revisar material aéreo</app-section-label></h2>
+          <p class="text-body">{{ $reviewPending() ? $reviewPending() + ' sin revisar.' : 'Nada pendiente por ahora.' }} El puesto te nombró para revisar las fotos y los videos del dron.</p>
+          <button app-button type="button" size="lg" [variant]="$reviewPending() ? 'primary' : 'tonal'" (click)="$review.set({ mode: 'queue' })">
+            <app-icon name="scan-eye" [size]="20" />
+            Revisar lo siguiente
+          </button>
+        </section>
+      }
 
       @if (search.me.isTeamLeader && !search.me.checkedOutAt) {
         <section class="flex flex-col gap-2" aria-labelledby="report-actions">
@@ -204,6 +222,7 @@ const POLL_MS = 30_000;
       }
       <app-finding-sheet [open]="$findingOpen()" [incidentId]="incidentId()" [persons]="$findingPersons()" (saved)="findingSaved()" (dismiss)="$findingOpen.set(false)" />
       <app-clue-new-sheet [open]="$clueOpen()" [incidentId]="incidentId()" (saved)="clueSaved()" (dismiss)="$clueOpen.set(false)" />
+      <app-aerial-review-sheet [incidentId]="incidentId()" [request]="$review()" (changed)="refreshAerial()" (dismiss)="$review.set(null)" />
     } @else if ($error(); as error) {
       <app-notice variant="info">{{ error }}</app-notice>
     } @else {
@@ -253,6 +272,9 @@ export class MySearchComponent {
   protected readonly $dark = computed(() => this.#theme.$resolvedMode() === 'dark');
 
   protected readonly $search = signal<MySearch | null>(null);
+  /** Contrato 65: cuánto queda por revisar si el mando lo nombró revisor; `null` si no lo es (403). */
+  protected readonly $reviewPending = signal<number | null>(null);
+  protected readonly $review = signal<AerialReviewRequest | null>(null);
   protected readonly $error = signal<string | null>(null);
   protected readonly $sending = signal<SearchSectorStatus | null>(null);
   protected readonly $leaving = signal(false);
@@ -296,7 +318,7 @@ export class MySearchComponent {
 
   constructor() {
     const realtime = inject(RealtimeService);
-    const ticks = realtime.watch({ rooms: () => [`incident:${this.incidentId()}`], types: ['search.updated', 'incident.updated'], pollMs: POLL_MS });
+    const ticks = realtime.watch({ rooms: () => [`incident:${this.incidentId()}`], types: ['search.updated', 'incident.updated', 'search.aerial.updated', 'search.airspace.updated'], pollMs: POLL_MS });
     toObservable(this.incidentId)
       .pipe(
         filter(Boolean),
@@ -342,6 +364,26 @@ export class MySearchComponent {
         takeUntilDestroyed(),
       )
       .subscribe((coverage) => this.$coverage.set(coverage));
+    // Contrato 65: ¿lo nombraron revisor? Se pregunta al material (403 si no); se relee con su aviso.
+    const aerialTicks = realtime.watch({ rooms: () => [`incident:${this.incidentId()}`], types: ['search.aerial.updated'], pollMs: 120_000 });
+    toObservable(this.incidentId)
+      .pipe(
+        filter(Boolean),
+        switchMap((id) =>
+          aerialTicks.pipe(
+            switchMap(() =>
+              this.#api.aerial(id).pipe(
+                catchError((error) => {
+                  if (readApiError(error).status >= 400) this.$reviewPending.set(null);
+                  return EMPTY;
+                }),
+              ),
+            ),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((aerial) => this.$reviewPending.set(aerial.totals.pending));
     const clockTimer = setInterval(() => this.$now.set(new Date()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(clockTimer));
   }
@@ -408,6 +450,12 @@ export class MySearchComponent {
     await this.#qr.searchCheckIn(token, 'OUT');
     this.$leaving.set(false);
     this.#refresh();
+  }
+
+  /** Después de despegar, aterrizar, subir o revisar. */
+  protected refreshAerial() {
+    this.#refresh();
+    if (this.$reviewPending() !== null) this.#api.aerial(this.incidentId()).subscribe({ next: (aerial) => this.$reviewPending.set(aerial.totals.pending), error: () => undefined });
   }
 
   #refresh() {

@@ -11,6 +11,11 @@ import { SearchClueStatus } from '../models/search-clue-status';
 import { SearchClueType } from '../models/search-clue-type';
 export interface SearchClueResponseDto {
   accuracyM: number | null;
+
+  /**
+   * Contract 65: the photo or the video of a drone it came from
+   */
+  aerialMediaId: string | null;
   createdAt: string;
 
   /**

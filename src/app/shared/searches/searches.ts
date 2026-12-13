@@ -216,7 +216,7 @@ export function reliefState(item: Readonly<{ reliefDue: boolean; reliefSoon: boo
 export const RELIEF_LABELS: Record<'due' | 'soon' | 'resting', string> = { due: 'Le toca relevo', soon: 'Relevo pronto', resting: 'En descanso' };
 
 export function clock(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
+  return iso ? new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 }
 
 /**

@@ -164,6 +164,13 @@ import {
   LucideHandshake,
   LucidePhoneCall,
   LucideInbox,
+  LucideDrone,
+  LucidePlaneTakeoff,
+  LucidePlaneLanding,
+  LucideVideo,
+  LucideImages,
+  LucideSkipForward,
+  LucideScanEye,
   provideLucideConfig,
   provideLucideIcons,
 } from '@lucide/angular';
@@ -346,6 +353,14 @@ export function provideAppIcons() {
       LucideHandshake,
       LucidePhoneCall,
       LucideInbox,
+      // Contrato 65: material aéreo (dron, despegar, aterrizar, fotos y video, revisar).
+      LucideDrone,
+      LucidePlaneTakeoff,
+      LucidePlaneLanding,
+      LucideVideo,
+      LucideImages,
+      LucideSkipForward,
+      LucideScanEye,
     ),
   ];
 }

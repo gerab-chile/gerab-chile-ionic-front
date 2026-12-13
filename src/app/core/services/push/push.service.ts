@@ -44,7 +44,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -255,6 +255,15 @@ export class PushService {
       this.#toast.show('Desmovilización: vuelve al puesto de mando y registra tu salida.', 'warning');
       return this.#open(notification);
     }
+    // Contrato 65: «Detener vuelos» suena como una alarma y abre la búsqueda del piloto; «Vuelos reanudados», solo avisa.
+    if (data.type === 'SEARCH_AIRSPACE') {
+      const text = [data.title, data.body].filter(Boolean).join(' · ');
+      if (data.held !== 'true') return this.#toast.show(text || 'Vuelos reanudados.', 'success');
+      void this.#tone.play('SIREN', { repeat: false });
+      this.#toast.show(text || 'Detener vuelos: aeronave tripulada en la zona. Aterriza o aléjate y mantente bajo.', 'error');
+      if (data.incidentId && !this.#router.url.includes(data.incidentId)) this.#open(notification);
+      return;
+    }
     this.#open(notification);
   }
 
@@ -302,7 +311,7 @@ export class PushService {
   #open(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
-    if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+    if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION' || data.type === 'SEARCH_AIRSPACE') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
     if ((data.type === 'SEARCH_FINDING' || data.type === 'SEARCH_RELIEF_DUE') && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
     if (data.type === 'MAYDAY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId]);

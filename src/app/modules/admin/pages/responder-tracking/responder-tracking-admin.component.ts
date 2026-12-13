@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { SearchCoverageSettings, SearchesApi, SWEEP_TYPES } from 'src/app/shared/searches';
+import { Course, CoursesApi } from 'src/app/shared/courses';
 import { SearchTeamType } from 'src/app/core/api/operations/models';
 import { ResponderPositionsApi, SafetySettings, TrackingSettings, TrackingTest } from 'src/app/shared/responder-positions';
-import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService, ToggleComponent } from 'src/ui';
+import { ButtonComponent, CheckboxComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToastService, ToggleComponent } from 'src/ui';
 
 /**
  * Administración › «Ubicación de los voluntarios» (contrato 57, `tenant-settings:manage`): encenderla (apagada por
@@ -15,10 +16,13 @@ import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, Input
  *
  * Contrato 59: «Cobertura de las búsquedas»: el ancho que ve una persona al recorrer, por tipo de equipo, y el umbral del
  * aviso «marcado cubierto con poco recorrido».
+ *
+ * Contrato 65: los cursos del catálogo que son la credencial de la DGAC de los pilotos de dron. Sin curso elegido, la
+ * credencial queda «sin revisar»; nunca bloquea un vuelo.
  */
 @Component({
   selector: 'app-responder-tracking-admin',
-  imports: [ButtonComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToggleComponent],
+  imports: [ButtonComponent, CheckboxComponent, FieldComponent, HeadingComponent, IconComponent, InputComponent, NoticeComponent, SectionLabelComponent, ToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid items-start gap-3.5 @5xl:grid-cols-[1fr_1fr]' },
   template: `
@@ -113,6 +117,15 @@ import { ButtonComponent, FieldComponent, HeadingComponent, IconComponent, Input
         <app-field label="Aviso si un sector marcado cubierto tiene menos de (%)" for="coverage-mismatch" hint="De 10 a 100. Solo avisa: no cambia el estado del sector.">
           <input app-input mono id="coverage-mismatch" type="number" inputmode="numeric" min="10" max="100" enterkeyhint="done" [value]="$mismatch()" (input)="$mismatch.set($any($event.target).value)" />
         </app-field>
+        <fieldset class="flex flex-col gap-1">
+          <legend class="text-body font-bold">Credencial DGAC de los pilotos de dron</legend>
+          <span class="text-caption text-muted-foreground">Los cursos que la acreditan. Si el piloto no lo tiene o venció, el tablero avisa; nunca impide volar.</span>
+          @for (course of $courses(); track course.id) {
+            <app-checkbox [checked]="$droneCourses().includes(course.id)" (checkedChange)="toggleDroneCourse(course.id, $event)">{{ course.name }}</app-checkbox>
+          } @empty {
+            <span class="text-body text-muted-foreground">No hay cursos en el catálogo. Créalo en Administración › Cursos.</span>
+          }
+        </fieldset>
         @if ($coverageError(); as error) {
           <app-notice variant="warning">{{ error }}</app-notice>
         }
@@ -171,6 +184,9 @@ export class ResponderTrackingAdminComponent {
   protected readonly $mismatch = signal('60');
   protected readonly $coverageBusy = signal(false);
   protected readonly $coverageError = signal<string | null>(null);
+  readonly #courses = inject(CoursesApi);
+  protected readonly $courses = signal<readonly Course[]>([]);
+  protected readonly $droneCourses = signal<readonly string[]>([]);
 
   constructor() {
     this.#load();
@@ -257,7 +273,7 @@ export class ResponderTrackingAdminComponent {
     this.$coverageError.set(null);
     this.$coverageBusy.set(true);
     this.#searches
-      .saveCoverageSettings({ sweepMeters: sweep, mismatchPct: mismatch, version: settings.version })
+      .saveCoverageSettings({ sweepMeters: sweep, mismatchPct: mismatch, droneCredentialCourseIds: [...this.$droneCourses()], version: settings.version })
       .pipe(finalize(() => this.$coverageBusy.set(false)))
       .subscribe({
         next: (saved) => {
@@ -272,14 +288,20 @@ export class ResponderTrackingAdminComponent {
       });
   }
 
+  protected toggleDroneCourse(id: string, checked: boolean) {
+    this.$droneCourses.update((list) => (checked ? [...list.filter((item) => item !== id), id] : list.filter((item) => item !== id)));
+  }
+
   #loadCoverage() {
     this.#searches.coverageSettings().subscribe({ next: (s) => this.#applyCoverage(s), error: () => this.$coverage.set(null) });
+    this.#courses.catalog().subscribe({ next: (courses) => this.$courses.set(courses), error: () => this.$courses.set([]) });
   }
 
   #applyCoverage(settings: SearchCoverageSettings) {
     this.$coverage.set(settings);
     this.$sweep.set(Object.fromEntries(Object.entries(settings.sweepMeters).map(([type, value]) => [type, String(value)])) as Record<SearchTeamType, string>);
     this.$mismatch.set(String(settings.mismatchPct));
+    this.$droneCourses.set([...settings.droneCredentialCourseIds]);
   }
 
   #loadSafety() {

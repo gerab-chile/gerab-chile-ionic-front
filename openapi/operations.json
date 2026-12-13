@@ -50373,6 +50373,2050 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/search/teams/{teamId}/drone": {
+      "put": {
+        "description": "Contract 65. The pilot, the observer, the model and the camera of a team DRONE (complete, idempotent by content, with history). Without it, the pilot is the leader of the team.",
+        "operationId": "updateIncidentSearchTeamDrone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchDroneRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchDroneResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID: a team of another fire department · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · NOT_A_DRONE_TEAM · NOT_IN_TEAM { personIds }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the drone of a team",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights": {
+      "post": {
+        "description": "Contract 65. Idempotent by id. One flight at a time per team; from 5 to 120 m. With landedAt, a flight already ended. With «Detener vuelos» in force, only with confirmHold. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "createIncidentSearchFlight",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSearchFlightRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFlightResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFlightResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FLIGHT_IN_PROGRESS { flightId } · AIRSPACE_HELD { since, reason } · MANAGED_BY_MUTUAL_AID · ID_CONFLICT · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · NOT_A_DRONE_TEAM · ALTITUDE_OUT_OF_RANGE { min, max } · INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take off",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/landing": {
+      "post": {
+        "description": "Contract 65. Idempotent. On a flight closed alone at 45 minutes it still corrects the time once. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "updateIncidentSearchFlightLanding",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandSearchFlightRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFlightResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FLIGHT_NOT_IN_PROGRESS { flight } · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Land",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/abort": {
+      "post": {
+        "description": "Contract 65. With its reason; also of a flight closed alone. Idempotent. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "updateIncidentSearchFlightAbort",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbortSearchFlightRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFlightResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FLIGHT_NOT_IN_PROGRESS { flight } · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · INVALID_OCCURRED_AT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Abort a flight",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/coverage-report": {
+      "put": {
+        "description": "Contract 65. complete or pct, of a flight ended with a sector. An assessment (aerialReportedPct of the sector): it never paints the grid nor changes where to search. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "updateIncidentSearchFlightCoverageReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlightCoverageReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFlightResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FLIGHT_IN_PROGRESS · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · SECTOR_NOT_FOUND: the flight has no sector",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tell how much of the sector was flown (without a log)",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/logs": {
+      "post": {
+        "description": "Contract 65. GPX, KML, CSV (AirData, Litchi, converted from DJI) or the .SRT of a video (mediaId), up to 20 MB and 10 per flight. PUT the file to uploadUrl with uploadHeaders and confirm. Idempotent by id (the URL again). The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "createIncidentSearchFlightLog",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFlightLogRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlightLogUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED { allowed } · VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · MEDIA_LIMIT { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the upload of a flight log",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/logs/{logId}/confirm": {
+      "post": {
+        "description": "Contract 65. Read now: its track (without jumps, simplified) is the one of the flight and counts in the coverage of contract 59 with the width of its height. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "confirmIncidentSearchFlightLog",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "logId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFlightResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · FLIGHT_LOG_UNREADABLE { reason: FORMAT, NO_POINTS, TIME_MISMATCH, TOO_LARGE } · FLIGHT_LOG_OUT_OF_AREA { distanceKm }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm a flight log",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/media": {
+      "post": {
+        "description": "Contract 65. PHOTO (JPG, PNG) up to 30 MB; VIDEO (MP4, MOV) up to 4 GB, over 100 MB by parts of 32 MB (the first 100 URLs here). URLs of 60 minutes; the same id again renews them. With the thumbnail the client made (480 px, up to 300 KB). The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "createIncidentSearchFlightMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAerialMediaRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialMediaUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TOO_LARGE { maxBytes } · FILE_TYPE_NOT_ALLOWED { allowed } · VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · MEDIA_LIMIT { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the upload of a photo or a video",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/media/{mediaId}/parts": {
+      "post": {
+        "description": "Contract 65. Up to 100 per call, 60 minutes each: the next ones, or again the ones that were cut. The client keeps no ETag. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "createIncidentSearchFlightMediaParts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AerialMediaPartsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialMediaPartsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEDIA_NOT_READY { status }: not an upload by parts in progress · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "URLs of the parts of a video",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/flights/{flightId}/media/{mediaId}/confirm": {
+      "post": {
+        "description": "Contract 65. A photo is READY now, with its sha256 and the point and the time of its EXIF. A video is joined and stays PROCESSING until the queue reads it (search.aerial.updated). Idempotent. The command post, or the pilot or the observer of the drone (alerts:respond).",
+        "operationId": "confirmIncidentSearchFlightMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialMediaResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TYPE_NOT_ALLOWED { allowed }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED · MEDIA_PARTS_MISSING { missing } · MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm a photo or a video",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial": {
+      "get": {
+        "description": "Contract 65 (T-120). The airspace, the drones, the flights with their tracks, the points of the photos, the sectors, the totals and the reviewers, without URLs (they come by pages in …/aerial/media). With ETag: read it again after search.aerial.updated. The command post, incidents:close, and the reviewers named by the command (alerts:respond).",
+        "operationId": "findIncidentSearchAerial",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAerialResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The aerial material",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial/media": {
+      "get": {
+        "description": "Contract 65. In the order they were taken, with their thumbnails (signed) and their sector. Filters by sector, flight, kind and review. The same readers of …/aerial.",
+        "operationId": "findIncidentSearchAerialMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sectorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "flightId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AerialMediaKind"
+            }
+          },
+          {
+            "name": "reviewStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AerialReviewStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialMediaPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The photos and videos, by pages",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial/media/{mediaId}": {
+      "get": {
+        "description": "Contract 65. With its signed url (60 minutes), the track of its .SRT (offsetMs) and its review.",
+        "operationId": "findIncidentSearchAerialMediaItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialMediaResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `incidents:close` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A photo or a video",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "incidents:close",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial/media/{mediaId}/reviews": {
+      "post": {
+        "description": "Contract 65. NOTHING or POSSIBLE_CLUE; the first review stands. POSSIBLE_CLUE registers the clue of contract 25 (REPORTED) with the photo copied; of a video, upload the frame to clueId. Idempotent by id. The command post, the dispatch center and the reviewers named.",
+        "operationId": "createIncidentSearchAerialReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAerialReviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialReviewResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialReviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEDIA_NOT_READY { status } · MEDIA_ALREADY_REVIEWED { review } · REVIEW_LOCKED { claimedBy, until } · MANAGED_BY_MUTUAL_AID · ID_CONFLICT · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH · CLUE_LOCATION_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Review a photo or a video",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial/review-claims": {
+      "post": {
+        "description": "Contract 65. Reserves for 10 minutes the next piece without a review (the photos with a point first, then the other photos and the videos); never the same one for two people. One per person: asking again releases the previous one. claim null: nothing left.",
+        "operationId": "createIncidentSearchAerialReviewClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAerialReviewClaimRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialReviewClaimResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Review the next one",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial/review-claims/{mediaId}": {
+      "delete": {
+        "description": "Contract 65. Only my own reservation (another one: without effect).",
+        "operationId": "deleteIncidentSearchAerialReviewClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Released"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Release a piece without reviewing it",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/aerial/reviewers": {
+      "put": {
+        "description": "Contract 65. The complete list (up to 20 active firefighters): they read the material and review it, nothing else of the board.",
+        "operationId": "updateIncidentSearchAerialReviewers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AerialReviewersRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AerialReviewersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Name the reviewers",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/airspace/holds": {
+      "post": {
+        "description": "Contract 65. Push with the alarm tone to the pilots and observers (also of the fire departments that help) and the band until «Reanudar vuelos». With one in force, returns it (200). Idempotent by id.",
+        "operationId": "createIncidentSearchAirspaceHold",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAirspaceHoldRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One was already in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAirspaceResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAirspaceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID: only the fire department that asked · ID_CONFLICT · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Detener vuelos»",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/search/airspace/releases": {
+      "post": {
+        "description": "Contract 65. Idempotent by id; without one in force returns held false.",
+        "operationId": "createIncidentSearchAirspaceRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAirspaceReleaseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAirspaceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `searches:command` or `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MANAGED_BY_MUTUAL_AID: only the fire department that asked · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_SEARCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Reanudar vuelos»",
+        "tags": [
+          "Searches"
+        ],
+        "x-required-permissions": [
+          "searches:command",
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
     "/operations/api/incidents/{incidentId}/missing-persons/{id}": {
       "put": {
         "description": "Any emergency accepts records. Idempotent by id: without version it creates it (the same content again: 200); with the version read it replaces it (an omitted field is empty, except sensitive, which is not changed). The log keeps a line without personal data, and incident.updated is published.",
@@ -67263,7 +69307,12 @@
           "SEARCH_FAMILY_MESSAGE",
           "SEARCH_START_CHANGED",
           "SEARCH_SUGGESTION_ACCEPTED",
-          "SEARCH_SUGGESTION_DISMISSED"
+          "SEARCH_SUGGESTION_DISMISSED",
+          "SEARCH_FLIGHT_STARTED",
+          "SEARCH_FLIGHT_ENDED",
+          "SEARCH_FLIGHT_ABORTED",
+          "SEARCH_AIRSPACE_HELD",
+          "SEARCH_AIRSPACE_RELEASED"
         ]
       },
       "IncidentEventCategory": {
@@ -71314,7 +73363,9 @@
           "first-responder.updated",
           "mutual-aid.updated",
           "family-link.updated",
-          "search.suggestion.updated"
+          "search.suggestion.updated",
+          "search.aerial.updated",
+          "search.airspace.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -111224,6 +113275,12 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "aerialMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Contract 65: the photo or the video of a drone it came from"
           }
         },
         "required": [
@@ -111247,7 +113304,8 @@
           "reviews",
           "revisions",
           "version",
-          "createdAt"
+          "createdAt",
+          "aerialMediaId"
         ]
       },
       "CreateSearchClueFileRequestDto": {
@@ -112495,6 +114553,392 @@
           "demobilization"
         ]
       },
+      "SearchAirspaceResponseDto": {
+        "type": "object",
+        "properties": {
+          "held": {
+            "type": "boolean",
+            "description": "«Detener vuelos» in force: the fixed band until «Reanudar vuelos»"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "example": "Helicóptero de Carabineros"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "held",
+          "since",
+          "reason",
+          "by"
+        ]
+      },
+      "AerialTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SearchFlightStatus": {
+        "type": "string",
+        "enum": [
+          "IN_FLIGHT",
+          "LANDED",
+          "ABORTED"
+        ]
+      },
+      "DroneCamera": {
+        "type": "string",
+        "enum": [
+          "RGB",
+          "THERMAL",
+          "DUAL"
+        ]
+      },
+      "FlightTrackSource": {
+        "type": "string",
+        "enum": [
+          "LOG",
+          "SRT",
+          "NONE"
+        ]
+      },
+      "FlightPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "offsetMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Ms from the start of the video (an .SRT)"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "at",
+          "offsetMs"
+        ]
+      },
+      "FlightTrackResponseDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlightTrackSource"
+              }
+            ]
+          },
+          "points": {
+            "description": "Simplified: up to 500 points per flight",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlightPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "points"
+        ]
+      },
+      "FlightLogFormat": {
+        "type": "string",
+        "enum": [
+          "GPX",
+          "KML",
+          "CSV",
+          "SRT"
+        ]
+      },
+      "FlightLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "format": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlightLogFormat"
+              }
+            ]
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "SRT: its video"
+          },
+          "points": {
+            "type": "number",
+            "example": 420
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "mediaId",
+          "points",
+          "sha256",
+          "confirmedAt"
+        ]
+      },
+      "SearchFlightResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string"
+          },
+          "tenant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialTenantResponseDto"
+              }
+            ]
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "null: a general reconnaissance"
+          },
+          "sectorCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "A2"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchFlightStatus"
+              }
+            ]
+          },
+          "takeoffAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "landedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "autoClosed": {
+            "type": "boolean",
+            "description": "Closed alone at 45 minutes: «Aterrizar» still corrects the time once"
+          },
+          "minutes": {
+            "type": "number",
+            "example": 12,
+            "description": "Until now while IN_FLIGHT"
+          },
+          "altitudeMeters": {
+            "type": "number",
+            "example": 60
+          },
+          "camera": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneCamera"
+              }
+            ]
+          },
+          "sweepMeters": {
+            "type": "number",
+            "example": 72,
+            "description": "The width it sweeps in the coverage (contract 59), by its height and camera"
+          },
+          "batteries": {
+            "type": "number",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "duringHold": {
+            "type": "boolean",
+            "description": "Took off with «Detener vuelos» in force"
+          },
+          "abortReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportedPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "What the pilot told without a log: never painted in the coverage",
+            "example": 80
+          },
+          "pilotName": {
+            "type": "string",
+            "nullable": true
+          },
+          "droneModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "track": {
+            "$ref": "#/components/schemas/FlightTrackResponseDto"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlightLogResponseDto"
+            }
+          },
+          "photos": {
+            "type": "number"
+          },
+          "videos": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number",
+            "description": "Without a review"
+          }
+        },
+        "required": [
+          "id",
+          "teamId",
+          "teamName",
+          "tenant",
+          "sectorId",
+          "sectorCode",
+          "status",
+          "takeoffAt",
+          "landedAt",
+          "autoClosed",
+          "minutes",
+          "altitudeMeters",
+          "camera",
+          "sweepMeters",
+          "batteries",
+          "note",
+          "duringHold",
+          "abortReason",
+          "reportedPct",
+          "pilotName",
+          "droneModel",
+          "track",
+          "logs",
+          "photos",
+          "videos",
+          "pending"
+        ]
+      },
+      "AerialTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "flights": {
+            "type": "number"
+          },
+          "flightMinutes": {
+            "type": "number"
+          },
+          "photos": {
+            "type": "number"
+          },
+          "videos": {
+            "type": "number"
+          },
+          "reviewed": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number",
+            "description": "«Material aéreo: 34 fotos, 2 videos · 12 sin revisar»"
+          },
+          "possibleClues": {
+            "type": "number"
+          },
+          "processing": {
+            "type": "number",
+            "description": "Videos being read"
+          }
+        },
+        "required": [
+          "flights",
+          "flightMinutes",
+          "photos",
+          "videos",
+          "reviewed",
+          "pending",
+          "possibleClues",
+          "processing"
+        ]
+      },
+      "SearchBoardAerialResponseDto": {
+        "type": "object",
+        "properties": {
+          "airspace": {
+            "$ref": "#/components/schemas/SearchAirspaceResponseDto"
+          },
+          "flightsInProgress": {
+            "description": "«Dron en vuelo: E-3 en el sector A2 · 12 min»",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchFlightResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AerialTotalsResponseDto"
+          }
+        },
+        "required": [
+          "airspace",
+          "flightsInProgress",
+          "totals"
+        ]
+      },
       "SearchBoardResponseDto": {
         "type": "object",
         "properties": {
@@ -112573,6 +115017,14 @@
                 "$ref": "#/components/schemas/SearchDemobilizationResponseDto"
               }
             ]
+          },
+          "aerial": {
+            "description": "Contract 65: the flights in the air and the summary (the material: GET …/search/aerial)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchBoardAerialResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -112588,7 +115040,8 @@
           "reportIntervalMinutes",
           "clues",
           "findings",
-          "demobilization"
+          "demobilization",
+          "aerial"
         ]
       },
       "SetSearchCommandPostRequestDto": {
@@ -113438,6 +115891,226 @@
           "files"
         ]
       },
+      "DronePersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "personId",
+          "name"
+        ]
+      },
+      "DroneCredentialStatus": {
+        "type": "string",
+        "enum": [
+          "VALID",
+          "EXPIRING",
+          "EXPIRED",
+          "MISSING",
+          "UNKNOWN"
+        ],
+        "description": "From the courses of the fire department (contract 48); it warns and never blocks. UNKNOWN: a guest, or no course chosen in the settings"
+      },
+      "DroneCredentialResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "From the courses of the fire department (contract 48); it warns and never blocks. UNKNOWN: a guest, or no course chosen in the settings",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneCredentialStatus"
+              }
+            ]
+          },
+          "courseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "courseName",
+          "expiresOn"
+        ]
+      },
+      "SearchDroneResponseDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string",
+            "example": "E-3"
+          },
+          "tenant": {
+            "nullable": true,
+            "description": "Contract 62: the fire department that helps",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialTenantResponseDto"
+              }
+            ]
+          },
+          "configured": {
+            "type": "boolean",
+            "description": "false: without data; the pilot is the leader of the team and the camera RGB"
+          },
+          "pilot": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DronePersonResponseDto"
+              }
+            ]
+          },
+          "observer": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DronePersonResponseDto"
+              }
+            ]
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "DJI Mavic 3T"
+          },
+          "registration": {
+            "type": "string",
+            "nullable": true
+          },
+          "camera": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneCamera"
+              }
+            ]
+          },
+          "pilotCredential": {
+            "$ref": "#/components/schemas/DroneCredentialResponseDto"
+          },
+          "inFlight": {
+            "type": "boolean"
+          },
+          "notice": {
+            "type": "string",
+            "description": "Always visible next to the flights"
+          }
+        },
+        "required": [
+          "teamId",
+          "teamName",
+          "tenant",
+          "configured",
+          "pilot",
+          "observer",
+          "model",
+          "registration",
+          "camera",
+          "pilotCredential",
+          "inFlight",
+          "notice"
+        ]
+      },
+      "AerialMediaKind": {
+        "type": "string",
+        "enum": [
+          "PHOTO",
+          "VIDEO"
+        ]
+      },
+      "PendingUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaKind"
+              }
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mediaId",
+          "flightId",
+          "kind",
+          "fileName",
+          "sizeBytes",
+          "createdAt"
+        ]
+      },
+      "MySearchAerialResponseDto": {
+        "type": "object",
+        "properties": {
+          "airspace": {
+            "$ref": "#/components/schemas/SearchAirspaceResponseDto"
+          },
+          "drone": {
+            "nullable": true,
+            "description": "Only the pilot and the observer of a team DRONE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchDroneResponseDto"
+              }
+            ]
+          },
+          "flights": {
+            "description": "Of its team",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchFlightResponseDto"
+            }
+          },
+          "pendingUploads": {
+            "description": "Of its team, without confirming (24 h)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingUploadResponseDto"
+            }
+          }
+        },
+        "required": [
+          "airspace",
+          "drone",
+          "flights",
+          "pendingUploads"
+        ]
+      },
       "MySearchResponseDto": {
         "type": "object",
         "properties": {
@@ -113516,6 +116189,15 @@
                 "$ref": "#/components/schemas/SearchDemobilizationResponseDto"
               }
             ]
+          },
+          "aerial": {
+            "nullable": true,
+            "description": "Contract 65: null without a team in the field; the drone and the flights only for its pilot and observer",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MySearchAerialResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -113532,7 +116214,8 @@
           "me",
           "reportIntervalMinutes",
           "clues",
-          "demobilization"
+          "demobilization",
+          "aerial"
         ]
       },
       "SearchCoverageWindow": {
@@ -113704,6 +116387,17 @@
           "mismatch": {
             "type": "boolean",
             "description": "Marked COVERED or COVERED_LOW_CONFIDENCE with pct under mismatchPct: only a warning"
+          },
+          "aerialReportedPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 80,
+            "description": "Contract 65: «Sin registro de vuelo: lo informó el piloto». Never in pct nor in the grid"
+          },
+          "droneMinutes": {
+            "type": "number",
+            "example": 24,
+            "description": "Contract 65: minutes of the flights assigned to the sector"
           }
         },
         "required": [
@@ -113717,7 +116411,9 @@
           "minutes",
           "lastPassAt",
           "teams",
-          "mismatch"
+          "mismatch",
+          "aerialReportedPct",
+          "droneMinutes"
         ]
       },
       "SearchCoverageResponseDto": {
@@ -113945,6 +116641,14 @@
             "example": 60,
             "description": "Marked covered with less swept than this: the warning"
           },
+          "droneCredentialCourseIds": {
+            "description": "Contract 65: the courses of the catalog that are the credential of the DGAC for the pilots",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "version": {
             "type": "number",
             "example": 1,
@@ -113963,6 +116667,7 @@
         "required": [
           "sweepMeters",
           "mismatchPct",
+          "droneCredentialCourseIds",
           "version",
           "updatedAt",
           "updatedBy"
@@ -114020,6 +116725,14 @@
             "type": "number",
             "example": 60,
             "description": "10 to 100 %"
+          },
+          "droneCredentialCourseIds": {
+            "description": "Contract 65: the courses that are the credential of the DGAC (missing: without a change)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "version": {
             "type": "number",
@@ -114684,6 +117397,1165 @@
           "remaining",
           "decidedAt",
           "dismissedUntil"
+        ]
+      },
+      "SearchDroneRequestDto": {
+        "type": "object",
+        "properties": {
+          "pilotPersonId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "personId of the search (contract 24), of the team"
+          },
+          "observerPersonId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "DJI Mavic 3T"
+          },
+          "registration": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "camera": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneCamera"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pilotPersonId",
+          "model",
+          "camera"
+        ]
+      },
+      "CreateSearchFlightRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client (the same id again returns the same flight)"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Without it, a general reconnaissance"
+          },
+          "takeoffAt": {
+            "type": "string",
+            "example": "2026-12-11T14:32:00Z"
+          },
+          "landedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "A flight already ended (loaded later, with its log)"
+          },
+          "altitudeMeters": {
+            "type": "number",
+            "example": 60,
+            "description": "5 to 120 m (422 ALTITUDE_OUT_OF_RANGE)"
+          },
+          "camera": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneCamera"
+              }
+            ]
+          },
+          "batteries": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "confirmHold": {
+            "type": "boolean",
+            "description": "Take off with «Detener vuelos» in force"
+          }
+        },
+        "required": [
+          "id",
+          "teamId",
+          "takeoffAt",
+          "altitudeMeters",
+          "camera"
+        ]
+      },
+      "LandSearchFlightRequestDto": {
+        "type": "object",
+        "properties": {
+          "landedAt": {
+            "type": "string"
+          },
+          "batteries": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "landedAt"
+        ]
+      },
+      "AbortSearchFlightRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "example": "Viento sobre 12 m/s"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Default now"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "FlightCoverageReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "true: 100 %"
+          },
+          "pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "CreateFlightLogRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "format": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlightLogFormat"
+              }
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "example": "application/gpx+xml",
+            "description": "Also text/plain and application/octet-stream"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "Up to 20 MB"
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "SRT: its video"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "FlightLogUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "logId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "PUT the file here; null: already confirmed"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "logId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt",
+          "confirmed"
+        ]
+      },
+      "AerialThumbnailRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "Only image/jpeg"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "maximum": 307200,
+            "description": "Up to 300 KB (400 FILE_TOO_LARGE)"
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "CreateAerialMediaRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaKind"
+              }
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg",
+            "description": "PHOTO: image/jpeg, image/png. VIDEO: video/mp4, video/quicktime"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "PHOTO up to 30 MB, VIDEO up to 4 GB"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Used only without a time in the file"
+          },
+          "thumbnail": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialThumbnailRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "AerialMediaStatus": {
+        "type": "string",
+        "enum": [
+          "UPLOADING",
+          "PROCESSING",
+          "READY",
+          "FAILED",
+          "ABANDONED",
+          "PURGED"
+        ]
+      },
+      "AerialMultipartResponseDto": {
+        "type": "object",
+        "properties": {
+          "partSizeBytes": {
+            "type": "number",
+            "example": 33554432,
+            "description": "Every part but the last one"
+          },
+          "partCount": {
+            "type": "number",
+            "example": 128
+          }
+        },
+        "required": [
+          "partSizeBytes",
+          "partCount"
+        ]
+      },
+      "UploadPartResponseDto": {
+        "type": "object",
+        "properties": {
+          "partNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "partNumber",
+          "url"
+        ]
+      },
+      "AerialMediaUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaStatus"
+              }
+            ]
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "PUT the file here; null: by parts, or already confirmed"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "thumbnailUploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "PUT the thumbnail here (Content-Type image/jpeg)"
+          },
+          "multipart": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMultipartResponseDto"
+              }
+            ]
+          },
+          "parts": {
+            "description": "The first 100 parts; the others with POST …/parts",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadPartResponseDto"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "mediaId",
+          "status",
+          "uploadUrl",
+          "uploadHeaders",
+          "thumbnailUploadUrl",
+          "multipart",
+          "parts",
+          "expiresAt"
+        ]
+      },
+      "AerialMediaPartsRequestDto": {
+        "type": "object",
+        "properties": {
+          "partNumbers": {
+            "maxItems": 100,
+            "example": [
+              101,
+              102
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "partNumbers"
+        ]
+      },
+      "AerialMediaPartsResponseDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadPartResponseDto"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mediaId",
+          "parts",
+          "expiresAt"
+        ]
+      },
+      "AerialTimeSource": {
+        "type": "string",
+        "enum": [
+          "GPS",
+          "EXIF_OFFSET",
+          "EXIF_LOCAL",
+          "CLIENT",
+          "SRT",
+          "CONTAINER",
+          "UPLOAD"
+        ],
+        "description": "Where takenAt comes from"
+      },
+      "AerialReviewStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "REVIEWED_NOTHING",
+          "POSSIBLE_CLUE"
+        ]
+      },
+      "AerialClaimResponseDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "until"
+        ]
+      },
+      "AerialReviewResult": {
+        "type": "string",
+        "enum": [
+          "NOTHING",
+          "POSSIBLE_CLUE"
+        ]
+      },
+      "AerialReviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialReviewResult"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "point": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "frameAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds of the video",
+            "example": 42.5
+          },
+          "clueId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "POSSIBLE_CLUE: its clue (contract 25). In a video, upload the frame with POST …/clues/{clueId}/files"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "device": {
+            "type": "string",
+            "nullable": true,
+            "description": "COMMAND_TABLET or null"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mediaId",
+          "result",
+          "note",
+          "point",
+          "frameAt",
+          "clueId",
+          "by",
+          "device",
+          "at"
+        ]
+      },
+      "AerialMediaResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamName": {
+            "type": "string"
+          },
+          "tenant": {
+            "nullable": true,
+            "description": "Contract 62: the fire department that helps",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialTenantResponseDto"
+              }
+            ]
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaKind"
+              }
+            ]
+          },
+          "status": {
+            "description": "A video stays PROCESSING until the queue reads it (READY, or FAILED with error)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaStatus"
+              }
+            ]
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true,
+            "example": "DJI_0042.JPG"
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "timeSource": {
+            "nullable": true,
+            "description": "Where takenAt comes from",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialTimeSource"
+              }
+            ]
+          },
+          "point": {
+            "nullable": true,
+            "description": "Of the EXIF; null: it does not go on the map",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "located": {
+            "type": "boolean",
+            "description": "false: the sector is the one of the flight"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sectorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "relativeAltitudeM": {
+            "type": "number",
+            "nullable": true
+          },
+          "durationSeconds": {
+            "type": "number",
+            "nullable": true
+          },
+          "codecHint": {
+            "type": "string",
+            "nullable": true,
+            "description": "H264, HEVC or null: HEVC does not play in every browser (offer the download)",
+            "example": "H264"
+          },
+          "reviewStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialReviewStatus"
+              }
+            ]
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "claim": {
+            "nullable": true,
+            "description": "Being reviewed by someone (10 minutes)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialClaimResponseDto"
+              }
+            ]
+          },
+          "clueId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Renew or download with GET /files/{fileId}/url"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed, 60 minutes. Only in the piece (null in the list)"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed. null: without a thumbnail (show the photo)"
+          },
+          "thumbnailUrlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "track": {
+            "description": "Only in the piece: the .SRT of the video, with offsetMs",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlightPointResponseDto"
+            }
+          },
+          "reviews": {
+            "description": "Only in the piece",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AerialReviewResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "flightId",
+          "teamId",
+          "teamName",
+          "tenant",
+          "kind",
+          "status",
+          "error",
+          "contentType",
+          "sizeBytes",
+          "fileName",
+          "sha256",
+          "takenAt",
+          "timeSource",
+          "point",
+          "located",
+          "sectorId",
+          "sectorCode",
+          "relativeAltitudeM",
+          "durationSeconds",
+          "codecHint",
+          "reviewStatus",
+          "reviewedAt",
+          "claim",
+          "clueId",
+          "fileId",
+          "url",
+          "urlExpiresAt",
+          "thumbnailUrl",
+          "thumbnailUrlExpiresAt",
+          "track",
+          "reviews"
+        ]
+      },
+      "AerialPhotoPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "point": {
+            "$ref": "#/components/schemas/GeoPointDto"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "reviewStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialReviewStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mediaId",
+          "flightId",
+          "point",
+          "sectorId",
+          "takenAt",
+          "reviewStatus"
+        ]
+      },
+      "AerialSectorResponseDto": {
+        "type": "object",
+        "properties": {
+          "sectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "A2"
+          },
+          "flights": {
+            "type": "number"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "photos": {
+            "type": "number"
+          },
+          "videos": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "possibleClues": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sectorId",
+          "code",
+          "flights",
+          "minutes",
+          "photos",
+          "videos",
+          "pending",
+          "possibleClues"
+        ]
+      },
+      "AerialReviewerResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name"
+        ]
+      },
+      "SearchAerialResponseDto": {
+        "type": "object",
+        "properties": {
+          "airspace": {
+            "$ref": "#/components/schemas/SearchAirspaceResponseDto"
+          },
+          "drones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchDroneResponseDto"
+            }
+          },
+          "flights": {
+            "description": "Newest first, with their tracks",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchFlightResponseDto"
+            }
+          },
+          "photoPoints": {
+            "description": "The photos with a point, for the map (without URL)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AerialPhotoPointResponseDto"
+            }
+          },
+          "sectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AerialSectorResponseDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AerialTotalsResponseDto"
+          },
+          "reviewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AerialReviewerResponseDto"
+            }
+          },
+          "notice": {
+            "type": "string",
+            "description": "The line of sight and the DGAC: always visible"
+          }
+        },
+        "required": [
+          "airspace",
+          "drones",
+          "flights",
+          "photoPoints",
+          "sectors",
+          "totals",
+          "reviewers",
+          "notice"
+        ]
+      },
+      "AerialMediaPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AerialMediaResponseDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: the last page"
+          },
+          "total": {
+            "type": "number",
+            "description": "With the filters"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ]
+      },
+      "AerialClueRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "Default OTHER",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchClueType"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Default «Posible indicio en material aéreo»"
+          }
+        }
+      },
+      "CreateAerialReviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialReviewResult"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "point": {
+            "nullable": true,
+            "description": "Default the one of the photo, or of the .SRT at frameAt",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "frameAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "Seconds of the video"
+          },
+          "clue": {
+            "nullable": true,
+            "description": "POSSIBLE_CLUE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialClueRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "result"
+        ]
+      },
+      "CreateAerialReviewClaimRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sectorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaKind"
+              }
+            ]
+          },
+          "skipMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Skip this one (released)"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AerialReviewClaimItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mediaId",
+          "until"
+        ]
+      },
+      "AerialReviewClaimResponseDto": {
+        "type": "object",
+        "properties": {
+          "claim": {
+            "nullable": true,
+            "description": "null: nothing left to review",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialReviewClaimItemResponseDto"
+              }
+            ]
+          },
+          "media": {
+            "nullable": true,
+            "description": "With its url",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AerialMediaResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "claim",
+          "media"
+        ]
+      },
+      "AerialReviewersRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterIds": {
+            "maxItems": 20,
+            "description": "The complete list of active firefighters",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "firefighterIds"
+        ]
+      },
+      "AerialReviewersResponseDto": {
+        "type": "object",
+        "properties": {
+          "reviewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AerialReviewerResponseDto"
+            }
+          }
+        },
+        "required": [
+          "reviewers"
+        ]
+      },
+      "CreateAirspaceHoldRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "Helicóptero de Carabineros"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "CreateAirspaceReleaseRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "MissingPersonRequestDto": {

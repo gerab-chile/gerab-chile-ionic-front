@@ -8,15 +8,15 @@ import { readApiError } from 'src/app/core/utils';
 import { familyWhen, resumesAtFromClock, SearchFamilyLinksComponent } from 'src/app/shared/family-links';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
 import { IncidentMutualAidComponent, MutualAidApi, mutualAidErrorText } from 'src/app/shared/mutual-aid';
-import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, SearchSuggestions, suggestionErrorText, supportPeopleText, toMapAreas } from 'src/app/shared/searches';
+import { aerialErrorText, airspaceText, inFlightText, SearchDrone, SearchFlight, clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, SearchSuggestions, suggestionErrorText, supportPeopleText, toMapAreas } from 'src/app/shared/searches';
 import { SearchSupportResponseDto } from 'src/app/core/api/operations/models';
 import { ButtonComponent, CentralHeaderComponent, ChipComponent, ConfirmService, DrillBannerComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, MapContextLevel, MapMarker, MapPoint, MapTrack, NoticeComponent, SKELETONS, ToastService, TplOps3colComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchSuggestionComponent, SearchTeamsComponent, SectorSheetComponent, SuggestionDismissInput, SuggestionDismissSheetComponent, SuggestionPick, SuggestionStartPreset, SuggestionStartSheetComponent, TeamSheetComponent } from '../../ui';
+import { AerialMediaFilter, AerialMediaSheetComponent, AerialReviewersSheetComponent, AerialReviewRequest, AerialReviewSheetComponent, AerialUploadsComponent, DroneCrewOption, DroneSheetComponent, FlightCloseMode, FlightCloseSheetComponent, FlightSheetComponent, FlightTeamOption, ReviewerOption, SearchAerialComponent, CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchSuggestionComponent, SearchTeamsComponent, SectorSheetComponent, SuggestionDismissInput, SuggestionDismissSheetComponent, SuggestionPick, SuggestionStartPreset, SuggestionStartSheetComponent, TeamSheetComponent } from '../../ui';
 
-type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding' | 'start';
-type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | 'start' | 'dismiss-sector' | null;
+type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding' | 'start' | 'aerial-point';
+type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | 'start' | 'dismiss-sector' | 'drone' | 'flight' | 'flight-close' | 'upload' | 'reviewers' | 'hold' | null;
 
 /**
  * Tablero de la búsqueda (T-106 y T-107 · contrato 24 · distribución de `tablet-comando-01`): a la izquierda la persona
@@ -26,8 +26,16 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
  */
 @Component({
   selector: 'app-search-board',
-  imports: [DrillBannerComponent, 
+  imports: [DrillBannerComponent,
     ...SKELETONS,
+    AerialMediaSheetComponent,
+    AerialReviewersSheetComponent,
+    AerialReviewSheetComponent,
+    AerialUploadsComponent,
+    DroneSheetComponent,
+    FlightCloseSheetComponent,
+    FlightSheetComponent,
+    SearchAerialComponent,
     ButtonComponent,
     CentralHeaderComponent,
     ChipComponent,
@@ -168,7 +176,11 @@ export class SearchBoardComponent {
   protected readonly $showRings = signal(true);
   /** No en la búsqueda de apoyo (la dirige el otro cuerpo) ni sin permiso: el store la deja en `null`. */
   protected readonly $suggestions = computed(() => (this.store.$board()?.support ? null : this.store.$suggestions()));
-  protected readonly $shapes = computed(() => [...(this.$showCoverage() ? this.store.$coverageShapes() : []), ...(this.$showRings() && this.$suggestions() ? this.store.$ringShapes() : [])]);
+  protected readonly $shapes = computed(() => [
+    ...(this.$showCoverage() ? this.store.$coverageShapes() : []),
+    ...(this.$showRings() && this.$suggestions() ? this.store.$ringShapes() : []),
+    ...(this.$showAerial() ? this.store.$flightShapes() : []),
+  ]);
   protected readonly $startPreset = signal<SuggestionStartPreset | null>(null);
   /** El sector que se acepta: la hoja del equipo nuevo lo trae elegido. */
   protected readonly $presetSectorId = signal<string | null>(null);
@@ -189,6 +201,51 @@ export class SearchBoardComponent {
     return this.statuses.map((status) => ({ status, count: sectors.filter((sector) => sector.status === status).length })).filter((item) => item.count);
   });
   protected readonly $center = computed<MapPoint>(() => this.store.$board()?.commandPost?.location ?? this.store.$incident()?.location ?? environment.mapDefaultCenter);
+  // ---------- Material aéreo (contrato 65) ----------
+  /** Los vuelos (punteados) y las fotos con punto en el mapa, encendidos por defecto. */
+  protected readonly $showAerial = signal(true);
+  /** Leen el material el puesto y la central; si el backend dice que no (403), la sección no se muestra. */
+  protected readonly $canReview = computed(() => (this.store.$canCommand() || this.isCentral) && !this.store.$aerialDenied());
+  protected readonly airspaceText = airspaceText;
+  protected readonly $drone = signal<SearchDrone | null>(null);
+  protected readonly $takeoffTeamId = signal<string | null>(null);
+  protected readonly $flightClose = signal<Readonly<{ flight: SearchFlight; mode: FlightCloseMode }> | null>(null);
+  /** El vuelo abierto en «Subir material», buscado en el material para que llegue actualizado. */
+  readonly #uploadFlightId = signal<string | null>(null);
+  protected readonly $uploadFlight = computed(() => this.store.$aerial()?.flights.find((flight) => flight.id === this.#uploadFlightId()) ?? null);
+  protected readonly $mediaFilter = signal<AerialMediaFilter | null>(null);
+  protected readonly $reviewRequest = signal<AerialReviewRequest | null>(null);
+  protected readonly $reviewHidden = signal(false);
+  protected readonly $reviewPoint = signal<MapPoint | null>(null);
+  /** Sube con cada revisión: la galería vuelve a leer. */
+  protected readonly $reviewed = signal(0);
+  protected readonly $holdReason = signal('');
+  protected readonly $inFlight = computed(() => (this.store.$board()?.aerial.flightsInProgress ?? []).map((flight) => inFlightText(flight, this.$now())));
+  /** Los equipos dron propios que pueden despegar, con su sector, su cámara y la altura de su último vuelo. */
+  protected readonly $flightTeams = computed<FlightTeamOption[]>(() => {
+    const aerial = this.store.$aerial();
+    const teams = this.store.$board()?.teams ?? [];
+    return (aerial?.drones ?? [])
+      .filter((drone) => !drone.tenant)
+      .map((drone) => ({
+        id: drone.teamId,
+        name: drone.teamName,
+        sectorId: teams.find((team) => team.id === drone.teamId)?.sectorId ?? null,
+        camera: drone.camera,
+        altitude: aerial?.flights.find((flight) => flight.teamId === drone.teamId)?.altitudeMeters ?? null,
+        notice: drone.notice,
+      }));
+  });
+  protected readonly $droneCrew = computed<DroneCrewOption[]>(() => {
+    const teamId = this.$drone()?.teamId;
+    return (this.store.$board()?.personnel.people ?? []).filter((person) => person.teamId === teamId && !person.checkedOutAt).map((person) => ({ id: person.id, name: person.name ?? 'Invitado' }));
+  });
+  protected readonly $reviewerPeople = computed<ReviewerOption[]>(() =>
+    (this.store.$board()?.personnel.people ?? []).filter((person) => !!person.firefighterId && !!person.name).map((person) => ({ firefighterId: person.firefighterId!, name: person.name! })),
+  );
+  protected readonly $currentReviewers = computed<ReviewerOption[]>(() => (this.store.$aerial()?.reviewers ?? []).map((reviewer) => ({ firefighterId: reviewer.firefighterId, name: reviewer.name })));
+  protected readonly $sectorCodes = computed<Record<string, string>>(() => Object.fromEntries((this.store.$board()?.sectors ?? []).map((sector) => [sector.id, sector.code])));
+
   protected readonly $markers = computed<MapMarker[]>(() => {
     const markers: MapMarker[] = [];
     const incident = this.store.$incident();
@@ -213,6 +270,7 @@ export class SearchBoardComponent {
     for (const clue of board?.clues ?? []) {
       markers.push({ id: `clue-${clue.id}`, kind: 'station', point: clue.location, label: CLUE_TYPE_LABELS[clue.type], title: `Indicio: ${CLUE_TYPE_LABELS[clue.type]} · ${CLUE_STATUS_LABELS[clue.status]}`, tone: clue.status === 'VERIFIED' ? 'success' : clue.status === 'DISCARDED' ? 'inactive' : 'warning' });
     }
+    if (this.$showAerial()) markers.push(...this.store.$photoMarkers());
     for (const item of this.store.$positions()) {
       const team = board?.teams.find((t) => t.id === item.teamId);
       if (!item.position || !team) continue;
@@ -262,6 +320,7 @@ export class SearchBoardComponent {
   /** Tocar un indicio en el mapa abre su detalle. */
   protected markerClicked(id: string) {
     if (id.startsWith('clue-')) this.$clueId.set(id.slice(5));
+    if (id.startsWith('aerial-') && this.$canReview()) this.openMedia(id.slice(7));
   }
 
   protected picked(point: MapPoint) {
@@ -282,6 +341,12 @@ export class SearchBoardComponent {
     if (this.$mode() === 'post') {
       this.$mode.set('idle');
       this.#setPost(point, 'MAP', null);
+    }
+    if (this.$mode() === 'aerial-point') {
+      this.$mode.set('idle');
+      this.$reviewPoint.set(point);
+      this.$reviewHidden.set(false);
+      return;
     }
     if (this.$mode() === 'start') {
       this.$mode.set('idle');
@@ -316,6 +381,139 @@ export class SearchBoardComponent {
     this.$sheet.set(null);
     this.$sector.set(null);
     this.$team.set(null);
+  }
+
+  // ---------- Material aéreo (contrato 65) ----------
+  protected openMedia(mediaId: string) {
+    this.$reviewPoint.set(null);
+    this.$reviewHidden.set(false);
+    this.$reviewRequest.set({ mode: 'media', mediaId });
+  }
+
+  protected openQueue(sectorId: string | null = null) {
+    this.$mediaFilter.set(null);
+    this.$reviewPoint.set(null);
+    this.$reviewHidden.set(false);
+    this.$reviewRequest.set({ mode: 'queue', sectorId });
+  }
+
+  protected closeReview() {
+    this.$reviewRequest.set(null);
+    this.$reviewHidden.set(false);
+    if (this.$mode() === 'aerial-point') this.cancelMode();
+  }
+
+  protected reviewChanged() {
+    this.$reviewed.update((n) => n + 1);
+    this.store.refreshAerial();
+  }
+
+  /** «Posible indicio» sin punto: la hoja se esconde (sin soltar la reserva) para tocar el mapa. */
+  protected pickReviewPoint() {
+    this.$reviewHidden.set(true);
+    this.$mode.set('aerial-point');
+  }
+
+  protected cancelReviewPoint() {
+    this.$mode.set('idle');
+    this.$reviewHidden.set(false);
+  }
+
+  protected openClueFromReview(clueId: string) {
+    this.closeReview();
+    this.$clueId.set(clueId);
+  }
+
+  /** Desde la hoja de un indicio que salió del material aéreo. */
+  protected openAerialFromClue(mediaId: string) {
+    this.$clueId.set(null);
+    this.openMedia(mediaId);
+  }
+
+  protected openTakeoff(teamId: string | null) {
+    this.$takeoffTeamId.set(teamId);
+    this.$sheet.set('flight');
+  }
+
+  protected flightSaved(flight: SearchFlight) {
+    this.$sheet.set(null);
+    this.#toast.show(flight.status === 'IN_FLIGHT' ? `${flight.teamName} despegó${flight.sectorCode ? ' en ' + flight.sectorCode : ''}. Queda en la bitácora.` : `Vuelo de ${flight.teamName} guardado. Sube su registro y su material.`, 'success');
+    this.store.refreshAerial();
+    if (flight.status !== 'IN_FLIGHT') this.openUpload(flight);
+  }
+
+  protected openFlightClose(value: Readonly<{ flight: SearchFlight; mode: FlightCloseMode }>) {
+    this.$flightClose.set(value);
+    this.$sheet.set('flight-close');
+  }
+
+  protected flightClosed(flight: SearchFlight) {
+    const mode = this.$flightClose()?.mode;
+    this.$sheet.set(null);
+    this.#toast.show(mode === 'abort' ? `Vuelo de ${flight.teamName} abortado.` : mode === 'report' ? 'Guardado como lo informó el piloto.' : `${flight.teamName} aterrizó. Sube su registro y su material.`, 'success');
+    this.store.refreshAerial();
+    if (mode === 'land') this.openUpload(flight);
+  }
+
+  protected openUpload(flight: SearchFlight) {
+    this.#uploadFlightId.set(flight.id);
+    this.$sheet.set('upload');
+  }
+
+  protected openDrone(drone: SearchDrone) {
+    this.$drone.set(drone);
+    this.$sheet.set('drone');
+  }
+
+  protected droneSaved() {
+    this.$sheet.set(null);
+    this.#toast.show('Datos del dron guardados.', 'success');
+    this.store.refreshAerial();
+  }
+
+  protected reviewersSaved() {
+    this.$sheet.set(null);
+    this.#toast.show('Revisores guardados. Lo ven en su búsqueda del celular.', 'success');
+    this.store.refreshAerial();
+  }
+
+  protected openHold() {
+    this.$holdReason.set('');
+    this.$sheet.set('hold');
+  }
+
+  /** «Detener vuelos»: push urgente a los pilotos y la franja en el tablero. */
+  protected hold() {
+    if (this.$busy()) return;
+    this.$busy.set(true);
+    this.#api.holdAirspace(this.incidentId(), this.$holdReason().trim() || null).subscribe({
+      next: () => {
+        this.$busy.set(false);
+        this.$sheet.set(null);
+        this.#toast.show('Vuelos detenidos: les llegó el aviso urgente a los pilotos.', 'success');
+        this.store.refreshAerial();
+      },
+      error: (error) => {
+        this.$busy.set(false);
+        const { code, details } = readApiError(error);
+        this.#toast.show(aerialErrorText(code, details), 'error');
+      },
+    });
+  }
+
+  protected async releaseAirspace() {
+    const accepted = await this.#confirm.ask({ title: 'Reanudar vuelos', message: 'Los pilotos reciben el aviso «Vuelos reanudados». Queda en la bitácora.', confirmText: 'Reanudar vuelos' });
+    if (!accepted) return;
+    this.#api.releaseAirspace(this.incidentId()).subscribe({
+      next: () => {
+        this.#toast.show('Vuelos reanudados.', 'success');
+        this.store.refreshAerial();
+      },
+      error: (error) => {
+        const { code, details } = readApiError(error);
+        this.#toast.show(aerialErrorText(code, details), 'error');
+      },
+    });
   }
 
   // ---------- Dónde buscar (contrato 64) ----------

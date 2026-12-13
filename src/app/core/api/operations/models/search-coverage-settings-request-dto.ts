@@ -5,6 +5,11 @@ import { SearchSweepMetersRequestDto } from '../models/search-sweep-meters-reque
 export interface SearchCoverageSettingsRequestDto {
 
   /**
+   * Contract 65: the courses that are the credential of the DGAC (missing: without a change)
+   */
+  droneCredentialCourseIds?: Array<string>;
+
+  /**
    * 10 to 100 %
    */
   mismatchPct: number;
