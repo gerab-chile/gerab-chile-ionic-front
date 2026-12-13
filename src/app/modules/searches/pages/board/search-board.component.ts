@@ -5,15 +5,18 @@ import { AccessService, MISSING_PERSONS_WRITE, PERMISSIONS } from 'src/app/core/
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
+import { familyWhen, resumesAtFromClock, SearchFamilyLinksComponent } from 'src/app/shared/family-links';
 import { missingPersonName, MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
-import { clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, toMapAreas } from 'src/app/shared/searches';
+import { IncidentMutualAidComponent, MutualAidApi, mutualAidErrorText } from 'src/app/shared/mutual-aid';
+import { aerialErrorText, airspaceText, inFlightText, SearchDrone, SearchFlight, clock as searchClock, DEMOBILIZATION_LABELS, findingOutcomeLabel, MissingPersonFinding, CHECK_IN_WARNING_LABELS, CLUE_STATUS_LABELS, CLUE_TYPE_LABELS, SearchClue, SearchesApi, searchErrorText, SearchPerson, SearchQr, SearchSector, SearchTeam, SECTOR_STATUS_LABELS, SECTOR_STATUSES, sectorRing, SearchSuggestions, suggestionErrorText, supportPeopleText, toMapAreas } from 'src/app/shared/searches';
+import { SearchSupportResponseDto } from 'src/app/core/api/operations/models';
 import { ButtonComponent, CentralHeaderComponent, ChipComponent, ConfirmService, DrillBannerComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, MapContextLevel, MapMarker, MapPoint, MapTrack, NoticeComponent, SKELETONS, ToastService, TplOps3colComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 import { SearchBoardStore } from '../../data-access/search-board.store';
-import { CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchTeamsComponent, SectorSheetComponent, TeamSheetComponent } from '../../ui';
+import { AerialMediaFilter, AerialMediaSheetComponent, AerialReviewersSheetComponent, AerialReviewRequest, AerialReviewSheetComponent, AerialUploadsComponent, DroneCrewOption, DroneSheetComponent, FlightCloseMode, FlightCloseSheetComponent, FlightSheetComponent, FlightTeamOption, ReviewerOption, SearchAerialComponent, CheckInSheetComponent, ClueNewSheetComponent, ClueSheetComponent, FindingPerson, FindingSheetComponent, GridSheetComponent, SearchCaseReportsComponent, SearchCluesComponent, SearchCoverageComponent, SearchFindingsComponent, SearchPersonnelComponent, SearchSuggestionComponent, SearchTeamsComponent, SectorSheetComponent, SuggestionDismissInput, SuggestionDismissSheetComponent, SuggestionPick, SuggestionStartPreset, SuggestionStartSheetComponent, TeamSheetComponent } from '../../ui';
 
-type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding';
-type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | null;
+type Mode = 'idle' | 'draw' | 'post' | 'clue' | 'finding' | 'start' | 'aerial-point';
+type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 'demobilize' | 'start' | 'dismiss-sector' | 'drone' | 'flight' | 'flight-close' | 'upload' | 'reviewers' | 'hold' | null;
 
 /**
  * Tablero de la búsqueda (T-106 y T-107 · contrato 24 · distribución de `tablet-comando-01`): a la izquierda la persona
@@ -23,8 +26,16 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
  */
 @Component({
   selector: 'app-search-board',
-  imports: [DrillBannerComponent, 
+  imports: [DrillBannerComponent,
     ...SKELETONS,
+    AerialMediaSheetComponent,
+    AerialReviewersSheetComponent,
+    AerialReviewSheetComponent,
+    AerialUploadsComponent,
+    DroneSheetComponent,
+    FlightCloseSheetComponent,
+    FlightSheetComponent,
+    SearchAerialComponent,
     ButtonComponent,
     CentralHeaderComponent,
     ChipComponent,
@@ -40,12 +51,17 @@ type Sheet = 'sector' | 'grid' | 'team' | 'check-in' | 'new-clue' | 'finding' | 
     SearchCluesComponent,
     GridSheetComponent,
     IconComponent,
+    IncidentMutualAidComponent,
+    SearchFamilyLinksComponent,
     MapComponent,
     MissingPersonsSectionComponent,
     NoticeComponent,
     SearchPersonnelComponent,
     SearchTeamsComponent,
     SearchCoverageComponent,
+    SearchSuggestionComponent,
+    SuggestionStartSheetComponent,
+    SuggestionDismissSheetComponent,
     SectorSheetComponent,
     TeamSheetComponent,
     TplOps3colComponent,
@@ -62,6 +78,7 @@ export class SearchBoardComponent {
   readonly #theme = inject(ThemeService);
   readonly #whoami = inject(WhoamiService);
   readonly #access = inject(AccessService);
+  readonly #mutualAid = inject(MutualAidApi);
   readonly store = inject(SearchBoardStore);
 
   /** De la ruta `search/:incidentId`. */
@@ -99,6 +116,13 @@ export class SearchBoardComponent {
   protected readonly $correcting = signal<MissingPersonFinding | null>(null);
   protected readonly $demobilizeReason = signal<'FINDING' | 'SUSPENDED'>('FINDING');
   protected readonly $demobilizeNote = signal('');
+  /** Contrato 62: «07:00», la hora de retomar una pausa. */
+  protected readonly $demobilizeResumes = signal('');
+  /** Contrato 62: «12 de Cuerpo B» dentro del total en terreno. */
+  protected readonly $supportPeople = computed(() => {
+    const board = this.store.$board();
+    return board ? supportPeopleText(board.personnel) : '';
+  });
   protected readonly $names = computed<Record<string, string>>(() => Object.fromEntries((this.store.$incident()?.missingPersons ?? []).map((person) => [person.id, missingPersonName(person)])));
   protected readonly $findingPersons = computed<FindingPerson[]>(() =>
     (this.store.$incident()?.missingPersons ?? []).filter((person) => person.status === 'MISSING').map((person) => ({ id: person.id, name: missingPersonName(person) })),
@@ -147,6 +171,23 @@ export class SearchBoardComponent {
 
   /** Contrato 59: el mapa de calor de la cobertura, encendido por defecto. */
   protected readonly $showCoverage = signal(true);
+  // ---------- Dónde buscar (contrato 64) ----------
+  /** Los círculos de probabilidad en el mapa, encendidos por defecto. */
+  protected readonly $showRings = signal(true);
+  /** No en la búsqueda de apoyo (la dirige el otro cuerpo) ni sin permiso: el store la deja en `null`. */
+  protected readonly $suggestions = computed(() => (this.store.$board()?.support ? null : this.store.$suggestions()));
+  protected readonly $shapes = computed(() => [
+    ...(this.$showCoverage() ? this.store.$coverageShapes() : []),
+    ...(this.$showRings() && this.$suggestions() ? this.store.$ringShapes() : []),
+    ...(this.$showAerial() ? this.store.$flightShapes() : []),
+  ]);
+  protected readonly $startPreset = signal<SuggestionStartPreset | null>(null);
+  /** El sector que se acepta: la hoja del equipo nuevo lo trae elegido. */
+  protected readonly $presetSectorId = signal<string | null>(null);
+  /** El sector que se descarta. */
+  protected readonly $dismissPick = signal<SuggestionPick | null>(null);
+  protected readonly $deciding = signal(false);
+  protected readonly $dismissProblem = signal<string | null>(null);
   /** Los sectores con su porcentaje recorrido en la etiqueta («A1 · Cubierto · 62 %»). */
   protected readonly $areas = computed(() => {
     const coverage = this.store.$sectorCoverage();
@@ -160,6 +201,51 @@ export class SearchBoardComponent {
     return this.statuses.map((status) => ({ status, count: sectors.filter((sector) => sector.status === status).length })).filter((item) => item.count);
   });
   protected readonly $center = computed<MapPoint>(() => this.store.$board()?.commandPost?.location ?? this.store.$incident()?.location ?? environment.mapDefaultCenter);
+  // ---------- Material aéreo (contrato 65) ----------
+  /** Los vuelos (punteados) y las fotos con punto en el mapa, encendidos por defecto. */
+  protected readonly $showAerial = signal(true);
+  /** Leen el material el puesto y la central; si el backend dice que no (403), la sección no se muestra. */
+  protected readonly $canReview = computed(() => (this.store.$canCommand() || this.isCentral) && !this.store.$aerialDenied());
+  protected readonly airspaceText = airspaceText;
+  protected readonly $drone = signal<SearchDrone | null>(null);
+  protected readonly $takeoffTeamId = signal<string | null>(null);
+  protected readonly $flightClose = signal<Readonly<{ flight: SearchFlight; mode: FlightCloseMode }> | null>(null);
+  /** El vuelo abierto en «Subir material», buscado en el material para que llegue actualizado. */
+  readonly #uploadFlightId = signal<string | null>(null);
+  protected readonly $uploadFlight = computed(() => this.store.$aerial()?.flights.find((flight) => flight.id === this.#uploadFlightId()) ?? null);
+  protected readonly $mediaFilter = signal<AerialMediaFilter | null>(null);
+  protected readonly $reviewRequest = signal<AerialReviewRequest | null>(null);
+  protected readonly $reviewHidden = signal(false);
+  protected readonly $reviewPoint = signal<MapPoint | null>(null);
+  /** Sube con cada revisión: la galería vuelve a leer. */
+  protected readonly $reviewed = signal(0);
+  protected readonly $holdReason = signal('');
+  protected readonly $inFlight = computed(() => (this.store.$board()?.aerial.flightsInProgress ?? []).map((flight) => inFlightText(flight, this.$now())));
+  /** Los equipos dron propios que pueden despegar, con su sector, su cámara y la altura de su último vuelo. */
+  protected readonly $flightTeams = computed<FlightTeamOption[]>(() => {
+    const aerial = this.store.$aerial();
+    const teams = this.store.$board()?.teams ?? [];
+    return (aerial?.drones ?? [])
+      .filter((drone) => !drone.tenant)
+      .map((drone) => ({
+        id: drone.teamId,
+        name: drone.teamName,
+        sectorId: teams.find((team) => team.id === drone.teamId)?.sectorId ?? null,
+        camera: drone.camera,
+        altitude: aerial?.flights.find((flight) => flight.teamId === drone.teamId)?.altitudeMeters ?? null,
+        notice: drone.notice,
+      }));
+  });
+  protected readonly $droneCrew = computed<DroneCrewOption[]>(() => {
+    const teamId = this.$drone()?.teamId;
+    return (this.store.$board()?.personnel.people ?? []).filter((person) => person.teamId === teamId && !person.checkedOutAt).map((person) => ({ id: person.id, name: person.name ?? 'Invitado' }));
+  });
+  protected readonly $reviewerPeople = computed<ReviewerOption[]>(() =>
+    (this.store.$board()?.personnel.people ?? []).filter((person) => !!person.firefighterId && !!person.name).map((person) => ({ firefighterId: person.firefighterId!, name: person.name! })),
+  );
+  protected readonly $currentReviewers = computed<ReviewerOption[]>(() => (this.store.$aerial()?.reviewers ?? []).map((reviewer) => ({ firefighterId: reviewer.firefighterId, name: reviewer.name })));
+  protected readonly $sectorCodes = computed<Record<string, string>>(() => Object.fromEntries((this.store.$board()?.sectors ?? []).map((sector) => [sector.id, sector.code])));
+
   protected readonly $markers = computed<MapMarker[]>(() => {
     const markers: MapMarker[] = [];
     const incident = this.store.$incident();
@@ -175,9 +261,16 @@ export class SearchBoardComponent {
       const alive = finding.outcome === 'FOUND_ALIVE';
       markers.push({ id: `finding-${finding.id}`, kind: 'station', point: finding.location, label: alive ? 'Hallazgo con vida' : 'Hallazgo', title: findingOutcomeLabel(finding.outcome, finding.condition), tone: alive ? 'success' : 'alarm' });
     }
+    // Contrato 64: el punto de partida cuando no es el último punto visto (ese ya va como «Visto»).
+    for (const suggestion of this.$suggestions()?.suggestions ?? []) {
+      const start = suggestion.start;
+      if (!start?.point || start.kind === 'LAST_SEEN') continue;
+      markers.push({ id: `start-${suggestion.id}`, kind: 'station', point: start.point, label: 'Partida', title: `Punto de partida: ${start.kind === 'CLUE' ? 'indicio verificado' : 'último punto conocido'}`, tone: 'info' });
+    }
     for (const clue of board?.clues ?? []) {
       markers.push({ id: `clue-${clue.id}`, kind: 'station', point: clue.location, label: CLUE_TYPE_LABELS[clue.type], title: `Indicio: ${CLUE_TYPE_LABELS[clue.type]} · ${CLUE_STATUS_LABELS[clue.status]}`, tone: clue.status === 'VERIFIED' ? 'success' : clue.status === 'DISCARDED' ? 'inactive' : 'warning' });
     }
+    if (this.$showAerial()) markers.push(...this.store.$photoMarkers());
     for (const item of this.store.$positions()) {
       const team = board?.teams.find((t) => t.id === item.teamId);
       if (!item.position || !team) continue;
@@ -227,6 +320,7 @@ export class SearchBoardComponent {
   /** Tocar un indicio en el mapa abre su detalle. */
   protected markerClicked(id: string) {
     if (id.startsWith('clue-')) this.$clueId.set(id.slice(5));
+    if (id.startsWith('aerial-') && this.$canReview()) this.openMedia(id.slice(7));
   }
 
   protected picked(point: MapPoint) {
@@ -247,6 +341,17 @@ export class SearchBoardComponent {
     if (this.$mode() === 'post') {
       this.$mode.set('idle');
       this.#setPost(point, 'MAP', null);
+    }
+    if (this.$mode() === 'aerial-point') {
+      this.$mode.set('idle');
+      this.$reviewPoint.set(point);
+      this.$reviewHidden.set(false);
+      return;
+    }
+    if (this.$mode() === 'start') {
+      this.$mode.set('idle');
+      this.$startPreset.update((preset) => (preset ? { ...preset, kind: 'LAST_KNOWN', point } : preset));
+      this.$sheet.set('start');
     }
   }
 
@@ -276,6 +381,230 @@ export class SearchBoardComponent {
     this.$sheet.set(null);
     this.$sector.set(null);
     this.$team.set(null);
+  }
+
+  // ---------- Material aéreo (contrato 65) ----------
+  protected openMedia(mediaId: string) {
+    this.$reviewPoint.set(null);
+    this.$reviewHidden.set(false);
+    this.$reviewRequest.set({ mode: 'media', mediaId });
+  }
+
+  protected openQueue(sectorId: string | null = null) {
+    this.$mediaFilter.set(null);
+    this.$reviewPoint.set(null);
+    this.$reviewHidden.set(false);
+    this.$reviewRequest.set({ mode: 'queue', sectorId });
+  }
+
+  protected closeReview() {
+    this.$reviewRequest.set(null);
+    this.$reviewHidden.set(false);
+    if (this.$mode() === 'aerial-point') this.cancelMode();
+  }
+
+  protected reviewChanged() {
+    this.$reviewed.update((n) => n + 1);
+    this.store.refreshAerial();
+  }
+
+  /** «Posible indicio» sin punto: la hoja se esconde (sin soltar la reserva) para tocar el mapa. */
+  protected pickReviewPoint() {
+    this.$reviewHidden.set(true);
+    this.$mode.set('aerial-point');
+  }
+
+  protected cancelReviewPoint() {
+    this.$mode.set('idle');
+    this.$reviewHidden.set(false);
+  }
+
+  protected openClueFromReview(clueId: string) {
+    this.closeReview();
+    this.$clueId.set(clueId);
+  }
+
+  /** Desde la hoja de un indicio que salió del material aéreo. */
+  protected openAerialFromClue(mediaId: string) {
+    this.$clueId.set(null);
+    this.openMedia(mediaId);
+  }
+
+  protected openTakeoff(teamId: string | null) {
+    this.$takeoffTeamId.set(teamId);
+    this.$sheet.set('flight');
+  }
+
+  protected flightSaved(flight: SearchFlight) {
+    this.$sheet.set(null);
+    this.#toast.show(flight.status === 'IN_FLIGHT' ? `${flight.teamName} despegó${flight.sectorCode ? ' en ' + flight.sectorCode : ''}. Queda en la bitácora.` : `Vuelo de ${flight.teamName} guardado. Sube su registro y su material.`, 'success');
+    this.store.refreshAerial();
+    if (flight.status !== 'IN_FLIGHT') this.openUpload(flight);
+  }
+
+  protected openFlightClose(value: Readonly<{ flight: SearchFlight; mode: FlightCloseMode }>) {
+    this.$flightClose.set(value);
+    this.$sheet.set('flight-close');
+  }
+
+  protected flightClosed(flight: SearchFlight) {
+    const mode = this.$flightClose()?.mode;
+    this.$sheet.set(null);
+    this.#toast.show(mode === 'abort' ? `Vuelo de ${flight.teamName} abortado.` : mode === 'report' ? 'Guardado como lo informó el piloto.' : `${flight.teamName} aterrizó. Sube su registro y su material.`, 'success');
+    this.store.refreshAerial();
+    if (mode === 'land') this.openUpload(flight);
+  }
+
+  protected openUpload(flight: SearchFlight) {
+    this.#uploadFlightId.set(flight.id);
+    this.$sheet.set('upload');
+  }
+
+  protected openDrone(drone: SearchDrone) {
+    this.$drone.set(drone);
+    this.$sheet.set('drone');
+  }
+
+  protected droneSaved() {
+    this.$sheet.set(null);
+    this.#toast.show('Datos del dron guardados.', 'success');
+    this.store.refreshAerial();
+  }
+
+  protected reviewersSaved() {
+    this.$sheet.set(null);
+    this.#toast.show('Revisores guardados. Lo ven en su búsqueda del celular.', 'success');
+    this.store.refreshAerial();
+  }
+
+  protected openHold() {
+    this.$holdReason.set('');
+    this.$sheet.set('hold');
+  }
+
+  /** «Detener vuelos»: push urgente a los pilotos y la franja en el tablero. */
+  protected hold() {
+    if (this.$busy()) return;
+    this.$busy.set(true);
+    this.#api.holdAirspace(this.incidentId(), this.$holdReason().trim() || null).subscribe({
+      next: () => {
+        this.$busy.set(false);
+        this.$sheet.set(null);
+        this.#toast.show('Vuelos detenidos: les llegó el aviso urgente a los pilotos.', 'success');
+        this.store.refreshAerial();
+      },
+      error: (error) => {
+        this.$busy.set(false);
+        const { code, details } = readApiError(error);
+        this.#toast.show(aerialErrorText(code, details), 'error');
+      },
+    });
+  }
+
+  protected async releaseAirspace() {
+    const accepted = await this.#confirm.ask({ title: 'Reanudar vuelos', message: 'Los pilotos reciben el aviso «Vuelos reanudados». Queda en la bitácora.', confirmText: 'Reanudar vuelos' });
+    if (!accepted) return;
+    this.#api.releaseAirspace(this.incidentId()).subscribe({
+      next: () => {
+        this.#toast.show('Vuelos reanudados.', 'success');
+        this.store.refreshAerial();
+      },
+      error: (error) => {
+        const { code, details } = readApiError(error);
+        this.#toast.show(aerialErrorText(code, details), 'error');
+      },
+    });
+  }
+
+  // ---------- Dónde buscar (contrato 64) ----------
+  /** «Cambiar partida o terreno»: la hoja trae lo vigente de esa persona. */
+  protected openStart(missingPersonId: string) {
+    const suggestion = this.store.$suggestions()?.suggestions.find((item) => item.missingPersonIds.includes(missingPersonId));
+    const start = suggestion?.start;
+    this.$startPreset.set({
+      missingPersonId,
+      kind: start?.kind ?? 'LAST_SEEN',
+      point: start?.kind === 'LAST_KNOWN' ? start.point : null,
+      clock: start?.kind === 'LAST_KNOWN' && start.at ? searchClock(start.at) : '',
+      clueId: start?.clueId ?? null,
+      terrain: suggestion?.terrain.source === 'COMMAND' ? suggestion.terrain.type : 'AUTO',
+    });
+    this.$sheet.set('start');
+  }
+
+  /** Desde la hoja del indicio: el punto de partida con ese indicio elegido. */
+  protected startFromClue(clueId: string) {
+    const first = this.$findingPersons()[0];
+    if (!first) return this.#toast.show('Nadie está siendo buscado ahora.', 'warning');
+    this.$clueId.set(null);
+    this.openStart(first.id);
+    this.$startPreset.update((preset) => (preset ? { ...preset, kind: 'CLUE', clueId } : preset));
+  }
+
+  /** La hoja se cierra para tocar el mapa y vuelve a abrirse con el punto. */
+  protected pickStartPoint(preset: SuggestionStartPreset) {
+    this.$startPreset.set(preset);
+    this.$sheet.set(null);
+    this.$mode.set('start');
+  }
+
+  protected startSaved(suggestions: SearchSuggestions) {
+    this.$sheet.set(null);
+    this.store.$suggestions.set(suggestions);
+    this.#toast.show('Punto de partida guardado. La sugerencia ya está recalculada.', 'success');
+  }
+
+  /** Aceptar no asigna nada: queda en la bitácora y se abre la hoja del equipo con ese sector elegido. */
+  protected acceptSuggestion(pick: SuggestionPick) {
+    if (this.$deciding()) return;
+    this.#decide(pick, { decision: 'ACCEPT' }, () => {
+      this.#toast.show(`${pick.code} aceptado: queda en la bitácora. Asígnale un equipo.`, 'success');
+      this.$team.set(null);
+      this.$presetSectorId.set(pick.sectorId);
+      this.$sheet.set('team');
+    });
+  }
+
+  protected openDismiss(pick: SuggestionPick) {
+    this.$dismissPick.set(pick);
+    this.$dismissProblem.set(null);
+    this.$sheet.set('dismiss-sector');
+  }
+
+  protected confirmDismiss({ reason, note }: SuggestionDismissInput) {
+    const pick = this.$dismissPick();
+    if (!pick || this.$deciding()) return;
+    this.#decide(pick, { decision: 'DISMISS', reason, note }, () => {
+      this.$sheet.set(null);
+      this.#toast.show(`${pick.code} descartado por 60 minutos.`, 'success');
+    });
+  }
+
+  /** Un id por intento (idempotente si se reintenta la misma). Si la sugerencia cambió, se muestra la nueva. */
+  #decide(pick: SuggestionPick, body: Readonly<{ decision: 'ACCEPT' | 'DISMISS'; reason?: SuggestionDismissInput['reason']; note?: string | null }>, done: () => void) {
+    this.$deciding.set(true);
+    this.$dismissProblem.set(null);
+    this.#api.decideSuggestion(this.incidentId(), pick.suggestionId, { id: crypto.randomUUID(), sectorId: pick.sectorId, ...body }).subscribe({
+      next: () => {
+        this.$deciding.set(false);
+        this.store.refreshSuggestions();
+        done();
+      },
+      error: (error) => {
+        this.$deciding.set(false);
+        const { code, details, status } = readApiError(error);
+        if (code === 'SUGGESTION_STALE' || code === 'SECTOR_NOT_IN_SUGGESTION') {
+          const current = details['current'] as SearchSuggestions | undefined;
+          if (current?.suggestions) this.store.$suggestions.set(current);
+          else this.store.refreshSuggestions();
+          if (this.$sheet() === 'dismiss-sector') this.$sheet.set(null);
+          return this.#toast.show(suggestionErrorText(code, details), 'warning');
+        }
+        const text = status === 0 || status === -1 ? 'No hay conexión. Inténtalo de nuevo.' : suggestionErrorText(code, details);
+        if (this.$sheet() === 'dismiss-sector') this.$dismissProblem.set(text);
+        else this.#toast.show(text, 'error');
+      },
+    });
   }
 
   protected async postHere() {
@@ -343,12 +672,14 @@ export class SearchBoardComponent {
     const found = this.store.$board()?.findings.some((finding) => finding.state !== 'VOIDED');
     this.$demobilizeReason.set(found ? 'FINDING' : 'SUSPENDED');
     this.$demobilizeNote.set('');
+    this.$demobilizeResumes.set('');
     this.$sheet.set('demobilize');
   }
 
   protected demobilize() {
     this.$busy.set(true);
-    this.#api.demobilize(this.incidentId(), this.$demobilizeReason(), this.$demobilizeNote().trim() || null).subscribe({
+    const resumesAt = this.$demobilizeReason() === 'SUSPENDED' ? resumesAtFromClock(this.$demobilizeResumes()) : null;
+    this.#api.demobilize(this.incidentId(), this.$demobilizeReason(), this.$demobilizeNote().trim() || null, resumesAt).subscribe({
       next: () => {
         this.$busy.set(false);
         this.$sheet.set(null);
@@ -371,6 +702,71 @@ export class SearchBoardComponent {
         this.store.refresh();
       },
       error: (error) => this.#toast.show(searchErrorText(readApiError(error).code), 'error'),
+    });
+  }
+
+  // ---------- Búsqueda conjunta (contrato 62) ----------
+  protected when(iso: string) {
+    return familyWhen(iso);
+  }
+
+  /** «Apoyo a Cuerpo A · Búsqueda N° 45». */
+  protected supportTitle(support: SearchSupportResponseDto): string {
+    return `Apoyo a ${support.fromTenant.name} · Búsqueda ${support.drill ? 'S-' : 'N° '}${support.incidentNumber}`;
+  }
+
+  protected supportLines(support: SearchSupportResponseDto): string[] {
+    return [
+      support.commanderName ? `Mando: ${support.commanderName}` : 'Sin mando informado',
+      support.radioChannel ? `Canal: ${support.radioChannel}` : null,
+      support.reportIntervalMinutes ? `Reportes cada ${support.reportIntervalMinutes} min` : null,
+      support.commandPost ? 'Puesto de mando marcado en el mapa' : null,
+    ].filter((line): line is string => !!line);
+  }
+
+  protected supportDemobilization(support: SearchSupportResponseDto): string {
+    const demobilization = support.demobilization;
+    if (!demobilization) return '';
+    const at = new Date(demobilization.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const head = demobilization.reason === 'FINDING' ? `${support.fromTenant.name} desmovilizó por hallazgo a las ${at}` : demobilization.reason === 'SUSPENDED' ? `${support.fromTenant.name} suspendió la búsqueda a las ${at}` : `${support.fromTenant.name} desmovilizó a las ${at}`;
+    return [head, demobilization.resumesAt ? `se retoma ${familyWhen(demobilization.resumesAt)}` : null, demobilization.note, 'Tu gente vuelve al puesto de mando y registra su salida.'].filter(Boolean).join(' · ');
+  }
+
+  /**
+   * Libera un equipo de otro cuerpo. El equipo no trae su pedido: se busca entre los pedidos de búsqueda abiertos a
+   * ese cuerpo (si hay más de uno, «Pedir más», se prueba con el siguiente).
+   */
+  protected async releaseTeam(team: SearchTeam) {
+    const tenant = team.tenant;
+    if (!tenant) return;
+    const accepted = await this.#confirm.ask({
+      title: `Liberar al equipo ${team.name}`,
+      message: `Deja la búsqueda y queda sin sector. La central y el jefe de ${tenant.name} reciben el aviso para registrar la salida.`,
+      confirmText: 'Liberar',
+    });
+    if (!accepted) return;
+    this.#mutualAid.incidentRequests(this.incidentId()).subscribe({
+      next: (requests) => {
+        const ids = requests.filter((request) => request.kind === 'SEARCH' && request.tenant.id === tenant.id && request.answer?.decision === 'ACCEPT' && request.status !== 'ENDED' && request.status !== 'CANCELLED').map((request) => request.id);
+        this.#releaseWith(ids, team);
+      },
+      error: (error) => this.#toast.show(mutualAidErrorText(error, 'No se pudo liberar. Inténtalo de nuevo.'), 'error'),
+    });
+  }
+
+  #releaseWith(ids: readonly string[], team: SearchTeam) {
+    const [first, ...rest] = ids;
+    if (!first) return this.#toast.show('Ese apoyo ya terminó.', 'warning');
+    this.#mutualAid.releaseSearchTeam(first, team.id).subscribe({
+      next: () => {
+        this.#toast.show(`${team.name} liberado. Su cuerpo recibió el aviso.`, 'success');
+        this.store.refresh();
+      },
+      error: (error) => {
+        if (readApiError(error).status === 404 && rest.length) return this.#releaseWith(rest, team);
+        this.#toast.show(mutualAidErrorText(error, 'No se pudo liberar. Inténtalo de nuevo.'), 'error');
+        this.store.refresh();
+      },
     });
   }
 
@@ -460,6 +856,7 @@ export class SearchBoardComponent {
   }
 
   protected openTeam(team: SearchTeam | null) {
+    this.$presetSectorId.set(null);
     this.$team.set(team);
     this.$sheet.set('team');
   }

@@ -6,10 +6,12 @@ import { OperationsApi } from 'src/app/core/api/operations';
 import {
   createAlertReceipt,
   createMyAlertResponse,
+  createMyAlertStationArrival,
   createMyAvailabilityReport,
   findAllMyAlerts,
   findMyAvailability,
 } from 'src/app/core/api/operations/functions';
+import { StationArrivalPointRequestDto, StationArrivalResponseDto } from 'src/app/core/api/operations/models';
 import { AlertAnswer, AlertResponse, Availability, AvailabilityInput, MyAlert } from './alert.models';
 
 /**
@@ -52,6 +54,14 @@ export class FirefighterAlertApi {
   respond(alertId: string, id: string, response: AlertResponse): Observable<AlertAnswer> {
     // Contrato 57: «Voy al lugar» abre la sesión de ubicación y otra respuesta la cierra; se vuelve a preguntar.
     return this.#api.invoke(createMyAlertResponse, { alertId, body: { id, response, respondedAt: new Date().toISOString() } }).pipe(tap(() => void this.#tracking.refresh()));
+  }
+
+  /**
+   * Contrato 63: «Llegué al cuartel» con un toque, sin código. Idempotente por `id` (un reintento sin señal no duplica)
+   * y con la hora del toque (`arrivedAt`). La ubicación nunca bloquea.
+   */
+  stationArrival(alertId: string, body: { id: string; arrivedAt: string; location: StationArrivalPointRequestDto | null }): Observable<Readonly<StationArrivalResponseDto>> {
+    return this.#api.invoke(createMyAlertStationArrival, { alertId, body });
   }
 
   availability(): Observable<Availability> {

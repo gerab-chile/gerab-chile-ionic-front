@@ -224,5 +224,7 @@ function selfDispatch(dispatchId: string, incident: SelfDispatchIncident, at: st
     rescue: null,
     // Contrato 53: el sector llega con el backend.
     sector: null,
+    // Contrato 61: el apoyo a otro cuerpo llega con el backend.
+    mutualAid: null,
   };
 }

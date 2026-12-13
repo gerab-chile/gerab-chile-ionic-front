@@ -12,6 +12,7 @@ import { IncidentCommanderResponseDto } from '../models/incident-commander-respo
 import { IncidentCommandResponseDto } from '../models/incident-command-response-dto';
 import { IncidentFindingResponseDto } from '../models/incident-finding-response-dto';
 import { IncidentInterfaceZoneResponseDto } from '../models/incident-interface-zone-response-dto';
+import { IncidentMutualAidResponseDto } from '../models/incident-mutual-aid-response-dto';
 import { IncidentPriority } from '../models/incident-priority';
 import { IncidentStatus } from '../models/incident-status';
 import { IncidentSummaryAddressResponseDto } from '../models/incident-summary-address-response-dto';
@@ -105,6 +106,11 @@ export interface IncidentDetailResponseDto {
    * Contract 23: the records of the persons searched (any emergency accepts them). sensitive only with searches:see-sensitive (each access is audited)
    */
   missingPersons: Array<MissingPersonResponseDto>;
+
+  /**
+   * Contract 61, only in GET /incidents/{id}: an emergency of support of another fire department («Apoyo a Cuerpo A · Emergencia N° 211»); null: it is not
+   */
+  mutualAid?: IncidentMutualAidResponseDto | null;
 
   /**
    * Contract 31: up to 2 defibrillators within 500 m, not OUT_OF_SERVICE, by distance, with openNow and the phone of the place; without any, nearestOutside (up to 2 km). null if the emergency has no location

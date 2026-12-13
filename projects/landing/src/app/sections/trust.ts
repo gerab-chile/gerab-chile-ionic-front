@@ -130,7 +130,7 @@ export class Trust {
   protected readonly security = [
     {
       title: 'Cada cuerpo, aislado',
-      text: 'Los datos de un cuerpo nunca se cruzan con los de otro. Una prueba automática lo revisa en cada cambio.',
+      text: 'Los datos de un cuerpo no se cruzan con los de otro. Al pedir apoyo, el otro cuerpo ve solo lo de esa emergencia. Una prueba automática lo revisa en cada cambio.',
       icon: ['M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6Z'],
     },
     {

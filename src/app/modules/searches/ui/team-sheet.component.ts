@@ -14,7 +14,21 @@ import { ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <app-form-sheet [open]="$open()" [title]="$team() ? 'Equipo ' + $team()!.name : 'Nuevo equipo'" description="Con quienes están en terreno." (dismiss)="$dismiss.emit()">
+    <app-form-sheet
+      [open]="$open()"
+      [title]="$team() ? 'Equipo ' + $team()!.name : 'Nuevo equipo'"
+      [description]="$external() ? 'Equipo de ' + $team()!.tenant!.name + ': su cuerpo arma el equipo; aquí se asigna el sector y le llega a su jefe.' : 'Con quienes están en terreno.'"
+      (dismiss)="$dismiss.emit()">
+      @if ($external()) {
+        <app-field label="Sector" for="team-sector-external">
+          <select app-select id="team-sector-external" (change)="$sectorId.set(value($event) || null)">
+            <option value="" [selected]="!$sectorId()">Sin sector</option>
+            @for (sector of $board().sectors; track sector.id) {
+              <option [value]="sector.id" [selected]="$sectorId() === sector.id">{{ sector.code }}{{ sector.name ? ' · ' + sector.name : '' }}</option>
+            }
+          </select>
+        </app-field>
+      } @else {
       <div class="grid gap-4 md:grid-cols-2">
         <app-field label="Nombre" for="team-name" hint="Por ejemplo: E-1 o K9-1.">
           <input app-input mono id="team-name" maxlength="40" autocomplete="off" [value]="$name()" (input)="$name.set(value($event))" />
@@ -62,6 +76,7 @@ import { ButtonComponent, CheckboxComponent, FieldComponent, FormSheetComponent,
           <p class="text-body text-muted-foreground">Nadie en terreno. Primero registra la entrada de las personas.</p>
         }
       </section>
+      }
 
       @if ($problem()) {
         <app-notice variant="critical">{{ $problem() }}</app-notice>
@@ -81,6 +96,8 @@ export class TeamSheetComponent {
   readonly $incidentId = input.required<string>({ alias: 'incidentId' });
   readonly $board = input.required<SearchBoard>({ alias: 'board' });
   readonly $team = input<SearchTeam | null>(null, { alias: 'team' });
+  /** Equipo nuevo con el sector ya elegido (contrato 64: «Aceptar y asignar equipo»). */
+  readonly $presetSectorId = input<string | null>(null, { alias: 'sectorId' });
   readonly $dismiss = output<void>({ alias: 'dismiss' });
   readonly $saved = output<void>({ alias: 'saved' });
 
@@ -97,6 +114,8 @@ export class TeamSheetComponent {
   protected readonly $leaderId = signal<string | null>(null);
   protected readonly $problem = signal<string | null>(null);
   protected readonly $saving = signal(false);
+  /** Contrato 62: equipo de otro cuerpo, solo su sector. */
+  protected readonly $external = computed(() => !!this.$team()?.managedByTenant);
   protected readonly $inField = computed(() => this.$board().personnel.people.filter((person) => !person.checkedOutAt));
 
   constructor() {
@@ -108,7 +127,7 @@ export class TeamSheetComponent {
         this.$name.set(team?.name ?? `E-${count}`);
         this.$type.set(team?.type ?? 'FOOT');
         this.$status.set(team?.status ?? 'ACTIVE');
-        this.$sectorId.set(team?.sectorId ?? null);
+        this.$sectorId.set(team?.sectorId ?? this.$presetSectorId());
         this.$members.set(team?.memberPersonIds ?? []);
         this.$leaderId.set(team?.leaderPersonId ?? null);
         this.$problem.set(null);
@@ -150,7 +169,7 @@ export class TeamSheetComponent {
       .pipe(finalize(() => this.$saving.set(false)))
       .subscribe({
         next: () => {
-          this.#toast.show(team ? `Equipo ${name} actualizado.` : `Equipo ${name} creado.`);
+          this.#toast.show(team?.managedByTenant ? `Sector asignado a ${name}: le llega a su jefe.` : team ? `Equipo ${name} actualizado.` : `Equipo ${name} creado.`);
           this.$saved.emit();
         },
         error: (error) => {

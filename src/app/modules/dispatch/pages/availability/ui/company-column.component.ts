@@ -40,6 +40,10 @@ const SUMMARY: Record<CompanyAvailability['summary'], string> = {
           @for (tag of person.tags; track tag) {
             <span class="text-micro bg-card rounded-sm px-1.5 py-0.5 font-bold">{{ short[tag] }}</span>
           }
+          <!-- Contrato 63: entró con «Llegué al cuartel» de la alerta, sin PIN ni código. -->
+          @if (person.checkInMethod === 'ALERT') {
+            <span class="text-micro bg-card rounded-sm px-1.5 py-0.5 font-bold" title="Informado por la alerta: marcó «Llegué al cuartel» en el celular">Por alerta</span>
+          }
           <span class="text-caption text-muted-foreground font-mono">{{ time(person.since) }}</span>
           @if ($canCheckOut() && person.attendanceId) {
             <button

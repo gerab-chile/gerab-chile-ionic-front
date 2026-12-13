@@ -5,6 +5,11 @@ import { SearchSweepMetersResponseDto } from '../models/search-sweep-meters-resp
 export interface SearchCoverageSettingsResponseDto {
 
   /**
+   * Contract 65: the courses of the catalog that are the credential of the DGAC for the pilots
+   */
+  droneCredentialCourseIds: Array<string>;
+
+  /**
    * Marked covered with less swept than this: the warning
    */
   mismatchPct: number;

@@ -48,7 +48,7 @@ export function signalKind(signal: ReviewSignal): ReviewItemKind {
 export function signalCategory(signal: ReviewSignal): ReviewCategory {
   const code = signal.code;
   if (/^(CALL_TO_ALARM|DEPARTURE|ARRIVAL|CONTROL)_/.test(code)) return 'RESPONSE';
-  if (/^(COMMAND|REASSESSMENT|REQUESTS)_/.test(code)) return 'COMMAND';
+  if (/^(COMMAND|REASSESSMENT|REQUESTS|MUTUAL_AID)_/.test(code)) return 'COMMAND';
   if (/^(ACCOUNTABILITY|ERA|RESCUE_TEAM|MAYDAY|SEARCH_RELIEF)/.test(code)) return 'SAFETY';
   if (code === 'VEHICLE_LOGS_PENDING') return 'EQUIPMENT';
   return 'OTHER';

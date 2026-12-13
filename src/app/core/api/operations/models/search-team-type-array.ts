@@ -12,5 +12,7 @@ export const SEARCH_TEAM_TYPE: SearchTeamType[] = [
   'DRONE',
   'VEHICLE',
   'WATER',
-  'OTHER'
+  'OTHER',
+  'HORSE',
+  'TECHNICAL_RESCUE'
 ];

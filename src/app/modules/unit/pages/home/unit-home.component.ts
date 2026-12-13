@@ -1,4 +1,5 @@
 import { bannerDetail, ContingencyBanner } from 'src/app/shared/contingency';
+import { UnitMutualAidComponent } from '../../ui/unit-mutual-aid.component';
 import { ContingencyBannerComponent } from 'src/ui';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -55,7 +56,7 @@ type View = 'loading' | 'error' | 'rest' | 'alarm' | 'en-route' | 'on-scene';
 import { LogisticsComponent, logisticsPeople, logisticsSectors, UnitLogisticsComponent } from 'src/app/shared/logistics';
 @Component({
   selector: 'app-unit-home',
-  imports: [ContingencyBannerComponent, ...SKELETONS,
+  imports: [UnitMutualAidComponent, ContingencyBannerComponent, ...SKELETONS,
     ButtonComponent,
     HeadingComponent,
     IconComponent,
@@ -165,6 +166,10 @@ import { LogisticsComponent, logisticsPeople, logisticsSectors, UnitLogisticsCom
                   </button>
                 </span>
               </app-notice>
+            }
+            <!-- Contrato 61: el carro va de apoyo a otro cuerpo (su sector, su tarea y lo que comparte ese cuerpo). -->
+            @if (dispatch.mutualAid; as aid) {
+              <app-unit-mutual-aid [aid]="aid" />
             }
             <!-- Contrato 34: la tarea de este carro y quién está a cargo, en toda tablet despachada. -->
             <p class="text-body flex flex-wrap items-center gap-x-4 gap-y-1">

@@ -1,10 +1,11 @@
 import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Geolocation } from '@capacitor/geolocation';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
-import { CheckInResult, checkInMessage } from 'src/app/modules/kiosk/data-access';
-import { StationCheckInSheetComponent } from 'src/app/modules/kiosk/ui';
+import { StationArrivalPointRequestDto, StationArrivalResponseDto } from 'src/app/core/api/operations/models';
+import { readApiError } from 'src/app/core/utils';
 import { environment } from 'src/environments/environment';
 import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MissingPersonCardComponent, ToastService, TopBarComponent } from 'src/ui';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
@@ -22,11 +23,12 @@ const DOT: Record<string, string> = {
 
 /**
  * En camino (docs/diseno/pantallas/celular/*-04-en-camino.jpg · contrato 08): mapa con la emergencia y mi cuartel,
- * hitos, carros y cuántos van. «Navegar» abre Waze (T-046). «Llegué al cuartel» llega con el marcador (M5).
+ * hitos, carros y cuántos van. «Navegar» abre Waze (T-046). «Llegué al cuartel» registra la llegada con un toque, sin
+ * código (contrato 63): manda la ubicación si el GPS responde rápido y, sin señal, la guarda y la reintenta.
  */
 @Component({
   selector: 'app-en-route',
-  imports: [TrackingBannerComponent, DrillBannerComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent, StationCheckInSheetComponent],
+  imports: [TrackingBannerComponent, DrillBannerComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './en-route.component.html',
@@ -36,14 +38,81 @@ export class EnRouteComponent {
   readonly #router = inject(Router);
   readonly #theme = inject(ThemeService);
   readonly #toast = inject(ToastService);
-  readonly $checkInOpen = signal(false);
+  readonly #destroyRef = inject(DestroyRef);
+  /** Contrato 63: el toque recién registrado (antes de que se recargue la alerta). */
+  readonly #arrival = signal<Readonly<StationArrivalResponseDto> | null>(null);
+  readonly $arriving = signal(false);
+  /** Tocado sin señal: se reintenta con el mismo id y la hora del toque. */
+  readonly $pending = signal(false);
+  #arrivalId: string | null = null;
+  #arrivedAt: string | null = null;
+  #retry: ReturnType<typeof setTimeout> | null = null;
   /** Persona buscada (contrato 23): la ficha sin datos sensibles. */
   protected readonly card = toMissingPersonCard;
 
-  /** Llegué al cuartel (contrato 09): solo entrada (`direction: IN`); si ya estaba, el backend lo dice (`alreadyIn`). */
-  marked(result: CheckInResult) {
-    this.$checkInOpen.set(false);
-    this.#toast.show(checkInMessage(result), 'success');
+  constructor() {
+    const online = () => this.$pending() && this.#send(null);
+    window.addEventListener('online', online);
+    this.#destroyRef.onDestroy(() => {
+      window.removeEventListener('online', online);
+      if (this.#retry) clearTimeout(this.#retry);
+    });
+  }
+
+  /** La hora de llegada: la del toque recién hecho, o la que ya trae la alerta. */
+  readonly $arrivedAt = computed(() => this.#arrival()?.arrivedAt ?? this.$alert()?.myResponse?.arrivedAtStationAt ?? null);
+
+  /** «Llegué al cuartel»: un toque. La ubicación se pide con poco plazo y nunca bloquea. */
+  async arrive() {
+    if (this.$arriving() || this.$pending() || this.$arrivedAt()) return;
+    this.#arrivalId ??= crypto.randomUUID();
+    this.#arrivedAt ??= new Date().toISOString();
+    this.$arriving.set(true);
+    this.#send(await this.#location());
+  }
+
+  async #location(): Promise<StationArrivalPointRequestDto | null> {
+    try {
+      const { coords } = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 4_000, maximumAge: 60_000 });
+      return { latitude: coords.latitude, longitude: coords.longitude, ...(coords.accuracy ? { accuracyMeters: Math.round(coords.accuracy) } : {}) };
+    } catch {
+      return null;
+    }
+  }
+
+  #send(location: StationArrivalPointRequestDto | null) {
+    if (!this.#arrivalId || !this.#arrivedAt) return;
+    if (this.#retry) clearTimeout(this.#retry);
+    this.#api.stationArrival(this.alertId(), { id: this.#arrivalId, arrivedAt: this.#arrivedAt, location }).subscribe({
+      next: (arrival) => {
+        const wasPending = this.$pending();
+        this.$arriving.set(false);
+        this.$pending.set(false);
+        this.#arrival.set(arrival);
+        this.#arrivalId = null;
+        this.#arrivedAt = null;
+        const far = arrival.far && arrival.distanceMeters !== null ? ` El GPS te ubica a ${distanceText(arrival.distanceMeters)} del cuartel: la central lo verá.` : '';
+        const head = arrival.alreadyIn ? 'Ya estabas en el cuartel.' : `Llegada registrada · ${this.time(arrival.arrivedAt)}${wasPending ? ' (se envió al volver la señal)' : ''}.`;
+        this.#toast.show(`${head}${far}`, arrival.far ? 'warning' : 'success');
+        this.alert.reload();
+      },
+      error: (error: unknown) => {
+        this.$arriving.set(false);
+        const { status, code, details } = readApiError(error);
+        if (status === 0 || status === -1) {
+          // Sin señal: queda guardada con su hora y se reintenta (cada 15 s y al volver la conexión).
+          if (!this.$pending()) this.#toast.show('Sin señal: tu llegada quedó guardada con su hora y se enviará sola.', 'warning');
+          this.$pending.set(true);
+          this.#retry = setTimeout(() => this.#send(location), 15_000);
+          return;
+        }
+        this.$pending.set(false);
+        this.#arrivalId = null;
+        this.#arrivedAt = null;
+        this.#toast.show(arrivalErrorText(code, details), 'error');
+        if (code === 'NOT_GOING_TO_STATION' || code === 'ALERT_CLOSED') this.alert.reload();
+      },
+    });
   }
 
   readonly alertId = input.required<string>();
@@ -88,8 +157,10 @@ export class EnRouteComponent {
       { label: this.$toScene() ? 'Voy directo' : 'Voy en camino', detail: going ? this.time(alert.myResponse!.respondedAt) : '—', state: going ? 'done' : 'now' },
       this.$toScene()
         ? { label: 'Llegada al lugar', detail: '—', state: going ? 'now' : 'todo' }
-        : { label: 'Llegada al cuartel', detail: '—', state: going ? 'now' : 'todo' },
-      { label: this.$toScene() ? 'En el lugar' : 'Salida en carro', detail: '—', state: 'todo' },
+        : this.$arrivedAt()
+          ? { label: 'Llegada al cuartel', detail: this.time(this.$arrivedAt()!), state: 'done' }
+          : { label: 'Llegada al cuartel', detail: '—', state: going ? 'now' : 'todo' },
+      { label: this.$toScene() ? 'En el lugar' : 'Salida en carro', detail: '—', state: this.$arrivedAt() ? 'now' : 'todo' },
     ];
   });
 
@@ -124,5 +195,30 @@ export class EnRouteComponent {
 
   changeResponse() {
     this.#router.navigate(['/alerts', this.alertId()]);
+  }
+}
+
+/** «850 m» o «1,2 km». */
+function distanceText(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km` : `${Math.round(meters)} m`;
+}
+
+/** Los errores del contrato 63 en palabras. */
+function arrivalErrorText(code: string | null, details: Record<string, unknown>): string {
+  switch (code) {
+    case 'NOT_GOING_TO_STATION':
+      return details['response'] === 'GOING_TO_SCENE' ? 'Respondiste «Voy al lugar». Si estás en el cuartel, cambia tu respuesta a «Voy al cuartel».' : 'Para marcar la llegada, responde primero «Voy al cuartel».';
+    case 'ALERT_CLOSED':
+      return details['reason'] === 'TIME_LIMIT' ? 'Pasaron más de 3 horas desde la alarma: pide a la central que marque tu llegada.' : 'La emergencia ya se cerró.';
+    case 'ALERT_NOT_FOUND':
+      return 'Esta alarma ya no está disponible.';
+    case 'STATION_NOT_FOUND':
+      return 'Tu compañía no tiene un cuartel registrado. Avisa a la central.';
+    case 'FIREFIGHTER_NOT_LINKED':
+      return 'Tu cuenta no está ligada a un voluntario. Avisa a la central.';
+    case 'PRE_ALERT_NOT_RESPONDABLE':
+      return 'Es un preaviso: la llegada se marca cuando suene la alarma.';
+    default:
+      return 'No pudimos registrar tu llegada. Inténtalo de nuevo.';
   }
 }

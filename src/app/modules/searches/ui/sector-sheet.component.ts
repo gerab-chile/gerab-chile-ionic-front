@@ -26,7 +26,14 @@ import { ButtonComponent, ConfirmService, FieldComponent, FormSheetComponent, In
   host: { class: 'contents' },
   template: `
     <app-form-sheet [open]="$open()" [title]="$sector() ? 'Sector ' + $sector()!.code : 'Nuevo sector'" [description]="$description()" (dismiss)="$dismiss.emit()">
-      @if ($sector(); as sector) {
+      @if ($external(); as sector) {
+        <!-- Contrato 62: un sector de la búsqueda que apoyamos; lo administra el otro cuerpo. -->
+        <app-notice variant="info" icon="handshake">Lo administra el puesto de mando de {{ $board().support?.fromTenant?.name ?? 'el otro cuerpo' }}. Aquí solo se ve.</app-notice>
+        <p class="text-body"><b>Estado:</b> {{ statusLabels[sector.status] }}</p>
+        @if (sector.externalCoverage; as coverage) {
+          <p class="text-body"><b>Recorrido:</b> {{ coverage.pct }} % · {{ coverage.recentPct }} % en las últimas 6 horas{{ coverage.lastPassAt ? ' · última pasada ' + clock(coverage.lastPassAt) : '' }}</p>
+        }
+      } @else if ($sector(); as sector) {
         <fieldset class="flex flex-col gap-2">
           <legend class="text-body mb-2 font-bold">Estado</legend>
           @for (status of statuses; track status) {
@@ -39,7 +46,7 @@ import { ButtonComponent, ConfirmService, FieldComponent, FormSheetComponent, In
           <input app-input id="sector-note" maxlength="300" [value]="$note()" (input)="$note.set(value($event))" />
         </app-field>
       }
-      @if ($canCommand()) {
+      @if ($canCommand() && !$external()) {
         <section class="flex flex-col gap-3" aria-labelledby="sector-data">
           @if ($sector()) {
             <app-section-label id="sector-data">Datos del sector</app-section-label>
@@ -58,11 +65,15 @@ import { ButtonComponent, ConfirmService, FieldComponent, FormSheetComponent, In
         <app-notice variant="critical">{{ $problem() }}</app-notice>
       }
       <ng-container sheetActions>
+        @if ($external()) {
+          <button app-button type="button" variant="outline" (click)="$dismiss.emit()">Cerrar</button>
+        } @else {
         @if ($sector() && $canCommand()) {
           <button app-button type="button" variant="text" class="mr-auto" [disabled]="$saving()" (click)="remove()">Quitar sector</button>
         }
         <button app-button type="button" variant="outline" (click)="$dismiss.emit()">Cancelar</button>
         <button app-button type="button" [loading]="$saving()" (click)="save()">Guardar</button>
+        }
       </ng-container>
     </app-form-sheet>
   `,
@@ -76,6 +87,11 @@ export class SectorSheetComponent {
   readonly $incidentId = input.required<string>({ alias: 'incidentId' });
   readonly $board = input.required<SearchBoard>({ alias: 'board' });
   readonly $sector = input<SearchSector | null>(null, { alias: 'sector' });
+  /** Contrato 62: el sector es del cuerpo que pidió apoyo (solo lectura). */
+  protected readonly $external = computed(() => {
+    const sector = this.$sector();
+    return sector?.managedByTenant ? sector : null;
+  });
   /** El polígono dibujado, para un sector nuevo. */
   readonly $points = input<readonly MapPoint[]>([], { alias: 'points' });
   readonly $canCommand = input(false, { alias: 'canCommand' });
@@ -84,6 +100,7 @@ export class SectorSheetComponent {
 
   protected readonly statuses = SECTOR_STATUSES;
   protected readonly statusLabels = SECTOR_STATUS_LABELS;
+  protected readonly clock = clock;
   protected readonly $code = signal('');
   protected readonly $name = signal('');
   protected readonly $status = signal<SearchSectorStatus>('UNASSIGNED');

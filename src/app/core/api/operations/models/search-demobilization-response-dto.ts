@@ -7,4 +7,9 @@ export interface SearchDemobilizationResponseDto {
   by: string | null;
   note: string | null;
   reason: SearchDemobilizationReason;
+
+  /**
+   * Contract 62: a pause (SUSPENDED) with the hour to resume
+   */
+  resumesAt: string | null;
 }

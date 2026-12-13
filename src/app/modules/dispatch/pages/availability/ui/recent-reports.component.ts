@@ -63,9 +63,12 @@ export class RecentReportsComponent {
   protected origin(report: AvailabilityReport): string {
     if (report.kind !== 'AVAILABILITY') {
       const station = report.stationName ? ` · ${report.stationName}` : '';
-      switch (report.method) {
+      // Contrato 63: el backend manda `ALERT`, aunque el OpenAPI todavía lo tipa como `CheckOutMethod`.
+      switch (report.method as string | null) {
         case 'CODE':
           return `Marcador · desde el celular${station}`;
+        case 'ALERT':
+          return `Informado por la alerta («Llegué al cuartel»)${station}`;
         case 'MANUAL':
           return `${report.registeredBy ? `Corregida por ${report.registeredBy}` : 'Corregida por la central'}${station}`;
         case 'STATION_CHANGE':

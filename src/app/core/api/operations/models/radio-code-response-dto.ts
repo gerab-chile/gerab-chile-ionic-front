@@ -9,6 +9,11 @@ export interface RadioCodeResponseDto {
    */
   action: RadioCodeAction | null;
   code: string;
+
+  /**
+   * Contract 61: an own radio code associated to a code of the template RM (PUT /radio-codes/{id}/common-code)
+   */
+  commonCode: string | null;
   id: string;
   name: string;
 

@@ -6,6 +6,7 @@ import { IncidentReviewStatus } from '../models/incident-review-status';
 import { ReviewCommandResponseDto } from '../models/review-command-response-dto';
 import { ReviewItemResponseDto } from '../models/review-item-response-dto';
 import { ReviewMaydayResponseDto } from '../models/review-mayday-response-dto';
+import { ReviewMutualAidResponseDto } from '../models/review-mutual-aid-response-dto';
 import { ReviewPersonnelResponseDto } from '../models/review-personnel-response-dto';
 import { ReviewSearchResponseDto } from '../models/review-search-response-dto';
 import { ReviewSignalResponseDto } from '../models/review-signal-response-dto';
@@ -39,6 +40,11 @@ export interface IncidentReviewResponseDto {
   isDrill: boolean;
   items: Array<ReviewItemResponseDto>;
   maydays: Array<ReviewMaydayResponseDto>;
+
+  /**
+   * Contract 61: the requests of mutual aid (absent in the reviews frozen before)
+   */
+  mutualAid?: Array<ReviewMutualAidResponseDto>;
   number: number;
 
   /**

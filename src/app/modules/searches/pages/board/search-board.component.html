@@ -5,7 +5,7 @@
   <app-central-header tplHeader [tenantName]="$tenantName()" [crestUrl]="$crestUrl()" [subtitle]="'Búsqueda de personas'" [homeLink]="isCentral ? '/dispatch' : '/home'">
     <ng-container centralStatus>
       @if (board) {
-        <app-chip variant="success" dot>{{ board.personnel.inField }} en terreno</app-chip>
+        <app-chip variant="success" dot>{{ board.personnel.inField }} en terreno{{ $supportPeople() ? ' (' + $supportPeople() + ')' : '' }}</app-chip>
       }
       <button app-button type="button" variant="tonal" (click)="back()">
         <app-icon name="arrow-left" [size]="18" />
@@ -15,11 +15,33 @@
   </app-central-header>
 
   <ng-container tplList>
+    <!-- Contrato 62: la búsqueda de apoyo a otro cuerpo, con su puesto, su mando y su canal. -->
+    @if (board?.support; as support) {
+      <section class="bg-card border-border rounded-card border-l-info flex flex-col gap-1.5 border border-l-4 p-3" aria-labelledby="search-support-title">
+        <div class="flex flex-wrap items-center gap-2">
+          <app-icon name="handshake" [size]="20" class="text-info shrink-0" />
+          <h2 id="search-support-title" class="text-body grow font-bold">{{ supportTitle(support) }}</h2>
+        </div>
+        @for (line of supportLines(support); track line) {
+          <span class="text-body">{{ line }}</span>
+        }
+        @if (support.demobilization; as demobilization) {
+          <app-notice variant="critical" icon="triangle-alert">
+            {{ supportDemobilization(support) }}
+          </app-notice>
+        }
+        <span class="text-caption text-muted-foreground">Los sectores de {{ support.fromTenant.name }} se ven en el mapa, sin poder cambiarlos. Arma tus equipos y asígnales uno.</span>
+      </section>
+    }
     @if (incident) {
-      <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED'" (changed)="store.refresh()" />
+      <app-missing-persons-section compact [incidentId]="incident.id" [persons]="incident.missingPersons" [search]="incident.isSearch" [editable]="canWriteMissingPersons && incident.status !== 'CLOSED' && !board?.support" (changed)="store.refresh()" />
     }
     @if (board) {
-      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" (rest)="restTeam($event)" />
+      <app-search-teams [board]="board" [now]="$now()" [canCommand]="canCommand" (create)="openTeam(null)" (edit)="openTeam($event)" (requestReport)="requestReport($event)" (rest)="restTeam($event)" (release)="releaseTeam($event)" />
+      <!-- Contrato 62: pedir apoyo de búsqueda a otro cuerpo; sus equipos aparecen arriba. -->
+      @if (incident && !board.support) {
+        <app-incident-mutual-aid [incidentId]="incident.id" [search]="true" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
+      }
     } @else if (!store.$error()) {
       <!-- Mientras carga, la misma forma del tablero: la ficha y los equipos. -->
       <app-card-skeleton [lines]="7" label="Cargando la persona buscada…" />
@@ -52,9 +74,30 @@
     <app-search-findings [board]="board" [names]="$names()" [canCommand]="canCommand" (confirm)="confirmFinding($event)" (correct)="correctFinding($event)" (void)="voidFinding($event)" />
     @if (board.demobilization; as demobilization) {
       <app-notice variant="critical" icon="triangle-alert">
-        Desmovilización {{ demobilizationLabels[demobilization.reason] }} desde las {{ clock(demobilization.at) }}{{ demobilization.note ? ' · ' + demobilization.note : '' }}.
+        Desmovilización {{ demobilizationLabels[demobilization.reason] }} desde las {{ clock(demobilization.at) }}{{ demobilization.resumesAt ? ' · se retoma ' + when(demobilization.resumesAt) : '' }}{{ demobilization.note ? ' · ' + demobilization.note : '' }}.
         {{ board.personnel.inField ? 'Siguen ' + board.personnel.inField + ' en terreno: márcales la salida a la derecha.' : 'Nadie sigue en terreno.' }}
       </app-notice>
+    }
+    <!-- Contrato 65: «Detener vuelos» y los drones en el aire, a la vista. -->
+    @if (store.$airspace(); as airspace) {
+      @if (airspace.held) {
+        <app-notice variant="critical" icon="octagon-alert">
+          {{ airspaceText(airspace) }}. Los pilotos recibieron el aviso urgente: aterrizar o alejarse y mantenerse bajo.
+        </app-notice>
+        @if (canCommand) {
+          <button app-button type="button" variant="outline" class="self-start" (click)="releaseAirspace()">
+            <app-icon name="plane-takeoff" [size]="18" />
+            Reanudar vuelos
+          </button>
+        }
+      }
+    }
+    @if ($inFlight().length) {
+      <div class="flex flex-wrap gap-2" aria-label="Drones en el aire">
+        @for (text of $inFlight(); track $index) {
+          <app-chip variant="info" dot>{{ text }}</app-chip>
+        }
+      </div>
     }
     @if (canCommand) {
       @switch ($mode()) {
@@ -88,6 +131,18 @@
           <app-notice variant="info" icon="map-pin">Toca el mapa donde se encontró el indicio.</app-notice>
           <div class="flex gap-2">
             <button app-button type="button" variant="text" (click)="cancelMode()">Cancelar</button>
+          </div>
+        }
+        @case ('start') {
+          <app-notice variant="info" icon="map-pin">Toca el mapa donde estuvo la persona: su auto, donde dio señal su celular u otro punto conocido.</app-notice>
+          <div class="flex gap-2">
+            <button app-button type="button" variant="text" (click)="cancelMode(); $sheet.set('start')">Volver</button>
+          </div>
+        }
+        @case ('aerial-point') {
+          <app-notice variant="info" icon="map-pin">Toca el mapa donde se ve el posible indicio.</app-notice>
+          <div class="flex gap-2">
+            <button app-button type="button" variant="text" (click)="cancelReviewPoint()">Volver</button>
           </div>
         }
         @case ('post') {
@@ -137,7 +192,7 @@
       [areas]="$areas()"
       [draft]="$draft()"
       [tracks]="$tracks()"
-      [shapes]="$showCoverage() ? store.$coverageShapes() : []"
+      [shapes]="$shapes()"
       [pickable]="$mode() !== 'idle'"
       (pick)="picked($event)"
       (markerClick)="markerClicked($event)"
@@ -160,8 +215,29 @@
         Bajar recorridos (GPX)
       </button>
     </div>
+    <!-- Contrato 64: qué sector buscar ahora, con su porqué; la decisión es del mando. -->
+    @if ($suggestions(); as suggestions) {
+      <app-search-suggestion [suggestions]="suggestions" [names]="$names()" [canCommand]="canCommand" [(showRings)]="$showRings" (accept)="acceptSuggestion($event)" (dismiss)="openDismiss($event)" (changeStart)="openStart($event)" />
+    }
     <!-- Contrato 59: cuánto se recorrió de cada sector y el mapa de calor. -->
     <app-search-coverage [coverage]="store.$coverage()" [(showMap)]="$showCoverage" [window]="store.$window()" (windowChange)="store.$window.set($event)" (open)="openSector($event)" />
+    <!-- Contrato 65: drones, vuelos, fotos y video, y su revisión. -->
+    @if ($canReview()) {
+      <app-search-aerial
+        [aerial]="store.$aerial()"
+        [now]="$now()"
+        [canCommand]="canCommand"
+        [canReview]="$canReview()"
+        [(showOnMap)]="$showAerial"
+        (queue)="openQueue()"
+        (takeoff)="openTakeoff($event)"
+        (closeFlight)="openFlightClose($event)"
+        (upload)="openUpload($event)"
+        (media)="$mediaFilter.set($event)"
+        (editDrone)="openDrone($event)"
+        (reviewers)="$sheet.set('reviewers')"
+        (hold)="openHold()" />
+    }
   } @else if (!store.$error()) {
     <div class="flex flex-1 flex-col gap-4" role="status">
       <span class="sr-only">Cargando la búsqueda…</span>
@@ -184,6 +260,10 @@
     @if (board) {
       <app-search-personnel [board]="board" [qr]="$qr()" [now]="$now()" [canCommand]="canCommand" (register)="$sheet.set('check-in')" (regenerate)="regenerateQr()" (checkOut)="checkOut($event)" (rest)="restPerson($event)" />
       <app-search-clues [board]="board" [canCommand]="canCommand" (open)="$clueId.set($event.id)" (create)="$mode.set('clue')" />
+      <!-- Contrato 62: enlaces para la familia (no en la búsqueda de apoyo: la familia es de quien pidió). -->
+      @if (!board.support && incident?.isSearch && (canCommand || isCentral)) {
+        <app-search-family-links [incidentId]="incidentId()" [editable]="incident?.status !== 'CLOSED' && incident?.status !== 'OPERATIONALLY_CLOSED'" />
+      }
       @if (canCaseReports) {
         <app-search-case-reports [incidentId]="incidentId()" [canGenerate]="canCaseReports" [refresh]="board" [context]="searchContext" />
       }
@@ -194,7 +274,7 @@
 @if (board) {
   <app-sector-sheet [open]="$sheet() === 'sector'" [incidentId]="incidentId()" [board]="board" [sector]="$sector()" [points]="$draft()" [canCommand]="canCommand" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-grid-sheet [open]="$sheet() === 'grid'" [incidentId]="incidentId()" [points]="$draft()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
-  <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
+  <app-team-sheet [open]="$sheet() === 'team'" [incidentId]="incidentId()" [board]="board" [team]="$team()" [sectorId]="$presetSectorId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-check-in-sheet [open]="$sheet() === 'check-in'" [incidentId]="incidentId()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-clue-new-sheet [open]="$sheet() === 'new-clue'" [incidentId]="incidentId()" [point]="$cluePoint()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
   <app-finding-sheet [open]="$sheet() === 'finding'" [incidentId]="incidentId()" [persons]="$correcting() ? [] : $findingPersons()" [point]="$findingPoint()" [correcting]="$correcting()" (saved)="sheetSaved()" (dismiss)="closeSheet()" />
@@ -203,6 +283,12 @@
       <button app-button type="button" size="lg" role="radio" [attr.aria-checked]="$demobilizeReason() === 'FINDING'" [variant]="$demobilizeReason() === 'FINDING' ? 'primary' : 'tonal'" (click)="$demobilizeReason.set('FINDING')">Por hallazgo</button>
       <button app-button type="button" size="lg" role="radio" [attr.aria-checked]="$demobilizeReason() === 'SUSPENDED'" [variant]="$demobilizeReason() === 'SUSPENDED' ? 'primary' : 'tonal'" (click)="$demobilizeReason.set('SUSPENDED')">Suspender</button>
     </div>
+    @if ($demobilizeReason() === 'SUSPENDED') {
+      <!-- Contrato 62: la familia ve «Búsqueda en pausa: se retoma mañana a las 07:00». -->
+      <app-field label="Se retoma a las (opcional)" for="demobilize-resumes" hint="Hoy si todavía no pasa esa hora; si no, mañana. Lo ve la familia.">
+        <input app-input mono id="demobilize-resumes" type="time" [value]="$demobilizeResumes()" (input)="$demobilizeResumes.set($any($event.target).value)" />
+      </app-field>
+    }
     <app-field label="Nota (opcional)" for="demobilize-note" hint="Por ejemplo: se retoma mañana a las 07:00.">
       <input app-input id="demobilize-note" maxlength="300" [value]="$demobilizeNote()" (input)="$demobilizeNote.set($any($event.target).value)" />
     </app-field>
@@ -211,5 +297,42 @@
       <button app-button type="button" [loading]="$busy()" (click)="demobilize()">Desmovilizar</button>
     </ng-container>
   </app-form-sheet>
-  <app-clue-sheet [incidentId]="incidentId()" [board]="board" [clue]="$clue()" [canCommand]="canCommand" (changed)="store.refresh()" (dismiss)="$clueId.set(null)" />
+  <app-clue-sheet [incidentId]="incidentId()" [board]="board" [clue]="$clue()" [canCommand]="canCommand" [canStart]="!!$suggestions()" [canOpenAerial]="$canReview()" (startFrom)="startFromClue($event)" (openAerial)="openAerialFromClue($event)" (changed)="store.refresh()" (dismiss)="$clueId.set(null)" />
+  <!-- Contrato 65: el material aéreo. -->
+  <app-drone-sheet [open]="$sheet() === 'drone'" [incidentId]="incidentId()" [drone]="$drone()" [crew]="$droneCrew()" (saved)="droneSaved()" (dismiss)="closeSheet()" />
+  <app-flight-sheet [open]="$sheet() === 'flight'" [incidentId]="incidentId()" [teams]="$flightTeams()" [teamId]="$takeoffTeamId()" [sectors]="board.sectors" [airspace]="store.$airspace()" (saved)="flightSaved($event)" (dismiss)="closeSheet()" />
+  <app-flight-close-sheet [open]="$sheet() === 'flight-close'" [incidentId]="incidentId()" [flight]="$flightClose()?.flight ?? null" [mode]="$flightClose()?.mode ?? 'land'" (saved)="flightClosed($event)" (dismiss)="closeSheet()" />
+  <app-form-sheet [open]="$sheet() === 'upload' && !!$uploadFlight()" [autofocus]="false" title="Subir material" [description]="$uploadFlight() ? $uploadFlight()!.teamName + ' · vuelo de las ' + clock($uploadFlight()!.takeoffAt) : ''" (dismiss)="closeSheet()">
+    @if ($uploadFlight(); as flight) {
+      <p class="text-body">Fotos (JPG o PNG), videos (MP4 o MOV) y el registro de vuelo (GPX, KML, CSV o el .SRT del video), todo junto desde la tarjeta del dron. Las fotos con GPS quedan en su sector y en el mapa.</p>
+      <app-aerial-uploads [incidentId]="incidentId()" [flightId]="flight.id" (finished)="store.refreshAerial()" />
+    }
+    <ng-container sheetActions>
+      <button app-button type="button" variant="outline" (click)="closeSheet()">Cerrar</button>
+    </ng-container>
+  </app-form-sheet>
+  <app-aerial-media-sheet [incidentId]="incidentId()" [filter]="$mediaFilter()" [canReview]="$canReview()" [refresh]="$reviewed()" (open)="openMedia($event)" (queue)="openQueue($event.sectorId)" (dismiss)="$mediaFilter.set(null)" />
+  <app-aerial-review-sheet
+    [incidentId]="incidentId()"
+    [request]="$reviewRequest()"
+    [hidden]="$reviewHidden()"
+    [canPickPoint]="true"
+    [point]="$reviewPoint()"
+    [sectorCodes]="$sectorCodes()"
+    (changed)="reviewChanged()"
+    (pickPoint)="pickReviewPoint()"
+    (openClue)="openClueFromReview($event)"
+    (dismiss)="closeReview()" />
+  <app-aerial-reviewers-sheet [open]="$sheet() === 'reviewers'" [incidentId]="incidentId()" [people]="$reviewerPeople()" [current]="$currentReviewers()" (saved)="reviewersSaved()" (dismiss)="closeSheet()" />
+  <app-form-sheet [open]="$sheet() === 'hold'" title="Detener vuelos" description="Les llega un aviso urgente, con el tono de alarma, a los pilotos y observadores: aterrizar o alejarse y mantenerse bajo. Los despegues piden confirmación hasta «Reanudar vuelos»." (dismiss)="closeSheet()">
+    <app-field label="Motivo (opcional)" for="hold-reason" hint="Por ejemplo: helicóptero SAMU entrando por el norte.">
+      <input app-input id="hold-reason" maxlength="200" enterkeyhint="go" [value]="$holdReason()" (input)="$holdReason.set($any($event.target).value)" />
+    </app-field>
+    <ng-container sheetActions>
+      <button app-button type="button" variant="outline" (click)="closeSheet()">Cancelar</button>
+      <button app-button type="button" variant="alarm" [loading]="$busy()" (click)="hold()">Detener vuelos</button>
+    </ng-container>
+  </app-form-sheet>
+  <app-suggestion-start-sheet [open]="$sheet() === 'start'" [incidentId]="incidentId()" [persons]="$findingPersons()" [clues]="board.clues" [preset]="$startPreset()" (pickPoint)="pickStartPoint($event)" (saved)="startSaved($event)" (dismiss)="closeSheet()" />
+  <app-suggestion-dismiss-sheet [open]="$sheet() === 'dismiss-sector'" [code]="$dismissPick()?.code ?? ''" [busy]="$deciding()" [problem]="$dismissProblem()" (confirmed)="confirmDismiss($event)" (dismiss)="closeSheet()" />
 }

@@ -8,5 +8,6 @@ import { CheckInMethod } from './check-in-method';
  */
 export const CHECK_IN_METHOD: CheckInMethod[] = [
   'PIN',
-  'CODE'
+  'CODE',
+  'ALERT'
 ];

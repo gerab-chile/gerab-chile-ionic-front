@@ -6,6 +6,11 @@ import { SearchSectorStatus } from '../models/search-sector-status';
 export interface SearchSectorCoverageResponseDto {
 
   /**
+   * Contract 65: «Sin registro de vuelo: lo informó el piloto». Never in pct nor in the grid
+   */
+  aerialReportedPct: number | null;
+
+  /**
    * The area of its cells (m²)
    */
   areaM2: number;
@@ -15,6 +20,11 @@ export interface SearchSectorCoverageResponseDto {
    * Swept (m²)
    */
   coveredM2: number;
+
+  /**
+   * Contract 65: minutes of the flights assigned to the sector
+   */
+  droneMinutes: number;
   lastPassAt: string | null;
 
   /**

@@ -3,6 +3,11 @@
 
 import { ResponderPersonResponseDto } from '../models/responder-person-response-dto';
 export interface ResponderCompanyResponseDto {
+
+  /**
+   * Contract 63: arrived at the station by the alert
+   */
+  atStation: number;
   companyId: string;
   companyNumber: number;
   goingToScene: number;
