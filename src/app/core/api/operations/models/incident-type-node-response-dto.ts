@@ -51,6 +51,11 @@ export interface IncidentTypeNodeResponseDto {
   code: string;
 
   /**
+   * Contract 61: an own type associated to a code of the template RM (PUT /incident-types/{id}/common-code); with standardCode null too: «Claves sin equivalencia»
+   */
+  commonCode: string | null;
+
+  /**
    * The tone an emergency of this type rings with
    */
   effectiveAlarmTone: AlarmTone;

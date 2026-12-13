@@ -385,6 +385,7 @@ export const TASK_FORCE_REJECTION_LABELS: Record<string, string> = {
   'SECTOR_AREA_INVALID.NOT_FOUND': 'esa zona ya no está en el mapa táctico',
   'SECTOR_AREA_INVALID.IN_USE': 'esa zona ya es el área de otro sector',
   INCIDENT_CLOSED: 'la emergencia está cerrada',
+  MANAGED_BY_MUTUAL_AID: 'esa unidad viene de otro cuerpo: su identidad y su gente se cambian allá',
 };
 
 export const TASK_FORCE_WARNING_LABELS: Record<string, string> = {

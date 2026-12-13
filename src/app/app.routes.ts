@@ -52,6 +52,11 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/share/share.routes'),
   },
   {
+    // Página para la familia de una búsqueda (contrato 62): sin sesión; solo el estado mínimo, con el token.
+    path: 'f',
+    loadChildren: () => import('./modules/family/family.routes'),
+  },
+  {
     // Contrato 53: el jefe de una unidad externa, sin cuenta. Anunciarse con el código de ingreso y su página.
     path: 'x/:code',
     loadComponent: () => import('./modules/external-unit/pages/check-in.component').then((m) => m.ExternalCheckInComponent),

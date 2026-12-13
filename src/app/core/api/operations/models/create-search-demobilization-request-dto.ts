@@ -6,4 +6,9 @@ export interface CreateSearchDemobilizationRequestDto {
   id: string;
   note?: string | null;
   reason: SearchDemobilizationReason;
+
+  /**
+   * Contract 62, only SUSPENDED: when the search resumes (the page of the family shows it)
+   */
+  resumesAt?: string | null;
 }

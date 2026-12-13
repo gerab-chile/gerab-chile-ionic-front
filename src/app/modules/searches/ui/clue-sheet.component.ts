@@ -38,6 +38,15 @@ import { FilesService } from 'src/app/core/services/files';
             <p class="text-body text-warning flex items-center gap-1.5"><app-icon name="triangle-alert" [size]="16" />Se sacó del lugar{{ clue.movedNote ? ': ' + clue.movedNote : '' }}</p>
           }
           <p class="text-body text-muted-foreground">Estado: {{ statuses[clue.status] }}{{ clue.statusNote ? ' · ' + clue.statusNote : '' }}{{ clue.statusChangedBy ? ' (' + clue.statusChangedBy + ')' : '' }}</p>
+          <!-- Contrato 65: salió de una foto o un video del dron. -->
+          @if (clue.aerialMediaId) {
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-body text-muted-foreground flex grow items-center gap-1.5"><app-icon name="drone" [size]="16" />Salió del material aéreo del dron.</span>
+              @if ($canOpenAerial()) {
+                <button app-button type="button" variant="text" (click)="openAerial.emit(clue.aerialMediaId)">Ver la foto o el video</button>
+              }
+            </div>
+          }
         } @else {
           <app-field label="Qué es" for="clue-edit-type">
             <select app-select id="clue-edit-type" (change)="$type.set($any($event.target).value)">
@@ -71,6 +80,13 @@ import { FilesService } from 'src/app/core/services/files';
                 <button app-button type="button" variant="text" [loading]="$busy() === 'REPORTED'" (click)="review('REPORTED')">Reabrir</button>
               }
             </div>
+            <!-- Contrato 64: los círculos de «Dónde buscar» parten desde aquí. -->
+            @if (clue.status === 'VERIFIED' && $canStart()) {
+              <button app-button type="button" variant="tonal" class="self-start" (click)="startFrom.emit(clue.id)">
+                <app-icon name="circle-dot" [size]="18" />
+                Partir desde este indicio
+              </button>
+            }
           </section>
         }
 
@@ -134,6 +150,13 @@ export class ClueSheetComponent {
   readonly $board = input.required<SearchBoard>({ alias: 'board' });
   readonly $clue = input<SearchClue | null>(null, { alias: 'clue' });
   readonly $canCommand = input(false, { alias: 'canCommand' });
+  /** Contrato 64: el tablero tiene «Dónde buscar» (no en la búsqueda de apoyo). */
+  readonly $canStart = input(false, { alias: 'canStart' });
+  /** «Partir desde este indicio»: abre el punto de partida con este indicio elegido. */
+  readonly startFrom = output<string>();
+  /** Contrato 65: abrir la pieza del dron de la que salió el indicio. */
+  readonly $canOpenAerial = input(false, { alias: 'canOpenAerial' });
+  readonly openAerial = output<string>();
   readonly $dismiss = output<void>({ alias: 'dismiss' });
   readonly $changed = output<void>({ alias: 'changed' });
 

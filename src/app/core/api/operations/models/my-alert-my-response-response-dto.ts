@@ -3,6 +3,16 @@
 
 import { AlertResponseType } from '../models/alert-response-type';
 export interface MyAlertMyResponseResponseDto {
+
+  /**
+   * Contract 63: «Llegué al cuartel» with one tap (POST /me/alerts/{alertId}/station-arrival); null: not yet
+   */
+  arrivedAtStationAt: string | null;
+
+  /**
+   * Contract 63: the point of the arrival was far from the station
+   */
+  arrivedFar: boolean;
   etaMinutes: number | null;
   id: string;
   respondedAt: string;

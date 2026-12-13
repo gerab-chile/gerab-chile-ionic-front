@@ -5,7 +5,7 @@ import { AccessService, PERMISSIONS } from 'src/app/core/permissions';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { DispatchBoardApi, IncidentDetail } from 'src/app/modules/dispatch/data-access/dispatch-board.api';
 import { OfficerApi } from 'src/app/modules/officer/data-access/officer.api';
-import { coverageShapes, SearchBoard, SearchCoverage, SearchCoverageGrid, SearchCoverageWindow, SearchesApi, SearchTeamPositions } from 'src/app/shared/searches';
+import { coverageShapes, flightShapes, photoMarkers, ringShapes, SearchAerial, SearchBoard, SearchSuggestions, SearchCoverage, SearchCoverageGrid, SearchCoverageWindow, SearchesApi, SearchTeamPositions } from 'src/app/shared/searches';
 
 /** Sin conexión en vivo, el tablero se vuelve a pedir cada 15 s (casi siempre 304). */
 const POLL_MS = 15_000;
@@ -36,6 +36,22 @@ export class SearchBoardStore {
   readonly $coverageShapes = computed(() => coverageShapes(this.$grid()));
   /** sectorId → su cobertura. */
   readonly $sectorCoverage = computed(() => new Map((this.$coverage()?.sectors ?? []).map((sector) => [sector.sectorId, sector])));
+  /**
+   * Contrato 64: «Dónde buscar». `null` mientras carga o si no corresponde (sin permiso, la búsqueda de apoyo de otro
+   * cuerpo o una emergencia que no es búsqueda): entonces no se muestra.
+   */
+  readonly $suggestions = signal<SearchSuggestions | null>(null);
+  readonly $ringShapes = computed(() => ringShapes(this.$suggestions()?.suggestions ?? []));
+  /**
+   * Contrato 65: el material aéreo (drones, vuelos con su recorrido, fotos con punto). `null` mientras carga o sin
+   * permiso para leerlo (403): entonces no se muestra la sección.
+   */
+  readonly $aerial = signal<SearchAerial | null>(null);
+  readonly $aerialDenied = signal(false);
+  readonly $flightShapes = computed(() => flightShapes(this.$aerial()?.flights ?? []));
+  readonly $photoMarkers = computed(() => photoMarkers(this.$aerial()?.photoPoints ?? []));
+  /** «Detener vuelos»: lo más nuevo entre el tablero y el material (llegan por avisos distintos). */
+  readonly $airspace = computed(() => this.$aerial()?.airspace ?? this.$board()?.aerial.airspace ?? null);
 
   constructor() {
     const realtime = inject(RealtimeService);
@@ -44,7 +60,7 @@ export class SearchBoardStore {
         const id = this.$incidentId();
         return id ? [`incident:${id}`] : [];
       },
-      types: ['search.updated', 'incident.updated'],
+      types: ['search.updated', 'incident.updated', 'search.airspace.updated'],
       pollMs: POLL_MS,
     });
     const positionTicks = realtime.watch({
@@ -90,6 +106,50 @@ export class SearchBoardStore {
         this.$coverage.set(coverage);
         this.$grid.set(grid);
       });
+    // Contrato 64: se recalcula en el servidor como mucho una vez por minuto y avisa con `search.suggestion.updated`.
+    const suggestionTicks = realtime.watch({
+      rooms: () => {
+        const id = this.$incidentId();
+        return id ? [`incident:${id}`] : [];
+      },
+      types: ['search.suggestion.updated'],
+      pollMs: 60_000,
+    });
+    toObservable(this.$incidentId)
+      .pipe(
+        filter((id): id is string => !!id),
+        switchMap((id) =>
+          suggestionTicks.pipe(
+            switchMap(() =>
+              this.#searches.suggestions(id).pipe(
+                catchError((error) => {
+                  // 403, 404, 409 (apoyo) o 422 (no es búsqueda): no se muestra. Sin señal: queda lo último.
+                  if (error?.status >= 400 && error?.status < 500) this.$suggestions.set(null);
+                  return EMPTY;
+                }),
+              ),
+            ),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((suggestions) => this.$suggestions.set(suggestions));
+    // Contrato 65: como mucho un aviso cada 5 s; «Detener vuelos» llega al instante.
+    const aerialTicks = realtime.watch({
+      rooms: () => {
+        const id = this.$incidentId();
+        return id ? [`incident:${id}`] : [];
+      },
+      types: ['search.aerial.updated', 'search.airspace.updated'],
+      pollMs: 60_000,
+    });
+    toObservable(this.$incidentId)
+      .pipe(
+        filter((id): id is string => !!id),
+        switchMap((id) => aerialTicks.pipe(switchMap(() => this.#loadAerial(id)))),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
     toObservable(this.$incidentId)
       .pipe(
         filter((id): id is string => !!id),
@@ -102,6 +162,38 @@ export class SearchBoardStore {
   refresh() {
     const id = this.$incidentId();
     if (id) this.#load(id).subscribe();
+  }
+
+  /** Después de cambiar el punto de partida o decidir: se vuelve a leer la sugerencia sin esperar el aviso. */
+  refreshSuggestions() {
+    const id = this.$incidentId();
+    if (id) this.#searches.suggestions(id).pipe(catchError(() => EMPTY)).subscribe((suggestions) => this.$suggestions.set(suggestions));
+  }
+
+  /** Después de despegar, aterrizar, subir o revisar: el material y el tablero, sin esperar el aviso. */
+  refreshAerial() {
+    const id = this.$incidentId();
+    if (!id) return;
+    this.#loadAerial(id).subscribe();
+    this.#load(id).subscribe();
+  }
+
+  #loadAerial(id: string): Observable<void> {
+    return this.#searches.aerial(id).pipe(
+      map((aerial) => {
+        if (this.$incidentId() !== id) return;
+        this.$aerial.set(aerial);
+        this.$aerialDenied.set(false);
+      }),
+      catchError((error) => {
+        // 403 (sin permiso), 404 o 422 (no es búsqueda): no se muestra. Sin señal: queda lo último.
+        if (error?.status >= 400 && error?.status < 500) {
+          this.$aerial.set(null);
+          this.$aerialDenied.set(true);
+        }
+        return EMPTY;
+      }),
+    );
   }
 
   #load(id: string): Observable<void> {

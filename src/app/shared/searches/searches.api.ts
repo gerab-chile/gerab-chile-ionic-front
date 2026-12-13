@@ -19,6 +19,9 @@ import {
   createMySearchReport,
   findIncidentSearchTeamPositions,
   findIncidentSearchCoverage,
+  findIncidentSearchSuggestions,
+  updateIncidentSearchSuggestionStart,
+  createIncidentSearchSuggestionDecision,
   findIncidentSearchCoverageGrid,
   findMySearchCoverage,
   findTenantSearchCoverageSettings,
@@ -39,8 +42,46 @@ import {
   updateIncidentSearchCommandPost,
   updateIncidentSearchSector,
   updateIncidentSearchTeam,
+  confirmIncidentSearchFlightLog,
+  confirmIncidentSearchFlightMedia,
+  createIncidentSearchAerialReview,
+  createIncidentSearchAerialReviewClaim,
+  createIncidentSearchAirspaceHold,
+  createIncidentSearchAirspaceRelease,
+  createIncidentSearchFlight,
+  createIncidentSearchFlightLog,
+  createIncidentSearchFlightMedia,
+  createIncidentSearchFlightMediaParts,
+  deleteIncidentSearchAerialReviewClaim,
+  findIncidentSearchAerial,
+  findIncidentSearchAerialMedia,
+  findIncidentSearchAerialMediaItem,
+  updateIncidentSearchAerialReviewers,
+  updateIncidentSearchFlightAbort,
+  updateIncidentSearchFlightCoverageReport,
+  updateIncidentSearchFlightLanding,
+  updateIncidentSearchTeamDrone,
 } from 'src/app/core/api/operations/functions';
-import { SearchCoverageSettingsRequestDto } from 'src/app/core/api/operations/models';
+import {
+  AerialMediaKind,
+  AerialMediaPartsResponseDto,
+  AerialMediaUploadResponseDto,
+  AerialReviewClaimResponseDto,
+  AerialReviewersResponseDto,
+  AerialReviewStatus,
+  CreateAerialMediaRequestDto,
+  CreateAerialReviewClaimRequestDto,
+  CreateAerialReviewRequestDto,
+  CreateFlightLogRequestDto,
+  CreateSearchFlightRequestDto,
+  FlightCoverageReportRequestDto,
+  FlightLogUploadResponseDto,
+  LandSearchFlightRequestDto,
+  SearchDroneRequestDto,
+} from 'src/app/core/api/operations/models';
+import { AerialMedia, AerialMediaPage, AerialReview, SearchAerial, SearchAirspace, SearchDrone, SearchFlight } from './search-aerial';
+import { SearchCoverageSettingsRequestDto, SuggestionDecisionRequestDto, SuggestionDecisionResponseDto, SuggestionStartRequestDto } from 'src/app/core/api/operations/models';
+import { SearchSuggestions } from './search-suggestion';
 import { MySearchCoverage, SearchCoverage, SearchCoverageGrid, SearchCoverageSettings, SearchCoverageWindow } from './search-coverage';
 import {
   CreateSearchCaseReportRequestDto,
@@ -170,6 +211,112 @@ export class SearchesApi {
     return this.#api.invoke(updateTenantSearchCoverageSettings, { body });
   }
 
+  // ---------- Dónde buscar (contrato 64) ----------
+  /** La sugerencia de cada grupo de personas buscadas, con ETag (casi siempre 304). */
+  suggestions(incidentId: string): Observable<SearchSuggestions> {
+    return this.#api.invoke(findIncidentSearchSuggestions, { id: incidentId }, withEtag());
+  }
+
+  /** El punto de partida y el tipo de terreno (`terrain: null` lo deja automático). Responde ya recalculado. */
+  setSuggestionStart(incidentId: string, body: SuggestionStartRequestDto): Observable<SearchSuggestions> {
+    return this.#api.invoke(updateIncidentSearchSuggestionStart, { id: incidentId, body });
+  }
+
+  /** Aceptar o descartar un sector. Idempotente por `id`. */
+  decideSuggestion(incidentId: string, suggestionId: string, body: SuggestionDecisionRequestDto): Observable<SuggestionDecisionResponseDto> {
+    return this.#api.invoke(createIncidentSearchSuggestionDecision, { id: incidentId, suggestionId, body });
+  }
+
+  // ---------- Material aéreo (contrato 65) ----------
+  /** Los drones, los vuelos con su recorrido, las fotos con punto y el resumen por sector. Con ETag; sin URL. */
+  aerial(incidentId: string): Observable<SearchAerial> {
+    return this.#api.invoke(findIncidentSearchAerial, { id: incidentId }, withEtag());
+  }
+
+  /** Los datos del dron de un equipo `DRONE`: solo el puesto. */
+  saveDrone(incidentId: string, teamId: string, body: SearchDroneRequestDto): Observable<SearchDrone> {
+    return this.#api.invoke(updateIncidentSearchTeamDrone, { id: incidentId, teamId, body });
+  }
+
+  /** «Despegar» (o un vuelo ya terminado con `landedAt`). Idempotente por `id`; con los vuelos detenidos pide `confirmHold`. */
+  takeOff(incidentId: string, body: CreateSearchFlightRequestDto): Observable<SearchFlight> {
+    return this.#api.invoke(createIncidentSearchFlight, { id: incidentId, body });
+  }
+
+  land(incidentId: string, flightId: string, body: LandSearchFlightRequestDto): Observable<SearchFlight> {
+    return this.#api.invoke(updateIncidentSearchFlightLanding, { id: incidentId, flightId, body });
+  }
+
+  abortFlight(incidentId: string, flightId: string, reason: string): Observable<SearchFlight> {
+    return this.#api.invoke(updateIncidentSearchFlightAbort, { id: incidentId, flightId, body: { reason, at: new Date().toISOString() } });
+  }
+
+  /** Sin registro de vuelo: cuánto del sector cubrió, según el piloto. Nunca pinta la cobertura. */
+  reportFlightCoverage(incidentId: string, flightId: string, body: FlightCoverageReportRequestDto): Observable<SearchFlight> {
+    return this.#api.invoke(updateIncidentSearchFlightCoverageReport, { id: incidentId, flightId, body });
+  }
+
+  flightLog(incidentId: string, flightId: string, body: CreateFlightLogRequestDto): Observable<FlightLogUploadResponseDto> {
+    return this.#api.invoke(createIncidentSearchFlightLog, { id: incidentId, flightId, body });
+  }
+
+  /** El backend lee el registro: responde el vuelo con su recorrido nuevo, o 422 si no se puede leer. */
+  confirmFlightLog(incidentId: string, flightId: string, logId: string): Observable<SearchFlight> {
+    return this.#api.invoke(confirmIncidentSearchFlightLog, { id: incidentId, flightId, logId });
+  }
+
+  /** Pedir la subida otra vez con el mismo `id` antes de confirmar renueva las URL. */
+  flightMedia(incidentId: string, flightId: string, body: CreateAerialMediaRequestDto): Observable<AerialMediaUploadResponseDto> {
+    return this.#api.invoke(createIncidentSearchFlightMedia, { id: incidentId, flightId, body });
+  }
+
+  /** Las URL de más partes (hasta 100 por pedido), o de nuevo las que vencieron. */
+  flightMediaParts(incidentId: string, flightId: string, mediaId: string, partNumbers: readonly number[]): Observable<AerialMediaPartsResponseDto> {
+    return this.#api.invoke(createIncidentSearchFlightMediaParts, { id: incidentId, flightId, mediaId, body: { partNumbers: [...partNumbers] } });
+  }
+
+  /** 409 MEDIA_PARTS_MISSING { missing }: se suben esas y se confirma otra vez. */
+  confirmFlightMedia(incidentId: string, flightId: string, mediaId: string): Observable<AerialMedia> {
+    return this.#api.invoke(confirmIncidentSearchFlightMedia, { id: incidentId, flightId, mediaId });
+  }
+
+  aerialMedia(incidentId: string, filters: Readonly<{ cursor?: string; sectorId?: string; flightId?: string; kind?: AerialMediaKind; reviewStatus?: AerialReviewStatus }> = {}): Observable<AerialMediaPage> {
+    return this.#api.invoke(findIncidentSearchAerialMedia, { id: incidentId, limit: 50, ...filters });
+  }
+
+  /** Una pieza con su URL firmada (60 min), su recorrido del .SRT y sus revisiones. */
+  aerialMediaItem(incidentId: string, mediaId: string): Observable<AerialMedia> {
+    return this.#api.invoke(findIncidentSearchAerialMediaItem, { id: incidentId, mediaId });
+  }
+
+  /** «Sin nada» o «Posible indicio» (crea el indicio del contrato 25 y responde su `clueId`). */
+  reviewMedia(incidentId: string, mediaId: string, body: CreateAerialReviewRequestDto): Observable<AerialReview> {
+    return this.#api.invoke(createIncidentSearchAerialReview, { id: incidentId, mediaId, body });
+  }
+
+  /** «Revisar lo siguiente»: reserva una pieza por 10 minutos. `claim: null`: no queda nada. */
+  claimNext(incidentId: string, body: CreateAerialReviewClaimRequestDto): Observable<AerialReviewClaimResponseDto> {
+    return this.#api.invoke(createIncidentSearchAerialReviewClaim, { id: incidentId, body });
+  }
+
+  releaseClaim(incidentId: string, mediaId: string): Observable<void> {
+    return this.#api.invoke(deleteIncidentSearchAerialReviewClaim, { id: incidentId, mediaId }).pipe(map(() => undefined));
+  }
+
+  /** La lista completa de quienes revisan sin ser del puesto (hasta 20). */
+  saveReviewers(incidentId: string, firefighterIds: readonly string[]): Observable<AerialReviewersResponseDto> {
+    return this.#api.invoke(updateIncidentSearchAerialReviewers, { id: incidentId, body: { firefighterIds: [...firefighterIds] } });
+  }
+
+  /** «Detener vuelos»: push urgente a los pilotos. Con una activa, responde la activa. */
+  holdAirspace(incidentId: string, reason: string | null): Observable<SearchAirspace> {
+    return this.#api.invoke(createIncidentSearchAirspaceHold, { id: incidentId, body: { id: crypto.randomUUID(), reason } });
+  }
+
+  releaseAirspace(incidentId: string): Observable<SearchAirspace> {
+    return this.#api.invoke(createIncidentSearchAirspaceRelease, { id: incidentId, body: { id: crypto.randomUUID() } });
+  }
+
   // ---------- Indicios (contrato 25): el puesto y quien está en terreno ----------
   /** Crea (sin `version`) o corrige el tipo, la descripción y «se movió» (con `version`). El punto y la hora no cambian. */
   saveClue(incidentId: string, clueId: string, body: SearchClueInput): Observable<SearchClue> {
@@ -228,8 +375,9 @@ export class SearchesApi {
   }
 
   /** «Vuelvan al puesto»: push a todos los que están en terreno. */
-  demobilize(incidentId: string, reason: SearchDemobilizationReason, note: string | null): Observable<unknown> {
-    return this.#api.invoke(createIncidentSearchDemobilization, { id: incidentId, body: { id: crypto.randomUUID(), reason, note } });
+  /** Contrato 62: una pausa (`SUSPENDED`) puede llevar la hora en que se retoma, que ve la familia. */
+  demobilize(incidentId: string, reason: SearchDemobilizationReason, note: string | null, resumesAt: string | null = null): Observable<unknown> {
+    return this.#api.invoke(createIncidentSearchDemobilization, { id: incidentId, body: { id: crypto.randomUUID(), reason, note, ...(reason === 'SUSPENDED' && resumesAt ? { resumesAt } : {}) } });
   }
 
   resume(incidentId: string, note: string | null): Observable<unknown> {

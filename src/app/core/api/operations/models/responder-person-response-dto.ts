@@ -5,6 +5,21 @@ import { AlertResponseType } from '../models/alert-response-type';
 export interface ResponderPersonResponseDto {
 
   /**
+   * Contract 63: «Llegué al cuartel» with one tap during the alarm («En el cuartel 03:12»); null: not told
+   */
+  arrivedAtStationAt: string | null;
+
+  /**
+   * Contract 63: meters to the station (null: without point)
+   */
+  arrivedDistanceMeters: number | null;
+
+  /**
+   * Contract 63: the point of the arrival was far from the station (more than 300 m less the accuracy)
+   */
+  arrivedFar: boolean;
+
+  /**
    * Estimated minutes (calculated by the phone)
    */
   etaMinutes: number | null;

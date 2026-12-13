@@ -4,3 +4,6 @@ export * from './search-check-in.outbox';
 export * from './search-field.outbox';
 export * from './search-location-sharing';
 export * from './search-coverage';
+export * from './search-suggestion';
+export * from './search-aerial';
+export * from './aerial-uploader';

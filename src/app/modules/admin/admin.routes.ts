@@ -117,6 +117,13 @@ const routes: Routes = [
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
   {
+    // Apoyo entre cuerpos: convenios, clave de apoyo y equivalencias de claves (contrato 61).
+    path: 'mutual-aid',
+    loadComponent: () => import('./pages/mutual-aid/mutual-aid-admin.component').then((m) => m.MutualAidAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
     // Zonas de interfaz con su pre-plan (contrato 55).
     path: 'interface-zones',
     loadComponent: () => import('./pages/interface-zones/interface-zones.component').then((m) => m.InterfaceZonesComponent),

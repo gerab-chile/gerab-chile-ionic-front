@@ -4,6 +4,7 @@
 import { CrewCandidateResponseDto } from '../models/crew-candidate-response-dto';
 import { CrewMemberResponseDto } from '../models/crew-member-response-dto';
 import { DispatchMode } from '../models/dispatch-mode';
+import { DispatchMutualAidResponseDto } from '../models/dispatch-mutual-aid-response-dto';
 import { DispatchRescueResponseDto } from '../models/dispatch-rescue-response-dto';
 import { DispatchRouteResponseDto } from '../models/dispatch-route-response-dto';
 import { DispatchSectorResponseDto } from '../models/dispatch-sector-response-dto';
@@ -52,6 +53,11 @@ export interface TabletDispatchResponseDto {
   etaMinutes: number | null;
   incident: TabletIncidentResponseDto;
   mode: DispatchMode;
+
+  /**
+   * Contract 61: sent to another fire department (its sector, its task, the channel); the whole view in GET /vehicle-tablet/mutual-aid-view; mutual-aid.updated in the room vehicle
+   */
+  mutualAid: DispatchMutualAidResponseDto | null;
   otherVehicles: Array<TabletOtherVehicleResponseDto>;
   pump: TabletPumpResponseDto;
 

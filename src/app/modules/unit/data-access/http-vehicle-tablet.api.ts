@@ -1,3 +1,4 @@
+import type { MutualAidView } from 'src/app/shared/mutual-aid/mutual-aid';
 import type { TaskForce } from 'src/app/shared/task-force/task-force';
 import { inject, Injectable } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -6,6 +7,7 @@ import { OperationsApi } from 'src/app/core/api/operations';
 import {
   findVehicleTabletWildfire,
   findVehicleTabletTaskForce,
+  findVehicleTabletMutualAidView,
   findVehicleTabletLogistics,
   createKioskPairingRequest,
   createVehicleLogClose,
@@ -173,6 +175,13 @@ export class HttpVehicleTabletApi extends VehicleTabletApi {
   taskForce(incidentId: string, etag: string | null): Observable<Readonly<{ etag: string | null; taskForce: TaskForce }> | null> {
     return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletTaskForce, { incidentId, ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
       map((response) => ({ etag: response.headers.get('ETag'), taskForce: response.body })),
+      catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
+    );
+  }
+
+  mutualAidView(etag: string | null): Observable<Readonly<{ etag: string | null; view: MutualAidView }> | null> {
+    return this.#withToken((context) => this.#api.invoke$Response(findVehicleTabletMutualAidView, { ...(etag ? { 'If-None-Match': etag } : {}) }, context)).pipe(
+      map((response) => ({ etag: response.headers.get('ETag'), view: response.body })),
       catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 304 ? of(null) : throwError(() => error))),
     );
   }

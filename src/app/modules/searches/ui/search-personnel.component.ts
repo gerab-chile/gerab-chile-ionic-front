@@ -1,6 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ButtonComponent, ChipComponent, IconComponent, QrCodeComponent, SectionLabelComponent } from 'src/ui';
-import { clock, fieldTime, RELIEF_LABELS, reliefState, SearchBoard, SearchPerson } from 'src/app/shared/searches';
+import { clock, fieldTime, RELIEF_LABELS, reliefState, SearchBoard, SearchPerson, supportPeopleText } from 'src/app/shared/searches';
 import { SearchQr } from 'src/app/shared/searches';
 
 /**
@@ -32,6 +32,9 @@ import { SearchQr } from 'src/app/shared/searches';
         }
         @if (summary.resting) {
           <span class="text-muted-foreground inline-flex items-center gap-1.5"><app-icon name="coffee" [size]="16" />{{ summary.resting }} en descanso</span>
+        }
+        @if (supportPeople(); as support) {
+          <span class="inline-flex items-center gap-1.5"><app-icon name="handshake" [size]="16" />{{ support }}</span>
         }
         <span class="text-muted-foreground">{{ hours($board().personnel.personHours) }} horas-hombre · relevo cada {{ fieldTime($board().personnel.shiftMinutes) }}</span>
       </p>
@@ -113,6 +116,11 @@ export class SearchPersonnelComponent {
   readonly $qr = input<SearchQr | null>(null, { alias: 'qr' });
   readonly $now = input(new Date(), { alias: 'now' });
   readonly $canCommand = input(false, { alias: 'canCommand', transform: booleanAttribute });
+  /** Contrato 62: «12 de Cuerpo B» dentro del total. */
+  protected readonly supportPeople = computed(() => {
+    const text = supportPeopleText(this.$board().personnel);
+    return text ? `Incluye ${text}` : null;
+  });
   readonly $register = output<void>({ alias: 'register' });
   readonly $regenerate = output<void>({ alias: 'regenerate' });
   readonly $checkOut = output<SearchPerson>({ alias: 'checkOut' });

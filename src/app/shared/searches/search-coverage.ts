@@ -57,6 +57,9 @@ export function sectorCoverageDetail(sector: SectorCoverage): string {
   if (sector.minutes > 0) parts.push(minutesText(sector.minutes));
   if (sector.teams.length) parts.push(sector.teams.map((team) => team.name).join(', '));
   if (sector.lastPassAt) parts.push(`última ${new Date(sector.lastPassAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false })}`);
+  // Contrato 65: los minutos de dron y lo que informó el piloto sin registro (no pinta el mapa ni suma al %).
+  if (sector.droneMinutes > 0) parts.push(`${minutesText(sector.droneMinutes)} de dron`);
+  if (sector.aerialReportedPct !== null && sector.aerialReportedPct !== undefined) parts.push(`sin registro de vuelo: el piloto informó ${sector.aerialReportedPct} %`);
   return parts.join(' · ') || 'Nadie ha pasado todavía';
 }
 

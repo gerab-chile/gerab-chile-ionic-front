@@ -28,11 +28,14 @@ import { clock, fieldTime, RELIEF_LABELS, reliefState, REPORT_KIND_LABELS, repor
         class="bg-card rounded-card flex flex-col gap-1.5 border p-4"
         [class]="team.needsSupport || team.overdue || due?.overdue || relief === 'due' ? 'border-accent border-2' : 'border-border'"
         [attr.aria-label]="'Equipo ' + team.name">
-        <span class="flex items-center gap-2">
+        <span class="flex flex-wrap items-center gap-2">
           <span class="text-body-lg grow font-mono font-bold">{{ team.name }}</span>
+          @if (team.tenant; as tenant) {
+            <app-chip variant="info"><app-icon name="handshake" [size]="14" />{{ tenant.name }}</app-chip>
+          }
           <app-chip [variant]="team.status === 'ACTIVE' ? 'success' : 'neutral'" dot>{{ statusLabels[team.status] }}</app-chip>
         </span>
-        <span class="text-body">{{ typeLabels[team.type] }} · {{ team.memberPersonIds.length }} {{ team.memberPersonIds.length === 1 ? 'persona' : 'personas' }}</span>
+        <span class="text-body">{{ typeLabels[team.type] }} · {{ peopleOf(team) }}</span>
         <span class="text-body text-muted-foreground">{{ leaderOf(team) }} · {{ sectorOf(team) }}</span>
         @if (fieldLine(team); as line) {
           <span class="text-body flex flex-wrap items-center gap-2">
@@ -51,10 +54,27 @@ import { clock, fieldTime, RELIEF_LABELS, reliefState, REPORT_KIND_LABELS, repor
         @if (due) {
           <span class="text-body flex items-center gap-1.5" [class]="due.overdue ? 'text-accent font-bold' : 'text-muted-foreground'">
             <app-icon [name]="due.overdue ? 'clock' : 'circle-check'" [size]="16" />
-            {{ due.text }}{{ team.reportRequestedAt ? ' · reporte pedido ' + clock(team.reportRequestedAt) : '' }}
+            {{ due.text }}{{ requestedAt(team) ? ' · reporte pedido ' + clock(requestedAt(team)) : '' }}
           </span>
         }
-        @if ($canCommand()) {
+        @if ($canCommand() && team.managedByTenant) {
+          <!-- Contrato 62: un equipo de otro cuerpo; aquí solo se asigna su sector, se le pide reporte o se libera. -->
+          @if (team.status !== 'DISMISSED') {
+            <span class="flex flex-wrap gap-2 pt-1">
+              <button app-button type="button" variant="tonal" [attr.aria-label]="'Asignar sector al equipo ' + team.name" (click)="$edit.emit(team)">
+                <app-icon name="map-pin" [size]="16" />
+                Asignar sector
+              </button>
+              @if (team.external?.leaderName && team.status === 'ACTIVE') {
+                <button app-button type="button" variant="text" [attr.aria-label]="'Pedir reporte a ' + team.name" (click)="$requestReport.emit(team)">Pedir reporte</button>
+              }
+              <button app-button type="button" variant="text" [attr.aria-label]="'Liberar al equipo ' + team.name" (click)="$release.emit(team)">
+                <app-icon name="log-out" [size]="16" />
+                Liberar
+              </button>
+            </span>
+          }
+        } @else if ($canCommand()) {
           <span class="flex flex-wrap gap-2 pt-1">
             <button app-button type="button" variant="tonal" [attr.aria-label]="'Editar el equipo ' + team.name" (click)="$edit.emit(team)">
               <app-icon name="pencil" [size]="16" />
@@ -89,6 +109,8 @@ export class SearchTeamsComponent {
   readonly $requestReport = output<SearchTeam>({ alias: 'requestReport' });
   /** Contrato 38: el equipo a descanso o de vuelta al terreno. */
   readonly $rest = output<Readonly<{ team: SearchTeam; resting: boolean }>>({ alias: 'rest' });
+  /** Contrato 62: liberar un equipo de otro cuerpo. */
+  readonly $release = output<SearchTeam>({ alias: 'release' });
   /** El reloj del tablero: el atraso se cuenta en el front con `reportDueAt`. */
   readonly $now = input(new Date(), { alias: 'now' });
 
@@ -101,6 +123,7 @@ export class SearchTeamsComponent {
 
   /** «En terreno desde 14:10 · 2 h 05» o «En descanso desde 16:15». */
   protected fieldLine(team: SearchTeam): string | null {
+    if (team.external) return team.status === 'DISMISSED' ? null : `${fieldTime(team.external.activeMinutes)} en terreno`;
     if (team.status === 'RESTING' && team.restingSince) return `En descanso desde ${clock(team.restingSince)}`;
     if (team.status !== 'ACTIVE' || !team.fieldSince) return null;
     return `En terreno desde ${clock(team.fieldSince)} · ${fieldTime((this.$now().getTime() - Date.parse(team.fieldSince)) / 60_000)}`;
@@ -118,7 +141,21 @@ export class SearchTeamsComponent {
     return REPORT_KIND_LABELS[kind as SearchReportKind] ?? kind;
   }
 
+  /** «6 personas» o, de otro cuerpo, «6 personas · 4 en terreno · 2 descansando». */
+  protected peopleOf(team: SearchTeam): string {
+    const external = team.external;
+    const count = external ? external.peopleCount : team.memberPersonIds.length;
+    const head = `${count} ${count === 1 ? 'persona' : 'personas'}`;
+    if (!external) return head;
+    return [head, `${external.inFieldCount} en terreno`, external.restingCount ? `${external.restingCount} descansando` : null].filter(Boolean).join(' · ');
+  }
+
+  protected requestedAt(team: SearchTeam): string | null {
+    return team.reportRequestedAt ?? team.external?.reportRequestedAt ?? null;
+  }
+
   protected leaderOf(team: SearchTeam): string {
+    if (team.external) return team.external.leaderName ? `Jefe: ${team.external.leaderName}` : 'Sin jefe';
     const leader = this.$board().personnel.people.find((person) => person.id === team.leaderPersonId);
     return leader?.name ? `Jefe: ${leader.name}` : 'Sin jefe';
   }

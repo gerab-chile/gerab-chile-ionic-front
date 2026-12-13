@@ -44,7 +44,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -224,6 +224,24 @@ export class PushService {
     // Contrato 56: después del incendio (¿cómo quedaste?, lesión informada, informe listo).
     if (data.type === 'AFTER_FIRE')
       return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso después del incendio.', data.kind === 'INJURY_REPORTED' ? 'error' : 'warning');
+    // Contrato 61: el pedido de apoyo de otro cuerpo suena como una alarma; su MAYDAY, como el MAYDAY; lo demás es un aviso.
+    if (data.type === 'MUTUAL_AID') {
+      const text = [data.title, data.body].filter(Boolean).join(' · ');
+      if (data.kind === 'REQUESTED') {
+        void this.#tone.play('TRIPLE', { repeat: false });
+        return this.#toast.show(text || 'Otro cuerpo pide apoyo. Respóndelo en la central.', 'error');
+      }
+      if (data.kind === 'MAYDAY') {
+        void this.#tone.play('SIREN', { repeat: false });
+        this.#toast.show(text || 'MAYDAY · bombero de este cuerpo en peligro en el apoyo.', 'error');
+        if (data.incidentId && !this.#router.url.includes(data.incidentId)) this.#open(notification);
+        return;
+      }
+      // Contrato 62: el sector que asignó el otro cuerpo (al jefe del equipo) y el indicio de su gente (a la central y al mando).
+      if (data.kind === 'SECTOR_ASSIGNED') return this.#toast.show(text || 'Te asignaron un sector. Ábrelo en tu búsqueda.', 'warning');
+      if (data.kind === 'CLUE') return this.#toast.show(text || 'El otro cuerpo registró un indicio. Revísalo en el tablero de la búsqueda.', 'warning');
+      return this.#toast.show(text || 'Cambió un apoyo entre cuerpos.', data.kind === 'ANSWERED' ? 'success' : 'warning');
+    }
     // Contrato 36: con la app abierta, el MAYDAY suena y abre el panel de esa emergencia, con la franja roja arriba.
     if (data.type === 'MAYDAY') {
       const text = [data.title, data.body].filter(Boolean).join(' · ') || 'MAYDAY · bombero en peligro.';
@@ -236,6 +254,15 @@ export class PushService {
     if (data.type === 'SEARCH_DEMOBILIZATION') {
       this.#toast.show('Desmovilización: vuelve al puesto de mando y registra tu salida.', 'warning');
       return this.#open(notification);
+    }
+    // Contrato 65: «Detener vuelos» suena como una alarma y abre la búsqueda del piloto; «Vuelos reanudados», solo avisa.
+    if (data.type === 'SEARCH_AIRSPACE') {
+      const text = [data.title, data.body].filter(Boolean).join(' · ');
+      if (data.held !== 'true') return this.#toast.show(text || 'Vuelos reanudados.', 'success');
+      void this.#tone.play('SIREN', { repeat: false });
+      this.#toast.show(text || 'Detener vuelos: aeronave tripulada en la zona. Aterriza o aléjate y mantente bajo.', 'error');
+      if (data.incidentId && !this.#router.url.includes(data.incidentId)) this.#open(notification);
+      return;
     }
     this.#open(notification);
   }
@@ -284,7 +311,7 @@ export class PushService {
   #open(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
-    if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+    if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION' || data.type === 'SEARCH_AIRSPACE') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
     if ((data.type === 'SEARCH_FINDING' || data.type === 'SEARCH_RELIEF_DUE') && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
     if (data.type === 'MAYDAY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId]);
@@ -304,6 +331,16 @@ export class PushService {
       else void this.#router.navigate(['/officer', data.incidentId, 'after-fire'], { queryParams: { tab: data.kind === 'REPORT_READY' ? 'report' : 'health' } });
     }
     if (data.type === 'TASK_FORCE' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'board']);
+    // Contrato 61: el pedido se responde en la central; lo demás abre la emergencia propia (la de A o la de apoyo de B).
+    if (data.type === 'MUTUAL_AID') {
+      const central = this.#whoami.$permissions().has('dispatch-center:operate');
+      // Contrato 62: el jefe de un equipo de apoyo abre su búsqueda en el celular; el indicio abre el tablero de A.
+      if (data.kind === 'SECTOR_ASSIGNED' && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+      else if (data.kind === 'RELEASED' && data.teamName && !central && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
+      else if (data.kind === 'CLUE' && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
+      else if (data.kind === 'REQUESTED' || !data.incidentId) void this.#router.navigate([central ? '/dispatch' : '/home']);
+      else void this.#router.navigate(central && !this.#whoami.$permissions().has('incidents:command') ? ['/dispatch'] : ['/officer', data.incidentId]);
+    }
     // Contrato 54: la tarea abierta va al inicio (se toma ahí); lo demás abre la logística de esa emergencia.
     if (data.type === 'LOGISTICS' && data.kind === 'TASK_OPEN') void this.#router.navigate(['/home']);
     else if (data.type === 'LOGISTICS' && data.incidentId)

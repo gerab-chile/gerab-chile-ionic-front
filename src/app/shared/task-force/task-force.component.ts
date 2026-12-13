@@ -313,6 +313,10 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
               <app-chip [variant]="meta.variant"><app-icon [name]="meta.icon" [size]="14" />{{ meta.label }}</app-chip>
             </div>
             <span class="text-body">{{ unit.agencyName }} · {{ unitKind(unit.kind) }} · {{ unit.peopleCount }} {{ unit.peopleCount === 1 ? 'persona' : 'personas' }}</span>
+            @if (unit.origin === 'MUTUAL_AID') {
+              <!-- Contrato 61: viene de otro cuerpo; su estado y su gente llegan desde allá. -->
+              <span class="text-caption text-muted-foreground flex items-center gap-1"><app-icon name="handshake" [size]="14" />Apoyo de otro cuerpo · su estado llega desde su tablet</span>
+            }
             @if (unit.leaderName || unit.leaderPhone || unit.radioChannel) {
               <span class="text-body text-muted-foreground">
                 {{ unit.leaderName ?? '' }}
@@ -327,15 +331,17 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
             }
             @if ($canExternal() && unit.status !== 'RELEASED' && unit.status !== 'DECLINED') {
               <div class="flex flex-wrap gap-2">
-                <button app-button type="button" variant="tonal" (click)="openPage(unit)">
-                  <app-icon name="qr-code" [size]="18" />
-                  Página de la unidad
-                </button>
-                <button app-button type="button" variant="text" (click)="openExternal(unit)">Editar</button>
-                @if (unit.status === 'EN_ROUTE') {
+                @if (unit.origin !== 'MUTUAL_AID') {
+                  <button app-button type="button" variant="tonal" (click)="openPage(unit)">
+                    <app-icon name="qr-code" [size]="18" />
+                    Página de la unidad
+                  </button>
+                  <button app-button type="button" variant="text" (click)="openExternal(unit)">Editar</button>
+                }
+                @if (unit.status === 'EN_ROUTE' && unit.origin !== 'MUTUAL_AID') {
                   <button app-button type="button" variant="text" (click)="setExternalStatus(unit, 'STAGING')">Llegó</button>
                 }
-                <button app-button type="button" variant="text" (click)="setExternalStatus(unit, 'RELEASED')">Se retiró</button>
+                <button app-button type="button" variant="text" (click)="setExternalStatus(unit, 'RELEASED')">{{ unit.origin === 'MUTUAL_AID' ? 'Liberar' : 'Se retiró' }}</button>
               </div>
             }
           </li>
