@@ -1,5 +1,27 @@
 apply plugin: 'com.android.application'
 
+// Número de versión para App Distribution: sube solo con cada commit (git rev-list --count HEAD), así cada entrega a
+// los probadores es mayor que la anterior. GERAB_VERSION_CODE lo fija a mano (por ejemplo, en un despliegue).
+def gerabVersionCode = {
+    def fixed = System.getenv('GERAB_VERSION_CODE')
+    if (fixed) return fixed.toInteger()
+    try {
+        def count = providers.exec { commandLine 'git', 'rev-list', '--count', 'HEAD' }.standardOutput.asText.get().trim()
+        return count ? count.toInteger() : 1
+    } catch (Exception ignored) {
+        return 1
+    }
+}()
+
+// Firma de develop (GERAB DEV fuera de la computadora de cada uno): la clave y sus contraseñas viven fuera del repo, en
+// android/keystore-dev.properties (ignorado por git) o en variables de entorno GERAB_DEV_KEYSTORE_*. Sin ellas,
+// assembleDevRelease queda sin firmar y lo avisa; los demás builds no cambian.
+def devSigning = new Properties()
+def devSigningFile = rootProject.file('keystore-dev.properties')
+if (devSigningFile.exists()) devSigningFile.withInputStream { devSigning.load(it) }
+def devSigningValue = { String key, String env -> devSigning.getProperty(key) ?: System.getenv(env) }
+def devStoreFile = devSigningValue('storeFile', 'GERAB_DEV_KEYSTORE_FILE')
+
 android {
     namespace = "cl.gerab.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,7 +29,7 @@ android {
         applicationId "cl.gerab.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode gerabVersionCode
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,10 +38,36 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (devStoreFile) {
+            devRelease {
+                storeFile rootProject.file(devStoreFile)
+                storePassword devSigningValue('storePassword', 'GERAB_DEV_KEYSTORE_PASSWORD')
+                keyAlias devSigningValue('keyAlias', 'GERAB_DEV_KEY_ALIAS')
+                keyPassword devSigningValue('keyPassword', 'GERAB_DEV_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    // Identidad por ambiente (Anexo A): «GERAB DEV» (cl.gerab.app.dev, íconos develop en src/dev/res) convive en el
+    // mismo teléfono con producción (cl.gerab.app). El contenido web no cambia con la variante: se compila antes con la
+    // configuración de Angular que corresponde (npm run android:dev / android:prod).
+    flavorDimensions = ["env"]
+    productFlavors {
+        dev {
+            dimension "env"
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            // Solo afecta a devRelease: devDebug sigue con la clave de depuración de cada computadora.
+            if (devStoreFile) signingConfig signingConfigs.devRelease
+        }
+        prod {
+            dimension "env"
         }
     }
 }
@@ -47,11 +95,13 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
+// Firebase (push de las alarmas): un google-services.json por variante, en src/dev/ (proyecto gerab-dev) y src/prod/
+// (gerab-prod). Basta uno para aplicar el plugin. La variante que no tenga el suyo compila igual, sin push, con un
+// aviso en el log («No matching client found» / «File google-services.json is missing»).
+def servicesFiles = ['google-services.json', 'src/dev/google-services.json', 'src/prod/google-services.json'].collect { file(it) }
+if (servicesFiles.any { it.exists() && it.text }) {
+    apply plugin: 'com.google.gms.google-services'
+    googleServices { missingGoogleServicesStrategy = 'WARN' }
+} else {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "156192717929",
+    "project_id": "gerab-dev",
+    "storage_bucket": "gerab-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:156192717929:android:6a0f584a6fce3d54b0b6f8",
+        "android_client_info": {
+          "package_name": "cl.gerab.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD03gHthss0UPeOLzC5fHdb5ZYEsMYwxPM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -46,7 +46,8 @@ while (!(await isPortOpen())) await new Promise((resolve) => setTimeout(resolve,
 
 // En Android el emulador ve "localhost" de la Mac gracias a adb reverse (--forwardPorts).
 const capArgs = ['cap', 'run', platform, '--live-reload', '--host', 'localhost', '--port', String(port)];
-if (platform === 'android') capArgs.push('--forwardPorts', `${port}:${port}`);
+// Con live reload va la variante dev (GERAB DEV, cl.gerab.app.dev): nunca se confunde con la de producción.
+if (platform === 'android') capArgs.push('--flavor', 'dev', '--forwardPorts', `${port}:${port}`);
 
 run('npx', capArgs).on('exit', (code) => {
   if (code) return shutdown(code);
