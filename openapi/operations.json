@@ -50373,6 +50373,308 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/crew-forecast": {
+      "get": {
+        "description": "Contract 66 (T-149). Each dispatched vehicle with its driver, who is at the station and who comes, when it can leave and, for the dispatch center, the replacement suggested if it will not leave on time. Absolute times: the countdown is of the client with serverTime. With ETag: read it again after crew-forecast.updated. It warns, it never blocks.",
+        "operationId": "findIncidentCrewForecast",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewForecastResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The crew foreseen of the vehicles before they leave",
+        "tags": [
+          "Dispatches"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/crew-forecast/suggestions/{suggestionId}/decisions": {
+      "post": {
+        "description": "Contract 66. DISPATCH (with dispatchId) dispatches it as POST /incidents/{id}/dispatches and alerts its company; the original goes on. DISMISS: nothing else is suggested for that vehicle, unless it can no longer leave. Its line in the log, internal. Idempotent by id.",
+        "operationId": "createIncidentCrewForecastDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suggestionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewForecastDecisionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewForecastDecisionResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewForecastDecisionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: DISPATCH without dispatchId",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SUGGESTION_STALE { current }: it expired or was decided · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dispatch the replacement or dismiss it",
+        "tags": [
+          "Dispatches"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/crew-forecast": {
+      "get": {
+        "description": "Contract 66 (T-149). How each company leaves (by guard, by arrival or mixed) with an optional window of the guard, the minimum crew per type of vehicle and the minutes before suggesting a replacement. version 0: never saved (mixed, only the driver, 6 minutes).",
+        "operationId": "findTenantCrewForecastSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewForecastSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Despacho y dotación»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 66. The whole settings with the version read; with history. The window only with GUARD or MIXED. The emergencies in progress use them at once.",
+        "operationId": "updateTenantCrewForecastSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewForecastSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewForecastSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: ARRIVAL with a window, an empty window, a company or a type repeated, out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_CREW_FORECAST_SETTINGS (details.current)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "COMPANY_NOT_FOUND: it does not exist or is archived (details.companyIds)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Despacho y dotación»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/search/teams/{teamId}/drone": {
       "put": {
         "description": "Contract 65. The pilot, the observer, the model and the camera of a team DRONE (complete, idempotent by content, with history). Without it, the pilot is the leader of the team.",
@@ -61842,6 +62144,27 @@
             "example": 1,
             "description": "Qualified drivers at its station now"
           },
+          "departureMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 0,
+            "description": "Contract 66: minutes until it can leave with who is already at the station and the guard (0: at once). null: without a driver or its minimum crew yet"
+          },
+          "minimumCrew": {
+            "type": "number",
+            "example": 4,
+            "description": "Contract 66: the driver included (of the vehicle, of its type or 1)"
+          },
+          "expectedCrew": {
+            "type": "number",
+            "example": 3,
+            "description": "Contract 66: who is there for this vehicle (each person in one)"
+          },
+          "missingCrew": {
+            "type": "number",
+            "example": 1,
+            "description": "Contract 66: how many are missing for the minimum crew"
+          },
           "selected": {
             "type": "boolean",
             "description": "Marked by default"
@@ -61882,6 +62205,10 @@
           "qualifiedDriversCount",
           "crewStatus",
           "driversAtStation",
+          "departureMinutes",
+          "minimumCrew",
+          "expectedCrew",
+          "missingCrew",
           "selected",
           "reason",
           "specialties",
@@ -69312,7 +69639,8 @@
           "SEARCH_FLIGHT_ENDED",
           "SEARCH_FLIGHT_ABORTED",
           "SEARCH_AIRSPACE_HELD",
-          "SEARCH_AIRSPACE_RELEASED"
+          "SEARCH_AIRSPACE_RELEASED",
+          "CREW_REPLACEMENT_DECIDED"
         ]
       },
       "IncidentEventCategory": {
@@ -70635,6 +70963,25 @@
           "respondedAt"
         ]
       },
+      "MyAlertSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The sessionId of POST /me/positions/batch"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string",
+            "description": "GOING_TO_STATION: 20 minutes since the answer; GOING_TO_SCENE: 12 hours"
+          }
+        },
+        "required": [
+          "id",
+          "until"
+        ]
+      },
       "MyAlertAnswerResponseDto": {
         "type": "object",
         "properties": {
@@ -70664,6 +71011,15 @@
           "current": {
             "type": "boolean",
             "description": "false: a newer response arrived before (this one stays in the history)"
+          },
+          "session": {
+            "nullable": true,
+            "description": "Contract 66: the session of position (contract 57) open after this answer. GOING_TO_STATION: only for the time of arrival, nobody sees the position and it is deleted on arrival. null: the positions are off in the fire department, it is already at the station or NOT_AVAILABLE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyAlertSessionResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -70672,7 +71028,8 @@
           "response",
           "respondedAt",
           "etaMinutes",
-          "current"
+          "current",
+          "session"
         ]
       },
       "StationArrivalPointRequestDto": {
@@ -73365,7 +73722,8 @@
           "family-link.updated",
           "search.suggestion.updated",
           "search.aerial.updated",
-          "search.airspace.updated"
+          "search.airspace.updated",
+          "crew-forecast.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -90747,7 +91105,8 @@
           "ON_SCENE",
           "CHECK_IN",
           "TEST",
-          "FIRST_RESPONDER"
+          "FIRST_RESPONDER",
+          "GOING_TO_STATION"
         ]
       },
       "SafetyImmobilityCheckResponseDto": {
@@ -117397,6 +117756,884 @@
           "remaining",
           "decidedAt",
           "dismissedUntil"
+        ]
+      },
+      "CrewCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 4
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuarta Compañía"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name"
+        ]
+      },
+      "CrewStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel General"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CrewMode": {
+        "type": "string",
+        "enum": [
+          "GUARD",
+          "ARRIVAL",
+          "MIXED"
+        ],
+        "description": "In force now (the window of the guard applied)"
+      },
+      "CrewForecastStatus": {
+        "type": "string",
+        "enum": [
+          "DEPARTED",
+          "CANNOT_DEPART",
+          "READY",
+          "DELAYED",
+          "WAITING_CREW",
+          "WAITING_RESPONSES",
+          "NO_DRIVER",
+          "MISSING_CREW"
+        ]
+      },
+      "CrewDelayReason": {
+        "type": "string",
+        "enum": [
+          "DRIVER",
+          "CREW"
+        ],
+        "description": "Only with DELAYED"
+      },
+      "MinimumCrewSource": {
+        "type": "string",
+        "enum": [
+          "VEHICLE",
+          "TYPE",
+          "NONE"
+        ]
+      },
+      "CrewForecastRole": {
+        "type": "string",
+        "enum": [
+          "DRIVER",
+          "CREW"
+        ]
+      },
+      "CrewPersonSource": {
+        "type": "string",
+        "enum": [
+          "AT_STATION",
+          "ON_GUARD",
+          "ARRIVED",
+          "EN_ROUTE"
+        ],
+        "description": "AT_STATION checked in (or in the crew of the tablet) · ARRIVED said «Voy al cuartel» and is there · ON_GUARD on guard tonight without checking in · EN_ROUTE coming"
+      },
+      "CrewEtaSource": {
+        "type": "string",
+        "enum": [
+          "LOCATION",
+          "PHONE",
+          "HISTORY"
+        ]
+      },
+      "CrewForecastPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "J. Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewForecastRole"
+              }
+            ]
+          },
+          "qualifiedForVehicle": {
+            "type": "boolean",
+            "description": "Qualified today to drive this vehicle"
+          },
+          "support": {
+            "type": "boolean",
+            "description": "Of another company"
+          },
+          "source": {
+            "description": "AT_STATION checked in (or in the crew of the tablet) · ARRIVED said «Voy al cuartel» and is there · ON_GUARD on guard tonight without checking in · EN_ROUTE coming",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewPersonSource"
+              }
+            ]
+          },
+          "onGuard": {
+            "type": "boolean"
+          },
+          "arrived": {
+            "type": "boolean"
+          },
+          "etaAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "EN_ROUTE: when it arrives. null: it is there, or going without a time"
+          },
+          "etaSource": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewEtaSource"
+              }
+            ]
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "It should have arrived: «en 1 minuto», and after 5 minutes without a time"
+          },
+          "counts": {
+            "type": "boolean",
+            "description": "false: shown, but not counted (without a time, or by guard with the guard complete)"
+          },
+          "registeredInCrew": {
+            "type": "boolean",
+            "description": "In the crew registered by the tablet or the QR"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "shortName",
+          "companyNumber",
+          "role",
+          "qualifiedForVehicle",
+          "support",
+          "source",
+          "onGuard",
+          "arrived",
+          "etaAt",
+          "etaSource",
+          "overdue",
+          "counts",
+          "registeredInCrew"
+        ]
+      },
+      "CrewSuggestionVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "BX-4"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "company": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewCompanyResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "company"
+        ]
+      },
+      "CrewSuggestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "description": "DELAYED, NO_DRIVER, MISSING_CREW or CANNOT_DEPART when it was suggested",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewForecastStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/CrewSuggestionVehicleResponseDto"
+          },
+          "departureAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Already past: it can leave now"
+          },
+          "expectedCount": {
+            "type": "number",
+            "example": 4
+          },
+          "minimumCrew": {
+            "type": "number",
+            "example": 4
+          },
+          "travelMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 5,
+            "description": "From its station to the emergency. null: without a point"
+          },
+          "minutesSooner": {
+            "type": "number",
+            "nullable": true,
+            "example": 6,
+            "description": "How much before the original arrives. null: the original has no time"
+          },
+          "text": {
+            "type": "string",
+            "example": "BX-1 no tendrá maquinista antes de 8 min. Sugerencia: despachar BX-4 de la 4.ª Cía, que sale en 3 min con dotación completa."
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "createdAt",
+          "vehicle",
+          "departureAt",
+          "expectedCount",
+          "minimumCrew",
+          "travelMinutes",
+          "minutesSooner",
+          "text"
+        ]
+      },
+      "CrewForecastVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "BX-1"
+          },
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "company": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewCompanyResponseDto"
+              }
+            ]
+          },
+          "station": {
+            "$ref": "#/components/schemas/CrewStationResponseDto"
+          },
+          "mode": {
+            "description": "In force now (the window of the guard applied)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewMode"
+              }
+            ]
+          },
+          "guardIncomplete": {
+            "type": "boolean",
+            "description": "GUARD: the guard does not complete the vehicle, so who comes also counts"
+          },
+          "dispatchedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The minute 0"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewForecastStatus"
+              }
+            ]
+          },
+          "delayReason": {
+            "nullable": true,
+            "description": "Only with DELAYED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewDelayReason"
+              }
+            ]
+          },
+          "statusText": {
+            "type": "string",
+            "example": "Sin maquinista hasta 8:30",
+            "description": "At the moment of the read"
+          },
+          "driverAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "crewAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the minimum crew gathers, the driver included"
+          },
+          "departureAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The latest of both; null: one is missing"
+          },
+          "departedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "minimumCrew": {
+            "type": "number",
+            "example": 4,
+            "description": "The driver included"
+          },
+          "minimumCrewSource": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MinimumCrewSource"
+              }
+            ]
+          },
+          "atStationCount": {
+            "type": "number",
+            "example": 1
+          },
+          "expectedCount": {
+            "type": "number",
+            "example": 4,
+            "description": "Who counts, there or coming with a time"
+          },
+          "missingCrew": {
+            "type": "number",
+            "example": 0
+          },
+          "people": {
+            "description": "The driver, who is there and who comes",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewForecastPersonResponseDto"
+            }
+          },
+          "suggestion": {
+            "nullable": true,
+            "description": "Only with dispatch-center:operate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewSuggestionResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleId",
+          "code",
+          "vehicleType",
+          "company",
+          "station",
+          "mode",
+          "guardIncomplete",
+          "dispatchedAt",
+          "status",
+          "delayReason",
+          "statusText",
+          "driverAt",
+          "crewAt",
+          "departureAt",
+          "departedAt",
+          "minimumCrew",
+          "minimumCrewSource",
+          "atStationCount",
+          "expectedCount",
+          "missingCrew",
+          "people",
+          "suggestion"
+        ]
+      },
+      "CrewForecastUnassignedResponseDto": {
+        "type": "object",
+        "properties": {
+          "unassigned": {
+            "description": "Coming to a station without a vehicle waiting",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewForecastPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "unassigned"
+        ]
+      },
+      "CrewForecastResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "serverTime": {
+            "format": "date-time",
+            "type": "string",
+            "description": "For the countdown of the client (out of the ETag)"
+          },
+          "waitMinutes": {
+            "type": "number",
+            "example": 6
+          },
+          "vehicles": {
+            "description": "In the order of their dispatch",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewForecastVehicleResponseDto"
+            }
+          },
+          "people": {
+            "$ref": "#/components/schemas/CrewForecastUnassignedResponseDto"
+          },
+          "sourcesText": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "incidentId",
+          "isDrill",
+          "serverTime",
+          "waitMinutes",
+          "vehicles",
+          "people",
+          "sourcesText"
+        ]
+      },
+      "CrewSuggestionDecision": {
+        "type": "string",
+        "enum": [
+          "DISPATCH",
+          "DISMISS"
+        ]
+      },
+      "CrewForecastDecisionRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of the client: the same id again changes nothing"
+          },
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewSuggestionDecision"
+              }
+            ]
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "DISPATCH: the id of the new dispatch, needed"
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ]
+      },
+      "CrewForecastDecisionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suggestionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewSuggestionDecision"
+              }
+            ]
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The dispatch of the replacement"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "forecast": {
+            "description": "Computed again after the decision",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewForecastResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "suggestionId",
+          "decision",
+          "dispatchId",
+          "decidedAt",
+          "forecast"
+        ]
+      },
+      "CrewGuardWindowResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "23:00"
+          },
+          "to": {
+            "type": "string",
+            "example": "07:00"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "CrewModeResponseDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewMode"
+              }
+            ]
+          },
+          "guardWindow": {
+            "nullable": true,
+            "description": "Outside it, by arrival. null: all day",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewGuardWindowResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "guardWindow"
+        ]
+      },
+      "CompanyCrewModeResponseDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewMode"
+              }
+            ]
+          },
+          "guardWindow": {
+            "nullable": true,
+            "description": "Outside it, by arrival. null: all day",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewGuardWindowResponseDto"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "guardWindow",
+          "companyId"
+        ]
+      },
+      "MinimumCrewByTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "minimumCrew": {
+            "type": "number",
+            "example": 5,
+            "description": "The driver included"
+          }
+        },
+        "required": [
+          "vehicleType",
+          "minimumCrew"
+        ]
+      },
+      "CrewForecastSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/CrewModeResponseDto"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyCrewModeResponseDto"
+            }
+          },
+          "minimumCrewByType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumCrewByTypeResponseDto"
+            }
+          },
+          "replacementWaitMinutes": {
+            "type": "number",
+            "example": 6
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "0: never saved (mixed, only the driver and 6 minutes)"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "America/Santiago",
+            "description": "The hour of the windows"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "J. Pérez"
+          }
+        },
+        "required": [
+          "default",
+          "companies",
+          "minimumCrewByType",
+          "replacementWaitMinutes",
+          "version",
+          "timeZone",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "CrewGuardWindowRequestDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "23:00",
+            "description": "HH:mm, included"
+          },
+          "to": {
+            "type": "string",
+            "example": "07:00",
+            "description": "HH:mm, not included; it may pass midnight"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "CrewModeRequestDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewMode"
+              }
+            ]
+          },
+          "guardWindow": {
+            "nullable": true,
+            "description": "Only with GUARD or MIXED: the mode applies inside it, in the hour of the fire department, and by arrival outside. null: all day",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewGuardWindowRequestDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "guardWindow"
+        ]
+      },
+      "CompanyCrewModeRequestDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewMode"
+              }
+            ]
+          },
+          "guardWindow": {
+            "nullable": true,
+            "description": "Only with GUARD or MIXED: the mode applies inside it, in the hour of the fire department, and by arrival outside. null: all day",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewGuardWindowRequestDto"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "guardWindow",
+          "companyId"
+        ]
+      },
+      "MinimumCrewByTypeRequestDto": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              }
+            ]
+          },
+          "minimumCrew": {
+            "type": "number",
+            "example": 5,
+            "description": "The driver included, 1 to 20"
+          }
+        },
+        "required": [
+          "vehicleType",
+          "minimumCrew"
+        ]
+      },
+      "CrewForecastSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "description": "Of the companies out of the list",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewModeRequestDto"
+              }
+            ]
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyCrewModeRequestDto"
+            }
+          },
+          "minimumCrewByType": {
+            "description": "The minimumCrew of a vehicle (PATCH /vehicles/{id}) wins over its type",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumCrewByTypeRequestDto"
+            }
+          },
+          "replacementWaitMinutes": {
+            "type": "number",
+            "example": 6,
+            "description": "Since the dispatch of the vehicle, 2 to 30: a later departure suggests a replacement"
+          },
+          "version": {
+            "type": "number",
+            "example": 0,
+            "description": "The version read"
+          }
+        },
+        "required": [
+          "default",
+          "companies",
+          "minimumCrewByType",
+          "replacementWaitMinutes",
+          "version"
         ]
       },
       "SearchDroneRequestDto": {

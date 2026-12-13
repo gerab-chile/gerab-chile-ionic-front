@@ -66,6 +66,8 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Modo forestal', icon: 'flame', route: '/admin/wildfire', permission: [PERMISSIONS.TENANT_SETTINGS.MANAGE, PERMISSIONS.HYDRANTS.MANAGE] },
     // La ubicación de los voluntarios en emergencias y las pruebas de terreno (contrato 57).
     { label: 'Ubicación de los voluntarios', icon: 'locate-fixed', route: '/admin/responder-tracking', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    // Cómo despacha cada compañía y la dotación mínima para salir (contrato 66).
+    { label: 'Despacho y dotación', icon: 'users', route: '/admin/crew-forecast', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Primer respondedor cercano con DEA (contrato 60).
     { label: 'Primeros respondedores', icon: 'heart-pulse', route: '/admin/first-responder', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Convenios con otros cuerpos y equivalencias de claves (contrato 61).

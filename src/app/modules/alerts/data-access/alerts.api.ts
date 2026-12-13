@@ -61,7 +61,8 @@ export class FirefighterAlertApi {
    * y con la hora del toque (`arrivedAt`). La ubicación nunca bloquea.
    */
   stationArrival(alertId: string, body: { id: string; arrivedAt: string; location: StationArrivalPointRequestDto | null }): Observable<Readonly<StationArrivalResponseDto>> {
-    return this.#api.invoke(createMyAlertStationArrival, { alertId, body });
+    // Contrato 66: la llegada cierra la sesión «Voy al cuartel»; se vuelve a preguntar para dejar de enviar.
+    return this.#api.invoke(createMyAlertStationArrival, { alertId, body }).pipe(tap(() => void this.#tracking.refresh()));
   }
 
   availability(): Observable<Availability> {

@@ -36,6 +36,8 @@
       }
       <!-- T-058 · contrato 36: franja roja, «Bombero en peligro» y seguimiento del MAYDAY. -->
       <app-officer-mayday [incidentId]="incidentId()" />
+      <!-- T-149 · contrato 66: quién viene a cada carro y su salida prevista (sin el reemplazo, que es de la central). -->
+      <app-incident-crew-forecast [incidentId]="incidentId()" [editable]="false" />
       <!-- T-069 · contrato 60: primeros respondedores (quién va, a qué distancia y con DEA). -->
       <app-incident-first-responders [incidentId]="incidentId()" [editable]="!$closed() && !$operationallyClosed()" />
       <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros. -->

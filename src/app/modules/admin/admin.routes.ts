@@ -110,6 +110,13 @@ const routes: Routes = [
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
   {
+    // Cómo despacha cada compañía, la dotación mínima por tipo y la espera del reemplazo (contrato 66).
+    path: 'crew-forecast',
+    loadComponent: () => import('./pages/crew-forecast/crew-forecast-admin.component').then((m) => m.CrewForecastAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+  },
+  {
     // Primer respondedor cercano con DEA (contrato 60).
     path: 'first-responder',
     loadComponent: () => import('./pages/first-responder/first-responder-admin.component').then((m) => m.FirstResponderAdminComponent),

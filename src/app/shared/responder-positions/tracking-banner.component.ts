@@ -9,7 +9,8 @@ import { ResponderTrackingService } from './responder-tracking.service';
 /**
  * «Compartiendo tu ubicación con el mando · N° 245» (contrato 57): se ve mientras hay una sesión de ubicación, con
  * «Pausar 15 min» (el mando lo ve «en pausa») o «Seguir compartiendo». Sin el permiso «Siempre» lo dice y lleva a los
- * ajustes del teléfono. Sin sesión no se muestra.
+ * ajustes del teléfono. Sin sesión no se muestra. Con «Voy al cuartel» (contrato 66) dice que la central ve solo la
+ * hora de llegada.
  *
  * Contrato 58: el botón «SOS» (mantener 3 s) cuando el cuerpo lo tiene encendido, «Saliste del Sector A» y el aviso de
  * un MAYDAY sobre él (la ubicación va cada 5 s y no se puede pausar).
@@ -62,6 +63,8 @@ export class TrackingBannerComponent {
     const session = this.tracking.$session();
     if (!session) return '';
     if (session.reason === 'TEST') return 'Prueba de ubicación en curso';
+    // Contrato 66: solo para la hora de llegada al cuartel; nadie la ve en un mapa.
+    if (session.reason === 'GOING_TO_STATION') return this.tracking.$paused() ? 'Ubicación en pausa' : 'Compartiendo tu ubicación hasta llegar al cuartel';
     const incident = session.incidentNumber ? `${session.isDrill ? 'S-' : 'N° '}${session.incidentNumber}` : 'la emergencia';
     return this.tracking.$paused() ? `Ubicación en pausa · ${incident}` : `Compartiendo tu ubicación con el mando · ${incident}`;
   });
@@ -72,6 +75,7 @@ export class TrackingBannerComponent {
     if (this.tracking.$paused()) return `Vuelve sola a las ${clockText(session.pausedUntil)}. El mando te ve «en pausa».`;
     const pending = this.tracking.$pending();
     const web = !Capacitor.isNativePlatform() ? ' Con la app cerrada no se registra.' : '';
+    if (session.reason === 'GOING_TO_STATION') return `La central ve solo tu hora de llegada. Como máximo hasta las ${clockText(session.until)}.${web}`;
     return `${session.reason === 'TEST' ? 'Hasta' : 'Como máximo hasta'} las ${clockText(session.until)}.${pending > 1 ? ` ${pending} posiciones esperan señal.` : ''}${web}`;
   });
 

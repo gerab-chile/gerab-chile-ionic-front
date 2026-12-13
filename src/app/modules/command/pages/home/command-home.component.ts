@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { OfficerMaydayComponent } from 'src/app/modules/officer/ui/officer-mayday.component';
+import { IncidentCrewForecastComponent } from 'src/app/shared/crew-forecast';
 import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
 import { commandModeLabel, commanderTitle } from 'src/app/shared/command';
 import { applyPending, BOARD_WARNING_LABELS, BoardEventInput, boardPeople, CommandBoardComponent, CommandBoardStore, PendingBoardEvent, taskText, BoardView } from 'src/app/shared/command-board';
@@ -82,6 +83,7 @@ const INACTIVE_MS = 30 * 60_000;
     IconComponent,
     NoticeComponent,
     OfficerMaydayComponent,
+    IncidentCrewForecastComponent,
     IncidentFirstRespondersComponent,
     PersonnelBoardComponent,
     PersonnelSummaryComponent,
@@ -135,6 +137,8 @@ const INACTIVE_MS = 30 * 60_000;
       </app-unit-header>
 
       <app-officer-mayday [incidentId]="incidentId()" [alerts]="true" [canLocate]="false" />
+      <!-- Contrato 66: quién viene a cada carro y su salida prevista. -->
+      <app-incident-crew-forecast [incidentId]="incidentId()" [editable]="false" />
       <!-- Contrato 60: primeros respondedores. -->
       <app-incident-first-responders [incidentId]="incidentId()" [editable]="$open()" />
       <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros. -->

@@ -33,6 +33,7 @@ import { OfficerNote, OfficerNoteSheetComponent } from '../../ui/officer-note-sh
 import { OfficerTasksComponent } from '../../ui/officer-tasks.component';
 import { OfficerTypeSheetComponent, TypeChoice } from '../../ui/officer-type-sheet.component';
 import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
+import { IncidentCrewForecastComponent } from 'src/app/shared/crew-forecast';
 import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
 import { CommandBoardStore } from 'src/app/shared/command-board';
 import { PersonnelStore } from 'src/app/shared/personnel';
@@ -70,6 +71,7 @@ const REJECTION_TEXT: Record<string, string> = {
     NoticeComponent,
     OfficerIncidentHeaderComponent,
     OfficerMaydayComponent,
+    IncidentCrewForecastComponent,
     IncidentFirstRespondersComponent,
     OfficerNoteSheetComponent,
     OfficerTasksComponent,
