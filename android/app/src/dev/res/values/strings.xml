@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Variante dev (Anexo A): reemplaza los textos de src/main al compilar GERAB DEV (cl.gerab.app.dev). -->
+<resources>
+    <string name="app_name">GERAB DEV</string>
+    <string name="title_activity_main">GERAB DEV</string>
+    <string name="package_name">cl.gerab.app.dev</string>
+    <!-- Un esquema propio: los enlaces de producción no abren la app de prueba. -->
+    <string name="custom_url_scheme">cl.gerab.app.dev</string>
+</resources>
