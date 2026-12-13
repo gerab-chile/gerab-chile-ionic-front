@@ -70,7 +70,7 @@ type Phase = Readonly<{
           </article>
           }
         </div>
-        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 9 de diciembre de 2026.</p>
+        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 13 de diciembre de 2026.</p>
       </div>
     </section>
   `,
@@ -96,8 +96,8 @@ export class Roadmap {
       tag: 'FASE 1',
       title: 'Núcleo operativo',
       text: 'De la recepción del llamado al parte firmado, más la búsqueda de personas.',
-      done: 43,
-      total: 49,
+      done: 44,
+      total: 50,
       pct: 88,
       items: [
         ['Central en tiempo real', true],
@@ -111,28 +111,34 @@ export class Roadmap {
       tag: 'FASE 2',
       title: 'Diferenciadores',
       text: 'Seguridad del bombero, mapa táctico, central inteligente y red entre cuerpos.',
-      done: 24,
-      total: 29,
-      pct: 83,
+      done: 25,
+      total: 47,
+      pct: 53,
       items: [
         ['Control de personal y ERA', true],
         ['MAYDAY', true],
         ['Modo forestal', true],
         ['Ubicación y SOS del voluntario', true],
         ['Primer respondedor con DEA', true],
+        ['Apoyo entre cuerpos', true],
         ['Bitácora desde la radio con IA', false],
+        ['HazMat con guía GRE compartida', false],
+        ['Dotación prevista y víctimas múltiples', false],
       ],
     },
     {
       tag: 'FASE 3',
       title: 'Administración e inteligencia',
       text: 'Directorio, informes para el municipio, predicción y equipos conectados al cuartel.',
-      done: 9,
-      total: 22,
-      pct: 41,
+      done: 12,
+      total: 23,
+      pct: 52,
       items: [
         ['Citaciones y actas', true],
-        ['Informe municipal', false],
+        ['Búsqueda conjunta y vista para la familia', true],
+        ['Dónde buscar y drones', true],
+        ['Informe municipal con horas valorizadas', false],
+        ['Mapa de riesgo para prevención', false],
         ['Focos de calor', true],
         ['Cuartel conectado', false],
       ],

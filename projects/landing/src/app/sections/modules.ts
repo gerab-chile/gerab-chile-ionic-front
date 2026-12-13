@@ -93,9 +93,9 @@ export class Modules {
     { value: 20, unit: 's', text: 'para el SMS de respaldo si el voluntario no confirma la alarma.' },
     { value: 150, unit: 'm', text: 'radio para avisar de un llamado duplicado en la última hora.' },
     {
-      value: 16,
+      value: 17,
       unit: 'módulos',
-      text: 'de la configuración del cuerpo al parte, los incendios forestales y la tesorería.',
+      text: 'de la configuración del cuerpo al parte, los incendios forestales, el apoyo entre cuerpos y la tesorería.',
     },
   ];
   /** Íconos de trazo (Lucide), como trazados SVG. */
@@ -124,7 +124,7 @@ export class Modules {
       code: 'M4',
       name: 'Voluntarios',
       title: 'Alarma y disponibilidad',
-      text: 'Alarma nativa, respuesta en un toque y reporte 0-9 / 0-8 con motivo.',
+      text: 'Alarma nativa, respuesta en un toque, reporte 0-9 / 0-8 con motivo y llegada al cuartel con un toque.',
       icon: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.9 1.9 0 0 0 3.4 0'],
     },
     {
@@ -167,19 +167,10 @@ export class Modules {
     {
       code: 'M10',
       name: 'Búsqueda',
-      title: 'Búsqueda de personas',
-      text: 'Reportes de un toque, indicios con foto y GPS, cobertura por sector con mapa de calor y desmovilización segura de los equipos.',
-      icon: ['M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0', 'm21 21-4.3-4.3'],
-    },
-    {
-      code: 'M3 · M7',
-      name: 'Forestal',
       wide: true,
-      title: 'Incendios forestales',
-      text: 'Modo forestal con perímetro y evacuación, prealerta por la regla 30-30-30 y focos satelitales cerca de la interfaz, y después del incendio el catastro de daños, la salud de la dotación y el informe con costos.',
-      icon: [
-        'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z',
-      ],
+      title: 'Búsqueda de personas',
+      text: 'Reportes de un toque, indicios con foto y GPS, cobertura por sector con mapa de calor, sugerencia de dónde buscar según el perfil y el terreno, drones con su material revisado por sector y una vista para la familia.',
+      icon: ['M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0', 'm21 21-4.3-4.3'],
     },
     {
       code: 'M4 · M7',
@@ -189,6 +180,16 @@ export class Modules {
       icon: [
         'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
         'M12 8v4M12 16h.01',
+      ],
+    },
+    {
+      code: 'M3 · M7',
+      name: 'Forestal',
+      wide: true,
+      title: 'Incendios forestales',
+      text: 'Modo forestal con perímetro y evacuación, prealerta por la regla 30-30-30 y focos satelitales cerca de la interfaz, y después del incendio el catastro de daños, la salud de la dotación y el informe con costos.',
+      icon: [
+        'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z',
       ],
     },
     {
@@ -210,6 +211,20 @@ export class Modules {
         'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
         'M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
         'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+      ],
+    },
+    {
+      code: 'M3 · M10',
+      name: 'Red entre cuerpos',
+      wide: true,
+      title: 'Apoyo entre cuerpos',
+      text: 'Pide apoyo a otro cuerpo desde la central, con sus claves traducidas a las tuyas, y busquen juntos: sus equipos reciben el sector, sus indicios llegan a tu tablero y cada cuerpo ve solo lo de esa emergencia.',
+      icon: [
+        'm11 17 2 2a1 1 0 1 0 3-3',
+        'm14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4',
+        'm21 3 1 11h-2',
+        'M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3',
+        'M3 4h8',
       ],
     },
   ];
