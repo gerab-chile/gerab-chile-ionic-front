@@ -131,6 +131,10 @@ export type { FindTenantSearchCoverageSettings$Params as FindTenantSearchCoverag
 export { findTenantSearchCoverageSettings as findTenantSearchCoverageSettings } from './fn/tenant-settings/find-tenant-search-coverage-settings';
 export type { UpdateTenantSearchCoverageSettings$Params as UpdateTenantSearchCoverageSettings$Params } from './fn/tenant-settings/update-tenant-search-coverage-settings';
 export { updateTenantSearchCoverageSettings as updateTenantSearchCoverageSettings } from './fn/tenant-settings/update-tenant-search-coverage-settings';
+export type { FindTenantCrewForecastSettings$Params as FindTenantCrewForecastSettings$Params } from './fn/tenant-settings/find-tenant-crew-forecast-settings';
+export { findTenantCrewForecastSettings as findTenantCrewForecastSettings } from './fn/tenant-settings/find-tenant-crew-forecast-settings';
+export type { UpdateTenantCrewForecastSettings$Params as UpdateTenantCrewForecastSettings$Params } from './fn/tenant-settings/update-tenant-crew-forecast-settings';
+export { updateTenantCrewForecastSettings as updateTenantCrewForecastSettings } from './fn/tenant-settings/update-tenant-crew-forecast-settings';
 export type { FindIncidentCommandBoard$Params as FindIncidentCommandBoard$Params } from './fn/command-board/find-incident-command-board';
 export { findIncidentCommandBoard as findIncidentCommandBoard } from './fn/command-board/find-incident-command-board';
 export type { CreateIncidentCommandRequestStatusChange$Params as CreateIncidentCommandRequestStatusChange$Params } from './fn/command-board/create-incident-command-request-status-change';
@@ -197,6 +201,10 @@ export type { DeleteCommandTabletSession$Params as DeleteCommandTabletSession$Pa
 export { deleteCommandTabletSession as deleteCommandTabletSession } from './fn/command-tablet-device/delete-command-tablet-session';
 export type { CreateDispatchStatusChange$Params as CreateDispatchStatusChange$Params } from './fn/dispatches/create-dispatch-status-change';
 export { createDispatchStatusChange as createDispatchStatusChange } from './fn/dispatches/create-dispatch-status-change';
+export type { FindIncidentCrewForecast$Params as FindIncidentCrewForecast$Params } from './fn/dispatches/find-incident-crew-forecast';
+export { findIncidentCrewForecast as findIncidentCrewForecast } from './fn/dispatches/find-incident-crew-forecast';
+export type { CreateIncidentCrewForecastDecision$Params as CreateIncidentCrewForecastDecision$Params } from './fn/dispatches/create-incident-crew-forecast-decision';
+export { createIncidentCrewForecastDecision as createIncidentCrewForecastDecision } from './fn/dispatches/create-incident-crew-forecast-decision';
 export type { FindIncidentAttendance$Params as FindIncidentAttendance$Params } from './fn/dispatches/find-incident-attendance';
 export { findIncidentAttendance as findIncidentAttendance } from './fn/dispatches/find-incident-attendance';
 export type { CreateIncidentAttendance$Params as CreateIncidentAttendance$Params } from './fn/dispatches/create-incident-attendance';

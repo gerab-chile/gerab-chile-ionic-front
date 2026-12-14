@@ -101,6 +101,8 @@
         (send)="sendMayday($event)" />
       <!-- Contrato 58: inmovilidad sin respuesta, fuera del sector y SOS. -->
       <app-responder-alerts canLocate [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" (locate)="locateResponder($event)" />
+      <!-- T-149 · contrato 66: quién viene a cada carro, su salida prevista y el reemplazo sugerido. -->
+      <app-incident-crew-forecast [incidentId]="incident.id" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
       <!-- Contrato 60: quién va como primer respondedor, «Avisar», «Avisar a más» y «Cancelar». -->
       <app-incident-first-responders [incidentId]="incident.id" [editable]="incident.status !== 'CLOSED' && incident.status !== 'OPERATIONALLY_CLOSED'" />
       <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros; o, si es de apoyo, la emergencia del otro cuerpo. -->
