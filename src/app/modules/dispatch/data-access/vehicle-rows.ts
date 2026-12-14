@@ -88,8 +88,13 @@ export function toVehicleRows(suggested: readonly SuggestedVehicle[], fleet: rea
 
 function crew(vehicle: SuggestedVehicle): VehicleRow['crew'] {
   switch (vehicle.crewStatus) {
-    case 'READY':
-      return { label: vehicle.driversAtStation > 1 ? `${vehicle.driversAtStation} maquinistas en el cuartel` : 'Maquinista en el cuartel', tone: 'success' };
+    case 'READY': {
+      const drivers = vehicle.driversAtStation > 1 ? `${vehicle.driversAtStation} maquinistas en el cuartel` : 'Maquinista en el cuartel';
+      // Contrato 66: con quienes ya están (cuartel y guardia), si junta su dotación mínima.
+      if (vehicle.minimumCrew <= 1 || vehicle.departureMinutes === 0) return { label: vehicle.minimumCrew > 1 ? `Sale de inmediato · ${vehicle.expectedCrew} de ${vehicle.minimumCrew}` : drivers, tone: 'success' };
+      if (vehicle.departureMinutes !== null) return { label: `Sale en ${vehicle.departureMinutes} min · ${vehicle.expectedCrew} de ${vehicle.minimumCrew}`, tone: 'success' };
+      return { label: `${drivers} · ${vehicle.missingCrew === 1 ? 'falta 1' : `faltan ${vehicle.missingCrew}`} de ${vehicle.minimumCrew}`, tone: 'warning' };
+    }
     case 'DELAYED':
       return { label: 'Maquinista 0-9 fuera', tone: 'warning' };
     case 'NO_DRIVER':

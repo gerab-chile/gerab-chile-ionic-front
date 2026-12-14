@@ -83,7 +83,7 @@ const STATUS_TONES: Record<ResponderPositionStatus, MapAreaTone> = {
   WAITING: 'inactive',
   ENDED: 'inactive',
 };
-export const REASON_LABELS: Record<TrackingReason, string> = { GOING_TO_SCENE: 'Va al lugar', ON_SCENE: 'En el lugar', CHECK_IN: 'Marcó entrada', TEST: 'Prueba', FIRST_RESPONDER: 'Primer respondedor' };
+export const REASON_LABELS: Record<TrackingReason, string> = { GOING_TO_SCENE: 'Va al lugar', ON_SCENE: 'En el lugar', CHECK_IN: 'Marcó entrada', TEST: 'Prueba', FIRST_RESPONDER: 'Primer respondedor', GOING_TO_STATION: 'Va al cuartel' };
 export const PERMISSION_LABELS: Record<LocationPermission, string> = { ALWAYS: 'Siempre', WHEN_IN_USE: 'Solo con la app abierta', DENIED: 'Sin permiso' };
 
 const LOCALE = 'es-CL';

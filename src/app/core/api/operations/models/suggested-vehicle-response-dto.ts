@@ -16,6 +16,11 @@ export interface SuggestedVehicleResponseDto {
   crewStatus: VehicleReadiness;
 
   /**
+   * Contract 66: minutes until it can leave with who is already at the station and the guard (0: at once). null: without a driver or its minimum crew yet
+   */
+  departureMinutes: number | null;
+
+  /**
    * From its station, in a straight line
    */
   distanceMeters: number | null;
@@ -29,6 +34,21 @@ export interface SuggestedVehicleResponseDto {
    * Contract 30: minutes from its station (route of HERE), only for the 5 available nearest in a straight line; they are sorted by it. null: the others, without a route provider, or HERE did not answer in 800 ms (then all by straight line)
    */
   etaMinutes: number | null;
+
+  /**
+   * Contract 66: who is there for this vehicle (each person in one)
+   */
+  expectedCrew: number;
+
+  /**
+   * Contract 66: the driver included (of the vehicle, of its type or 1)
+   */
+  minimumCrew: number;
+
+  /**
+   * Contract 66: how many are missing for the minimum crew
+   */
+  missingCrew: number;
 
   /**
    * Valid qualifications of active firefighters

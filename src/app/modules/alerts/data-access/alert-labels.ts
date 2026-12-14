@@ -42,12 +42,27 @@ export const AVAILABILITY_REASON_LABELS: Record<AvailabilityReason, string> = {
   OTHER: 'Otro',
 };
 
-/** Distancia en línea recta, «1,8 km» o «650 m». */
-export function distanceText(from: GeoPoint, to: GeoPoint): string {
+/** Metros en línea recta (haversine). */
+export function distanceMeters(from: GeoPoint, to: GeoPoint): number {
   const rad = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(rad(to.lat - from.lat) / 2) ** 2 + Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(rad(to.lng - from.lng) / 2) ** 2;
-  const meters = 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+/** Distancia en línea recta, «1,8 km» o «650 m». */
+export function distanceText(from: GeoPoint, to: GeoPoint): string {
+  const meters = distanceMeters(from, to);
   return meters < 1000 ? `${Math.round(meters / 10) * 10} m` : `${(meters / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km`;
+}
+
+/**
+ * Minutos estimados de llegada (contrato 08, `etaMinutes`: «lo calcula el teléfono con su GPS»). La misma regla que usa
+ * el backend con la ubicación en camino (contrato 66): línea recta × 1,3 por las calles, a 30 km/h, más 1 minuto para
+ * estacionar y entrar. De 1 a 600, como acepta el backend.
+ */
+export function etaMinutes(from: GeoPoint, to: GeoPoint): number {
+  const meters = distanceMeters(from, to) * 1.3;
+  return Math.min(600, Math.max(1, Math.ceil(meters / 500 + 1)));
 }
 
 /** «0:32» o «12:05» desde un momento. */
