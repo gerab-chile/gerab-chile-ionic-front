@@ -156,13 +156,20 @@ export class EnRouteComponent {
       { label: 'Alarma', detail: this.time(alert.sentAt), state: 'done' },
       { label: this.$toScene() ? 'Voy directo' : 'Voy en camino', detail: going ? this.time(alert.myResponse!.respondedAt) : '—', state: going ? 'done' : 'now' },
       this.$toScene()
-        ? { label: 'Llegada al lugar', detail: '—', state: going ? 'now' : 'todo' }
+        ? { label: 'Llegada al lugar', detail: this.#etaText(), state: going ? 'now' : 'todo' }
         : this.$arrivedAt()
           ? { label: 'Llegada al cuartel', detail: this.time(this.$arrivedAt()!), state: 'done' }
-          : { label: 'Llegada al cuartel', detail: '—', state: going ? 'now' : 'todo' },
+          : { label: 'Llegada al cuartel', detail: this.#etaText(), state: going ? 'now' : 'todo' },
       { label: this.$toScene() ? 'En el lugar' : 'Salida en carro', detail: '—', state: this.$arrivedAt() ? 'now' : 'todo' },
     ];
   });
+
+  /** Contrato 08 · 66: «≈ 03:18», la llegada que calculó el teléfono al responder (la que ve la central); sin ella, «—». */
+  #etaText(): string {
+    const mine = this.$alert()?.myResponse;
+    if (!mine || mine.etaMinutes === null || mine.response === 'NOT_AVAILABLE') return '—';
+    return `≈ ${this.time(new Date(new Date(mine.respondedAt).getTime() + mine.etaMinutes * 60_000).toISOString())}`;
+  }
 
   readonly $goingCount = computed(() => {
     const counts = this.$alert()?.companyResponders ?? null;

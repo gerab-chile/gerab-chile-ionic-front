@@ -6,7 +6,7 @@ import { AlarmToneService, DEFAULT_TONES } from 'src/app/core/services/alarm-ton
 import { readApiError } from 'src/app/core/utils';
 import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent, ToastService, TplFullscreenAlertComponent } from 'src/ui';
 import { missingPersonName, missingPersonSummary } from 'src/app/shared/missing-persons';
-import { AlertResponse, alertView, dispatchText, distanceText, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
+import { AlertResponse, alertView, dispatchText, distanceText, etaMinutes, factsText, FirefighterAlertApi, GeoPoint, RESPONSE_LABELS, sinceText } from '../../data-access';
 
 /**
  * Alarma a pantalla completa (T-040 · docs/diseno/pantallas/celular/*-02-alarma-voy-en-camino.jpg · contrato 08).
@@ -47,17 +47,17 @@ export class AlarmComponent {
   readonly $since = computed(() => (this.alert.hasValue() ? sinceText(this.alert.value().sentAt, this.$now()) : ''));
   readonly $dispatch = computed(() => (this.alert.hasValue() ? dispatchText(this.alert.value()) : ''));
   readonly $facts = computed(() => factsText(this.$view()?.facts ?? []));
-  /** «a 1,8 km» de mi cuartel; sin GPS no se muestra la distancia. */
+  /** «a 1,8 km · unos 6 min» de mi cuartel; sin GPS no se muestra la distancia. */
   readonly $stationDistance = computed(() => {
     const station = this.alert.hasValue() ? this.alert.value().station : null;
     const here = this.$position();
-    return station?.location && here ? `a ${distanceText(here, station.location)}` : null;
+    return station?.location && here ? `a ${distanceText(here, station.location)} · unos ${etaMinutes(here, station.location)} min` : null;
   });
 
   #confirmed = false;
   #preChimed = false;
-  // Un id por respuesta: si la red falla y se reintenta, el backend no duplica.
-  #ids = new Map<AlertResponse, string>();
+  // Un id por respuesta, con sus minutos: si la red falla y se reintenta, va lo mismo y el backend no duplica.
+  #ids = new Map<AlertResponse, Readonly<{ id: string; eta: number | null }>>();
 
   constructor() {
     const clock = setInterval(() => this.$now.set(new Date()), 1000);
@@ -96,15 +96,15 @@ export class AlarmComponent {
 
   respond(response: AlertResponse) {
     if (this.$sending()) return;
-    let id = this.#ids.get(response);
-    if (!id) {
-      id = crypto.randomUUID();
-      this.#ids.set(response, id);
+    let sent = this.#ids.get(response);
+    if (!sent) {
+      sent = { id: crypto.randomUUID(), eta: this.#eta(response) };
+      this.#ids.set(response, sent);
     }
     this.$sending.set(response);
     this.tones.stop();
     this.#api
-      .respond(this.alertId(), id, response)
+      .respond(this.alertId(), sent.id, response, sent.eta)
       .pipe(finalize(() => this.$sending.set(null)))
       .subscribe({
         next: () => {
@@ -123,6 +123,18 @@ export class AlarmComponent {
           else this.#toast.show('No se pudo enviar tu respuesta. Vuelve a intentarlo.', 'error');
         },
       });
+  }
+
+  /**
+   * Contrato 08 · 66: los minutos hasta el cuartel (o hasta el lugar, si voy directo) con la ubicación que ya tiene la
+   * pantalla. Sin GPS van sin minutos: nunca se espera al GPS para responder. Solo viajan los minutos, no la ubicación.
+   */
+  #eta(response: AlertResponse): number | null {
+    const here = this.$position();
+    const alert = this.$alert();
+    if (!here || !alert) return null;
+    const target = response === 'GOING_TO_STATION' ? alert.station?.location : response === 'GOING_TO_SCENE' ? alertView(alert).location : null;
+    return target ? etaMinutes(here, target) : null;
   }
 
   close() {

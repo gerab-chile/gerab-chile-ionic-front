@@ -50,10 +50,14 @@ export class FirefighterAlertApi {
     });
   }
 
-  /** 201, o 200 si se repite el mismo id. Cambiar de opinión es otro id. */
-  respond(alertId: string, id: string, response: AlertResponse): Observable<AlertAnswer> {
+  /**
+   * 201, o 200 si se repite el mismo id. Cambiar de opinión es otro id. `etaMinutes` (contrato 08) es opcional: con él
+   * la central sabe cuándo llega aunque el cuerpo no comparta la ubicación (dotación prevista, contrato 66).
+   */
+  respond(alertId: string, id: string, response: AlertResponse, etaMinutes: number | null = null): Observable<AlertAnswer> {
     // Contrato 57: «Voy al lugar» abre la sesión de ubicación y otra respuesta la cierra; se vuelve a preguntar.
-    return this.#api.invoke(createMyAlertResponse, { alertId, body: { id, response, respondedAt: new Date().toISOString() } }).pipe(tap(() => void this.#tracking.refresh()));
+    const body = { id, response, respondedAt: new Date().toISOString(), ...(etaMinutes !== null ? { etaMinutes } : {}) };
+    return this.#api.invoke(createMyAlertResponse, { alertId, body }).pipe(tap(() => void this.#tracking.refresh()));
   }
 
   /**
