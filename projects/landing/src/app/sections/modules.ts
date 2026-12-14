@@ -105,7 +105,7 @@ export class Modules {
       name: 'Central de alarmas',
       wide: true,
       title: 'Varias emergencias a la vista',
-      text: 'Mapa con carros y grifos, bitácora en tiempo real, avisos a Carabineros y SAMU (1-x), contingencia con llamado general y un enlace seguro para las instituciones, en una pantalla pensada para la noche.',
+      text: 'Mapa con carros y grifos, bitácora en tiempo real, quién viene a cada carro y cuándo puede salir, con reemplazo sugerido si se demora, avisos a Carabineros y SAMU (1-x), contingencia con llamado general y un enlace seguro para las instituciones, en una pantalla pensada para la noche.',
       icon: [
         'M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
         'M8 21h8M12 17v4M6 13l3-3 3 2 5-5',
@@ -124,7 +124,7 @@ export class Modules {
       code: 'M4',
       name: 'Voluntarios',
       title: 'Alarma y disponibilidad',
-      text: 'Alarma nativa, respuesta en un toque, reporte 0-9 / 0-8 con motivo y llegada al cuartel con un toque.',
+      text: 'Alarma nativa, respuesta en un toque con su hora estimada de llegada, reporte 0-9 / 0-8 con motivo y llegada al cuartel con un toque.',
       icon: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.9 1.9 0 0 0 3.4 0'],
     },
     {
