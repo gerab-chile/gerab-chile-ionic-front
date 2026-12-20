@@ -100,10 +100,10 @@
             <app-icon name="download" [size]="18" />
             Descargar plantilla
           </button>
-          <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+          <input #fileInput type="file" class="sr-only" [accept]="sheetAccept" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
           <button app-button type="button" (click)="fileInput.click()">
             <app-icon name="upload" [size]="18" />
-            Elegir archivo CSV
+            Elegir planilla
           </button>
         </div>
         @if ($import(); as state) {

@@ -152,7 +152,7 @@ export class Modules {
       code: 'M1',
       name: 'Configuración',
       title: 'Tu cuerpo, tus reglas',
-      text: 'Compañías, cuarteles compartidos, carros, voluntarios, habilitaciones, claves y grifos.',
+      text: 'Operando en un día: voluntarios y carros desde tu Excel, claves por región, tablets vinculadas con un solo código y una alarma de prueba a todo el cuerpo. Compañías, cuarteles compartidos, habilitaciones y grifos.',
       icon: ['M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'],
     },
     {

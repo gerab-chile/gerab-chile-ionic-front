@@ -18,6 +18,7 @@ import {
   IconComponent,
   ImportReviewComponent,
   ImportReviewError,
+  ImportReviewFix,
   ImportReviewWarning,
   InputComponent,
   NoticeComponent,
@@ -45,7 +46,12 @@ import {
   MembershipType,
   nextSetupStep,
   previousSetupStep,
-  readSheet,
+  normalizeCompany,
+  normalizePhone,
+  normalizeRut,
+  readSheetFile,
+  repeatedRows,
+  SHEET_ACCEPT,
   SetupAccess,
   SetupProgressService,
   setupErrorMessage,
@@ -54,7 +60,7 @@ import {
   TenantStructureService,
   VehiclesService,
 } from '../../data-access';
-import { StepHeaderComponent } from '../../ui';
+import { StepHeaderComponent, StepAssigneeComponent } from '../../ui';
 
 const PER_PAGE = 10;
 const FIREFIGHTER_COLUMNS = {
@@ -63,6 +69,8 @@ const FIREFIGHTER_COLUMNS = {
   fatherLastName: ['apellido paterno', 'paterno'],
   motherLastName: ['apellido materno', 'materno'],
   phone: ['telefono', 'celular'],
+  // Contrato 67: opcional, para mandar el enlace de acceso por correo.
+  email: ['correo', 'email', 'correo electronico', 'e-mail'],
   company: ['compania', 'compañia'],
   membershipType: ['calidad'],
   licenseClass: ['clase de licencia', 'licencia'],
@@ -77,11 +85,15 @@ type FirefighterSpecialtyDraft = Readonly<{ specialtyId: string; name: string; v
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Paso 4 · Voluntarios y habilitaciones de maquinista por carro (contrato 02, etapa C). */
+/** Columnas que se pueden corregir en la revisión, sin volver a subir la planilla. */
+const FIXABLE_FIELDS: ReadonlySet<string> = new Set(['rut', 'name', 'fatherLastName', 'motherLastName', 'phone', 'email', 'company', 'membershipType', 'licenseClass', 'licenseExpiresOn', 'joinedOn', 'registryNumber']);
+
 @Component({
   selector: 'app-firefighters-step',
   templateUrl: './firefighters-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StepAssigneeComponent,
     ReactiveFormsModule,
     RouterLink,
     TplSetupWizardComponent,
@@ -105,6 +117,7 @@ const today = () => new Date().toISOString().slice(0, 10);
   ],
 })
 export class FirefightersStepComponent {
+  readonly sheetAccept = SHEET_ACCEPT;
   readonly #firefighters = inject(FirefightersService);
   readonly #structure = inject(TenantStructureService);
   readonly #vehicles = inject(VehiclesService);
@@ -124,7 +137,8 @@ export class FirefightersStepComponent {
   readonly canManageAny = this.access.canManageAnyFirefighter();
   readonly backLink = setupStepLink(previousSetupStep('firefighters')!);
   readonly $steps = computed(() => this.#progress.steps('firefighters'));
-  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+  readonly $substeps = computed(() => this.#progress.substeps('firefighters'));
+  readonly $subtitle = this.#progress.$subtitle;
 
   // Filtros y página
   readonly $page = signal(1);
@@ -369,9 +383,25 @@ export class FirefightersStepComponent {
       const value = (state?.rows.find((r) => r.row === row) as Record<string, unknown> | undefined)?.[field];
       return typeof value === 'string' ? value : undefined;
     };
-    return (state?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: importErrorMessage(e, cell(e.row, e.field)) }));
+    const name = (row: number) => {
+      const r = state?.rows.find((item) => item.row === row);
+      return r ? [r.name, r.fatherLastName].filter(Boolean).join(' ') : undefined;
+    };
+    return (state?.report?.errors ?? []).map((e) => ({
+      row: e.row,
+      field: fieldLabel(e.field),
+      message: importErrorMessage(e, cell(e.row, e.field)),
+      name: name(e.row),
+      fieldKey: FIXABLE_FIELDS.has(e.field) ? e.field : undefined,
+      value: cell(e.row, e.field),
+    }));
   });
-  readonly $importWarnings = computed<ImportReviewWarning[]>(() => (this.$import()?.report?.warnings ?? []).map((w) => ({ row: w.row, message: importWarningMessage(w) })));
+  readonly $importWarnings = computed<ImportReviewWarning[]>(() => {
+    const state = this.$import();
+    // El mismo celular en dos filas: suele ser un error de copia (la alarma llega a un solo teléfono).
+    const phones = [...repeatedRows(state?.rows ?? [], (r) => r.phone)].map(([row, first]) => ({ row, message: `Celular repetido con la fila ${first}.` }));
+    return [...(state?.report?.warnings ?? []).map((w) => ({ row: w.row, message: importWarningMessage(w) })), ...phones].sort((a, b) => a.row - b.row);
+  });
 
   // Plantilla (contrato 04): sin plantilla o si la ruta falla, la tarjeta deja solo las columnas como texto.
   readonly template = rxResource({
@@ -401,20 +431,21 @@ export class FirefightersStepComponent {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (!/\.csv$/i.test(file.name)) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.' });
-    const { rows, missing } = readSheet(await file.text(), FIREFIGHTER_COLUMNS);
+    const { rows, missing, problem } = await readSheetFile(file, FIREFIGHTER_COLUMNS);
+    if (problem) return this.$import.set({ fileName: file.name, rows: [], report: null, problem });
     const required = missing.filter((m) => ['rut', 'name', 'fatherLastName', 'company'].includes(m));
     if (required.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Faltan columnas: ${required.map(fieldLabel).join(', ')}. Mínimo: RUT, Nombre, Apellido paterno y Compañía.` });
     if (!rows.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'La planilla no tiene filas.' });
     if (rows.length > IMPORT_MAX_ROWS) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Máximo ${IMPORT_MAX_ROWS} filas por importación.` });
     const importRows: FirefighterImportRow[] = rows.map(({ row, values }) => ({
       row,
-      rut: values['rut'] ?? '',
+      rut: normalizeRut(values['rut']),
       name: values['name'] ?? '',
       fatherLastName: values['fatherLastName'] ?? '',
       motherLastName: values['motherLastName'] || undefined,
-      phone: values['phone'] || undefined,
-      company: values['company'] ?? '',
+      phone: normalizePhone(values['phone']),
+      email: values['email']?.toLowerCase() || undefined,
+      company: normalizeCompany(values['company']),
       // Tal como viene: la calidad es obligatoria y el backend acepta Activo, Honorario o el código.
       membershipType: values['membershipType'] ?? '',
       licenseClass: values['licenseClass'] || undefined,
@@ -425,10 +456,25 @@ export class FirefightersStepComponent {
       specialties: values['specialties'] ? values['specialties'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
     }));
     this.$import.set({ fileName: file.name, rows: importRows, report: null, problem: null });
-    this.#firefighters.import(true, importRows).subscribe({
+    this.#review(importRows);
+  }
+
+  /** Revisa en el backend sin guardar (`dryRun`). */
+  #review(rows: FirefighterImportRow[]) {
+    this.#firefighters.import(true, rows).subscribe({
       next: (report) => this.$import.update((state) => state && { ...state, report }),
       error: (error) => this.$import.update((state) => state && { ...state, problem: setupErrorMessage(error, 'No pudimos revisar la planilla.') }),
     });
+  }
+
+  /** «Corregir» en la revisión: cambia la celda y vuelve a revisar toda la planilla. */
+  fixRow({ row, fieldKey, value }: ImportReviewFix) {
+    const state = this.$import();
+    if (!state) return;
+    const clean = fieldKey === 'rut' ? normalizeRut(value) : fieldKey === 'phone' ? normalizePhone(value) : fieldKey === 'company' ? normalizeCompany(value) : value;
+    const rows = state.rows.map((r) => (r.row === row ? ({ ...r, [fieldKey]: clean || undefined } as FirefighterImportRow) : r));
+    this.$import.set({ ...state, rows, report: null });
+    this.#review(rows);
   }
 
   confirmImport() {

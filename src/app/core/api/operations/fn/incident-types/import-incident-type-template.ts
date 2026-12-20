@@ -7,14 +7,17 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { TemplateLoadResponseDto } from '../../models/template-load-response-dto';
+import { TemplateImportRequestDto } from '../../models/template-import-request-dto';
+import { TemplateImportResponseDto } from '../../models/template-import-response-dto';
 
 export interface ImportIncidentTypeTemplate$Params {
+      body?: TemplateImportRequestDto
 }
 
-export function importIncidentTypeTemplate(http: HttpClient, rootUrl: string, params?: ImportIncidentTypeTemplate$Params, context?: HttpContext): Observable<StrictHttpResponse<TemplateLoadResponseDto>> {
+export function importIncidentTypeTemplate(http: HttpClient, rootUrl: string, params?: ImportIncidentTypeTemplate$Params, context?: HttpContext): Observable<StrictHttpResponse<TemplateImportResponseDto>> {
   const rb = new RequestBuilder(rootUrl, importIncidentTypeTemplate.PATH, 'post');
   if (params) {
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(
@@ -22,7 +25,7 @@ export function importIncidentTypeTemplate(http: HttpClient, rootUrl: string, pa
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<TemplateLoadResponseDto>;
+      return r as StrictHttpResponse<TemplateImportResponseDto>;
     })
   );
 }

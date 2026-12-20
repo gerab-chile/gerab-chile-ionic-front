@@ -1,7 +1,7 @@
 /**
- * Lee una planilla CSV (Excel: «Guardar como CSV») y la convierte en filas con su número de fila, como pide el contrato 02:
- * el front lee la planilla y manda las filas en JSON. Acepta coma o punto y coma, comillas y BOM.
- * TODO: leer .xlsx directo requiere una librería (por ejemplo SheetJS); hoy se pide CSV.
+ * Lee una planilla Excel (.xlsx) o CSV y la convierte en filas con su número de fila, como pide el contrato 02:
+ * el front lee la planilla y manda las filas en JSON. El CSV acepta coma o punto y coma, comillas y BOM; el .xlsx se lee
+ * con `read-excel-file` (T-157), que se carga solo al subir una planilla.
  */
 export type SheetRow = Readonly<{ row: number; values: Record<string, string> }>;
 
@@ -50,7 +50,44 @@ function parseCsv(text: string): string[][] {
  * (sin tildes ni mayúsculas): `{ code: ['sigla', 'carro'] }`. La fila 1 es el encabezado; las vacías se saltan.
  */
 export function readSheet(text: string, columns: Record<string, string[]>): { rows: SheetRow[]; missing: string[] } {
-  const [header = [], ...body] = parseCsv(text);
+  return mapSheet(parseCsv(text), columns);
+}
+
+/** Formatos que aceptan los `<input type="file">` de importación. */
+export const SHEET_ACCEPT = '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Lo que se le dice a quien sube otro formato (por ejemplo .xls, de Excel antiguo). */
+export const SHEET_FORMAT_PROBLEM = 'Sube la planilla en Excel (.xlsx) o CSV. Si es un .xls antiguo: Archivo › Guardar como › Libro de Excel.';
+
+export type SheetFileResult = { rows: SheetRow[]; missing: string[]; problem: string | null };
+
+/** Lee el archivo subido, en .xlsx (la primera hoja) o CSV. Nunca lanza: los problemas vuelven en `problem`. */
+export async function readSheetFile(file: File, columns: Record<string, string[]>): Promise<SheetFileResult> {
+  const fail = (problem: string): SheetFileResult => ({ rows: [], missing: [], problem });
+  try {
+    if (/\.csv$/i.test(file.name)) return { ...readSheet(await file.text(), columns), problem: null };
+    if (!/\.xlsx$/i.test(file.name)) return fail(SHEET_FORMAT_PROBLEM);
+    const { readSheet: readXlsxSheet } = await import('read-excel-file/browser');
+    const data = await readXlsxSheet(file);
+    return { ...mapSheet(data.map((row) => row.map(cellText)), columns), problem: null };
+  } catch {
+    return fail('No pudimos leer la planilla. Revisa que no esté protegida con contraseña y vuelve a subirla.');
+  }
+}
+
+/** Celda de Excel a texto: fechas como AAAA-MM-DD (así las lee el backend) y números sin decimales sobrantes. */
+function cellText(value: string | number | boolean | Date | null): string {
+  if (value === null) return '';
+  if (value instanceof Date) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`;
+  }
+  if (typeof value === 'boolean') return value ? 'sí' : 'no';
+  return String(value);
+}
+
+function mapSheet(table: string[][], columns: Record<string, string[]>): { rows: SheetRow[]; missing: string[] } {
+  const [header = [], ...body] = table;
   const index: Record<string, number> = {};
   const normalized = header.map(normalize);
   for (const [key, aliases] of Object.entries(columns)) {

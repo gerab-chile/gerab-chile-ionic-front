@@ -16,6 +16,11 @@ export interface DeactivatedFirefighterResponseDto {
   duesOwed: DuesOwedResponseDto;
 
   /**
+   * Sensitive. Contract 67: for the access link by email (import column «Correo»)
+   */
+  email: string | null;
+
+  /**
    * Contract 50: the pieces of equipment it still has («Tiene 7 piezas de equipo asignadas. Pídele la devolución.»)
    */
   equipmentAssigned: number;

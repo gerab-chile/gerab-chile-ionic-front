@@ -96,5 +96,7 @@ export type FirefighterImportRow = Readonly<{
   licenseExpiresOn?: string;
   joinedOn?: string;
   registryNumber?: string;
+  /** Contrato 67: opcional (columna «Correo»), para el enlace de acceso por correo. */
+  email?: string;
   specialties?: string[];
 }>;

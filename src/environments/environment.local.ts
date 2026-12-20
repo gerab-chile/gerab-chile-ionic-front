@@ -14,4 +14,6 @@ export const environment = {
   mapTilesUrl: 'assets/map-data/lanco.pmtiles' as string | null,
   // Centro del mapa sin cuarteles con punto (Malalhue, cuerpo piloto).
   mapDefaultCenter: { lat: -39.537, lng: -72.505 },
+  // Enlaces de las tiendas para /instalar (T-157). null: la app aún no está publicada; la página ofrece la versión web.
+  appStoreUrls: { android: null as string | null, ios: null as string | null },
 };

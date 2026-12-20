@@ -70,7 +70,7 @@ type Phase = Readonly<{
           </article>
           }
         </div>
-        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 14 de diciembre de 2026.</p>
+        <p class="text-micro text-night-muted mt-4.5 font-mono" data-reveal>Avance al 20 de diciembre de 2026.</p>
       </div>
     </section>
   `,
@@ -111,9 +111,9 @@ export class Roadmap {
       tag: 'FASE 2',
       title: 'Diferenciadores',
       text: 'Seguridad del bombero, mapa táctico, central inteligente y red entre cuerpos.',
-      done: 26,
+      done: 27,
       total: 47,
-      pct: 55,
+      pct: 57,
       items: [
         ['Control de personal y ERA', true],
         ['MAYDAY', true],
@@ -124,6 +124,7 @@ export class Roadmap {
         ['Bitácora desde la radio con IA', false],
         ['HazMat con guía GRE compartida', false],
         ['Dotación prevista según cómo despacha cada cuerpo', true],
+        ['Puesta en marcha en un día', true],
         ['Víctimas múltiples con triage START', false],
       ],
     },

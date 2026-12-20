@@ -8,6 +8,11 @@ import { QualificationResponseDto } from '../models/qualification-response-dto';
 export interface FirefighterResponseDto {
   active: boolean;
   companyId: string;
+
+  /**
+   * Sensitive. Contract 67: for the access link by email (import column «Correo»)
+   */
+  email: string | null;
   fatherLastName: string;
   id: string;
 

@@ -5,5 +5,5 @@
 /**
  * PRE_ALERT: «Posible salida», without answers
  */
-export type AlertKind = 'PRE_ALERT' | 'ALERT';
+export type AlertKind = 'PRE_ALERT' | 'ALERT' | 'TEST';
 

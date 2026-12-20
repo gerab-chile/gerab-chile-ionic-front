@@ -16,9 +16,10 @@ import { DevicePlatform } from 'src/app/core/api/operations/models';
 import { ToastService } from 'src/ui';
 import { AlarmToneService } from 'src/app/core/services/alarm-tone/alarm-tone.service';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
+import { TestAlarmStore } from 'src/app/modules/alerts/data-access/test-alarm.store';
 
 /** Lo que manda el backend en `data` (contrato 08, `push-message.ts`). */
-type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED';
+type PushType = 'INCIDENT_ALERT' | 'PRE_ALERT' | 'PRE_ALERT_CANCELLED' | 'TEST_ALARM';
 /** Guardia nocturna (contrato 42), con tono normal. */
 type NightGuardPush = 'NIGHT_GUARD_SHORT' | 'NIGHT_GUARD_REMINDER' | 'NIGHT_GUARD_COVER_REQUEST' | 'NIGHT_GUARD_COVER_UNANSWERED' | 'NIGHT_GUARD_COVERED';
 const NIGHT_GUARD_PUSH: ReadonlySet<string> = new Set<NightGuardPush>(['NIGHT_GUARD_SHORT', 'NIGHT_GUARD_REMINDER', 'NIGHT_GUARD_COVER_REQUEST', 'NIGHT_GUARD_COVER_UNANSWERED', 'NIGHT_GUARD_COVERED']);
@@ -44,7 +45,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | 'TENANT_SETUP' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; step?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; testAlarmId?: string; receiptToken?: string; sentAt?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -73,6 +74,7 @@ export class PushService {
   readonly #tracking = inject(ResponderTrackingService);
   readonly #safety = inject(ResponderSafetyService);
   readonly #firstResponder = inject(FirstResponderCallService);
+  readonly #testAlarms = inject(TestAlarmStore);
   readonly #native = Capacitor.isNativePlatform();
   #listening = false;
   #registeredToken: string | null = null;
@@ -159,6 +161,11 @@ export class PushService {
       }
       return this.#toast.show(text || 'Un voluntario salió de su sector.', 'warning');
     }
+    // Contrato 67: la alarma de prueba se abre como una alarma (suena y confirma la llegada al abrirse), sin emergencia.
+    if (data.type === 'TEST_ALARM') {
+      if (data.alertId && this.#router.url.startsWith(`/alerts/${data.alertId}`)) return;
+      return this.#open(notification);
+    }
     if (data.type === 'PRE_ALERT_CANCELLED') return this.#toast.show('Preaviso cancelado: no hay salida por ahora.', 'warning');
     // Con la app abierta, «Te piden reporte» (contrato 25) solo avisa: la búsqueda lo muestra arriba.
     if (data.type === 'SEARCH_REPORT_REQUEST') return this.#toast.show(`El puesto pide reporte${data.teamName ? ' a ' + data.teamName : ''}.`, 'warning');
@@ -181,6 +188,8 @@ export class PushService {
     }
     // Contrato 46: acuerdos asignados, por vencer, resumen de vencidos y actas por aprobar. Con su texto.
     if (data.type && MINUTES_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de actas y acuerdos.', 'warning');
+    // Contrato 67: te asignaron un paso de la puesta en marcha; el aviso de Inicio lo muestra con su enlace.
+    if (data.type === 'TENANT_SETUP') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Te asignaron un paso de la puesta en marcha.', 'success');
     // Contrato 47: nombramientos y subrogancias cambian los permisos: se vuelven a pedir. Con su texto.
     if (data.type && POSITION_PUSH.has(data.type)) {
       this.#whoami.refetch().subscribe();
@@ -311,6 +320,8 @@ export class PushService {
   #open(notification: Notification) {
     const data = (notification.data ?? {}) as PushData;
     if ((data.type === 'INCIDENT_ALERT' || data.type === 'PRE_ALERT') && data.alertId) void this.#router.navigate(['/alerts', data.alertId]);
+    // Contrato 67: no sale en GET /me/alerts; la pantalla se arma con los datos del push. Nunca pide una emergencia.
+    if (data.type === 'TEST_ALARM' && this.#testAlarms.save(data)) void this.#router.navigate(['/alerts', data.alertId]);
     if ((data.type === 'SEARCH_REPORT_REQUEST' || data.type === 'SEARCH_DEMOBILIZATION' || data.type === 'SEARCH_AIRSPACE') && data.incidentId) void this.#router.navigate(['/my-searches', data.incidentId]);
     if ((data.type === 'SEARCH_FINDING' || data.type === 'SEARCH_RELIEF_DUE') && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
@@ -331,6 +342,8 @@ export class PushService {
       else void this.#router.navigate(['/officer', data.incidentId, 'after-fire'], { queryParams: { tab: data.kind === 'REPORT_READY' ? 'report' : 'health' } });
     }
     if (data.type === 'TASK_FORCE' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'board']);
+    // Contrato 67: abre el paso asignado (`/tenant-setup?step=ROLES` lleva a su pantalla).
+    if (data.type === 'TENANT_SETUP') void this.#router.navigate(['/tenant-setup'], { queryParams: data.step ? { step: data.step } : {} });
     // Contrato 61: el pedido se responde en la central; lo demás abre la emergencia propia (la de A o la de apoyo de B).
     if (data.type === 'MUTUAL_AID') {
       const central = this.#whoami.$permissions().has('dispatch-center:operate');

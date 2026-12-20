@@ -13,5 +13,7 @@ export const TENANT_SETUP_STEP: TenantSetupStep[] = [
   'FIREFIGHTERS',
   'ROLES',
   'INCIDENT_TYPES',
-  'INVITATIONS'
+  'INVITATIONS',
+  'DEVICES',
+  'TEST_ALARM'
 ];
