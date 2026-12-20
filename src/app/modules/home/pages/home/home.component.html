@@ -5,6 +5,11 @@
 -->
 <app-home-header class="col-span-full" [company]="$company()" [firstName]="$firstName()" />
 
+<!-- T-157: «Te faltan N pasos para que tu cuerpo quede operando», solo para quien administra el cuerpo. -->
+@if ($canSetup()) {
+  <app-setup-reminder />
+}
+
 <!-- T-112 · contrato 57: la ubicación compartida con el mando mientras estoy en la emergencia. -->
 <app-tracking-banner />
 

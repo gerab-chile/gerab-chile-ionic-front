@@ -41,9 +41,9 @@ export class FirefighterAlertApi {
 
   /**
    * Confirmación de llegada, sin sesión: con el `receiptToken` de la alarma. Corta el SMS de respaldo (20 s).
-   * Con push la manda el código nativo; al abrir la app va con canal APP.
+   * Con push la manda el código nativo; al abrir la app va con canal APP. También la alarma de prueba (contrato 67).
    */
-  confirmReceipt(alert: MyAlert): Observable<unknown> {
+  confirmReceipt(alert: Pick<MyAlert, 'alertId' | 'receiptToken'>): Observable<unknown> {
     return this.#api.invoke(createAlertReceipt, {
       alertId: alert.alertId,
       body: { token: alert.receiptToken!, channel: 'APP', receivedAt: new Date().toISOString() },

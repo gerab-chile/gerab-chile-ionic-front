@@ -71,9 +71,10 @@ export class CreateTenantComponent {
   });
 
   readonly #name = toSignal(this.form.controls.name.valueChanges, { initialValue: '' });
-  readonly $title = computed(() => `Configura ${this.#name().trim() || 'tu cuerpo'}`);
 
   readonly $steps = computed(() => this.#progress.steps('details'));
+  readonly $substeps = computed(() => this.#progress.substeps('details'));
+  readonly $subtitle = this.#progress.$subtitle;
 
   submit() {
     if (this.form.invalid) return this.form.markAllAsTouched();

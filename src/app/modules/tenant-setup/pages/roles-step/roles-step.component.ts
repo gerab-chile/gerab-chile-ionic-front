@@ -14,14 +14,17 @@ import {
   TplSetupWizardComponent,
 } from 'src/ui';
 import { nextSetupStep, SetupProgressService, setupStepLink } from '../../data-access';
+import { StepAssigneeComponent } from '../../ui/step-assignee/step-assignee.component';
 
 /** Paso 5 · Cargos y permisos: muestra los cargos con que nació el cuerpo; se ajustan en Administración › Roles. */
 @Component({
   selector: 'app-roles-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TplSetupWizardComponent, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, ButtonComponent, CodeComponent, SkeletonComponent],
+  imports: [
+    StepAssigneeComponent,RouterLink, TplSetupWizardComponent, HeadingComponent, IconComponent, NoticeComponent, SectionLabelComponent, ButtonComponent, CodeComponent, SkeletonComponent],
   template: `
-    <app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+    <app-tpl-setup-wizard title="Puesta en marcha" [subtitle]="$subtitle()" [steps]="$steps()" [substeps]="$substeps()">
+      <app-step-assignee tplStepMeta step="ROLES" label="Cargos y permisos" />
       <div class="flex flex-col gap-1.5 md:flex-row md:items-end md:gap-4">
         <div class="flex grow flex-col gap-1.5">
           <h2 app-heading level="alarm-title">Cargos y permisos</h2>
@@ -55,7 +58,7 @@ import { nextSetupStep, SetupProgressService, setupStepLink } from '../../data-a
       }
 
       <ng-container tplFooter>
-        <a app-button variant="outline" routerLink="/tenant-setup/firefighters">Atrás</a>
+        <a app-button variant="outline" routerLink="/tenant-setup/codes">Atrás</a>
         <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
         <button app-button type="button" size="lg" (click)="continue()">
           Guardar y seguir
@@ -82,7 +85,8 @@ export class RolesStepComponent {
   readonly roles = rxResource({ stream: () => this.#roles.options() });
 
   readonly $steps = computed(() => this.#progress.steps('roles'));
-  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+  readonly $substeps = computed(() => this.#progress.substeps('roles'));
+  readonly $subtitle = this.#progress.$subtitle;
   readonly $error = computed(() => adminErrorMessage(this.roles.error(), 'No pudimos cargar los cargos. Inténtalo de nuevo.'));
   readonly $summary = computed(() => {
     const count = this.roles.value()?.length ?? 0;

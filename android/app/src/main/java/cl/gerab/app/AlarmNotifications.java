@@ -54,6 +54,11 @@ final class AlarmNotifications {
             case "GENERAL_CALL":
                 generalCall(context, data);
                 break;
+            case "TEST_ALARM":
+                // Contrato 67: la alarma de prueba de la puesta en marcha suena como una alarma, a pantalla completa,
+                // con el tono por defecto (no trae clave ni prioridad). Al tocarla se abre la alarma en modo prueba.
+                fullScreen(context, data, "PRUEBA · Alarma de prueba de GERAB", "test-alarm:" + data.get("alertId"), toneFor(data)[1]);
+                break;
             case "WILDFIRE_ALERT":
                 // Contrato 52: cambio de viento o ruta de escape en riesgo, a pantalla completa hasta abrirla.
                 fullScreen(context, data, "Alerta forestal", "wildfire:" + data.get("alertId"), FORESTAL);

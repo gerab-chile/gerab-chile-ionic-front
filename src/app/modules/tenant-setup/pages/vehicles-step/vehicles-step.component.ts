@@ -16,6 +16,7 @@ import {
   IconComponent,
   ImportReviewComponent,
   ImportReviewError,
+  ImportReviewFix,
   ImportReviewWarning,
   InputComponent,
   NoticeComponent,
@@ -35,7 +36,9 @@ import {
   importWarningMessage,
   nextSetupStep,
   previousSetupStep,
-  readSheet,
+  normalizeCompany,
+  readSheetFile,
+  SHEET_ACCEPT,
   SetupAccess,
   SetupProgressService,
   setupErrorMessage,
@@ -49,7 +52,7 @@ import {
   VehiclesService,
   VehicleType,
 } from '../../data-access';
-import { SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent } from '../../ui';
+import { SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent, StepAssigneeComponent } from '../../ui';
 
 const BODY = 'BODY'; // valor del select para «Cuerpo» (carro sin compañía)
 
@@ -93,6 +96,7 @@ function rangeValidator(min: number, max: number) {
   templateUrl: './vehicles-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StepAssigneeComponent,
     ReactiveFormsModule,
     RouterLink,
     TplSetupWizardComponent,
@@ -114,6 +118,7 @@ function rangeValidator(min: number, max: number) {
   ],
 })
 export class VehiclesStepComponent {
+  readonly sheetAccept = SHEET_ACCEPT;
   readonly #vehicles = inject(VehiclesService);
   readonly #structure = inject(TenantStructureService);
   readonly #specialties = inject(SpecialtiesService);
@@ -132,7 +137,8 @@ export class VehiclesStepComponent {
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly backLink = setupStepLink(previousSetupStep('vehicles')!);
   readonly $steps = computed(() => this.#progress.steps('vehicles'));
-  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+  readonly $substeps = computed(() => this.#progress.substeps('vehicles'));
+  readonly $subtitle = this.#progress.$subtitle;
 
   readonly data = rxResource({
     stream: () =>
@@ -354,17 +360,34 @@ export class VehiclesStepComponent {
       const value = sent?.[field];
       return Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : undefined;
     };
-    return (state?.report?.errors ?? []).map((e) => ({ row: e.row, field: fieldLabel(e.field), message: importErrorMessage(e, cell(e.row, e.field)) }));
+    return (state?.report?.errors ?? []).map((e) => ({
+      row: e.row,
+      field: fieldLabel(e.field),
+      message: importErrorMessage(e, cell(e.row, e.field)),
+      name: state?.rows.find((r) => r.row === e.row)?.code || undefined,
+      // Las listas (capacidades, especialidades) se corrigen en la planilla.
+      fieldKey: ['code', 'plate', 'type', 'company', 'station'].includes(e.field) ? e.field : undefined,
+      value: cell(e.row, e.field),
+    }));
   });
   readonly $importWarnings = computed<ImportReviewWarning[]>(() => (this.$import()?.report?.warnings ?? []).map((w) => ({ row: w.row, message: importWarningMessage(w) })));
+
+  /** «Corregir» en la revisión: cambia la celda y vuelve a revisar toda la planilla. */
+  fixRow({ row, fieldKey, value }: ImportReviewFix) {
+    const state = this.$import();
+    if (!state) return;
+    const clean = fieldKey === 'company' ? normalizeCompany(value) : value;
+    const rows = state.rows.map((r) => (r.row === row ? ({ ...r, [fieldKey]: fieldKey === 'plate' ? clean || undefined : clean } as VehicleImportRow) : r));
+    this.$import.set({ ...state, rows, report: null });
+    this.#review(rows);
+  }
 
   async readFile(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (!/\.csv$/i.test(file.name))
-      return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.' });
-    const { rows, missing } = readSheet(await file.text(), VEHICLE_COLUMNS);
+    const { rows, missing, problem } = await readSheetFile(file, VEHICLE_COLUMNS);
+    if (problem) return this.$import.set({ fileName: file.name, rows: [], report: null, problem });
     const required = missing.filter((m) => m !== 'capabilities' && m !== 'plate' && m !== 'specialties');
     if (required.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: `Faltan columnas: ${required.map(fieldLabel).join(', ')}. La primera fila debe tener: Sigla, Tipo, Compañía y Cuartel.` });
     if (!rows.length) return this.$import.set({ fileName: file.name, rows: [], report: null, problem: 'La planilla no tiene filas.' });
@@ -374,15 +397,19 @@ export class VehiclesStepComponent {
       code: values['code'] ?? '',
       plate: values['plate'] || undefined,
       type: values['type'] ?? '',
-      company: values['company'] ?? '',
+      company: normalizeCompany(values['company']),
       station: values['station'] ?? '',
       capabilities: values['capabilities'] ? values['capabilities'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
       // La primera es la principal.
       specialties: values['specialties'] ? values['specialties'].split(/[,;]/).map((c) => c.trim()).filter(Boolean) : undefined,
     }));
     this.$import.set({ fileName: file.name, rows: importRows, report: null, problem: null });
-    // Modo de revisión: valida sin guardar.
-    this.#vehicles.import(true, importRows).subscribe({
+    this.#review(importRows);
+  }
+
+  /** Modo de revisión: valida sin guardar. */
+  #review(rows: VehicleImportRow[]) {
+    this.#vehicles.import(true, rows).subscribe({
       next: (report) => this.$import.update((state) => state && { ...state, report }),
       error: (error) => this.$import.update((state) => state && { ...state, problem: setupErrorMessage(error, 'No pudimos revisar la planilla.') }),
     });

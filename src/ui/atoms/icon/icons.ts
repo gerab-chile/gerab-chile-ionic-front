@@ -173,6 +173,12 @@ import {
   LucideScanEye,
   provideLucideConfig,
   provideLucideIcons,
+  LucideCircleX,
+  LucideBellRing,
+  LucideGlobe,
+  LucideSmartphone,
+  LucideUserX,
+  LucideMessageCircle,
 } from '@lucide/angular';
 
 /**
@@ -361,6 +367,12 @@ export function provideAppIcons() {
       LucideImages,
       LucideSkipForward,
       LucideScanEye,
+      LucideCircleX,
+      LucideBellRing,
+      LucideGlobe,
+      LucideSmartphone,
+      LucideUserX,
+      LucideMessageCircle,
     ),
   ];
 }

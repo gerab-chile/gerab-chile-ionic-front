@@ -15,6 +15,8 @@ import { Router, RouterLink } from '@angular/router';
 import { MyActiveSearch, SearchesApi } from 'src/app/shared/searches';
 import { finalize } from 'rxjs';
 import { WhoamiService } from 'src/app/core/services/whoami';
+import { SetupAccess } from 'src/app/modules/tenant-setup/data-access/setup-access';
+import { SetupReminderComponent } from 'src/app/modules/tenant-setup/ui/setup-reminder/setup-reminder.component';
 import { AuthService } from 'src/app/modules/auth/pages/data-access';
 import { AvailabilityStatus } from 'src/app/modules/alerts/data-access';
 import { CheckInResult, checkInMessage } from 'src/app/modules/kiosk/data-access';
@@ -44,7 +46,7 @@ import {
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HomeStore, WildfirePrealertStore],
-  imports: [HomeContingencyComponent, HomeMeetingComponent, MyAgreementsComponent, HomeNightGuardComponent, HomeServiceRecordComponent, MyImprovementTasksComponent,
+  imports: [SetupReminderComponent, HomeContingencyComponent, HomeMeetingComponent, MyAgreementsComponent, HomeNightGuardComponent, HomeServiceRecordComponent, MyImprovementTasksComponent,
     MyLogisticsTasksComponent,
     FireRiskCardComponent,
     MyWildfireAvailabilityComponent,
@@ -91,6 +93,9 @@ export class HomeComponent {
   /** «Riesgo forestal» con la guardia preventiva: solo la comandancia (contrato 55). */
   readonly prealert = inject(WildfirePrealertStore);
   readonly $command = computed(() => this.#whoami.$permissions().has(PERMISSIONS.INCIDENTS.COMMAND));
+  /** T-157: quien administra el cuerpo ve cuántos pasos de la puesta en marcha faltan; quien puede hacer un paso, si se lo asignaron. */
+  readonly #setupAccess = inject(SetupAccess);
+  readonly $canSetup = computed(() => this.#setupAccess.canManageSettings() || ['personnel:manage', 'positions:manage', 'fleet:manage'].some((p) => this.#whoami.$permissions().has(p)));
 
   constructor() {
     // Deslizar hacia abajo recarga la emergencia, la disponibilidad, «Mi compañía» y la guardia.

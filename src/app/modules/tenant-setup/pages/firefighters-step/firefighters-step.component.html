@@ -1,10 +1,11 @@
-<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+<app-tpl-setup-wizard title="Puesta en marcha" [subtitle]="$subtitle()" [steps]="$steps()" [substeps]="$substeps()">
+  <app-step-assignee tplStepMeta step="FIREFIGHTERS" label="Voluntarios" />
   <app-step-header
     title="Voluntarios"
-    description="La ficha de cada voluntario y en qué carros está habilitado como maquinista. Para que entren a GERAB, invítalos en el paso 7.">
+    description="La ficha de cada voluntario y en qué carros está habilitado como maquinista. Para que entren a GERAB, dales acceso en «Acceso a la app».">
     @if (canManageAny) {
       <ng-container stepActions>
-        <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+        <input #fileInput type="file" class="sr-only" [accept]="sheetAccept" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
         <button app-button type="button" variant="outline" size="lg" (click)="fileInput.click()">
           <app-icon name="upload" [size]="18" />
           Importar desde Excel
@@ -123,7 +124,7 @@
     </div>
     <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
       <p class="text-body font-bold">Importar una planilla</p>
-      <p class="text-body text-muted-foreground">Columnas: RUT, Nombre, Apellido paterno, Apellido materno, Teléfono, Compañía (número), Calidad (Activo u Honorario), Clase de licencia y Vencimiento de licencia. Un RUT que ya existe actualiza esa ficha. Guárdala como CSV.</p>
+      <p class="text-body text-muted-foreground">Columnas: RUT, Nombre, Apellido paterno, Apellido materno, Teléfono, Correo (opcional), Compañía (número), Calidad (Activo u Honorario), Clase de licencia y Vencimiento de licencia. Un RUT que ya existe actualiza esa ficha. Sirve el Excel (.xlsx) tal como lo tienes, o un CSV.</p>
       @if (template.value()) {
         <div>
           <button app-button type="button" variant="text" class="-ml-4.5" [loading]="$downloading()" (click)="downloadTemplate()">
@@ -295,7 +296,7 @@
     } @else if (!state.report) {
       <p class="text-body text-muted-foreground" role="status">Revisando {{ state.rows.length }} filas…</p>
     } @else {
-      <app-import-review one="voluntario" many="voluntarios" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" />
+      <app-import-review one="voluntario" many="voluntarios" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" [fixable]="true" (fix)="fixRow($event)" />
     }
   }
   <ng-container sheetActions>

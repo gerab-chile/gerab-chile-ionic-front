@@ -7,7 +7,7 @@ import { NativeService } from 'src/app/core/services/native';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { WhoamiService } from 'src/app/core/services/whoami';
 import { readApiError } from 'src/app/core/utils';
-import { readSheet } from 'src/app/modules/tenant-setup/data-access/sheet-reader';
+import { readSheetFile, SHEET_ACCEPT } from 'src/app/modules/tenant-setup/data-access/sheet-reader';
 import { ImportTemplatesService } from 'src/app/modules/tenant-setup/data-access/import-templates.service';
 import {
   Aed,
@@ -153,6 +153,7 @@ const WARNING_TEXT: Record<string, string> = {
   ],
 })
 export class AedsComponent {
+  readonly sheetAccept = SHEET_ACCEPT;
   readonly #api = inject(AedsApi);
   readonly #store = inject(AedsStore);
   readonly #access = inject(AccessService);
@@ -481,8 +482,8 @@ export class AedsComponent {
     input.value = '';
     if (!file) return;
     const fail = (problem: string) => this.$import.set({ fileName: file.name, rows: [], report: null, problem });
-    if (!/\.csv$/i.test(file.name)) return fail('Por ahora se importa en CSV. En Excel: Archivo › Guardar como › CSV.');
-    const { rows, missing } = readSheet(await file.text(), COLUMNS);
+    const { rows, missing, problem } = await readSheetFile(file, COLUMNS);
+    if (problem) return fail(problem);
     if (missing.includes('name')) return fail('Falta la columna «Nombre». La primera fila debe tener los nombres de las columnas, como en la plantilla.');
     if (missing.includes('address') && (missing.includes('lat') || missing.includes('lng'))) return fail('Faltan las columnas «Latitud» y «Longitud», o «Dirección».');
     if (!rows.length) return fail('La planilla no tiene filas.');

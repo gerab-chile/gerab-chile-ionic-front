@@ -1,9 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, from, map, Observable, shareReplay, switchMap, tap, throwError } from 'rxjs';
-import { AuthApi } from 'src/app/core/api/auth';
+import { AccessLinkViewResponseDto, AuthApi } from 'src/app/core/api/auth';
 import {
   authenticateUser,
+  createAccessLinkAccountLink,
+  createAccessLinkClaim,
+  findAccessLink,
   changePassword,
   forgotPassword,
   logout,
@@ -61,6 +64,26 @@ export class AuthService {
         .invoke(authenticateUser, { body: { email: email.trim().toLowerCase(), password } })
         .pipe(tap((session) => this.startSession(session))),
     );
+  }
+
+  // ---------- Enlace personal de acceso (T-157, contrato 67) ----------
+  /** Sin sesión: el cuerpo, el voluntario y el correo sugerido. 404 ACCESS_LINK_INVALID si se usó, venció o se reemplazó. */
+  accessLink(token: string): Observable<AccessLinkViewResponseDto> {
+    return this.#api.invoke(findAccessLink, { token });
+  }
+
+  /** Crea la cuenta con el enlace (activa, ligada a la ficha) y entra. */
+  claimAccessLink(token: string, email: string, password: string): Observable<SessionDto> {
+    return this.#loading(
+      this.#api
+        .invoke(createAccessLinkClaim, { token, body: { email: email.trim().toLowerCase(), password } })
+        .pipe(tap((session) => this.startSession(session as SessionDto))),
+    ) as Observable<SessionDto>;
+  }
+
+  /** «Ya tengo cuenta»: con la sesión ya iniciada, liga la cuenta a la ficha del enlace; vuelve la sesión con el cuerpo. */
+  linkAccessLink(token: string): Observable<SessionDto> {
+    return this.#loading(this.#api.invoke(createAccessLinkAccountLink, { token }).pipe(tap((session) => this.startSession(session as SessionDto)))) as Observable<SessionDto>;
   }
 
   /** Crea la cuenta y envía un código de 6 dígitos al correo. */

@@ -1,10 +1,11 @@
-<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+<app-tpl-setup-wizard title="Puesta en marcha" [subtitle]="$subtitle()" [steps]="$steps()" [substeps]="$substeps()">
+  <app-step-assignee tplStepMeta step="VEHICLES" label="Carros" />
   <app-step-header
     title="Carros del cuerpo"
     description="Cada carro pertenece a una compañía y se guarda en un cuartel. Los maquinistas se habilitan por carro.">
     @if (canManage) {
       <ng-container stepActions>
-        <input #fileInput type="file" class="sr-only" accept=".csv,text/csv" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
+        <input #fileInput type="file" class="sr-only" [accept]="sheetAccept" tabindex="-1" aria-hidden="true" (change)="readFile(fileInput)" />
         <button app-button type="button" variant="outline" size="lg" (click)="fileInput.click()">
           <app-icon name="upload" [size]="18" />
           Importar desde Excel
@@ -114,7 +115,7 @@
     </div>
     <div class="rounded-tile border-border bg-background flex flex-col gap-2 border p-3.5">
       <p class="text-body font-bold">Importar una planilla</p>
-      <p class="text-body text-muted-foreground">Columnas: Sigla, Patente (opcional), Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades y Especialidades (separadas por coma, la principal primero). Guárdala como CSV.</p>
+      <p class="text-body text-muted-foreground">Columnas: Sigla, Patente (opcional), Tipo (Bomba, Portaescala, Rescate, Cisterna, Jefatura o Especialidad), Compañía (número o «Cuerpo»), Cuartel y, si quieres, Capacidades y Especialidades (separadas por coma, la principal primero). Sirve el Excel (.xlsx) tal como lo tienes, o un CSV.</p>
       @if (template.value()) {
         <div>
           <button app-button type="button" variant="text" class="-ml-4.5" [loading]="$downloading()" (click)="downloadTemplate()">
@@ -236,7 +237,7 @@
     } @else if (!state.report) {
       <p class="text-body text-muted-foreground" role="status">Revisando {{ state.rows.length }} filas…</p>
     } @else {
-      <app-import-review one="carro" many="carros" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" />
+      <app-import-review one="carro" many="carros" [created]="state.report.created" [updated]="state.report.updated" [errors]="$importErrors()" [warnings]="$importWarnings()" [fixable]="true" (fix)="fixRow($event)" />
     }
   }
   <ng-container sheetActions>
