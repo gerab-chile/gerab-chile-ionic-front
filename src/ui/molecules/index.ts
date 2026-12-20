@@ -31,3 +31,4 @@ export * from './wind-badge';
 export * from './mayday-banner';
 export * from './contingency-banner';
 export * from './answer-option';
+export * from './metric-card';

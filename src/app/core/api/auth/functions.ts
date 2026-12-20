@@ -83,6 +83,12 @@ export type { NewUserPasswordValidate$Params as NewUserPasswordValidate$Params }
 export { newUserPasswordValidate as newUserPasswordValidate } from './fn/login/new-user-password-validate';
 export type { Logout$Params as Logout$Params } from './fn/login/logout';
 export { logout as logout } from './fn/login/logout';
+export type { FindAccessLink$Params as FindAccessLink$Params } from './fn/login/find-access-link';
+export { findAccessLink as findAccessLink } from './fn/login/find-access-link';
+export type { CreateAccessLinkClaim$Params as CreateAccessLinkClaim$Params } from './fn/login/create-access-link-claim';
+export { createAccessLinkClaim as createAccessLinkClaim } from './fn/login/create-access-link-claim';
+export type { CreateAccessLinkAccountLink$Params as CreateAccessLinkAccountLink$Params } from './fn/login/create-access-link-account-link';
+export { createAccessLinkAccountLink as createAccessLinkAccountLink } from './fn/login/create-access-link-account-link';
 export type { ForgotPassword$Params as ForgotPassword$Params } from './fn/login/forgot-password';
 export { forgotPassword as forgotPassword } from './fn/login/forgot-password';
 export type { RefreshToken$Params as RefreshToken$Params } from './fn/login/refresh-token';

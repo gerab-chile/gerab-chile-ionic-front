@@ -76,5 +76,8 @@ export const REALTIME_EVENT_TYPE: RealtimeEventType[] = [
   'search.suggestion.updated',
   'search.aerial.updated',
   'search.airspace.updated',
-  'crew-forecast.updated'
+  'crew-forecast.updated',
+  'tenant-setup.updated',
+  'kiosk.paired',
+  'onboarding.test-alarm.updated'
 ];

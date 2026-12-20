@@ -1,4 +1,5 @@
-<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+<app-tpl-setup-wizard title="Puesta en marcha" [subtitle]="$subtitle()" [steps]="$steps()" [substeps]="$substeps()">
+  <app-step-assignee tplStepMeta step="COMPANIES_AND_STATIONS" label="Compañías y cuarteles" />
   <app-step-header
     title="Compañías y cuarteles"
     description="Cada compañía se guarda en un cuartel. Dos o más compañías pueden compartir el mismo cuartel.">

@@ -9,7 +9,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
-import { CrewPreferenceMode, VehicleLogSignerPolicy } from 'src/app/core/api/operations/models';
+import { CrewPreferenceMode, TemplateImportMode, VehicleLogSignerPolicy } from 'src/app/core/api/operations/models';
 import {
   ButtonComponent,
   ChipComponent,
@@ -50,8 +50,10 @@ import {
   SpecialtiesService,
   VEHICLE_TYPE_LABELS,
   VehicleType,
+  CodeTemplate,
+  OnboardingService,
 } from '../../data-access';
-import { StepHeaderComponent } from '../../ui';
+import { StepHeaderComponent, StepAssigneeComponent } from '../../ui';
 
 const COUNT = [Validators.min(0), Validators.max(9)];
 const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'critical', HIGH: 'warning', MEDIUM: 'info', LOW: 'neutral' };
@@ -61,7 +63,8 @@ const PRIORITY_CHIP: Record<IncidentPriority, ChipVariant> = { LIFE_THREAT: 'cri
   selector: 'app-codes-step',
   templateUrl: './codes-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ContingencySettingsSectionComponent, 
+  imports: [
+    StepAssigneeComponent,ContingencySettingsSectionComponent, 
     BreathingSettingsSectionComponent,
     CommandSettingsSectionComponent,
     NgTemplateOutlet,
@@ -105,7 +108,8 @@ export class CodesStepComponent {
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly backLink = setupStepLink(previousSetupStep('codes')!);
   readonly $steps = computed(() => this.#progress.steps('codes'));
-  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+  readonly $substeps = computed(() => this.#progress.substeps('codes'));
+  readonly $subtitle = this.#progress.$subtitle;
 
   readonly data = rxResource({
     stream: () =>
@@ -282,18 +286,74 @@ export class CodesStepComponent {
     return radio.action ? (RADIO_ACTION_LABELS[radio.action] ?? radio.action) : 'Solo queda en la bitácora';
   }
 
-  // ---------- Plantilla RM ----------
+  // ---------- Plantillas por región (T-157, contrato 67) ----------
+  readonly #onboarding = inject(OnboardingService);
+  readonly templates = rxResource({ stream: () => this.#onboarding.templates() });
+  readonly $currentTemplate = computed(() => this.templates.value()?.find((t) => t.current) ?? null);
+  readonly $applying = signal<string | null>(null);
+  /** Al cancelar, se vuelven a dibujar las opciones para que quede marcada la plantilla en uso. */
+  readonly $templatesDrawn = signal(0);
+
+  templateDetail(template: CodeTemplate): string {
+    return `${template.radioCodesCount} claves radiales · ${template.typesCount} tipos de emergencia`;
+  }
+
+  /** Cambiar de plantilla reemplaza las claves sin usar; con emergencias reales, solo se agregan las que faltan. */
+  async chooseTemplate(template: CodeTemplate) {
+    if (template.current || this.$applying()) return;
+    const confirmed = await this.#confirm.ask({
+      title: `Usar la plantilla «${template.name}»`,
+      message: 'Las claves que no se han usado se cambian por las de esta plantilla. Puedes ajustarlas después.',
+      confirmText: 'Usar esta plantilla',
+    });
+    if (!confirmed) return this.$templatesDrawn.update((n) => n + 1);
+    this.#applyTemplate(template, 'REPLACE');
+  }
+
+  #applyTemplate(template: CodeTemplate, mode: TemplateImportMode) {
+    this.$applying.set(template.code);
+    this.#onboarding.applyTemplate(template.code, mode).subscribe({
+      next: ({ created, archived }) => {
+        this.$applying.set(null);
+        const parts = [created ? `${created} ${created === 1 ? 'clave nueva' : 'claves nuevas'}` : '', archived ? `${archived} ${archived === 1 ? 'archivada' : 'archivadas'}` : ''].filter(Boolean);
+        this.#toast.show(`Plantilla «${template.name}» lista${parts.length ? `: ${parts.join(' y ')}` : ''}.`);
+        this.templates.reload();
+        this.data.reload();
+      },
+      error: async (error) => {
+        this.$applying.set(null);
+        const { code, details } = readApiError(error);
+        if (code === 'TEMPLATE_REPLACE_NOT_ALLOWED') {
+          const real = Number(details['realIncidents'] ?? 0);
+          const add = await this.#confirm.ask({
+            title: 'No se pueden cambiar las claves',
+            message: `El cuerpo ya tiene ${real === 1 ? '1 emergencia real' : `${real} emergencias reales`} con sus claves. Puedes agregar las claves de «${template.name}» que falten, sin quitar ninguna.`,
+            confirmText: 'Agregar las que faltan',
+          });
+          if (add) this.#applyTemplate(template, 'ADD_MISSING');
+          else this.$templatesDrawn.update((n) => n + 1);
+          return;
+        }
+        this.$templatesDrawn.update((n) => n + 1);
+        this.#toast.show(code === 'TEMPLATE_NOT_FOUND' ? 'Esa plantilla ya no existe. Actualizamos la lista.' : setupErrorMessage(error, 'No pudimos aplicar la plantilla. Inténtalo de nuevo.'), 'error');
+        this.templates.reload();
+      },
+    });
+  }
+
   readonly $restoring = signal(false);
 
   async restoreTemplate() {
+    const name = this.$currentTemplate()?.name ?? 'Región Metropolitana';
     const confirmed = await this.#confirm.ask({
-      title: 'Restaurar la plantilla RM',
+      title: `Restaurar la plantilla «${name}»`,
       message: 'Se agregan las claves de la plantilla que falten, también las que archivaste. Lo que editaste no cambia.',
       confirmText: 'Restaurar',
     });
     if (!confirmed) return;
     this.$restoring.set(true);
-    this.#codes.restoreTemplate().subscribe({
+    const current = this.$currentTemplate();
+    (current ? this.#onboarding.applyTemplate(current.code, 'ADD_MISSING') : this.#codes.restoreTemplate()).subscribe({
       next: ({ created }) => {
         this.$restoring.set(false);
         this.#toast.show(created ? `Se agregaron ${created} ${created === 1 ? 'clave' : 'claves'} de la plantilla.` : 'No faltaba ninguna clave de la plantilla.');

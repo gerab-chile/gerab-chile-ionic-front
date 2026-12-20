@@ -89,7 +89,7 @@ export class LayoutComponent {
       { label: 'Mi perfil', icon: 'user', link: '/profile' },
       { label: 'Cambiar contraseña', icon: 'key-round', link: '/profile', fragment: 'change-password' },
       // Quien administra el cuerpo puede retomar «Configura el cuerpo» cuando quiera.
-      ...(this.#access.can(PERMISSIONS.USERS.CREATE) ? [{ label: 'Configurar el cuerpo', icon: 'settings', link: '/tenant-setup/companies' }] : []),
+      ...(this.#access.can(PERMISSIONS.USERS.CREATE) ? [{ label: 'Puesta en marcha', icon: 'settings', link: '/tenant-setup/companies' }] : []),
     ];
   });
 

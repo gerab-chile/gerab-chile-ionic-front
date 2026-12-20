@@ -36,7 +36,7 @@ import {
   StationDto,
   TenantStructureService,
 } from '../../data-access';
-import { SpecialtiesCatalogComponent, SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent, TenantCrestComponent } from '../../ui';
+import { SpecialtiesCatalogComponent, SpecialtyPickerComponent, specialtyNames, specialtySelection, StepHeaderComponent, TenantCrestComponent, StepAssigneeComponent } from '../../ui';
 
 type AddressSearch = Readonly<{ results: AddressCandidateResponseDto[]; searching: boolean; message: string | null }>;
 const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null };
@@ -47,6 +47,7 @@ const NO_SEARCH: AddressSearch = { results: [], searching: false, message: null 
   templateUrl: './companies-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StepAssigneeComponent,
     TenantCrestComponent,
     ReactiveFormsModule,
     TplSetupWizardComponent,
@@ -82,7 +83,8 @@ export class CompaniesStepComponent {
   readonly $withoutLocation = computed(() => this.$stations().filter((s) => !s.location).length);
   readonly canManage = inject(SetupAccess).canManageSettings();
   readonly $steps = computed(() => this.#progress.steps('companies'));
-  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+  readonly $substeps = computed(() => this.#progress.substeps('companies'));
+  readonly $subtitle = this.#progress.$subtitle;
 
   readonly data = rxResource({ stream: () => forkJoin({ companies: this.#structure.companies(), stations: this.#structure.stations() }) });
   /** Contrato 16 · las especialidades que se ofrecen al asignar (sin las archivadas). */

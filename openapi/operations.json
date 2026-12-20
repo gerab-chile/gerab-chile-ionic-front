@@ -1216,6 +1216,131 @@
         ]
       }
     },
+    "/operations/api/firefighters/access-links": {
+      "get": {
+        "description": "Contract 67. With its url only while ACTIVE (to send it again by WhatsApp).",
+        "operationId": "findAllFirefighterAccessLinks",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AccessLinkStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FirefighterAccessLinkResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The last link of each firefighter without an account",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      },
+      "post": {
+        "description": "Contract 67. One use, 14 days; generating it again for a person revokes the previous. Without firefighterIds: every active firefighter without an account in the scope. With sendEmail, also by email to who has one in the record. The url opens {APP_URL}/acceso/{token} (the claim is in auth).",
+        "operationId": "createFirefighterAccessLinks",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirefighterAccessLinksRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FirefighterAccessLinkResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `personnel:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A firefighter that does not exist, is not active or is out of the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FIREFIGHTER_HAS_ACCOUNT { firefighterIds }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The personal links of access of the firefighters without an account",
+        "tags": [
+          "Firefighters"
+        ],
+        "x-required-permissions": [
+          "personnel:manage"
+        ]
+      }
+    },
     "/operations/api/firefighters/{id}": {
       "get": {
         "operationId": "findFirefighter",
@@ -2022,22 +2147,52 @@
     },
     "/operations/api/incident-types/import-template": {
       "post": {
-        "description": "Types of emergency and radio codes the fire department lacks (also the archived ones of the template). What it edited is never touched. A new fire department already starts with the template",
+        "description": "Without a body, as before: what is missing of the template of the Consejo de Comandantes RM, without touching what the fire department edited. Contract 67: template (GET /incident-types/templates) and mode ADD_MISSING or REPLACE (only without real emergencies: archives the types of a template that are not in the new one; the own types and the radio codes stay)",
         "operationId": "importIncidentTypeTemplate",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateImportRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TemplateLoadResponseDto"
+                  "$ref": "#/components/schemas/TemplateImportResponseDto"
                 }
               }
             }
           },
           "403": {
             "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TEMPLATE_REPLACE_NOT_ALLOWED { realIncidents }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TEMPLATE_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -2052,7 +2207,7 @@
             "bearer": []
           }
         ],
-        "summary": "Add what is missing of the template of the Consejo de Comandantes RM",
+        "summary": "Load a template of codes (RM by default)",
         "tags": [
           "Incident types"
         ],
@@ -50373,6 +50528,884 @@
         ]
       }
     },
+    "/operations/api/tenant-setup": {
+      "get": {
+        "description": "Contract 67. Every step, done or not, in the order of the screen, with its assignee and the permissions it asks. completedAt: the six steps done (null again if one is reopened). GET /tenant-setup/progress stays as before.",
+        "operationId": "findTenantSetup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSetupResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage` or `fleet:manage` or `personnel:manage` or `positions:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The setup of the fire department: the six steps, who does each, when it started and ended",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage",
+          "fleet:manage",
+          "personnel:manage",
+          "positions:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-setup/install-link": {
+      "get": {
+        "description": "Contract 67. {APP_URL}/instalar/{slug}: a page of the front that offers the app and shows the name and the crest. The slug (8 random characters) is created the first time and does not change.",
+        "operationId": "findTenantSetupInstallLink",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallLinkResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The link of the fire department for the poster of the station",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/tenant-setup/install-link/rotate": {
+      "post": {
+        "description": "Contract 67. The old link stops working (an old poster).",
+        "operationId": "createTenantSetupInstallLinkRotation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallLinkResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the slug of the poster",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/tenant-setup/progress/{step}/assignee": {
+      "put": {
+        "description": "Contract 67. The person needs today the permission of the step (permissions of GET /tenant-setup); receives the push TENANT_SETUP. The same person again: idempotent; another one replaces it.",
+        "operationId": "updateSetupStepAssignee",
+        "parameters": [
+          {
+            "name": "step",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/TenantSetupStep"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupAssigneeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSetupResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "USER_NOT_FOUND: not an active account of the fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ASSIGNEE_WITHOUT_PERMISSION { permissions }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign a step of the setup to a person",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "Contract 67. 204 also without one.",
+        "operationId": "deleteSetupStepAssignee",
+        "parameters": [
+          {
+            "name": "step",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/TenantSetupStep"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove who does a step of the setup",
+        "tags": [
+          "Tenant setup"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/incident-types/templates": {
+      "get": {
+        "description": "Contract 67. RM (Región Metropolitana), BASIC («Desde cero»: the radio codes and the types of the first level) and a regional one when its list is loaded. current: the one the fire department chose (RM if it never chose).",
+        "operationId": "findAllIncidentTypeTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CodeTemplateResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The templates of codes by region",
+        "tags": [
+          "Incident types"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/kiosk-enrollment-codes": {
+      "post": {
+        "description": "Contract 67. 8 digits, 24 hours (1 to 72). One open at a time: opening another closes the previous. Each kiosk, vehicle tablet or tablet of command writes it in /kiosk/pair and pairs itself (POST /public/kiosk-enrollments).",
+        "operationId": "createKioskEnrollmentCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KioskEnrollmentCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskEnrollmentCodeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open the code of the fire department to pair devices",
+        "tags": [
+          "Kiosks"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/kiosk-enrollment-codes/current": {
+      "get": {
+        "description": "Contract 67. With the devices paired with it.",
+        "operationId": "findKioskEnrollmentCode",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskEnrollmentCodeResponseDto"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No code open"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The open code of the fire department for the devices",
+        "tags": [
+          "Kiosks"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      },
+      "delete": {
+        "description": "Contract 67. 204 also without one open. The devices already paired stay.",
+        "operationId": "deleteKioskEnrollmentCode",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Closed"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close the code of the fire department for the devices",
+        "tags": [
+          "Kiosks"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/public/kiosk-enrollments/lookup": {
+      "post": {
+        "description": "Contract 67. Only names and codes, never data of persons, to choose where the device goes. By POST: the code never stays in the logs of access. 10 wrong codes in 15 minutes lock the IP 15 minutes.",
+        "operationId": "createPublicKioskEnrollmentLookup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KioskEnrollmentLookupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskEnrollmentLookupResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ENROLLMENT_CODE_INVALID: wrong, expired or closed (always the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED { retryAfterSeconds } (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The stations and vehicles of the fire department of a code (without a session)",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/public/kiosk-enrollments": {
+      "post": {
+        "description": "Contract 67. STATION with stationId, VEHICLE with vehicleId (revokes its previous tablet) or COMMAND (contract 37). Returns the kiosk token, like GET /kiosk-pairings/{id} with PAIRED. The same id again: the same device with a new token. 20 rejected attempts close the code.",
+        "operationId": "createPublicKioskEnrollment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KioskEnrollmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskEnrollmentResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ENROLLMENT_CODE_INVALID: wrong, expired or closed (always the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ENROLLMENT_TARGET_INVALID · COMMAND_TABLET_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED { retryAfterSeconds } (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pair a device with the code of the fire department (without a session)",
+        "tags": [
+          "Kiosk (device)"
+        ]
+      }
+    },
+    "/operations/api/onboarding/test-alarms": {
+      "post": {
+        "description": "Contract 67. An alert of kind TEST (without an emergency) to every active firefighter with an account, of every company: the push of the alarm with «PRUEBA», drill: true, without SMS. Answered by the routes of always. Closes alone at 30 minutes. Out of reports and statistics.",
+        "operationId": "createOnboardingTestAlarm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestAlarmRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAlarmResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAlarmResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TEST_ALARM_OPEN { testAlarmId } · NOT_READY { items } (send with force) · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send the test alarm to the whole fire department",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/onboarding/test-alarms/{id}/close": {
+      "post": {
+        "description": "Contract 67. Idempotent. What arrives after counts as late.",
+        "operationId": "createOnboardingTestAlarmClose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAlarmResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` (scope TENANT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close the test alarm before its 30 minutes",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ],
+        "x-required-scope": "TENANT"
+      }
+    },
+    "/operations/api/onboarding/test-alarms/latest": {
+      "get": {
+        "description": "Contract 67. Received, responded, without the app, only web, failed, pending and without an account, in total and by company; the median of the time of response. Read it again after onboarding.test-alarm.updated, with If-None-Match.",
+        "operationId": "findLatestOnboardingTestAlarm",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAlarmResponseDto"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Never sent"
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The last test alarm with each person",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/onboarding/readiness": {
+      "get": {
+        "description": "Contract 67. Each point with its code, BLOCKING or WARNING, the step, how many and up to 50 targets (id and label, to link the screen where it is fixed); and to who the test alarm arrives. Computed when read.",
+        "operationId": "findOnboardingReadiness",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Listo para operar»: what is missing and in which step",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/onboarding/report": {
+      "get": {
+        "description": "Contract 67. When it started and ended and who did each step, what is configured, the test alarm by company and what is pending. The front prints it.",
+        "operationId": "findOnboardingReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The report of the setup for the board of directors",
+        "tags": [
+          "Onboarding"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see"
+        ]
+      }
+    },
+    "/operations/api/public/tenants/{slug}": {
+      "get": {
+        "description": "Contract 67. For the page /instalar/{slug}. 30 per minute per IP.",
+        "operationId": "findPublicTenant",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallTenantResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TENANT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED { retryAfterSeconds } (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The name and the crest of the fire department of a poster (without a session)",
+        "tags": [
+          "Public onboarding"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/crew-forecast": {
       "get": {
         "description": "Contract 66 (T-149). Each dispatched vehicle with its driver, who is at the station and who comes, when it can leave and, for the dispatch center, the replacement suggested if it will not leave on time. Absolute times: the countdown is of the client with serverTime. With ETag: read it again after crew-forecast.updated. It warns, it never blocks.",
@@ -58467,6 +59500,14 @@
     {
       "name": "Files",
       "description": ""
+    },
+    {
+      "name": "Onboarding",
+      "description": ""
+    },
+    {
+      "name": "Public onboarding",
+      "description": ""
     }
   ],
   "servers": [
@@ -60159,6 +61200,12 @@
             "nullable": true,
             "description": "Sensitive"
           },
+          "email": {
+            "type": "string",
+            "example": "juan.perez@correo.cl",
+            "nullable": true,
+            "description": "Sensitive. Contract 67: for the access link by email (import column «Correo»)"
+          },
           "licenseClass": {
             "example": "F",
             "nullable": true,
@@ -60219,6 +61266,7 @@
           "active",
           "rut",
           "phone",
+          "email",
           "licenseClass",
           "licenseExpiresOn",
           "joinedOn",
@@ -60254,6 +61302,98 @@
           "totalItems",
           "totalPages"
         ]
+      },
+      "AccessLinkStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "USED",
+          "EXPIRED",
+          "REVOKED"
+        ]
+      },
+      "FirefighterAccessLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+56912345678",
+            "description": "As in the record, for the message of WhatsApp"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessLinkStatus"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://app.gerab.cl/acceso/…",
+            "description": "Only while ACTIVE"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "usedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "emailSent": {
+            "type": "boolean",
+            "description": "The link went also by email (the record has one and sendEmail)"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "phone",
+          "status",
+          "url",
+          "expiresAt",
+          "createdAt",
+          "usedAt",
+          "emailSent"
+        ]
+      },
+      "FirefighterAccessLinksRequestDto": {
+        "type": "object",
+        "properties": {
+          "firefighterIds": {
+            "description": "Without it: every active firefighter without an account in the scope",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "sendEmail": {
+            "type": "boolean",
+            "description": "Also by email to who has one in the record"
+          }
+        }
       },
       "FirefighterSpecialtyRequestDto": {
         "type": "object",
@@ -60522,6 +61662,12 @@
             "nullable": true,
             "description": "Sensitive"
           },
+          "email": {
+            "type": "string",
+            "example": "juan.perez@correo.cl",
+            "nullable": true,
+            "description": "Sensitive. Contract 67: for the access link by email (import column «Correo»)"
+          },
           "licenseClass": {
             "example": "F",
             "nullable": true,
@@ -60595,6 +61741,7 @@
           "active",
           "rut",
           "phone",
+          "email",
           "licenseClass",
           "licenseExpiresOn",
           "joinedOn",
@@ -60636,6 +61783,11 @@
             "type": "object",
             "example": "+56 9 1234 5678",
             "description": "Empty: an existing firefighter keeps it"
+          },
+          "email": {
+            "type": "object",
+            "example": "juan.perez@correo.cl",
+            "description": "Contract 67: optional, for the access link by email. Empty: an existing firefighter keeps it"
           },
           "company": {
             "type": "object",
@@ -61640,17 +62792,62 @@
           }
         }
       },
-      "TemplateLoadResponseDto": {
+      "TemplateImportMode": {
+        "type": "string",
+        "enum": [
+          "ADD_MISSING",
+          "REPLACE"
+        ],
+        "description": "Default ADD_MISSING"
+      },
+      "TemplateImportRequestDto": {
         "type": "object",
         "properties": {
+          "template": {
+            "type": "string",
+            "example": "RM",
+            "description": "The code of GET /incident-types/templates (default RM)"
+          },
+          "mode": {
+            "description": "Default ADD_MISSING",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateImportMode"
+              }
+            ]
+          }
+        }
+      },
+      "TemplateImportResponseDto": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "example": "RM"
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateImportMode"
+              }
+            ]
+          },
           "created": {
             "type": "number",
-            "example": 3,
-            "description": "Types of emergency and radio codes added (0: nothing was missing)"
+            "example": 12,
+            "description": "The codes created (types and radio codes)"
+          },
+          "archived": {
+            "type": "number",
+            "example": 0,
+            "description": "The types archived (REPLACE)"
           }
         },
         "required": [
-          "created"
+          "template",
+          "mode",
+          "created",
+          "archived"
         ]
       },
       "RadioCodeAction": {
@@ -61738,7 +62935,9 @@
           "FIREFIGHTERS",
           "ROLES",
           "INCIDENT_TYPES",
-          "INVITATIONS"
+          "INVITATIONS",
+          "DEVICES",
+          "TEST_ALARM"
         ]
       },
       "SetupStepResponseDto": {
@@ -70333,7 +71532,8 @@
         "type": "string",
         "enum": [
           "PRE_ALERT",
-          "ALERT"
+          "ALERT",
+          "TEST"
         ],
         "description": "PRE_ALERT: «Posible salida», without answers"
       },
@@ -71937,6 +73137,14 @@
           "name"
         ]
       },
+      "KioskPairedWith": {
+        "type": "string",
+        "enum": [
+          "PAIRING_CODE",
+          "ENROLLMENT_CODE"
+        ],
+        "description": "Contract 67: ENROLLMENT_CODE, paired by itself with the code of the fire department"
+      },
       "DeviceCheckKey": {
         "type": "string",
         "enum": [
@@ -72084,6 +73292,14 @@
             "nullable": true,
             "example": "A. Soto"
           },
+          "pairedWith": {
+            "description": "Contract 67: ENROLLMENT_CODE, paired by itself with the code of the fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskPairedWith"
+              }
+            ]
+          },
           "lastSeenAt": {
             "type": "string",
             "format": "date-time",
@@ -72122,6 +73338,7 @@
           "vehicle",
           "pairedAt",
           "pairedBy",
+          "pairedWith",
           "lastSeenAt",
           "revokedAt",
           "lastDeviceCheck",
@@ -72174,6 +73391,14 @@
             "nullable": true,
             "example": "A. Soto"
           },
+          "pairedWith": {
+            "description": "Contract 67: ENROLLMENT_CODE, paired by itself with the code of the fire department",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskPairedWith"
+              }
+            ]
+          },
           "lastSeenAt": {
             "type": "string",
             "format": "date-time",
@@ -72212,6 +73437,7 @@
           "vehicle",
           "pairedAt",
           "pairedBy",
+          "pairedWith",
           "lastSeenAt",
           "revokedAt",
           "lastDeviceCheck",
@@ -73723,7 +74949,10 @@
           "search.suggestion.updated",
           "search.aerial.updated",
           "search.airspace.updated",
-          "crew-forecast.updated"
+          "crew-forecast.updated",
+          "tenant-setup.updated",
+          "kiosk.paired",
+          "onboarding.test-alarm.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -117756,6 +118985,1164 @@
           "remaining",
           "decidedAt",
           "dismissedUntil"
+        ]
+      },
+      "SetupPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "userCode": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "María Soto"
+          }
+        },
+        "required": [
+          "userCode",
+          "name"
+        ]
+      },
+      "TenantSetupStepResponseDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TenantSetupStep"
+              }
+            ]
+          },
+          "group": {
+            "type": "number",
+            "nullable": true,
+            "example": 4,
+            "description": "The step of the screen (1 to 6); null: INVITATIONS, out of the six"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupPersonResponseDto"
+              }
+            ]
+          },
+          "assignee": {
+            "nullable": true,
+            "description": "Who does it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupPersonResponseDto"
+              }
+            ]
+          },
+          "assignedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "assignedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupPersonResponseDto"
+              }
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              [
+                "tenant-settings:manage"
+              ],
+              [
+                "fleet:manage"
+              ]
+            ],
+            "description": "What the step asks: one of the lists (a list: all of them)"
+          }
+        },
+        "required": [
+          "step",
+          "group",
+          "completedAt",
+          "completedBy",
+          "assignee",
+          "assignedAt",
+          "assignedBy",
+          "permissions"
+        ]
+      },
+      "TenantSetupResponseDto": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The creation of the fire department (or the first step saved)"
+          },
+          "startedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupPersonResponseDto"
+              }
+            ]
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The six steps done («su cuerpo ya está operando»); null again if one is reopened"
+          },
+          "steps": {
+            "description": "Every step, in the order of the screen",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantSetupStepResponseDto"
+            }
+          }
+        },
+        "required": [
+          "startedAt",
+          "startedBy",
+          "completedAt",
+          "steps"
+        ]
+      },
+      "InstallLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "k7m2qp9x"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://app.gerab.cl/instalar/k7m2qp9x"
+          }
+        },
+        "required": [
+          "slug",
+          "url"
+        ]
+      },
+      "SetupAssigneeRequestDto": {
+        "type": "object",
+        "properties": {
+          "userCode": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An active account of the fire department with the permission of the step"
+          }
+        },
+        "required": [
+          "userCode"
+        ]
+      },
+      "CodeTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "RM"
+          },
+          "name": {
+            "type": "string",
+            "example": "Región Metropolitana"
+          },
+          "description": {
+            "type": "string"
+          },
+          "typesCount": {
+            "type": "number",
+            "example": 120
+          },
+          "radioCodesCount": {
+            "type": "number",
+            "example": 25
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The one the fire department chose (RM if it never chose)"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "typesCount",
+          "radioCodesCount",
+          "current"
+        ]
+      },
+      "KioskEnrollmentCodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "example": 24,
+            "minimum": 1,
+            "maximum": 72,
+            "description": "Hours until it closes (default 24)"
+          }
+        }
+      },
+      "KioskEnrollmentCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "48291307",
+            "description": "8 digits (shown as «4829 1307»)"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/SetupPersonResponseDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pairedCount": {
+            "type": "number",
+            "example": 3,
+            "description": "The devices paired with it"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt",
+          "createdBy",
+          "createdAt",
+          "pairedCount"
+        ]
+      },
+      "KioskEnrollmentLookupRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "4829 1307",
+            "description": "8 digits; spaces and dashes are ignored"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "EnrollmentStationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuartel Central"
+          },
+          "companyNumbers": {
+            "example": [
+              1,
+              3
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "companyNumbers"
+        ]
+      },
+      "EnrollmentVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "type": {
+            "type": "string",
+            "example": "PUMP"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "stationId",
+          "companyNumber"
+        ]
+      },
+      "KioskEnrollmentLookupResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenantName": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Ñuñoa"
+          },
+          "crestUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The public crest (contract 29)"
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentStationResponseDto"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentVehicleResponseDto"
+            }
+          },
+          "commandTablet": {
+            "type": "boolean",
+            "description": "The fire department allows the tablet of the command post (contract 37)"
+          }
+        },
+        "required": [
+          "tenantName",
+          "crestUrl",
+          "stations",
+          "vehicles",
+          "commandTablet"
+        ]
+      },
+      "KioskEnrollmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "4829 1307",
+            "description": "8 digits; spaces and dashes are ignored"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the device (idempotent)"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "STATION: its station"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "VEHICLE: its vehicle"
+          },
+          "name": {
+            "type": "string",
+            "example": "Marcador 1.ª Cía",
+            "description": "The name in the list of devices"
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "kind",
+          "name"
+        ]
+      },
+      "EnrollmentStationRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyNumbers": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "companyNumbers"
+        ]
+      },
+      "EnrollmentVehicleRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "type",
+          "companyNumber"
+        ]
+      },
+      "KioskEnrollmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "PAIRED",
+            "description": "Always PAIRED (the same of GET /kiosk-pairings/{id})"
+          },
+          "kioskToken": {
+            "type": "string",
+            "description": "Send it in X-Kiosk-Token"
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KioskKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "station": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentStationRefResponseDto"
+              }
+            ]
+          },
+          "vehicle": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentVehicleRefResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "kioskToken",
+          "tenantName",
+          "kind",
+          "name",
+          "station",
+          "vehicle"
+        ]
+      },
+      "TestAlarmRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client (idempotent)"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "«Enviar igual»: with points that block in «listo para operar»"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "TestAlarmTotalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "number",
+            "example": 81,
+            "description": "Alerts sent (active with an account)"
+          },
+          "received": {
+            "type": "number",
+            "example": 76
+          },
+          "responded": {
+            "type": "number",
+            "example": 61
+          },
+          "withoutApp": {
+            "type": "number",
+            "example": 5,
+            "description": "WITHOUT_APP"
+          },
+          "webOnly": {
+            "type": "number",
+            "example": 2,
+            "description": "Only web devices (received or not)"
+          },
+          "failed": {
+            "type": "number",
+            "example": 0
+          },
+          "pending": {
+            "type": "number",
+            "example": 0
+          },
+          "withoutAccount": {
+            "type": "number",
+            "example": 3,
+            "description": "Active without an account (nothing was sent)"
+          },
+          "medianResponseSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 42
+          }
+        },
+        "required": [
+          "recipients",
+          "received",
+          "responded",
+          "withoutApp",
+          "webOnly",
+          "failed",
+          "pending",
+          "withoutAccount",
+          "medianResponseSeconds"
+        ]
+      },
+      "TestAlarmCompanyResponseDto": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "number",
+            "example": 81,
+            "description": "Alerts sent (active with an account)"
+          },
+          "received": {
+            "type": "number",
+            "example": 76
+          },
+          "responded": {
+            "type": "number",
+            "example": 61
+          },
+          "withoutApp": {
+            "type": "number",
+            "example": 5,
+            "description": "WITHOUT_APP"
+          },
+          "webOnly": {
+            "type": "number",
+            "example": 2,
+            "description": "Only web devices (received or not)"
+          },
+          "failed": {
+            "type": "number",
+            "example": 0
+          },
+          "pending": {
+            "type": "number",
+            "example": 0
+          },
+          "withoutAccount": {
+            "type": "number",
+            "example": 3,
+            "description": "Active without an account (nothing was sent)"
+          },
+          "medianResponseSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 42
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          }
+        },
+        "required": [
+          "recipients",
+          "received",
+          "responded",
+          "withoutApp",
+          "webOnly",
+          "failed",
+          "pending",
+          "withoutAccount",
+          "medianResponseSeconds",
+          "companyId",
+          "companyNumber"
+        ]
+      },
+      "TestAlarmPersonStatus": {
+        "type": "string",
+        "enum": [
+          "WITHOUT_ACCOUNT",
+          "RESPONDED",
+          "RECEIVED",
+          "WITHOUT_APP",
+          "WEB_ONLY",
+          "FAILED",
+          "PENDING"
+        ]
+      },
+      "TestAlarmPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Juan Pérez"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TestAlarmPersonStatus"
+              }
+            ]
+          },
+          "response": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertResponseType"
+              }
+            ]
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "platforms": {
+            "example": [
+              "ANDROID"
+            ],
+            "description": "Its active devices",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "late": {
+            "type": "boolean",
+            "description": "Received or answered after the close"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "status",
+          "response",
+          "receivedAt",
+          "respondedAt",
+          "platforms",
+          "late"
+        ]
+      },
+      "TestAlarmResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sentBy": {
+            "$ref": "#/components/schemas/SetupPersonResponseDto"
+          },
+          "closesAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "forced": {
+            "type": "boolean",
+            "description": "Sent with «Enviar igual» (points that block)"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TestAlarmTotalsResponseDto"
+          },
+          "byCompany": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestAlarmCompanyResponseDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestAlarmPersonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "sentAt",
+          "sentBy",
+          "closesAt",
+          "closedAt",
+          "forced",
+          "totals",
+          "byCompany",
+          "people"
+        ]
+      },
+      "ReadinessCode": {
+        "type": "string",
+        "enum": [
+          "NO_COMPANIES",
+          "STATION_WITHOUT_LOCATION",
+          "NO_INCIDENT_TYPES",
+          "NO_DISPATCHER",
+          "VEHICLE_WITHOUT_DRIVER",
+          "COMPANY_WITHOUT_CAPTAIN",
+          "COMPANY_WITHOUT_VEHICLES",
+          "FIREFIGHTERS_WITHOUT_ACCOUNT",
+          "FIREFIGHTERS_WITHOUT_APP",
+          "VEHICLE_WITHOUT_TABLET",
+          "STATION_WITHOUT_KIOSK",
+          "NO_TEST_ALARM"
+        ]
+      },
+      "ReadinessSeverity": {
+        "type": "string",
+        "enum": [
+          "BLOCKING",
+          "WARNING"
+        ]
+      },
+      "ReadinessTargetKind": {
+        "type": "string",
+        "enum": [
+          "COMPANY",
+          "STATION",
+          "VEHICLE",
+          "FIREFIGHTER",
+          "STEP"
+        ]
+      },
+      "ReadinessTargetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "uuid or the step"
+          },
+          "label": {
+            "type": "string",
+            "example": "Cuartel Central"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadinessTargetKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ]
+      },
+      "ReadinessItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadinessCode"
+              }
+            ]
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReadinessSeverity"
+              }
+            ]
+          },
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TenantSetupStep"
+              }
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 2
+          },
+          "targets": {
+            "description": "At most 50",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessTargetResponseDto"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "step",
+          "count",
+          "targets"
+        ]
+      },
+      "TestAlarmAudienceResponseDto": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "number",
+            "example": 81,
+            "description": "Who receives it: active with an account"
+          },
+          "withoutAccount": {
+            "type": "number",
+            "example": 3
+          },
+          "withoutApp": {
+            "type": "number",
+            "example": 5,
+            "description": "With an account and without an active device"
+          },
+          "webOnly": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "recipients",
+          "withoutAccount",
+          "withoutApp",
+          "webOnly"
+        ]
+      },
+      "ReadinessResponseDto": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "description": "Without points that block"
+          },
+          "items": {
+            "description": "The blocking ones first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessItemResponseDto"
+            }
+          },
+          "testAlarmAudience": {
+            "$ref": "#/components/schemas/TestAlarmAudienceResponseDto"
+          }
+        },
+        "required": [
+          "ready",
+          "items",
+          "testAlarmAudience"
+        ]
+      },
+      "OnboardingReportTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "crestUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "crestUrl"
+        ]
+      },
+      "OnboardingReportStepResponseDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TenantSetupStep"
+              }
+            ]
+          },
+          "group": {
+            "type": "number",
+            "nullable": true
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "step",
+          "group",
+          "completedAt",
+          "completedBy",
+          "assignee"
+        ]
+      },
+      "OnboardingKiosksResponseDto": {
+        "type": "object",
+        "properties": {
+          "stations": {
+            "type": "number"
+          },
+          "vehicles": {
+            "type": "number"
+          },
+          "command": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "stations",
+          "vehicles",
+          "command"
+        ]
+      },
+      "OnboardingConfiguredResponseDto": {
+        "type": "object",
+        "properties": {
+          "companies": {
+            "type": "number"
+          },
+          "stations": {
+            "type": "number"
+          },
+          "vehicles": {
+            "type": "number"
+          },
+          "firefighters": {
+            "type": "number",
+            "description": "Active"
+          },
+          "accounts": {
+            "type": "number",
+            "description": "Active with an account"
+          },
+          "kiosks": {
+            "$ref": "#/components/schemas/OnboardingKiosksResponseDto"
+          },
+          "incidentTypes": {
+            "type": "number"
+          },
+          "radioCodes": {
+            "type": "number"
+          },
+          "positionsFilled": {
+            "type": "number",
+            "description": "Assignments of positions in force today"
+          },
+          "codeTemplate": {
+            "type": "string",
+            "example": "RM"
+          }
+        },
+        "required": [
+          "companies",
+          "stations",
+          "vehicles",
+          "firefighters",
+          "accounts",
+          "kiosks",
+          "incidentTypes",
+          "radioCodes",
+          "positionsFilled",
+          "codeTemplate"
+        ]
+      },
+      "OnboardingReportTestAlarmResponseDto": {
+        "type": "object",
+        "properties": {
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TestAlarmTotalsResponseDto"
+          },
+          "byCompany": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestAlarmCompanyResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sentAt",
+          "closedAt",
+          "totals",
+          "byCompany"
+        ]
+      },
+      "OnboardingReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/OnboardingReportTenantResponseDto"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingReportStepResponseDto"
+            }
+          },
+          "configured": {
+            "$ref": "#/components/schemas/OnboardingConfiguredResponseDto"
+          },
+          "testAlarm": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingReportTestAlarmResponseDto"
+              }
+            ]
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "tenant",
+          "startedAt",
+          "completedAt",
+          "generatedAt",
+          "steps",
+          "configured",
+          "testAlarm",
+          "pending"
+        ]
+      },
+      "InstallTenantResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cuerpo de Bomberos de Ñuñoa"
+          },
+          "crestUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "crestUrl"
         ]
       },
       "CrewCompanyResponseDto": {

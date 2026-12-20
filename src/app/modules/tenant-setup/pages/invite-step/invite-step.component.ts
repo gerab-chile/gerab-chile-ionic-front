@@ -16,7 +16,9 @@ import {
   ToastService,
   TplSetupWizardComponent,
 } from 'src/ui';
-import { companyLabel, FirefighterDto, FirefightersService, SetupProgressService, TenantStructureService } from '../../data-access';
+import { companyLabel, FirefighterDto, FirefightersService, nextSetupStep, SetupProgressService, setupStepLink, TenantStructureService } from '../../data-access';
+import { StepAssigneeComponent } from '../../ui/step-assignee/step-assignee.component';
+import { AccessLinksComponent } from '../../ui/access-links/access-links.component';
 
 interface Invitation {
   name: string;
@@ -33,6 +35,8 @@ interface Invitation {
   selector: 'app-invite-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    StepAssigneeComponent,
+    AccessLinksComponent,
     ReactiveFormsModule,
     RouterLink,
     TplSetupWizardComponent,
@@ -46,10 +50,18 @@ interface Invitation {
     IconComponent,
   ],
   template: `
-    <app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+    <app-tpl-setup-wizard title="Puesta en marcha" [subtitle]="$subtitle()" [steps]="$steps()" [substeps]="$substeps()">
+      <app-step-assignee tplStepMeta step="INVITATIONS" label="Acceso a la app" />
       <div class="flex flex-col gap-1.5">
-        <h2 app-heading level="alarm-title">Invitar a los voluntarios</h2>
-        <p class="text-body-lg text-muted-foreground max-w-2xl">Cada persona recibe un correo con un código para crear su contraseña y entrar con el cargo que le asignes.</p>
+        <h2 app-heading level="alarm-title">Acceso a la app</h2>
+        <p class="text-body-lg text-muted-foreground max-w-2xl">Los voluntarios entran con su enlace personal por WhatsApp. A quienes configuran contigo, invítalos por correo con su cargo.</p>
+      </div>
+
+      <app-access-links />
+
+      <div class="flex max-w-2xl flex-col gap-1">
+        <app-section-label>Invitar por correo con un cargo</app-section-label>
+        <p class="text-body text-muted-foreground">Cada persona recibe un correo con un código para crear su contraseña y entrar con el cargo que le asignes.</p>
       </div>
 
       <form id="invite-form" class="flex max-w-2xl flex-col gap-4" [formGroup]="form" (ngSubmit)="invite()" novalidate>
@@ -113,9 +125,12 @@ interface Invitation {
       }
 
       <ng-container tplFooter>
-        <a app-button variant="outline" routerLink="/tenant-setup/codes">Atrás</a>
+        <a app-button variant="outline" routerLink="/tenant-setup/vehicles">Atrás</a>
         <p class="text-body text-muted-foreground grow">{{ $summary() }}</p>
-        <button app-button type="button" size="lg" (click)="finish()">Terminar</button>
+        <button app-button type="button" size="lg" (click)="finish()">
+          Guardar y seguir
+          <app-icon name="chevron-right" [size]="20" [strokeWidth]="2.4" />
+        </button>
       </ng-container>
 
       <ng-container tplAside>
@@ -147,7 +162,8 @@ export class InviteStepComponent {
   readonly $assignableRoles = computed(() => (this.roles.value() ?? []).filter((role) => role.code !== 'OWNER'));
 
   readonly $steps = computed(() => this.#progress.steps('invite'));
-  readonly $title = computed(() => `Configura ${this.#progress.$tenantName() ?? 'tu cuerpo'}`);
+  readonly $substeps = computed(() => this.#progress.substeps('invite'));
+  readonly $subtitle = this.#progress.$subtitle;
   readonly $sending = signal(false);
   readonly $error = signal<string | null>(null);
   readonly $invited = signal<Invitation[]>([]);
@@ -210,8 +226,7 @@ export class InviteStepComponent {
 
   finish() {
     this.#progress.markDone('invite');
-    this.#toast.show('Configuración guardada. Puedes volver a ella desde el menú de tu cuenta.');
-    this.#router.navigate(['/home'], { replaceUrl: true });
+    this.#router.navigateByUrl(setupStepLink(nextSetupStep('invite')!));
   }
 
   error(name: keyof typeof this.form.controls): string | null {

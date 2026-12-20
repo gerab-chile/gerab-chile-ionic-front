@@ -8,5 +8,6 @@ import { AlertKind } from './alert-kind';
  */
 export const ALERT_KIND: AlertKind[] = [
   'PRE_ALERT',
-  'ALERT'
+  'ALERT',
+  'TEST'
 ];

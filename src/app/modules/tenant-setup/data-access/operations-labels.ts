@@ -47,6 +47,7 @@ const FIELD_LABELS: Record<string, string> = {
   number: 'número',
   code: 'sigla',
   rut: 'RUT',
+  email: 'correo',
   userCode: 'cuenta',
   name: 'nombre',
   type: 'tipo',

@@ -1,13 +1,43 @@
-<app-tpl-setup-wizard [title]="$title()" [steps]="$steps()">
+<app-tpl-setup-wizard title="Puesta en marcha" [subtitle]="$subtitle()" [steps]="$steps()" [substeps]="$substeps()">
+  <app-step-assignee tplStepMeta step="INCIDENT_TYPES" label="Claves radiales" />
   <app-step-header
-    title="Claves y tipos de emergencia"
-    description="El cuerpo parte con la plantilla del Consejo de Comandantes RM. Ajusta los nombres, la prioridad y las instrucciones a como trabaja tu cuerpo.">
+    title="Claves radiales"
+    description="Elige una plantilla regional y ajusta lo que tu cuerpo hace distinto: nombres, prioridad e instrucciones.">
     @if (canManage) {
       <ng-container stepActions>
         <button app-button type="button" variant="outline" size="lg" [loading]="$restoring()" (click)="restoreTemplate()">Restaurar plantilla</button>
       </ng-container>
     }
   </app-step-header>
+
+  <section class="flex flex-col gap-2" aria-labelledby="templates-title">
+    <app-section-label id="templates-title">Plantilla de claves</app-section-label>
+    @if (templates.error()) {
+      <app-notice variant="critical">No pudimos cargar las plantillas. Inténtalo de nuevo.</app-notice>
+    } @else if (templates.hasValue()) {
+      <div class="grid gap-2 md:grid-cols-3" role="radiogroup" aria-labelledby="templates-title">
+        @for (template of templates.value(); track template.code + '-' + $templatesDrawn()) {
+          <label app-option-card [heading]="template.name" [description]="template.description + ' · ' + templateDetail(template)">
+            <input
+              app-radio
+              type="radio"
+              name="code-template"
+              [checked]="template.current"
+              [disabled]="!canManage || !!$applying()"
+              (change)="chooseTemplate(template)" />
+          </label>
+        }
+      </div>
+      <p class="text-caption text-muted-foreground">
+        @if ($currentTemplate(); as current) {
+          En uso: {{ current.name }}.
+        }
+        Cambiar de plantilla reemplaza las claves que no se han usado. Con emergencias reales, solo se agregan las que faltan.
+      </p>
+    } @else {
+      <app-skeleton class="h-24 max-w-3xl" />
+    }
+  </section>
 
   @if (data.error()) {
     <app-notice variant="critical">No pudimos cargar las claves. Inténtalo de nuevo.</app-notice>

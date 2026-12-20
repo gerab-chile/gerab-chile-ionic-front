@@ -66,6 +66,16 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/external-unit/pages/unit-page.component').then((m) => m.ExternalUnitPageComponent),
   },
   {
+    // T-157 · contrato 67: el enlace personal de acceso del voluntario (crear la cuenta o ligarla), sin sesión.
+    path: 'acceso/:token',
+    loadComponent: () => import('./modules/auth/pages/access-link/access-link.component').then((m) => m.AccessLinkComponent),
+  },
+  {
+    // T-157 · contrato 67: destino del código QR del afiche del cuartel (instalar la app), sin sesión.
+    path: 'instalar/:slug',
+    loadComponent: () => import('./modules/install/install.component').then((m) => m.InstallComponent),
+  },
+  {
     path: '',
     loadChildren: () => import('./modules/layout/layout.routes'),
   },

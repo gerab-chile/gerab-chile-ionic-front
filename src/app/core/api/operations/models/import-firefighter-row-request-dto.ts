@@ -8,6 +8,12 @@ export interface ImportFirefighterRowRequestDto {
    */
   company?: {
 };
+
+  /**
+   * Contract 67: optional, for the access link by email. Empty: an existing firefighter keeps it
+   */
+  email?: {
+};
   fatherLastName?: {
 };
 
