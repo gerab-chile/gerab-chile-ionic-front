@@ -2,7 +2,8 @@ import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { IncidentMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MassCasualtyModeComponent } from 'src/app/shared/mass-casualty';
 import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
 import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
@@ -52,7 +53,7 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [IncidentMutualAidComponent, TrackingBannerComponent, InterfaceZonesCardComponent, 
+  imports: [IncidentMutualAidComponent, TrackingBannerComponent, InterfaceZonesCardComponent, MassCasualtyModeComponent,
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,
@@ -244,6 +245,12 @@ export class OfficerPanelComponent {
     effect(() => board.connect(this.incidentId()));
     // El panel está fuera del marco con menú (que carga whoami): si se abre directo, los permisos se piden aquí.
     if (!this.#whoami.$whoami()) this.#whoami.refetch().subscribe({ error: () => undefined });
+  }
+
+  /** Contrato 68: «Ver víctimas» abre esa vista del tablero de mando. */
+  readonly #route = inject(ActivatedRoute);
+  protected openVictims() {
+    void this.#router.navigate(['board'], { relativeTo: this.#route, queryParams: { view: 'victims' } });
   }
 
   back() {

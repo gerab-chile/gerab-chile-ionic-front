@@ -32,3 +32,8 @@ export * from './mayday-banner';
 export * from './contingency-banner';
 export * from './answer-option';
 export * from './metric-card';
+export * from './triage-counts';
+export * from './start-question';
+export * from './triage-result';
+export * from './triage-color-picker';
+export * from './triage-victim-row';

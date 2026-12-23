@@ -34,7 +34,7 @@ import {
   UnitTaskKind,
 } from './command-board';
 
-export type BoardView = 'board' | 'org' | 'taskForce' | 'logistics';
+export type BoardView = 'board' | 'org' | 'taskForce' | 'logistics' | 'victims' | 'support';
 type View = BoardView;
 interface TaskDraft { unit: BoardUnit; kind: UnitTaskKind | null; label: string; detail: string; sector: string; groupId: string }
 interface RequestDraft { kind: CommandRequestKind; agencyCode: string; detail: string }
@@ -78,9 +78,12 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
     @let board = $board();
     <header class="border-border flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b pb-3">
       <div class="flex min-w-0 grow flex-col">
-        <h2 app-heading level="card-title" class="truncate">{{ $heading() }}</h2>
-        <p class="text-body text-muted-foreground truncate">{{ $subheading() ? $subheading() + ' · ' : '' }}{{ $commanderLine() }}</p>
+        @if (!$compactHeader()) {
+          <h2 app-heading level="card-title" class="truncate">{{ $heading() }}</h2>
+        }
+        <p class="text-body text-muted-foreground truncate">{{ $subheading() && !$compactHeader() ? $subheading() + ' · ' : '' }}{{ $commanderLine() }}</p>
       </div>
+
       @if ($reassess(); as reassess) {
         <button
           app-button
@@ -99,7 +102,7 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
           Transferir mando
         </button>
       }
-      @if ($elapsed()) {
+      @if ($elapsed() && !$compactHeader()) {
         <span class="text-alarm-title font-mono" role="timer">{{ $elapsed() }}</span>
       }
     </header>
@@ -124,7 +127,15 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
     <div class="flex flex-col" [hidden]="$view() !== 'logistics' || !$logistics()">
       <ng-content select="[boardLogistics]" />
     </div>
-    @if (($view() === 'taskForce' && $taskForce()) || ($view() === 'logistics' && $logistics())) {
+    <!-- Dotación prevista, primeros respondedores y apoyo de otros cuerpos: la pantalla los proyecta en su pestaña. -->
+    <div class="flex flex-col gap-4" [hidden]="$view() !== 'support' || !$support()">
+      <ng-content select="[boardSupport]" />
+    </div>
+    <!-- Contrato 68: las víctimas múltiples (conteo, mapa y lista para trasladar) las proyecta la pantalla. -->
+    <div class="flex min-h-0 flex-1 flex-col" [hidden]="$view() !== 'victims' || $victims() === null">
+      <ng-content select="[boardVictims]" />
+    </div>
+    @if (($view() === 'taskForce' && $taskForce()) || ($view() === 'logistics' && $logistics()) || ($view() === 'victims' && $victims() !== null) || ($view() === 'support' && $support())) {
     } @else if ($view() === 'org' && $showOrg()) {
       <app-board-org-chart class="max-w-3xl" [board]="board" [editable]="$editable()" [suggested]="board.command.effectiveSci !== 'FULL'" (send)="$send.emit($event)" />
     } @else {
@@ -310,6 +321,15 @@ export class CommandBoardComponent {
   readonly $taskForce = input(false, { alias: 'taskForce' });
   /** La pantalla proyecta la logística (`[boardLogistics]`, contrato 54). */
   readonly $logistics = input(false, { alias: 'logistics' });
+  /**
+   * Contrato 68: la pantalla proyecta las víctimas múltiples (`[boardVictims]`) con el modo activo o con víctimas. El
+   * número son las rojas por trasladar («Víctimas · 3»); `null`, sin la vista.
+   */
+  readonly $victims = input<number | null>(null, { alias: 'victims' });
+  /** La pantalla proyecta «Dotación y apoyo» (`[boardSupport]`): dotación prevista, primeros respondedores y apoyo. */
+  readonly $support = input(false, { alias: 'support' });
+  /** Sin título, dirección ni cronómetro: la cabecera de la pantalla ya los muestra (la tablet de mando). */
+  readonly $compactHeader = input(false, { alias: 'compactHeader' });
   protected readonly $views = computed<SegmentedOption<View>[]>(() => {
     const summary = this.$board().taskForce;
     const alerts = summary ? summary.pendingCheckIns + summary.reliefDue : 0;
@@ -319,6 +339,8 @@ export class CommandBoardComponent {
       { value: 'board', label: 'Tablero' },
       ...(this.$taskForce() ? [{ value: 'taskForce' as const, label: alerts ? `Fuerza de tarea · ${alerts}` : 'Fuerza de tarea' }] : []),
       ...(this.$logistics() ? [{ value: 'logistics' as const, label: supply ? `Logística · ${supply}` : 'Logística' }] : []),
+      ...(this.$victims() !== null ? [{ value: 'victims' as const, label: this.$victims() ? `Víctimas · ${this.$victims()}` : 'Víctimas' }] : []),
+      ...(this.$support() ? [{ value: 'support' as const, label: 'Dotación y apoyo' }] : []),
       ...(this.$showOrg() ? [{ value: 'org' as const, label: 'Organigrama y reporte' }] : []),
     ];
   });

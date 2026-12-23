@@ -50528,6 +50528,974 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/mass-casualty": {
+      "put": {
+        "description": "Contract 68. Idempotent by content. Each activation opens a period (its line in the log and the push MASS_CASUALTY to who is in the emergency: the crew that has not returned, the attendance without a vehicle and «Voy»). Turning it off deletes nothing. Also in drills.",
+        "operationId": "updateIncidentMassCasualty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MassCasualtyModeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MassCasualtyModeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_CLOSED: the report is signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn on or off the mode of mass casualties of an emergency",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      },
+      "get": {
+        "description": "Contract 68. The command, the dispatch center and incidents:close read everything (full: true); the volunteer in the emergency a reduced list (without notes nor photos). By color, the ones on scene first. The area of each victim is computed when read. Read it again after mass-casualty.updated, with If-None-Match.",
+        "operationId": "findIncidentMassCasualty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MassCasualtyResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond` or `incidents:close`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The victims of the triage: the count, the list and the areas by color",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond",
+          "incidents:close"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/mass-casualty/victims/{victimId}": {
+      "get": {
+        "description": "Contract 68. Only the command and the dispatch center: the note and the photos are sensitive (Ley 21.719), each reading is audited. The photos with a signed URL of 10 minutes.",
+        "operationId": "findIncidentMassCasualtyVictim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "victimId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MassCasualtyVictimDetailResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VICTIM_NOT_FOUND: of another emergency or it does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The detail of a victim: the answers, its colors, the photos and the transport",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/mass-casualty/events/batch": {
+      "post": {
+        "description": "Contract 68. VICTIM_TRIAGED, COLOR_CHANGED, CARD_LINKED, NOTE_SET, LOCATION_SET, TRANSPORTED and TRANSPORT_CORRECTED, each one with its id (idempotent) and occurredAt: ordered by the real time (a late event never takes the place of a newer one). Each event CREATED, DUPLICATE or REJECTED with its code; an event counts if the mode was active at its occurredAt.",
+        "operationId": "createIncidentMassCasualtyEventBatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MassCasualtyBatchRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MassCasualtyBatchResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The events of the triage, also without signal (batch)",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/mass-casualty/card-lookups": {
+      "post": {
+        "description": "Contract 68. With the QR (GERAB-T:…) or the number written by hand (T-0054). The victim only if it is of this emergency. Without signal, the batch checks it.",
+        "operationId": "createIncidentMassCasualtyCardLookup",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageCardRefRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageCardLookupResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CARD_NOT_FOUND: it does not exist, the signature is not valid or it is of another fire department (always the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A scanned card: free, or the victim it is linked to",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/mass-casualty/victims/{victimId}/photos": {
+      "post": {
+        "description": "Contract 68. Step 1 of 3 (contract 29): PUT the file to uploadUrl, then confirm it. JPEG, PNG, WebP or HEIC up to 10 MB, 5 per victim, the signed folder victim_photos: only the command and the dispatch center see them, purged at the retention.",
+        "operationId": "createIncidentVictimPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "victimId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VictimPhotoRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VictimPhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VictimPhotoUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "FILE_TOO_LARGE · FILE_TYPE_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VICTIM_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MASS_CASUALTY_NOT_ACTIVE · INCIDENT_CLOSED · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PHOTOS_LIMIT { max }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The URL to upload a photo of a victim",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/mass-casualty/victims/{victimId}/photos/{photoId}/confirm": {
+      "post": {
+        "description": "Contract 68. Step 3 of 3. Idempotent.",
+        "operationId": "createIncidentVictimPhotoConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "victimId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Confirmed"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The photo or the victim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FILE_NOT_UPLOADED · MASS_CASUALTY_NOT_ACTIVE · INCIDENT_CLOSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the photo of a victim",
+        "tags": [
+          "Incidents"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/triage-cards/batches": {
+      "post": {
+        "description": "Contract 68. From 1 to 200 cards, each one with its number T-0054 (correlative by fire department) and its QR GERAB-T: signed by the fire department (it does not work in another one). A card is linked to one victim, for ever.",
+        "operationId": "createTriageCardBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageCardBatchRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageCardBatchResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Print a batch of QR cards of the triage",
+        "tags": [
+          "Triage cards"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      },
+      "get": {
+        "description": "Contract 68. The newest first, with how many were used.",
+        "operationId": "findAllTriageCardBatches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TriageCardBatchResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The batches of cards printed",
+        "tags": [
+          "Triage cards"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/triage-cards/batches/{batchId}": {
+      "get": {
+        "description": "Contract 68.",
+        "operationId": "findTriageCardBatch",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageCardBatchResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A batch with its cards and their QR, to print it again",
+        "tags": [
+          "Triage cards"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/hospitals": {
+      "get": {
+        "description": "Contract 68. The most used (transports of the last 365 days) first, the archived ones at the end.",
+        "operationId": "findAllHospitals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HospitalResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage` or `dispatch-center:operate` or `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The hospitals of the fire department",
+        "tags": [
+          "Hospitals"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage",
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond"
+        ]
+      },
+      "post": {
+        "description": "Contract 68. Idempotent by id.",
+        "operationId": "createHospital",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHospitalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same id again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_VALUE { field: name }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a hospital to the list",
+        "tags": [
+          "Hospitals"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/hospitals/{id}": {
+      "put": {
+        "description": "Contract 68. With its version.",
+        "operationId": "updateHospital",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHospitalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_UPDATE { current } · DUPLICATE_VALUE { field: name }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct a hospital",
+        "tags": [
+          "Hospitals"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      },
+      "delete": {
+        "description": "Contract 68. Never deleted: the transports keep its name.",
+        "operationId": "deleteHospital",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Archived"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a hospital",
+        "tags": [
+          "Hospitals"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/tenant-setup": {
       "get": {
         "description": "Contract 67. Every step, done or not, in the order of the screen, with its assignee and the permissions it asks. completedAt: the six steps done (null again if one is reopened). GET /tenant-setup/progress stays as before.",
@@ -59507,6 +60475,14 @@
     },
     {
       "name": "Public onboarding",
+      "description": ""
+    },
+    {
+      "name": "Triage cards",
+      "description": ""
+    },
+    {
+      "name": "Hospitals",
       "description": ""
     }
   ],
@@ -70257,6 +71233,114 @@
           "source"
         ]
       },
+      "MassCasualtyPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "userCode": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "María Soto"
+          }
+        },
+        "required": [
+          "userCode",
+          "name"
+        ]
+      },
+      "TriageColor": {
+        "type": "string",
+        "enum": [
+          "RED",
+          "YELLOW",
+          "GREEN",
+          "BLACK"
+        ]
+      },
+      "TriageColorCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "onScene": {
+            "type": "number",
+            "example": 3
+          },
+          "transported": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "color",
+          "total",
+          "onScene",
+          "transported"
+        ]
+      },
+      "MassCasualtyCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 20
+          },
+          "transported": {
+            "type": "number",
+            "example": 6
+          },
+          "byColor": {
+            "description": "Always the 4 colors: RED, YELLOW, GREEN, BLACK",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageColorCountResponseDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "transported",
+          "byColor"
+        ]
+      },
+      "MassCasualtyModeResponseDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The start of the last activation"
+          },
+          "activatedBy": {
+            "$ref": "#/components/schemas/MassCasualtyPersonResponseDto"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MassCasualtyCountsResponseDto"
+          }
+        },
+        "required": [
+          "active",
+          "since",
+          "activatedBy",
+          "counts"
+        ]
+      },
       "MissingPersonFindingOutcome": {
         "type": "string",
         "enum": [
@@ -70626,6 +71710,15 @@
               }
             ]
           },
+          "massCasualty": {
+            "nullable": true,
+            "description": "Contract 68: the mode of mass casualties with its count (null: never active)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyModeResponseDto"
+              }
+            ]
+          },
           "findings": {
             "description": "Contract 26: the current finding of each record, with its result",
             "type": "array",
@@ -70676,6 +71769,7 @@
           "searchSummary",
           "majorEvent",
           "wildfire",
+          "massCasualty",
           "findings"
         ]
       },
@@ -70839,7 +71933,10 @@
           "SEARCH_FLIGHT_ABORTED",
           "SEARCH_AIRSPACE_HELD",
           "SEARCH_AIRSPACE_RELEASED",
-          "CREW_REPLACEMENT_DECIDED"
+          "CREW_REPLACEMENT_DECIDED",
+          "MASS_CASUALTY_ACTIVATED",
+          "MASS_CASUALTY_DEACTIVATED",
+          "VICTIM_TRANSPORTED"
         ]
       },
       "IncidentEventCategory": {
@@ -74952,7 +76049,8 @@
           "crew-forecast.updated",
           "tenant-setup.updated",
           "kiosk.paired",
-          "onboarding.test-alarm.updated"
+          "onboarding.test-alarm.updated",
+          "mass-casualty.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -77901,6 +78999,15 @@
             "example": 200,
             "description": "Only in SIDES: where side A faces (0 north, clockwise)"
           },
+          "triageColor": {
+            "nullable": true,
+            "description": "Contract 68: only in AREA, the area of a color of the triage",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
           "lookout": {
             "nullable": true,
             "description": "Contract 52: only in LOOKOUT",
@@ -77999,6 +79106,7 @@
           "floor",
           "victimStatus",
           "bearingDegrees",
+          "triageColor",
           "lookout",
           "escapeRoute",
           "safetyZone",
@@ -78707,6 +79815,15 @@
             "example": 200,
             "description": "Required in SIDES, only there: where side A faces (0 north, clockwise)"
           },
+          "triageColor": {
+            "nullable": true,
+            "description": "Contract 68: only in AREA: the area of a color of the triage",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
           "lookout": {
             "nullable": true,
             "description": "Contract 52: only in LOOKOUT",
@@ -78839,6 +79956,15 @@
             "maximum": 359,
             "example": 200,
             "description": "Required in SIDES, only there: where side A faces (0 north, clockwise)"
+          },
+          "triageColor": {
+            "nullable": true,
+            "description": "Contract 68: only in AREA: the area of a color of the triage",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
           },
           "lookout": {
             "nullable": true,
@@ -111754,6 +112880,109 @@
           "meetingPoints"
         ]
       },
+      "PublicTriageColorCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "onScene": {
+            "type": "number",
+            "example": 3
+          },
+          "transported": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "color",
+          "total",
+          "onScene",
+          "transported"
+        ]
+      },
+      "PublicMassCasualtyCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 20
+          },
+          "transported": {
+            "type": "number",
+            "example": 6
+          },
+          "byColor": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTriageColorCountResponseDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "transported",
+          "byColor"
+        ]
+      },
+      "PublicVictimTransportResponseDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "hospital": {
+            "type": "string",
+            "example": "Hospital Sótero del Río"
+          },
+          "ambulance": {
+            "type": "string",
+            "example": "SAMU M-12"
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "color",
+          "hospital",
+          "ambulance",
+          "departedAt"
+        ]
+      },
+      "PublicMassCasualtyResponseDto": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/PublicMassCasualtyCountsResponseDto"
+          },
+          "transports": {
+            "description": "By time: never the card, the note, the photo, the place nor who did it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVictimTransportResponseDto"
+            }
+          }
+        },
+        "required": [
+          "counts",
+          "transports"
+        ]
+      },
       "PublicIncidentResponseDto": {
         "type": "object",
         "properties": {
@@ -111837,6 +113066,15 @@
                 "$ref": "#/components/schemas/PublicWildfireResponseDto"
               }
             ]
+          },
+          "massCasualty": {
+            "nullable": true,
+            "description": "Contract 68: the count by color and the transports (null without the mode of mass casualties)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicMassCasualtyResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -111853,7 +113091,8 @@
           "zones",
           "agencies",
           "milestones",
-          "wildfire"
+          "wildfire",
+          "massCasualty"
         ]
       },
       "PublicShareLinkResponseDto": {
@@ -118985,6 +120224,1138 @@
           "remaining",
           "decidedAt",
           "dismissedUntil"
+        ]
+      },
+      "MassCasualtyModeRequestDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "VictimLocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.6
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "accuracyM"
+        ]
+      },
+      "TriageVictimStatus": {
+        "type": "string",
+        "enum": [
+          "ON_SCENE",
+          "TRANSPORTED"
+        ]
+      },
+      "VictimTransportResponseDto": {
+        "type": "object",
+        "properties": {
+          "ambulance": {
+            "type": "string",
+            "example": "SAMU M-12"
+          },
+          "hospitalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "hospitalName": {
+            "type": "string",
+            "example": "Hospital Sótero del Río"
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of who recorded it"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time of the event"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only a correction"
+          }
+        },
+        "required": [
+          "ambulance",
+          "hospitalId",
+          "hospitalName",
+          "departedAt",
+          "by",
+          "at"
+        ]
+      },
+      "MassCasualtyVictimResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "example": "T-0054",
+            "description": "The number of its card, else V-n of the emergency"
+          },
+          "cardNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "T-0054"
+          },
+          "number": {
+            "type": "number",
+            "example": 12,
+            "description": "Its number in the emergency (V-12)"
+          },
+          "color": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "colorChangedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "triagedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "triagedBy": {
+            "$ref": "#/components/schemas/MassCasualtyPersonResponseDto"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimLocationResponseDto"
+              }
+            ]
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The area (AREA with triageColor) that holds it, when read"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageVictimStatus"
+              }
+            ]
+          },
+          "transport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimTransportResponseDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only the command and the dispatch center (sensitive)"
+          },
+          "photosCount": {
+            "type": "number",
+            "description": "Only the command and the dispatch center"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "cardNumber",
+          "number",
+          "color",
+          "colorChangedAt",
+          "triagedAt",
+          "triagedBy",
+          "location",
+          "areaId",
+          "status",
+          "transport"
+        ]
+      },
+      "TriageAreaResponseDto": {
+        "type": "object",
+        "properties": {
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The mark AREA of the tactical map"
+          },
+          "triageColor": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "victims": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "markId",
+          "triageColor",
+          "label",
+          "victims"
+        ]
+      },
+      "MassCasualtyResponseDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "activatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyPersonResponseDto"
+              }
+            ]
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MassCasualtyCountsResponseDto"
+          },
+          "victims": {
+            "description": "By color, the ones on scene first, then by time",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MassCasualtyVictimResponseDto"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageAreaResponseDto"
+            }
+          },
+          "full": {
+            "type": "boolean",
+            "description": "false: the reduced list of a volunteer (without notes nor photos)"
+          }
+        },
+        "required": [
+          "active",
+          "since",
+          "activatedBy",
+          "counts",
+          "victims",
+          "areas",
+          "full"
+        ]
+      },
+      "StartAnswersResponseDto": {
+        "type": "object",
+        "properties": {
+          "walks": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "breathes": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "breathesAfterAirway": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "respiratoryRateOver30": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "perfusionDelayed": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Capillary refill over 2 s or without radial pulse"
+          },
+          "obeysCommands": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "ColorChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "answers": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StartAnswersResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "color",
+          "at",
+          "by",
+          "reason",
+          "answers"
+        ]
+      },
+      "VictimPhotoResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signed, 10 minutes"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "urlExpiresAt",
+          "fileId",
+          "takenAt"
+        ]
+      },
+      "MassCasualtyEventType": {
+        "type": "string",
+        "enum": [
+          "VICTIM_TRIAGED",
+          "COLOR_CHANGED",
+          "CARD_LINKED",
+          "NOTE_SET",
+          "LOCATION_SET",
+          "TRANSPORTED",
+          "TRANSPORT_CORRECTED"
+        ]
+      },
+      "MassCasualtyEventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "recordedAt",
+          "by",
+          "payload"
+        ]
+      },
+      "MassCasualtyVictimDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "example": "T-0054",
+            "description": "The number of its card, else V-n of the emergency"
+          },
+          "cardNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "T-0054"
+          },
+          "number": {
+            "type": "number",
+            "example": 12,
+            "description": "Its number in the emergency (V-12)"
+          },
+          "color": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "colorChangedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "triagedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "triagedBy": {
+            "$ref": "#/components/schemas/MassCasualtyPersonResponseDto"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimLocationResponseDto"
+              }
+            ]
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The area (AREA with triageColor) that holds it, when read"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageVictimStatus"
+              }
+            ]
+          },
+          "transport": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimTransportResponseDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only the command and the dispatch center (sensitive)"
+          },
+          "photosCount": {
+            "type": "number",
+            "description": "Only the command and the dispatch center"
+          },
+          "answers": {
+            "$ref": "#/components/schemas/StartAnswersResponseDto"
+          },
+          "proposedColor": {
+            "nullable": true,
+            "description": "START of the answers (null: incomplete)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "The color chosen is not the proposed one"
+          },
+          "colorHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColorChangeResponseDto"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VictimPhotoResponseDto"
+            }
+          },
+          "transportHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VictimTransportResponseDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MassCasualtyEventResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "cardNumber",
+          "number",
+          "color",
+          "colorChangedAt",
+          "triagedAt",
+          "triagedBy",
+          "location",
+          "areaId",
+          "status",
+          "transport",
+          "answers",
+          "proposedColor",
+          "overridden",
+          "colorHistory",
+          "photos",
+          "transportHistory",
+          "events"
+        ]
+      },
+      "TriageCardRefRequestDto": {
+        "type": "object",
+        "properties": {
+          "qr": {
+            "type": "string",
+            "example": "GERAB-T:…",
+            "description": "The content of the QR"
+          },
+          "number": {
+            "type": "string",
+            "example": "T-0054",
+            "description": "The number written by hand"
+          }
+        }
+      },
+      "VictimLocationRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": -33.6
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.6
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "MassCasualtyEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone (idempotent)"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The real time of the phone"
+          },
+          "victimId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the phone in VICTIM_TRIAGED"
+          },
+          "card": {
+            "description": "VICTIM_TRIAGED (optional) and CARD_LINKED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageCardRefRequestDto"
+              }
+            ]
+          },
+          "color": {
+            "description": "VICTIM_TRIAGED and COLOR_CHANGED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageColor"
+              }
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean",
+              "nullable": true
+            },
+            "description": "StartAnswers: walks, breathes, breathesAfterAirway, respiratoryRateOver30, perfusionDelayed, obeysCommands"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VictimLocationRequestDto"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Without a name nor RUT (sensitive)"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "ambulance": {
+            "type": "string",
+            "example": "SAMU M-12"
+          },
+          "hospitalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "hospitalName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "A hospital out of the list"
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "victimId"
+        ]
+      },
+      "MassCasualtyBatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MassCasualtyEventRequestDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "MassCasualtyEventStatus": {
+        "type": "string",
+        "enum": [
+          "CREATED",
+          "DUPLICATE",
+          "REJECTED"
+        ]
+      },
+      "MassCasualtyRejectCode": {
+        "type": "string",
+        "enum": [
+          "MASS_CASUALTY_NOT_ACTIVE",
+          "INCIDENT_CLOSED",
+          "VICTIM_NOT_FOUND",
+          "VICTIM_EXISTS",
+          "CARD_NOT_FOUND",
+          "CARD_IN_USE",
+          "VICTIM_HAS_CARD",
+          "BLACK_NOT_TRANSPORTABLE",
+          "ALREADY_TRANSPORTED",
+          "NOT_TRANSPORTED",
+          "HOSPITAL_NOT_FOUND",
+          "INVALID_EVENT",
+          "NOT_ALLOWED",
+          "ID_CONFLICT"
+        ]
+      },
+      "MassCasualtyEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyEventStatus"
+              }
+            ]
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyRejectCode"
+              }
+            ]
+          },
+          "victimId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "VICTIM_TRIAGED: the victim"
+          },
+          "label": {
+            "type": "string",
+            "example": "V-12",
+            "description": "VICTIM_TRIAGED: its label"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "MassCasualtyBatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MassCasualtyEventResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "TriageCardRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "example": "T-0054"
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "TriageCardStatus": {
+        "type": "string",
+        "enum": [
+          "FREE",
+          "IN_USE"
+        ]
+      },
+      "TriageCardVictimResponseDto": {
+        "type": "object",
+        "properties": {
+          "victimId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "example": "T-0054"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "victimId",
+          "label",
+          "incidentId"
+        ]
+      },
+      "TriageCardLookupResponseDto": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/TriageCardRefResponseDto"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageCardStatus"
+              }
+            ]
+          },
+          "victim": {
+            "nullable": true,
+            "description": "Only a victim of this emergency",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageCardVictimResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "card",
+          "status",
+          "victim"
+        ]
+      },
+      "VictimPhotoRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contentType": {
+            "type": "string",
+            "example": "image/jpeg"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 2400000
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "contentType",
+          "sizeBytes",
+          "takenAt"
+        ]
+      },
+      "VictimPhotoUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: already confirmed"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "photoId",
+          "uploadUrl",
+          "uploadHeaders",
+          "expiresAt"
+        ]
+      },
+      "TriageCardBatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 50,
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "TriageCardResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "example": "T-0054"
+          },
+          "qr": {
+            "type": "string",
+            "example": "GERAB-T:…",
+            "description": "The content of the QR (signed by the fire department)"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TriageCardStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "qr",
+          "status"
+        ]
+      },
+      "TriageCardBatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "example": 50
+          },
+          "used": {
+            "type": "number",
+            "example": 3
+          },
+          "first": {
+            "type": "string",
+            "example": "T-0051"
+          },
+          "last": {
+            "type": "string",
+            "example": "T-0100"
+          },
+          "cards": {
+            "description": "Only one batch (to print)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageCardResponseDto"
+            }
+          }
+        },
+        "required": [
+          "batchId",
+          "createdAt",
+          "count",
+          "used",
+          "first",
+          "last"
+        ]
+      },
+      "HospitalLocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "HospitalResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Hospital Sótero del Río"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HospitalLocationResponseDto"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "uses": {
+            "type": "number",
+            "example": 12,
+            "description": "Transports to it in the last 365 days"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "location",
+          "archived",
+          "uses",
+          "version"
+        ]
+      },
+      "HospitalLocationRequestDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreateHospitalRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Hospital Sótero del Río"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HospitalLocationRequestDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the client (idempotent)"
+          }
+        },
+        "required": [
+          "name",
+          "id"
+        ]
+      },
+      "UpdateHospitalRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Hospital Sótero del Río"
+          },
+          "location": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HospitalLocationRequestDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "name",
+          "version"
         ]
       },
       "SetupPersonResponseDto": {
@@ -130336,6 +132707,15 @@
             "items": {
               "$ref": "#/components/schemas/MissingPersonPublicResponseDto"
             }
+          },
+          "massCasualty": {
+            "nullable": true,
+            "description": "Contract 68: the mode of mass casualties with its count (null: never active): «Triage»",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MassCasualtyModeResponseDto"
+              }
+            ]
           }
         },
         "required": [
@@ -130358,7 +132738,8 @@
           "log",
           "reportSigned",
           "isSearch",
-          "missingPersons"
+          "missingPersons",
+          "massCasualty"
         ]
       },
       "FleetSummaryResponseDto": {

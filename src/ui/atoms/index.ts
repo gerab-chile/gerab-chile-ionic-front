@@ -26,3 +26,5 @@ export * from './aed-mark';
 export * from './signed-image';
 export * from './tactical-mark';
 export * from './environment-band';
+export * from './triage-chip';
+export * from './fullscreen';

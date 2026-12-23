@@ -7,6 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { FilesService } from 'src/app/core/services/files';
 import { toAttackCard } from 'src/app/shared/premises';
 import { InterfaceZonesCardComponent } from 'src/app/shared/wildfire-prealert';
+import { MassCasualtyMode, MassCasualtyModeComponent } from 'src/app/shared/mass-casualty';
 import { minutesUntil } from 'src/app/shared/routing';
 import { AttackCardComponent, ToastService, ButtonComponent, DrillBannerComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent } from 'src/ui';
 import {
@@ -40,7 +41,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-incident-detail',
-  imports: [RouterLink, InterfaceZonesCardComponent, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent],
+  imports: [RouterLink, InterfaceZonesCardComponent, MassCasualtyModeComponent, AttackCardComponent, DrillBannerComponent, ButtonComponent, FirstActionsComponent, HeadingComponent, IconComponent, NearbyAedsComponent, NearbyHydrantsComponent, NoticeComponent, SectionLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-card border-border rounded-card flex flex-col border', role: 'region', '[attr.aria-label]': 'title($incident().number, $incident().isDrill)' },
   template: `
@@ -118,6 +119,16 @@ const DOT: Record<string, string> = {
         Mapa táctico
       </a>
     </header>
+
+    <!-- T-150 · contrato 68: víctimas múltiples. La central lo activa y ve el conteo; «Ver víctimas» abre el tablero. -->
+    <div class="border-border border-b px-4 py-3">
+      <app-mass-casualty-mode
+        [incidentId]="incident.id"
+        [mode]="incident.massCasualty"
+        [editable]="incident.status !== 'CLOSED'"
+        (changed)="$massCasualtyChanged.emit($event)"
+        (open)="$openVictims.emit()" />
+    </div>
 
     <ng-content select="[missingPersons]" />
 
@@ -257,6 +268,9 @@ export class IncidentDetailComponent {
   readonly $changeLocation = output<void>({ alias: 'changeLocation' });
   /** Contrato 43: abrir «Compartir con una institución». */
   readonly $share = output<void>({ alias: 'share' });
+  /** Contrato 68: «Ver víctimas» y el modo recién cambiado (para volver a pedir el detalle). */
+  readonly $openVictims = output<void>({ alias: 'openVictims' });
+  readonly $massCasualtyChanged = output<MassCasualtyMode>({ alias: 'massCasualtyChanged' });
   protected readonly $changedText = computed(() => addressChangedText(this.$incident().address));
   protected readonly commanderTitle = commanderTitle;
   protected readonly assignedVia = assignedViaText;

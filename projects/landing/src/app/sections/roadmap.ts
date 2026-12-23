@@ -111,9 +111,9 @@ export class Roadmap {
       tag: 'FASE 2',
       title: 'Diferenciadores',
       text: 'Seguridad del bombero, mapa táctico, central inteligente y red entre cuerpos.',
-      done: 27,
+      done: 28,
       total: 47,
-      pct: 57,
+      pct: 60,
       items: [
         ['Control de personal y ERA', true],
         ['MAYDAY', true],
@@ -125,7 +125,7 @@ export class Roadmap {
         ['HazMat con guía GRE compartida', false],
         ['Dotación prevista según cómo despacha cada cuerpo', true],
         ['Puesta en marcha en un día', true],
-        ['Víctimas múltiples con triage START', false],
+        ['Víctimas múltiples con triage START', true],
       ],
     },
     {

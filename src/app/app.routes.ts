@@ -26,6 +26,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/alerts/alerts.routes'),
   },
   {
+    // Triage START de víctimas múltiples (T-150 · contrato 68): pantalla completa, fuera del marco con menú.
+    path: 'triage',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/triage/triage.routes'),
+  },
+  {
     // Celular del oficial a cargo: pantalla completa, fuera del marco con menú (contrato 11).
     path: 'officer',
     canActivate: [authGuard],

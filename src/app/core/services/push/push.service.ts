@@ -45,7 +45,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | 'TENANT_SETUP' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; step?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; testAlarmId?: string; receiptToken?: string; sentAt?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | 'TENANT_SETUP' | 'MASS_CASUALTY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; step?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; testAlarmId?: string; receiptToken?: string; sentAt?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -190,6 +190,12 @@ export class PushService {
     if (data.type && MINUTES_PUSH.has(data.type)) return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Aviso de actas y acuerdos.', 'warning');
     // Contrato 67: te asignaron un paso de la puesta en marcha; el aviso de Inicio lo muestra con su enlace.
     if (data.type === 'TENANT_SETUP') return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Te asignaron un paso de la puesta en marcha.', 'success');
+    // Contrato 68: activaron víctimas múltiples en mi emergencia; el aviso abre el triage (si no estoy ya en él).
+    if (data.type === 'MASS_CASUALTY') {
+      this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || 'Víctimas múltiples: abre el triage.', 'warning');
+      if (data.incidentId && !this.#router.url.startsWith(`/triage/${data.incidentId}`)) this.#open(notification);
+      return;
+    }
     // Contrato 47: nombramientos y subrogancias cambian los permisos: se vuelven a pedir. Con su texto.
     if (data.type && POSITION_PUSH.has(data.type)) {
       this.#whoami.refetch().subscribe();
@@ -344,6 +350,8 @@ export class PushService {
     if (data.type === 'TASK_FORCE' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'board']);
     // Contrato 67: abre el paso asignado (`/tenant-setup?step=ROLES` lleva a su pantalla).
     if (data.type === 'TENANT_SETUP') void this.#router.navigate(['/tenant-setup'], { queryParams: data.step ? { step: data.step } : {} });
+    // Contrato 68: el triage START de esa emergencia.
+    if (data.type === 'MASS_CASUALTY' && data.incidentId) void this.#router.navigate(['/triage', data.incidentId]);
     // Contrato 61: el pedido se responde en la central; lo demás abre la emergencia propia (la de A o la de apoyo de B).
     if (data.type === 'MUTUAL_AID') {
       const central = this.#whoami.$permissions().has('dispatch-center:operate');

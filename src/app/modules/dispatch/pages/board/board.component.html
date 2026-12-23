@@ -128,7 +128,9 @@
         (assignCommander)="openCommander()"
         (addNote)="$noteIncidentId.set(incident.id)"
         (changeLocation)="$locationTarget.set(locationTargetOf(incident))"
-        (share)="$shareIncidentId.set(incident.id)">
+        (share)="$shareIncidentId.set(incident.id)"
+        (openVictims)="$victimsOpen.set(true)"
+        (massCasualtyChanged)="massCasualtyChanged()">
         <div missingPersons class="border-border flex flex-col gap-3 border-b px-4 py-3 empty:hidden">
           <app-missing-persons-section
             compact
@@ -296,6 +298,15 @@
     [error]="$commanderError()"
     (assigned)="assignCommander(incident, $event)"
     (dismiss)="$commanderSheet.set(false)" />
+  <!-- T-150 · contrato 68: «Ver víctimas» a pantalla completa. -->
+  @if ($victimsOpen()) {
+    <app-central-victims
+      [incidentId]="incident.id"
+      [heading]="(incident.type ? incident.type.code + ' ' + incident.type.name : 'Emergencia') + (incident.address.label ? ' · ' + incident.address.label : '')"
+      [center]="incident.location"
+      [editable]="incident.status !== 'CLOSED'"
+      (close)="$victimsOpen.set(false); massCasualtyChanged()" />
+  }
 }
 
 <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />

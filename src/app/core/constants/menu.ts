@@ -70,6 +70,9 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Despacho y dotación', icon: 'users', route: '/admin/crew-forecast', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Primer respondedor cercano con DEA (contrato 60).
     { label: 'Primeros respondedores', icon: 'heart-pulse', route: '/admin/first-responder', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    // Víctimas múltiples (contrato 68): las tarjetas QR del triage y los hospitales del traslado.
+    { label: 'Tarjetas de triage', icon: 'qr-code', route: '/admin/triage-cards', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    { label: 'Hospitales', icon: 'hospital', route: '/admin/hospitals', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Convenios con otros cuerpos y equivalencias de claves (contrato 61).
     { label: 'Apoyo entre cuerpos', icon: 'handshake', route: '/admin/mutual-aid', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Zonas de interfaz con su pre-plan (contrato 55).

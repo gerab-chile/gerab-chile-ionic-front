@@ -2,12 +2,14 @@ import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { MassCasualtyApi } from 'src/app/shared/mass-casualty';
 import { Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { StationArrivalPointRequestDto, StationArrivalResponseDto } from 'src/app/core/api/operations/models';
 import { readApiError } from 'src/app/core/utils';
 import { environment } from 'src/environments/environment';
-import { ButtonComponent, DrillBannerComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MissingPersonCardComponent, ToastService, TopBarComponent } from 'src/ui';
+import { ButtonComponent, DrillBannerComponent, NoticeComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MissingPersonCardComponent, ToastService, TopBarComponent } from 'src/ui';
 import { toMissingPersonCard } from 'src/app/shared/missing-persons';
 import { alertView, FirefighterAlertApi, RESPONSE_LABELS, VEHICLE_STATUS_LABELS, wazeUrl } from '../../data-access';
 import { Milestone, MilestonesComponent } from '../../ui/milestones.component';
@@ -28,7 +30,7 @@ const DOT: Record<string, string> = {
  */
 @Component({
   selector: 'app-en-route',
-  imports: [TrackingBannerComponent, DrillBannerComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent],
+  imports: [TrackingBannerComponent, DrillBannerComponent, NoticeComponent, TopBarComponent, MapComponent, HeadingComponent, IconComponent, ButtonComponent, MilestonesComponent, MissingPersonCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './en-route.component.html',
@@ -118,6 +120,14 @@ export class EnRouteComponent {
   readonly alertId = input.required<string>();
   readonly alert = rxResource({ params: () => this.alertId(), stream: ({ params }) => this.#api.alert(params) });
   readonly $alert = computed(() => (this.alert.hasValue() ? this.alert.value() : null));
+  /** Contrato 68: si la emergencia tiene el modo víctimas múltiples activo, el aviso abre el triage (403/404 se ignoran). */
+  readonly #massCasualtyApi = inject(MassCasualtyApi);
+  readonly $incidentId = computed(() => this.$alert()?.incident?.id ?? null);
+  readonly massCasualty = rxResource({
+    params: () => this.$incidentId() ?? undefined,
+    stream: ({ params }) => this.#massCasualtyApi.get(params).pipe(catchError(() => of(null))),
+  });
+  readonly $massCasualty = computed(() => (this.massCasualty.hasValue() && this.massCasualty.value()?.active ? this.$incidentId() : null));
   readonly $view = computed(() => {
     const alert = this.$alert();
     return alert ? alertView(alert) : null;
@@ -198,6 +208,10 @@ export class EnRouteComponent {
 
   back() {
     this.#router.navigateByUrl('/home');
+  }
+
+  openTriage(incidentId: string) {
+    void this.#router.navigate(['/triage', incidentId]);
   }
 
   changeResponse() {

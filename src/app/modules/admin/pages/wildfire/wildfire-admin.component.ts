@@ -177,7 +177,7 @@ interface SettingsForm {
           </app-field>
           <app-checkbox [checked]="form.helicopter" (checkedChange)="patchSource({ helicopter: $event })">Sirve para cargar el helicóptero</app-checkbox>
           <span class="text-body font-bold">Ubicación{{ form.point ? '' : ': toca el mapa' }}</span>
-          <app-map class="rounded-card border-border h-64 border" label="Toca dónde está la fuente" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="form.point ?? $center()" [zoom]="14" [fit]="false" [pickable]="true" [shapes]="$pickShapes()" (pick)="patchSource({ point: $event })" />
+          <app-map [fullscreen]="false" class="rounded-card border-border h-64 border" label="Toca dónde está la fuente" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="form.point ?? $center()" [zoom]="14" [fit]="false" [pickable]="true" [shapes]="$pickShapes()" (pick)="patchSource({ point: $event })" />
           @if ($sheetError(); as error) {
             <app-notice variant="warning">{{ error }}</app-notice>
           }

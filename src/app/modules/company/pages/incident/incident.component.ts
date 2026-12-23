@@ -18,6 +18,16 @@ import { MyIncidentDetailComponent } from '../../ui/my-incident-detail.component
       Emergencias
     </a>
     @if ($incident(); as incident) {
+      @if (incident.massCasualty?.active) {
+        <!-- Contrato 68: víctimas múltiples activo en esta emergencia; el triage START. -->
+        <app-notice class="col-span-full" variant="critical" icon="ambulance" title="Víctimas múltiples">
+          El triage START está activo en esta emergencia.
+          <a app-button actions [routerLink]="['/triage', incident.incidentId]">
+            <app-icon name="scan-qr-code" [size]="20" />
+            Triage
+          </a>
+        </app-notice>
+      }
       <app-my-incident-detail [incident]="incident" />
     } @else if ($error(); as error) {
       <app-notice class="col-span-full" [variant]="error.offline ? 'warning' : 'info'">{{ error.text }}</app-notice>

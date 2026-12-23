@@ -100,7 +100,7 @@ export function locationErrorText(code: string | null, status: number): string {
         <div class="flex flex-col gap-2">
           <span class="text-body font-bold">Punto en el mapa</span>
           @if ($target()) {
-            <app-map
+            <app-map [fullscreen]="false"
               class="rounded-card border-border h-72 border"
               label="Mapa para marcar la ubicación"
               [tilesUrl]="tilesUrl"

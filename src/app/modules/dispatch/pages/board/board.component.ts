@@ -68,6 +68,7 @@ import {
 import { EventInput, EventLogComponent } from './ui/event-log.component';
 import { FleetStripComponent } from './ui/fleet-strip.component';
 import { IncidentDetailComponent } from './ui/incident-detail.component';
+import { CentralVictimsComponent } from './ui/central-victims.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
 import { ResponseCapacityComponent } from './ui/response-capacity.component';
 import { CommanderSheetComponent } from './ui/commander-sheet.component';
@@ -134,6 +135,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
     MapComponent,
     IncidentSummaryCardComponent,
     IncidentDetailComponent,
+    CentralVictimsComponent,
     EventLogComponent,
     FleetStripComponent,
     ResponseCapacityComponent,
@@ -945,6 +947,12 @@ export class BoardComponent {
   }
 
   protected missingPersonsChanged() {
+    this.#loadSelected(true);
+  }
+
+  /** Contrato 68: «Ver víctimas» a pantalla completa, y el detalle de nuevo al cambiar el modo o al cerrarla. */
+  protected readonly $victimsOpen = signal(false);
+  protected massCasualtyChanged() {
     this.#loadSelected(true);
   }
 

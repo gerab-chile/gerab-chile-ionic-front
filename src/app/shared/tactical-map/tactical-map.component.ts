@@ -1,5 +1,5 @@
 import type { MarkInfo } from 'src/app/shared/task-force/task-force';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { readApiError } from 'src/app/core/utils';
@@ -11,6 +11,8 @@ import {
   ConfirmService,
   FieldComponent,
   FormSheetComponent,
+  FullscreenDirective,
+  FullscreenToggleComponent,
   IconComponent,
   InputComponent,
   MapAed,
@@ -86,12 +88,14 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
  */
 @Component({
   selector: 'app-tactical-map',
-  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SelectComponent, TacticalMarkComponent, TacticalMarkSheetComponent, WindBadgeComponent],
+  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, FullscreenToggleComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SelectComponent, TacticalMarkComponent, TacticalMarkSheetComponent, WindBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative block overflow-hidden' },
+  host: { class: '@container relative block overflow-hidden' },
+  hostDirectives: [FullscreenDirective],
   template: `
     <app-map
       class="absolute! inset-0"
+      [fullscreen]="false"
       [tilesUrl]="tilesUrl"
       [dark]="$dark()"
       [center]="$center()"
@@ -120,11 +124,15 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
       }
     </div>
 
+    @if ($fullscreenButton()) {
+      <app-fullscreen-toggle />
+    }
+
     @if ($layers().has('WIND')) {
       @let wind = $wind();
       <button
         app-wind-badge
-        class="absolute right-3 bottom-10"
+        class="absolute right-3 bottom-20 @2xl:bottom-10"
         [fromDegrees]="wind?.fromDegrees ?? null"
         [text]="wind ? windText(wind) : 'Viento sin informar'"
         [detail]="wind ? wind.detail : null"
@@ -300,6 +308,8 @@ export class TacticalMapComponent {
   /** Contrato 58: lleva el mapa a un punto (la persona de «Ver en el mapa»). */
   readonly $focus = input<MapPoint | null>(null, { alias: 'focus' });
   readonly $label = input('Mapa táctico', { alias: 'label' });
+  /** El ícono «Ver mapa en pantalla completa»: el mapa con sus capas y botones cubre la pantalla. */
+  readonly $fullscreenButton = input(true, { alias: 'fullscreen', transform: booleanAttribute });
   /** La emergencia (siempre a la vista) y los carros (capa Unidades). */
   readonly $markers = input<readonly MapMarker[]>([], { alias: 'markers' });
   readonly $hydrants = input<readonly MapHydrant[]>([], { alias: 'hydrants' });

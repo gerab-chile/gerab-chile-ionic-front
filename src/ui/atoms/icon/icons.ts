@@ -161,6 +161,7 @@ import {
   LucideTarget,
   LucideLightbulb,
   LucideMinimize2,
+  LucideMaximize2,
   LucideHandshake,
   LucidePhoneCall,
   LucideInbox,
@@ -179,6 +180,9 @@ import {
   LucideSmartphone,
   LucideUserX,
   LucideMessageCircle,
+  LucideAmbulance,
+  LucideHospital,
+  LucideKeyboard,
 } from '@lucide/angular';
 
 /**
@@ -355,6 +359,8 @@ export function provideAppIcons() {
       LucideTarget,
       LucideLightbulb,
       LucideMinimize2,
+      // T-150: ampliar y reducir el mapa del tablero.
+      LucideMaximize2,
       // Contrato 61: apoyo entre cuerpos (convenio, «llamar a la central» y pedidos recibidos).
       LucideHandshake,
       LucidePhoneCall,
@@ -373,6 +379,9 @@ export function provideAppIcons() {
       LucideSmartphone,
       LucideUserX,
       LucideMessageCircle,
+      LucideAmbulance,
+      LucideHospital,
+      LucideKeyboard,
     ),
   ];
 }

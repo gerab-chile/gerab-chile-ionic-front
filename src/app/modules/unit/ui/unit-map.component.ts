@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { environment } from 'src/environments/environment';
-import { IconComponent, MapAed, MapComponent, MapHydrant, MapMarker, MapShape, MapTrack, NearbyAeds } from 'src/ui';
+import { FullscreenDirective, FullscreenToggleComponent, IconComponent, MapAed, MapComponent, MapHydrant, MapMarker, MapShape, MapTrack, NearbyAeds } from 'src/ui';
 import { HydrantNearby, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { GeoPoint, UnitAeds, UnitHydrants, UnitStore, UnitTacticalMap } from '../data-access';
@@ -16,12 +16,15 @@ const ALL_LAYERS = new Set(TACTICAL_LAYERS.map((layer) => layer.key));
  */
 @Component({
   selector: 'app-unit-map',
-  imports: [IconComponent, MapComponent],
+  imports: [FullscreenToggleComponent, IconComponent, MapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'rounded-card border-border relative block min-h-64 overflow-hidden border' },
+  hostDirectives: [FullscreenDirective],
   template: `
-    <app-map class="absolute! inset-0" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [aeds]="$aeds()" [tracks]="$tracks()" [shapes]="$shapes()" [label]="$label()" (hydrantClick)="catalog.select($event)" (aedClick)="aedCatalog.select($event)" />
+    <app-map class="absolute! inset-0" [fullscreen]="false" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="$center()" [zoom]="15" [markers]="$markers()" [hydrants]="$hydrants()" [aeds]="$aeds()" [tracks]="$tracks()" [shapes]="$shapes()" [label]="$label()" (hydrantClick)="catalog.select($event)" (aedClick)="aedCatalog.select($event)" />
     <ng-content />
+    <!-- Pantalla completa con «Abrir en Waze» y «Mapa táctico». -->
+    <app-fullscreen-toggle />
     @if ($incident(); as incident) {
       <div class="absolute bottom-3 left-3 flex flex-wrap gap-2">
         <a

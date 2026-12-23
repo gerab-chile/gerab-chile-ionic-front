@@ -9,6 +9,7 @@ import { MeetingPointResponseDto } from '../models/meeting-point-response-dto';
 import { SafetyZoneResponseDto } from '../models/safety-zone-response-dto';
 import { TacticalGeometryResponseDto } from '../models/tactical-geometry-response-dto';
 import { TacticalMarkKind } from '../models/tactical-mark-kind';
+import { TriageColor } from '../models/triage-color';
 import { VictimStatus } from '../models/victim-status';
 import { WaterSourceMarkResponseDto } from '../models/water-source-mark-response-dto';
 export interface TacticalMarkResponseDto {
@@ -68,6 +69,11 @@ export interface TacticalMarkResponseDto {
    * Contract 52: only in SAFETY_ZONE
    */
   safetyZone: SafetyZoneResponseDto | null;
+
+  /**
+   * Contract 68: only in AREA, the area of a color of the triage
+   */
+  triageColor: TriageColor | null;
   updatedAt: string;
   updatedBy: string | null;
 

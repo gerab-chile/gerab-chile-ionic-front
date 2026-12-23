@@ -5,6 +5,7 @@ import { OperationsApi } from 'src/app/core/api/operations';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { CommandBoardApi } from 'src/app/shared/command-board';
 import { PersonnelApi } from 'src/app/shared/personnel';
+import { MASS_CASUALTY_OUTBOX_OPTIONS, MassCasualtyApi, MassCasualtyOutbox } from 'src/app/shared/mass-casualty';
 import { TacticalMapApi } from 'src/app/shared/tactical-map';
 import { OFFICER_OUTBOX_OPTIONS, OfficerApi, OfficerOutbox } from '../officer/data-access';
 import { CommandDeviceStore, CommandTabletApi, commandTabletInterceptor } from './data-access';
@@ -59,6 +60,16 @@ const routes: Routes = [
         },
       },
       OfficerOutbox,
+      // Contrato 68: el triage y los traslados salen por su propia cola, con la sesión del oficial ingresado.
+      MassCasualtyApi,
+      {
+        provide: MASS_CASUALTY_OUTBOX_OPTIONS,
+        useFactory: () => {
+          const device = inject(CommandDeviceStore);
+          return { db: 'gerab-command-mass-casualty', session: () => device.$session()?.sessionToken ?? null };
+        },
+      },
+      MassCasualtyOutbox,
       {
         provide: RealtimeService,
         useFactory: () => {

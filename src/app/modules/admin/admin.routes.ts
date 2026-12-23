@@ -144,6 +144,20 @@ const routes: Routes = [
     canActivate: [permissionGuard],
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },
+  {
+    // Tarjetas QR para el triage de víctimas múltiples: lotes para imprimir y reimprimir (contrato 68).
+    path: 'triage-cards',
+    loadComponent: () => import('./pages/triage-cards/triage-cards.component').then((m) => m.TriageCardsComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
+    // Hospitales para el traslado de víctimas múltiples (contrato 68).
+    path: 'hospitals',
+    loadComponent: () => import('./pages/hospitals/hospitals.component').then((m) => m.HospitalsComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
   { path: 'learning/:courseId', component: LearningContentComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.LEARNING.MANAGE } },
   { path: 'modules', component: ModulesComponent, canActivate: [permissionGuard], data: { permission: [PERMISSIONS.MODULES.SEE, PERMISSIONS.MODULES.GET_ALL] } },
 ];

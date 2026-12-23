@@ -7,10 +7,11 @@ import {
   TacticalMarkKind,
   TacticalMarkResponseDto,
   TacticalWindResponseDto,
+  TriageColor,
   VictimStatus,
   WaterSourceKind,
 } from 'src/app/core/api/operations/models';
-import type { MapAreaTone, MapPoint, MapShape, TacticalSymbol } from 'src/ui';
+import type { MapAreaTone, MapPoint, MapShape, MapTriageTone, TacticalSymbol } from 'src/ui';
 
 export type { EvacuationInCharge, EvacuationStatus, FireFrontIntensity, TacticalMarkKind, VictimStatus, WaterSourceKind };
 export type TacticalMark = Readonly<TacticalMarkResponseDto>;
@@ -38,7 +39,14 @@ export type TacticalMarkExtras = Readonly<{
   evacuation?: Readonly<{ placeName: string; status: EvacuationStatus; homes?: number | null; inCharge?: EvacuationInCharge | null; refusing?: number | null; needsHelp?: number | null }> | null;
   meetingPoint?: Readonly<{ placeName: string; capacity?: number | null; shelter?: boolean }> | null;
   waterSource?: Readonly<{ kind?: WaterSourceKind | null; inUse?: boolean | null; waterSourceId?: string | null }> | null;
+  /** Contrato 68: el color de triage de una «Zona» (solo `AREA`): el área roja, amarilla, verde o negra. */
+  triageColor?: TriageColor | null;
 }>;
+
+/** Contrato 68: las áreas por color se nombran siempre («Área roja»), no solo con el color. */
+export const TRIAGE_AREA_LABELS: Readonly<Record<TriageColor, string>> = { RED: 'Área roja', YELLOW: 'Área amarilla', GREEN: 'Área verde', BLACK: 'Área negra' };
+/** El tono del mapa de cada color (tokens `triage-*`). */
+export const TRIAGE_AREA_TONES: Readonly<Record<TriageColor, MapTriageTone>> = { RED: 'triage-red', YELLOW: 'triage-yellow', GREEN: 'triage-green', BLACK: 'triage-black' };
 
 /** Lo que se guarda de una marca: nueva (sin `version`) o editada (con la `version` que se tenía). */
 export type TacticalMarkDraft = Readonly<{
@@ -74,6 +82,7 @@ export function markFields(draft: TacticalMarkDraft) {
     ...(draft.kind === 'EVACUATION_ZONE' && draft.evacuation ? { evacuation: draft.evacuation } : {}),
     ...(draft.kind === 'MEETING_POINT' && draft.meetingPoint ? { meetingPoint: draft.meetingPoint } : {}),
     ...(draft.kind === 'WATER_SOURCE' && draft.waterSource ? { waterSource: draft.waterSource } : {}),
+    ...(draft.kind === 'AREA' ? { triageColor: draft.triageColor ?? null } : {}),
   };
 }
 
@@ -181,13 +190,16 @@ export function floorText(floor: number | null | undefined): string | null {
 }
 
 /** El nombre de la marca: «Persona (posible)», «Foco». */
-export function markTitle(mark: Pick<TacticalMark, 'kind' | 'victimStatus'>): string {
+export function markTitle(mark: Pick<TacticalMark, 'kind' | 'victimStatus'> & Partial<Pick<TacticalMark, 'triageColor'>>): string {
+  if (mark.kind === 'AREA' && mark.triageColor) return TRIAGE_AREA_LABELS[mark.triageColor];
   const kind = TACTICAL_KINDS[mark.kind].label;
   return mark.kind === 'VICTIM' && mark.victimStatus ? `${kind} (${VICTIM_STATUS_LABELS[mark.victimStatus].toLowerCase()})` : kind;
 }
 
 /** El texto en el mapa: «Persona postrada (posible) · 2º piso». */
-export function markLabel(mark: Pick<TacticalMark, 'kind' | 'victimStatus' | 'label' | 'floor'> & Partial<Pick<TacticalMark, 'evacuation' | 'meetingPoint' | 'fireFront' | 'lookout'>>): string {
+export function markLabel(mark: Pick<TacticalMark, 'kind' | 'victimStatus' | 'label' | 'floor'> & Partial<Pick<TacticalMark, 'evacuation' | 'meetingPoint' | 'fireFront' | 'lookout' | 'triageColor'>>): string {
+  // Contrato 68: «Área roja · zona norte».
+  if (mark.kind === 'AREA' && mark.triageColor) return [TRIAGE_AREA_LABELS[mark.triageColor], mark.label].filter(Boolean).join(' · ');
   const status = mark.kind === 'VICTIM' && mark.victimStatus ? ` (${VICTIM_STATUS_LABELS[mark.victimStatus].toLowerCase()})` : '';
   if (mark.kind === 'EVACUATION_ZONE' && mark.evacuation) return `${mark.evacuation.placeName} · ${EVACUATION_STATUS_LABELS[mark.evacuation.status]}`;
   if (mark.kind === 'MEETING_POINT' && mark.meetingPoint) return `${mark.meetingPoint.placeName}${mark.meetingPoint.shelter ? ' · albergue' : ''}`;
@@ -335,6 +347,7 @@ export function toMapShapes(marks: readonly TacticalMark[], layers: ReadonlySet<
 
 /** El color de una marca según su estado: la zona evacuada pasa a verde; el frente fuerte, a rojo. */
 function markTone(mark: TacticalMark, tone: MapAreaTone): MapAreaTone {
+  if (mark.kind === 'AREA' && mark.triageColor) return TRIAGE_AREA_TONES[mark.triageColor];
   if (mark.kind === 'VICTIM' && mark.victimStatus === 'RESCUED') return 'success';
   if (mark.kind === 'EVACUATION_ZONE') return mark.evacuation?.status === 'DONE' ? 'success' : mark.evacuation?.status === 'IN_PROGRESS' ? 'info' : 'warning';
   if (mark.kind === 'FIRE_FRONT') return mark.fireFront?.intensity === 'LOW' ? 'warning' : 'accent';
@@ -383,6 +396,8 @@ export function tacticalErrorText(code: string | null, details: Record<string, u
       return GEOMETRY_REASONS[String(details['reason'])] ?? 'La marca no es válida. Dibújala de nuevo.';
     case 'ID_CONFLICT':
       return 'La marca chocó con otra. Vuelve a intentarlo.';
+    case 'TRIAGE_COLOR_NOT_AREA':
+      return 'El color de triage va solo en una «Zona». Quítale el color o dibújala como zona.';
     case 'VALIDATION_ERROR':
       return 'Revisa los datos de la marca.';
     default:

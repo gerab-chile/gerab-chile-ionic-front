@@ -66,6 +66,16 @@
           </a>
         }
       </div>
+      <!-- T-150 · contrato 68: víctimas múltiples (triage START). Quien tiene el mando lo activa; activo, se ve en el tablero. -->
+      @if (store.$isCommander() || panel.incident.massCasualty) {
+        <app-mass-casualty-mode
+          class="bg-card border-border rounded-card border p-4"
+          [incidentId]="incidentId()"
+          [mode]="panel.incident.massCasualty"
+          [editable]="store.$isCommander() && !$closed()"
+          (changed)="store.refresh()"
+          (open)="openVictims()" />
+      }
       <!-- T-067 · contrato 43: en el lugar, quien tiene el mando le pasa el enlace a Carabineros. -->
       @if (store.$isCommander() && !$closed() && !panel.incident.isDrill) {
         <button app-button variant="tonal" size="lg" type="button" (click)="$shareOpen.set(true)">
