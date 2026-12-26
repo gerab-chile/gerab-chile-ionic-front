@@ -45,6 +45,8 @@ const COMPANY: SideNavGroup = {
     { label: 'Equipo', icon: 'hard-hat', route: '/company-equipment', permission: PERMISSIONS.EQUIPMENT.MANAGE },
     // La tesorería de la compañía o del cuerpo, cuotas y rendiciones (contrato 51).
     { label: 'Tesorería', icon: 'wallet', route: '/treasury', permission: [PERMISSIONS.TREASURY.MANAGE, PERMISSIONS.TREASURY.SEE] },
+    // El contacto de apoyo del cuerpo: quienes pidieron conversar después de una emergencia difícil (contrato 70).
+    { label: 'Solicitudes de conversación', icon: 'message-circle', route: '/wellbeing-requests', permission: PERMISSIONS.WELLBEING.SUPPORT },
   ],
 };
 
@@ -70,6 +72,8 @@ const ADMINISTRATION: SideNavGroup = {
     { label: 'Despacho y dotación', icon: 'users', route: '/admin/crew-forecast', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Primer respondedor cercano con DEA (contrato 60).
     { label: 'Primeros respondedores', icon: 'heart-pulse', route: '/admin/first-responder', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+    // Rehabilitación en terreno y apoyo al voluntario (contrato 70), cada una con su interruptor.
+    { label: 'Salud del bombero', icon: 'heart-handshake', route: '/admin/responder-health', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     // Víctimas múltiples (contrato 68): las tarjetas QR del triage y los hospitales del traslado.
     { label: 'Tarjetas de triage', icon: 'qr-code', route: '/admin/triage-cards', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     { label: 'Hospitales', icon: 'hospital', route: '/admin/hospitals', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
@@ -105,7 +109,7 @@ const ACCOUNT: SideNavGroup = {
 };
 
 /** «Mi hoja de servicios» (contrato 44): en el menú, sin sumar una pestaña al celular. */
-const ACCOUNT_MENU: SideNavGroup = { ...ACCOUNT, items: [...ACCOUNT.items, { label: 'Mi hoja de servicios', icon: 'clipboard-list', route: '/service-record' }, { label: 'Mis cursos', icon: 'graduation-cap', route: '/my-courses' }, { label: 'Mi equipo', icon: 'hard-hat', route: '/my-equipment' }, { label: 'Mis cuotas', icon: 'wallet', route: '/my-dues' }] };
+const ACCOUNT_MENU: SideNavGroup = { ...ACCOUNT, items: [...ACCOUNT.items, { label: 'Mi hoja de servicios', icon: 'clipboard-list', route: '/service-record' }, { label: 'Mis cursos', icon: 'graduation-cap', route: '/my-courses' }, { label: 'Mi equipo', icon: 'hard-hat', route: '/my-equipment' }, { label: 'Mis cuotas', icon: 'wallet', route: '/my-dues' }, { label: 'Mi salud', icon: 'heart-pulse', route: '/my-health' }] };
 
 export const MENU_GROUPS: SideNavGroup[] = [DISPATCH_CENTER, OPERATION, COMPANY, ADMINISTRATION, ACCOUNT_MENU];
 

@@ -138,6 +138,8 @@ export const TACTICAL_KINDS: Record<TacticalMarkKind, KindInfo> = {
   WATER_SOURCE: { label: 'Fuente de agua', hint: 'Piscina, estanque, río, tranque', layer: 'WATER', geometries: ['Point'], tone: 'info' },
   COMMAND_POST: { label: 'Puesto de comando', hint: 'Dónde está el mando', layer: 'UNITS', geometries: ['Point'], tone: 'inactive' },
   STAGING: { label: 'Zona de espera', hint: 'Dónde esperan los carros', layer: 'UNITS', geometries: ['Point', 'Polygon'], tone: 'inactive', hatch: true },
+  // Contrato 70: dónde descansa el personal y se le toman los signos.
+  REHAB: { label: 'Rehabilitación', hint: 'Dónde descansa el personal y se toman sus signos', layer: 'UNITS', geometries: ['Point', 'Polygon'], tone: 'info' },
   SIDES: { label: 'Lados A-D', hint: 'A es el frente; B, C y D siguen como el reloj', layer: 'SIDES', geometries: ['Point'], tone: 'warning' },
   AREA: { label: 'Zona', hint: 'Perímetro, exclusión, sector de trabajo', layer: 'SIDES', geometries: ['Polygon'], tone: 'warning', dashed: true },
   NOTE: { label: 'Nota', hint: 'Un texto en el mapa', layer: 'NOTES', geometries: ['Point'], tone: 'info' },
@@ -152,9 +154,9 @@ export const TACTICAL_KINDS: Record<TacticalMarkKind, KindInfo> = {
 };
 
 /** El orden en que se ofrecen al marcar: lo más urgente primero. */
-export const TACTICAL_KIND_ORDER: readonly TacticalMarkKind[] = ['FIRE', 'VICTIM', 'HAZARD', 'ACCESS', 'BLOCKED', 'SIDES', 'WATER_SOURCE', 'COMMAND_POST', 'STAGING', 'AREA', 'NOTE'];
+export const TACTICAL_KIND_ORDER: readonly TacticalMarkKind[] = ['FIRE', 'VICTIM', 'HAZARD', 'ACCESS', 'BLOCKED', 'SIDES', 'WATER_SOURCE', 'COMMAND_POST', 'STAGING', 'REHAB', 'AREA', 'NOTE'];
 /** En modo forestal, lo de la seguridad del personal y el fuego primero. */
-export const WILDFIRE_KIND_ORDER: readonly TacticalMarkKind[] = ['PERIMETER', 'FIRE_FRONT', 'ESCAPE_ROUTE', 'SAFETY_ZONE', 'LOOKOUT', 'EVACUATION_ZONE', 'MEETING_POINT', 'VICTIM', 'BLOCKED', 'WATER_SOURCE', 'ACCESS', 'COMMAND_POST', 'STAGING', 'HAZARD', 'FIRE', 'AREA', 'NOTE'];
+export const WILDFIRE_KIND_ORDER: readonly TacticalMarkKind[] = ['PERIMETER', 'FIRE_FRONT', 'ESCAPE_ROUTE', 'SAFETY_ZONE', 'LOOKOUT', 'EVACUATION_ZONE', 'MEETING_POINT', 'VICTIM', 'BLOCKED', 'WATER_SOURCE', 'ACCESS', 'COMMAND_POST', 'STAGING', 'REHAB', 'HAZARD', 'FIRE', 'AREA', 'NOTE'];
 
 export const FIRE_FRONT_INTENSITY_LABELS: Record<FireFrontIntensity, string> = { LOW: 'Baja', MEDIUM: 'Media', HIGH: 'Alta' };
 export const EVACUATION_STATUS_LABELS: Record<EvacuationStatus, string> = { PENDING: 'Por evacuar', IN_PROGRESS: 'En curso', DONE: 'Evacuada' };

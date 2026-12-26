@@ -15,6 +15,7 @@ export const TACTICAL_MARK_KIND: TacticalMarkKind[] = [
   'WATER_SOURCE',
   'COMMAND_POST',
   'STAGING',
+  'REHAB',
   'SIDES',
   'AREA',
   'NOTE',

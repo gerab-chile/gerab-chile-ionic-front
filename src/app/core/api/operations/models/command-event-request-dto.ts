@@ -14,6 +14,7 @@ import { IncidentMilestoneType } from '../models/incident-milestone-type';
 import { MaydayFieldsRequestDto } from '../models/mayday-fields-request-dto';
 import { MaydayOutcome } from '../models/mayday-outcome';
 import { MaydayRequestDto } from '../models/mayday-request-dto';
+import { RehabFieldsRequestDto } from '../models/rehab-fields-request-dto';
 import { TaskForceFieldsRequestDto } from '../models/task-force-fields-request-dto';
 export interface CommandEventRequestDto {
 
@@ -141,6 +142,11 @@ export interface CommandEventRequestDto {
    * ERA_READING (required) and ERA_EXITED (optional): bar
    */
   pressureBar?: number | null;
+
+  /**
+   * Contract 70 · REHAB_*: the data of the event
+   */
+  rehab?: RehabFieldsRequestDto;
 
   /**
    * INITIAL_REPORT_SAVED

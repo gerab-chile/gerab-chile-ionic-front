@@ -50528,6 +50528,1071 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/responder-health": {
+      "get": {
+        "description": "Contract 70 (T-153). Who is in zone, with an ERA open or in rehabilitation, with the minutes in the line, the cylinders, the state (OK, ROTATE_SOON, ROTATE_NOW, IN_REHAB, CANNOT_RETURN) and the rest. The signs only for who is in charge, the tablet of the command post and the lead of the rehabilitation while the emergency is open; after the operational close only personnel:see-sensitive (each person audited). The dispatch center sees only the state (never CANNOT_RETURN). highImpact only for who is in charge, the command tablet and wellbeing:manage. enabled false: the rehabilitation is off in this emergency. Read it again after responder-health.updated, with If-None-Match.",
+        "operationId": "findIncidentResponderHealth",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponderHealthResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `dispatch-center:operate` or `incidents:command` or `alerts:respond` or `personnel:see-sensitive` or `wellbeing:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tab «Salud»: the work clock of each one, the rehabilitation and the high impact",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "dispatch-center:operate",
+          "incidents:command",
+          "alerts:respond",
+          "personnel:see-sensitive",
+          "wellbeing:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/rehab-events/batch": {
+      "post": {
+        "description": "Contract 70 (T-153). REHAB_ENTERED, REHAB_VITALS, REHAB_HYDRATED, REHAB_EXITED and REHAB_LEAD_SET with the data in rehab, each one with its id (idempotent) and its real time; the same events go in the batch of the officer (/incidents/{id}/command-events/batch). Who: who was in charge at that time, the tablet of the command post and the lead of the rehabilitation at that time (the lead and the forced return only the first two). Each event CREATED, DUPLICATE or REJECTED with its code (RETURN_RULE_NOT_MET { failing[] }, INVALID_VITALS { field }).",
+        "operationId": "createIncidentRehabEventBatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehabEventsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabEventsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The events of the rehabilitation, also without signal (batch)",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/high-impact": {
+      "put": {
+        "description": "Contract 70 (T-153). The reasons by hand (CHILD, OTHER with text, or any other) join the automatic ones (FATALITY, FIREFIGHTER_INJURED, MAYDAY, MASS_CASUALTY, by the criteria of the fire department); marked false takes out only what was marked by hand. Who is in charge now, the tablet of the command post or wellbeing:manage of a company of the emergency. The line HIGH_IMPACT_MARKED (internal) in the log; the same body again changes nothing.",
+        "operationId": "updateIncidentHighImpact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HighImpactRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighImpactResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "reasons: at least one · OTHER needs text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `wellbeing:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WELLBEING_DISABLED: the containment is off in this emergency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark (or unmark) the emergency as of high impact by hand",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "wellbeing:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wellbeing-offers": {
+      "post": {
+        "description": "Contract 70 (T-153). One per emergency (the same id or a second call: 200 with the first). Only marked as of high impact, from the operational close and up to offerWindowDays. To the attendance of the emergency (or only who was in zone, by the settings) with an account: a private push WELLBEING_OFFER without the emergency, and the message of the fire department in /me/wellbeing-offers. Nobody sees who answered what.",
+        "operationId": "createIncidentWellbeingOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellbeingOfferRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already offered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingOfferResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingOfferResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `wellbeing:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WELLBEING_DISABLED · OFFER_WINDOW_CLOSED { reason: NOT_CLOSED | EXPIRED, from, until } · ID_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_HIGH_IMPACT: not marked, or nobody to offer it to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Offer the containment to who was in the emergency",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "wellbeing:manage"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/wellbeing-offers/dismissal": {
+      "post": {
+        "description": "Contract 70 (T-153). Idempotent. It can still be offered inside the window (dismissedAt in highImpact).",
+        "operationId": "createIncidentWellbeingOfferDismissal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighImpactResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `incidents:command` or `wellbeing:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or is of another fire department",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WELLBEING_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«No por ahora»: the proposal is not shown again",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "incidents:command",
+          "wellbeing:manage"
+        ]
+      }
+    },
+    "/operations/api/me/wellbeing-offers": {
+      "get": {
+        "description": "Contract 70 (T-153). The ones of the last 30 days, the newest first, with my answer. Only mine: nobody else sees them.",
+        "operationId": "findAllMyWellbeingOffers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyWellbeingOfferResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My messages of the fire department after a hard emergency",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/wellbeing-offers/{id}": {
+      "put": {
+        "description": "Contract 70 (T-153). TALK opens a request for the support contact of the fire department (wellbeing:support, push WELLBEING_REQUEST without the name); NOT_NOW withdraws an open request. It can be changed later; the same answer again changes nothing.",
+        "operationId": "updateMyWellbeingOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellbeingResponseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyWellbeingOfferResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OFFER_NOT_FOUND: not for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Quiero conversar» or «Ahora no»",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/me/rehab-records": {
+      "get": {
+        "description": "Contract 70 (T-153). The last 100, the newest first. Only mine.",
+        "operationId": "findAllMyRehabRecords",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyRehabRecordResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `alerts:respond`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My stays in rehabilitation with my signs",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "alerts:respond"
+        ]
+      }
+    },
+    "/operations/api/wellbeing-requests": {
+      "get": {
+        "description": "Contract 70 (T-153). Only wellbeing:support (given to nobody by default). The name, the phone and the day of the emergency, nothing else (never the emergency nor the signs). Each person read is audited. Without status: OPEN.",
+        "operationId": "findAllWellbeingRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Without it: OPEN",
+            "schema": {
+              "$ref": "#/components/schemas/WellbeingRequestStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WellbeingRequestResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `wellbeing:support`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who asked to talk (the support contact)",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "wellbeing:support"
+        ]
+      }
+    },
+    "/operations/api/wellbeing-requests/{id}": {
+      "put": {
+        "description": "Contract 70 (T-153). Idempotent; a withdrawn request stays withdrawn.",
+        "operationId": "updateWellbeingRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellbeingRequestUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingRequestResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `wellbeing:support`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "REQUEST_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a request as attended",
+        "tags": [
+          "Responder health"
+        ],
+        "x-required-permissions": [
+          "wellbeing:support"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/rehab": {
+      "get": {
+        "description": "Contract 70 (T-153). version 0: never saved (the defaults, off). Frozen in each new emergency.",
+        "operationId": "findTenantRehabSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Rehabilitación»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 70 (T-153). The whole section with the version read; each change in the history and tenant-settings.updated { section: REHAB }. Only the new emergencies take it.",
+        "operationId": "updateTenantRehabSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehabSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehabSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value out of its range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_REHAB_SETTINGS { current }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Rehabilitación»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/rehab/changes": {
+      "get": {
+        "description": "Contract 70 (T-153). The last 50, the newest first.",
+        "operationId": "findTenantRehabSettingChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResponderHealthSettingsChangeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of «Rehabilitación»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/wellbeing": {
+      "get": {
+        "description": "Contract 70 (T-153). version 0: never saved (the defaults, off). Frozen in each new emergency.",
+        "operationId": "findTenantWellbeingSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage` or `wellbeing:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "«Apoyo al voluntario»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage",
+          "wellbeing:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 70 (T-153). The whole section with the version read; each change in the history and tenant-settings.updated { section: WELLBEING }. Only the new emergencies take it.",
+        "operationId": "updateTenantWellbeingSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellbeingSettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WellbeingSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value out of its range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_WELLBEING_SETTINGS { current }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save «Apoyo al voluntario»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/wellbeing/changes": {
+      "get": {
+        "description": "Contract 70 (T-153). The last 50, the newest first.",
+        "operationId": "findTenantWellbeingSettingChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResponderHealthSettingsChangeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of «Apoyo al voluntario»",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/reports/responder-health": {
+      "get": {
+        "description": "Contract 70 (T-153). By company and in total for the year (in the time of the fire department), without the simulacros: rotations, the average of the minutes before rotating, sent to care, emergencies of high impact, offers sent and requests to talk. A value below 3 goes as null with belowThreshold (never who).",
+        "operationId": "findResponderHealthReport",
+        "parameters": [
+          {
+            "name": "year",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "companyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponderHealthReportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The indicators of the health of the firefighter, without names",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-permissions": [
+          "reports:see"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/mass-casualty": {
       "put": {
         "description": "Contract 68. Idempotent by content. Each activation opens a period (its line in the log and the push MASS_CASUALTY to who is in the emergency: the crew that has not returned, the attendance without a vehicle and «Voy»). Turning it off deletes nothing. Also in drills.",
@@ -60483,6 +61548,10 @@
     },
     {
       "name": "Hospitals",
+      "description": ""
+    },
+    {
+      "name": "Responder health",
       "description": ""
     }
   ],
@@ -71936,7 +73005,12 @@
           "CREW_REPLACEMENT_DECIDED",
           "MASS_CASUALTY_ACTIVATED",
           "MASS_CASUALTY_DEACTIVATED",
-          "VICTIM_TRANSPORTED"
+          "VICTIM_TRANSPORTED",
+          "REHAB_ENTERED",
+          "REHAB_EXITED",
+          "REHAB_RETURN_OVERRIDDEN",
+          "REHAB_LEAD_SET",
+          "HIGH_IMPACT_MARKED"
         ]
       },
       "IncidentEventCategory": {
@@ -76050,7 +77124,8 @@
           "tenant-setup.updated",
           "kiosk.paired",
           "onboarding.test-alarm.updated",
-          "mass-casualty.updated"
+          "mass-casualty.updated",
+          "responder-health.updated"
         ]
       },
       "RealtimeEventMessageDto": {
@@ -78652,6 +79727,7 @@
           "WATER_SOURCE",
           "COMMAND_POST",
           "STAGING",
+          "REHAB",
           "SIDES",
           "AREA",
           "NOTE",
@@ -120226,6 +121302,1707 @@
           "dismissedUntil"
         ]
       },
+      "RehabReturnRuleResponseDto": {
+        "type": "object",
+        "properties": {
+          "pulseBelow": {
+            "type": "number",
+            "example": 110
+          },
+          "temperatureBelowC": {
+            "type": "number",
+            "example": 38
+          },
+          "systolicBelow": {
+            "type": "number",
+            "example": 160
+          },
+          "diastolicBelow": {
+            "type": "number",
+            "example": 100
+          },
+          "spo2AtLeast": {
+            "type": "number",
+            "example": 94
+          }
+        },
+        "required": [
+          "pulseBelow",
+          "temperatureBelowC",
+          "systolicBelow",
+          "diastolicBelow",
+          "spo2AtLeast"
+        ]
+      },
+      "RehabNotifyTarget": {
+        "type": "string",
+        "enum": [
+          "COMMANDER",
+          "COMMAND_POST",
+          "SECTOR_CHIEF",
+          "SAFETY_OFFICER",
+          "DISPATCH_CENTER"
+        ]
+      },
+      "RehabSettingsValuesResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "workLimitMinutes": {
+            "type": "number",
+            "example": 40
+          },
+          "warnBeforeMinutes": {
+            "type": "number",
+            "example": 10
+          },
+          "cylindersBeforeRehab": {
+            "type": "number",
+            "example": 2
+          },
+          "minRestMinutes": {
+            "type": "number",
+            "example": 10
+          },
+          "returnRule": {
+            "$ref": "#/components/schemas/RehabReturnRuleResponseDto"
+          },
+          "rotateNotify": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabNotifyTarget"
+            }
+          },
+          "rehabLeadEnabled": {
+            "type": "boolean"
+          },
+          "returnRuleText": {
+            "type": "string",
+            "example": "Regla del cuerpo para volver a la línea: pulso bajo 110, … tras 10 minutos de descanso"
+          }
+        },
+        "required": [
+          "enabled",
+          "workLimitMinutes",
+          "warnBeforeMinutes",
+          "cylindersBeforeRehab",
+          "minRestMinutes",
+          "returnRule",
+          "rotateNotify",
+          "rehabLeadEnabled",
+          "returnRuleText"
+        ]
+      },
+      "RehabLeadResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "since"
+        ]
+      },
+      "RehabMarkResponseDto": {
+        "type": "object",
+        "properties": {
+          "markId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "example": "Plaza de armas"
+          }
+        },
+        "required": [
+          "markId",
+          "label"
+        ]
+      },
+      "WorkState": {
+        "type": "string",
+        "enum": [
+          "OK",
+          "ROTATE_SOON",
+          "ROTATE_NOW",
+          "IN_REHAB",
+          "CANNOT_RETURN"
+        ]
+      },
+      "RehabReturnFailure": {
+        "type": "string",
+        "enum": [
+          "REST",
+          "NO_VITALS",
+          "PULSE",
+          "TEMPERATURE",
+          "SYSTOLIC",
+          "DIASTOLIC",
+          "SPO2"
+        ]
+      },
+      "RehabReturnCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "failing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabReturnFailure"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "failing"
+        ]
+      },
+      "RehabVitalsResponseDto": {
+        "type": "object",
+        "properties": {
+          "pulseBpm": {
+            "type": "number",
+            "nullable": true
+          },
+          "systolic": {
+            "type": "number",
+            "nullable": true
+          },
+          "diastolic": {
+            "type": "number",
+            "nullable": true
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true
+          },
+          "spo2": {
+            "type": "number",
+            "nullable": true
+          },
+          "respiratoryRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      "RehabVitalsReadingResponseDto": {
+        "type": "object",
+        "properties": {
+          "pulseBpm": {
+            "type": "number",
+            "nullable": true
+          },
+          "systolic": {
+            "type": "number",
+            "nullable": true
+          },
+          "diastolic": {
+            "type": "number",
+            "nullable": true
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true
+          },
+          "spo2": {
+            "type": "number",
+            "nullable": true
+          },
+          "respiratoryRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "id",
+          "note",
+          "recordedBy"
+        ]
+      },
+      "RehabOutcome": {
+        "type": "string",
+        "enum": [
+          "RETURNED",
+          "RELEASED",
+          "TO_EMS"
+        ]
+      },
+      "ResponderRehabResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enteredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "restMinutes": {
+            "type": "number",
+            "example": 12
+          },
+          "hydratedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "hydratedMl": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of the ml recorded"
+          },
+          "returnCheck": {
+            "nullable": true,
+            "description": "null without the permission to see the signs",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabReturnCheckResponseDto"
+              }
+            ]
+          },
+          "firstVitals": {
+            "nullable": true,
+            "description": "Only who sees the signs: the first taken («128 → 104»)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabVitalsResponseDto"
+              }
+            ]
+          },
+          "lastVitals": {
+            "nullable": true,
+            "description": "Only who sees the signs: the last value of each one",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabVitalsResponseDto"
+              }
+            ]
+          },
+          "vitals": {
+            "description": "Only who sees the signs",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabVitalsReadingResponseDto"
+            }
+          },
+          "exitedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "After the close: the stays already finished"
+          },
+          "outcome": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabOutcome"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "enteredAt",
+          "markId",
+          "restMinutes",
+          "hydratedAt",
+          "hydratedMl",
+          "returnCheck",
+          "exitedAt",
+          "outcome"
+        ]
+      },
+      "ResponderHealthPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "R. Soto"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "task": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ataque interior"
+          },
+          "vehicleCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "B-1"
+          },
+          "workMinutes": {
+            "type": "number",
+            "example": 34
+          },
+          "cylinders": {
+            "type": "number",
+            "example": 1
+          },
+          "workState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkState"
+              }
+            ]
+          },
+          "rotateInMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "ROTATE_SOON: «Rotar en 6 min»"
+          },
+          "workSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The start of the cycle (the front keeps the clock running)"
+          },
+          "restSince": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "rehab": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResponderRehabResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "companyNumber",
+          "task",
+          "vehicleCode",
+          "workMinutes",
+          "cylinders",
+          "workState",
+          "rotateInMinutes",
+          "workSince",
+          "restSince",
+          "rehab"
+        ]
+      },
+      "HighImpactReason": {
+        "type": "string",
+        "enum": [
+          "FATALITY",
+          "CHILD",
+          "FIREFIGHTER_INJURED",
+          "MAYDAY",
+          "MASS_CASUALTY",
+          "OTHER"
+        ]
+      },
+      "HighImpactSource": {
+        "type": "string",
+        "enum": [
+          "AUTO",
+          "MANUAL"
+        ]
+      },
+      "HighImpactReasonResponseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HighImpactReason"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HighImpactSource"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "OTHER: the text"
+          }
+        },
+        "required": [
+          "reason",
+          "source",
+          "text"
+        ]
+      },
+      "HighImpactWindowResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The operational close (null: not yet)"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "from",
+          "until"
+        ]
+      },
+      "HighImpactResponseDto": {
+        "type": "object",
+        "properties": {
+          "marked": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HighImpactReasonResponseDto"
+            }
+          },
+          "proposalText": {
+            "type": "string",
+            "nullable": true,
+            "example": "Hubo una persona fallecida. GERAB propone ofrecer contención a los 14 voluntarios que estuvieron en el lugar."
+          },
+          "recipientsCount": {
+            "type": "number",
+            "description": "Who would receive it now"
+          },
+          "offered": {
+            "type": "boolean"
+          },
+          "offeredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "offeredCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "«Propuesta enviada a 14 voluntarios»"
+          },
+          "dismissedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "«No por ahora»"
+          },
+          "window": {
+            "$ref": "#/components/schemas/HighImpactWindowResponseDto"
+          },
+          "canOffer": {
+            "type": "boolean",
+            "description": "Marked, closed, inside the window and not offered"
+          }
+        },
+        "required": [
+          "marked",
+          "reasons",
+          "proposalText",
+          "recipientsCount",
+          "offered",
+          "offeredAt",
+          "offeredCount",
+          "dismissedAt",
+          "window",
+          "canOffer"
+        ]
+      },
+      "ResponderHealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "The rehabilitation frozen in the emergency; false: no tab «Salud»"
+          },
+          "wellbeingEnabled": {
+            "type": "boolean",
+            "description": "The containment frozen in the emergency"
+          },
+          "settings": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabSettingsValuesResponseDto"
+              }
+            ]
+          },
+          "rehabLead": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabLeadResponseDto"
+              }
+            ]
+          },
+          "rehabMarks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabMarkResponseDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponderHealthPersonResponseDto"
+            }
+          },
+          "canSeeVitals": {
+            "type": "boolean",
+            "description": "This person sees the signs (in charge, command post, lead; after the close personnel:see-sensitive, audited)"
+          },
+          "canCommand": {
+            "type": "boolean",
+            "description": "Who is in charge or the command post: can force a return and name the lead"
+          },
+          "frozenAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "The operational close: the clock stops there"
+          },
+          "highImpact": {
+            "nullable": true,
+            "description": "Only who was in charge, the command tablet and wellbeing:manage",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HighImpactResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incidentId",
+          "enabled",
+          "wellbeingEnabled",
+          "settings",
+          "rehabLead",
+          "rehabMarks",
+          "people",
+          "canSeeVitals",
+          "canCommand",
+          "frozenAt",
+          "highImpact"
+        ]
+      },
+      "RehabEventType": {
+        "type": "string",
+        "enum": [
+          "REHAB_ENTERED",
+          "REHAB_VITALS",
+          "REHAB_HYDRATED",
+          "REHAB_EXITED",
+          "REHAB_LEAD_SET"
+        ]
+      },
+      "RehabVitalsRequestDto": {
+        "type": "object",
+        "properties": {
+          "pulseBpm": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 30,
+            "maximum": 220,
+            "example": 104
+          },
+          "systolic": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 60,
+            "maximum": 260,
+            "example": 135
+          },
+          "diastolic": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 30,
+            "maximum": 160,
+            "example": 85
+          },
+          "temperatureC": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 33,
+            "maximum": 43,
+            "example": 37.6
+          },
+          "spo2": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 50,
+            "maximum": 100,
+            "example": 97
+          },
+          "respiratoryRate": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 4,
+            "maximum": 60,
+            "example": 18
+          }
+        }
+      },
+      "RehabFieldsRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "REHAB_ENTERED: the id of the rehabilitation (generated by the device)"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "REHAB_ENTERED: who goes in · REHAB_LEAD_SET: the lead (null: without lead)"
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "REHAB_ENTERED: the mark REHAB of the map (optional)"
+          },
+          "rehabId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "REHAB_VITALS, REHAB_HYDRATED and REHAB_EXITED"
+          },
+          "vitals": {
+            "description": "REHAB_VITALS: at least one sign, in the physiological range",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabVitalsRequestDto"
+              }
+            ]
+          },
+          "ml": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 50,
+            "maximum": 3000,
+            "description": "REHAB_HYDRATED (optional)"
+          },
+          "outcome": {
+            "description": "REHAB_EXITED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabOutcome"
+              }
+            ]
+          },
+          "override": {
+            "type": "boolean",
+            "description": "REHAB_EXITED RETURNED without the rule: only who is in charge or the command post, with note"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "REHAB_VITALS and REHAB_EXITED (required with override)"
+          }
+        }
+      },
+      "RehabEventRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated by the device: idempotent (DUPLICATE when repeated)"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabEventType"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time (offline: when it happened)"
+          },
+          "rehab": {
+            "$ref": "#/components/schemas/RehabFieldsRequestDto"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "rehab"
+        ]
+      },
+      "RehabEventsRequestDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "In order (the queue of the phone)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabEventRequestDto"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "RehabRejectCode": {
+        "type": "string",
+        "enum": [
+          "REHAB_DISABLED",
+          "REHAB_LEAD_DISABLED",
+          "PERSON_NOT_IN_INCIDENT",
+          "REHAB_ALREADY_OPEN",
+          "REHAB_NOT_FOUND",
+          "REHAB_CLOSED",
+          "REHAB_MARK_INVALID",
+          "RETURN_RULE_NOT_MET",
+          "OVERRIDE_NOTE_REQUIRED",
+          "INVALID_VITALS",
+          "INVALID_REHAB_FIELDS",
+          "NOT_REHAB_LEAD",
+          "NOT_COMMANDER",
+          "FIREFIGHTER_NOT_LINKED",
+          "INCIDENT_CLOSED",
+          "INVALID_OCCURRED_AT",
+          "ID_CONFLICT"
+        ]
+      },
+      "RehabEventResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BatchEventResult"
+              }
+            ]
+          },
+          "code": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabRejectCode"
+              }
+            ]
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "RETURN_RULE_NOT_MET { failing[] } · INVALID_VITALS { field }"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "code"
+        ]
+      },
+      "RehabEventsResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabEventResultResponseDto"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "HighImpactRequestDto": {
+        "type": "object",
+        "properties": {
+          "marked": {
+            "type": "boolean",
+            "description": "false: takes out what was marked by hand (never the automatic reasons)"
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 6,
+            "description": "The reasons by hand (CHILD and OTHER are only by hand)",
+            "items": {
+              "$ref": "#/components/schemas/HighImpactReason"
+            }
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Required with OTHER"
+          }
+        },
+        "required": [
+          "marked",
+          "reasons"
+        ]
+      },
+      "WellbeingOfferRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotent: one offer per emergency"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "WellbeingOfferResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "offeredCount": {
+            "type": "number",
+            "description": "«Propuesta enviada a 14 voluntarios»"
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "offeredAt",
+          "offeredCount"
+        ]
+      },
+      "WellbeingResponse": {
+        "type": "string",
+        "enum": [
+          "TALK",
+          "NOT_NOW"
+        ]
+      },
+      "WellbeingRequestStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "ATTENDED",
+          "WITHDRAWN"
+        ],
+        "description": "TALK: its request"
+      },
+      "MyWellbeingOfferResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string",
+            "description": "The text of the fire department, without the emergency"
+          },
+          "supportName": {
+            "type": "string",
+            "nullable": true
+          },
+          "offeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "response": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingResponse"
+              }
+            ]
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "requestStatus": {
+            "nullable": true,
+            "description": "TALK: its request",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingRequestStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "supportName",
+          "offeredAt",
+          "response",
+          "respondedAt",
+          "requestStatus"
+        ]
+      },
+      "WellbeingResponseRequestDto": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "response"
+        ]
+      },
+      "MyRehabRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incidentNumber": {
+            "type": "number"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "enteredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "exitedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabOutcome"
+              }
+            ]
+          },
+          "workMinutes": {
+            "type": "number",
+            "description": "The minutes in the line before going in"
+          },
+          "vitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabVitalsReadingResponseDto"
+            }
+          },
+          "hydratedMl": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "incidentId",
+          "incidentNumber",
+          "isDrill",
+          "enteredAt",
+          "exitedAt",
+          "outcome",
+          "workMinutes",
+          "vitals",
+          "hydratedMl"
+        ]
+      },
+      "WellbeingRequestPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "firefighterId",
+          "name",
+          "phone"
+        ]
+      },
+      "WellbeingRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firefighter": {
+            "$ref": "#/components/schemas/WellbeingRequestPersonResponseDto"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "offeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "incidentDate": {
+            "type": "string",
+            "example": "2026-12-23",
+            "description": "The day of the emergency (in the time of the fire department), nothing else"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingRequestStatus"
+              }
+            ]
+          },
+          "attendedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "firefighter",
+          "requestedAt",
+          "offeredAt",
+          "incidentDate",
+          "status",
+          "attendedAt"
+        ]
+      },
+      "WellbeingRequestUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Only ATTENDED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingRequestStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "SettingsAuthorResponseDto": {
+        "type": "object",
+        "properties": {
+          "userCode": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userCode",
+          "name"
+        ]
+      },
+      "RehabSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "workLimitMinutes": {
+            "type": "number",
+            "example": 40
+          },
+          "warnBeforeMinutes": {
+            "type": "number",
+            "example": 10
+          },
+          "cylindersBeforeRehab": {
+            "type": "number",
+            "example": 2
+          },
+          "minRestMinutes": {
+            "type": "number",
+            "example": 10
+          },
+          "returnRule": {
+            "$ref": "#/components/schemas/RehabReturnRuleResponseDto"
+          },
+          "rotateNotify": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RehabNotifyTarget"
+            }
+          },
+          "rehabLeadEnabled": {
+            "type": "boolean"
+          },
+          "returnRuleText": {
+            "type": "string",
+            "example": "Regla del cuerpo para volver a la línea: pulso bajo 110, … tras 10 minutos de descanso"
+          },
+          "version": {
+            "type": "number",
+            "description": "0: never changed (the defaults)"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAuthorResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "workLimitMinutes",
+          "warnBeforeMinutes",
+          "cylindersBeforeRehab",
+          "minRestMinutes",
+          "returnRule",
+          "rotateNotify",
+          "rehabLeadEnabled",
+          "returnRuleText",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "RehabReturnRuleRequestDto": {
+        "type": "object",
+        "properties": {
+          "pulseBelow": {
+            "type": "number",
+            "minimum": 80,
+            "maximum": 140,
+            "example": 110
+          },
+          "temperatureBelowC": {
+            "type": "number",
+            "minimum": 37,
+            "maximum": 39.5,
+            "example": 38
+          },
+          "systolicBelow": {
+            "type": "number",
+            "minimum": 120,
+            "maximum": 200,
+            "example": 160
+          },
+          "diastolicBelow": {
+            "type": "number",
+            "minimum": 80,
+            "maximum": 120,
+            "example": 100
+          },
+          "spo2AtLeast": {
+            "type": "number",
+            "minimum": 85,
+            "maximum": 99,
+            "example": 94
+          }
+        },
+        "required": [
+          "pulseBelow",
+          "temperatureBelowC",
+          "systolicBelow",
+          "diastolicBelow",
+          "spo2AtLeast"
+        ]
+      },
+      "RehabSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "workLimitMinutes": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 90,
+            "example": 40
+          },
+          "warnBeforeMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "example": 10
+          },
+          "cylindersBeforeRehab": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4,
+            "example": 2
+          },
+          "minRestMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 30,
+            "example": 10
+          },
+          "returnRule": {
+            "$ref": "#/components/schemas/RehabReturnRuleRequestDto"
+          },
+          "rotateNotify": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/RehabNotifyTarget"
+            }
+          },
+          "rehabLeadEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "enabled",
+          "workLimitMinutes",
+          "warnBeforeMinutes",
+          "cylindersBeforeRehab",
+          "minRestMinutes",
+          "returnRule",
+          "rotateNotify",
+          "rehabLeadEnabled"
+        ]
+      },
+      "ResponderHealthSettingsChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAuthorResponseDto"
+              }
+            ]
+          },
+          "before": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "after": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "changedAt",
+          "changedBy",
+          "before",
+          "after"
+        ]
+      },
+      "WellbeingRecipients": {
+        "type": "string",
+        "enum": [
+          "ALL_ATTENDANCE",
+          "IN_ZONE"
+        ]
+      },
+      "WellbeingSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HighImpactReason"
+            }
+          },
+          "recipients": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingRecipients"
+              }
+            ]
+          },
+          "includeDrills": {
+            "type": "boolean"
+          },
+          "offerWindowDays": {
+            "type": "number",
+            "example": 7
+          },
+          "messageText": {
+            "type": "string"
+          },
+          "messagesByReason": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "sessionText": {
+            "type": "string",
+            "nullable": true
+          },
+          "supportName": {
+            "type": "string",
+            "nullable": true
+          },
+          "supportPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAuthorResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "criteria",
+          "recipients",
+          "includeDrills",
+          "offerWindowDays",
+          "messageText",
+          "messagesByReason",
+          "sessionText",
+          "supportName",
+          "supportPhone",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "WellbeingSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "criteria": {
+            "type": "array",
+            "description": "Only FATALITY, FIREFIGHTER_INJURED, MAYDAY and MASS_CASUALTY",
+            "items": {
+              "$ref": "#/components/schemas/HighImpactReason"
+            }
+          },
+          "recipients": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WellbeingRecipients"
+              }
+            ]
+          },
+          "includeDrills": {
+            "type": "boolean"
+          },
+          "offerWindowDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 14,
+            "example": 7
+          },
+          "messageText": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "messagesByReason": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 600
+            },
+            "description": "A text by reason (FATALITY, CHILD, FIREFIGHTER_INJURED, MAYDAY, MASS_CASUALTY, OTHER); {}: always messageText"
+          },
+          "sessionText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "example": "el martes a las 20:00 en el cuartel general"
+          },
+          "supportName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "supportPhone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "example": "+56 9 1234 5678"
+          }
+        },
+        "required": [
+          "version",
+          "enabled",
+          "criteria",
+          "recipients",
+          "includeDrills",
+          "offerWindowDays",
+          "messageText",
+          "messagesByReason"
+        ]
+      },
+      "ThresholdCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "description": "null: below 3 («menos de 3»)"
+          },
+          "belowThreshold": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "belowThreshold"
+        ]
+      },
+      "ResponderHealthIndicatorsResponseDto": {
+        "type": "object",
+        "properties": {
+          "rotations": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "averageMinutesBeforeRotation": {
+            "description": "The average of the minutes in the line before rotating",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ThresholdCountResponseDto"
+              }
+            ]
+          },
+          "toEms": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "highImpactIncidents": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "offersSent": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "talkRequests": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          }
+        },
+        "required": [
+          "rotations",
+          "averageMinutesBeforeRotation",
+          "toEms",
+          "highImpactIncidents",
+          "offersSent",
+          "talkRequests"
+        ]
+      },
+      "ResponderHealthCompanyIndicatorsResponseDto": {
+        "type": "object",
+        "properties": {
+          "rotations": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "averageMinutesBeforeRotation": {
+            "description": "The average of the minutes in the line before rotating",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ThresholdCountResponseDto"
+              }
+            ]
+          },
+          "toEms": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "highImpactIncidents": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "offersSent": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "talkRequests": {
+            "$ref": "#/components/schemas/ThresholdCountResponseDto"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rotations",
+          "averageMinutesBeforeRotation",
+          "toEms",
+          "highImpactIncidents",
+          "offersSent",
+          "talkRequests",
+          "companyId",
+          "companyNumber",
+          "companyName"
+        ]
+      },
+      "ResponderHealthReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number",
+            "example": 3
+          },
+          "total": {
+            "$ref": "#/components/schemas/ResponderHealthIndicatorsResponseDto"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResponderHealthCompanyIndicatorsResponseDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "threshold",
+          "total",
+          "companies"
+        ]
+      },
       "MassCasualtyModeRequestDto": {
         "type": "object",
         "properties": {
@@ -125253,7 +128030,12 @@
           "EXTERNAL_UNIT_STATUS_SET",
           "EXTERNAL_UNIT_CONFIRMED",
           "EXTERNAL_UNIT_DECLINED",
-          "OPERATIONAL_PERIOD_SET"
+          "OPERATIONAL_PERIOD_SET",
+          "REHAB_ENTERED",
+          "REHAB_VITALS",
+          "REHAB_HYDRATED",
+          "REHAB_EXITED",
+          "REHAB_LEAD_SET"
         ]
       },
       "BoardTaskRequestDto": {
@@ -125853,6 +128635,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "rehab": {
+            "description": "Contract 70 · REHAB_*: the data of the event",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RehabFieldsRequestDto"
+              }
+            ]
           }
         },
         "required": [
@@ -125912,7 +128702,18 @@
           "RELIEF_NOT_FOUND",
           "NOT_SECTOR_LEADER",
           "INVALID_TASK_FORCE_FIELDS",
-          "SECTOR_AREA_INVALID"
+          "SECTOR_AREA_INVALID",
+          "REHAB_DISABLED",
+          "REHAB_LEAD_DISABLED",
+          "REHAB_ALREADY_OPEN",
+          "REHAB_NOT_FOUND",
+          "REHAB_CLOSED",
+          "REHAB_MARK_INVALID",
+          "RETURN_RULE_NOT_MET",
+          "OVERRIDE_NOTE_REQUIRED",
+          "INVALID_VITALS",
+          "INVALID_REHAB_FIELDS",
+          "NOT_REHAB_LEAD"
         ]
       },
       "CommandEventWarningCode": {

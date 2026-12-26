@@ -6,6 +6,7 @@ import { RealtimeService } from 'src/app/core/services/realtime';
 import { CommandBoardApi } from 'src/app/shared/command-board';
 import { PersonnelApi } from 'src/app/shared/personnel';
 import { MASS_CASUALTY_OUTBOX_OPTIONS, MassCasualtyApi, MassCasualtyOutbox } from 'src/app/shared/mass-casualty';
+import { RESPONDER_HEALTH_OUTBOX_OPTIONS, ResponderHealthApi, ResponderHealthOutbox } from 'src/app/shared/responder-health';
 import { TacticalMapApi } from 'src/app/shared/tactical-map';
 import { OFFICER_OUTBOX_OPTIONS, OfficerApi, OfficerOutbox } from '../officer/data-access';
 import { CommandDeviceStore, CommandTabletApi, commandTabletInterceptor } from './data-access';
@@ -70,6 +71,16 @@ const routes: Routes = [
         },
       },
       MassCasualtyOutbox,
+      // Contrato 70: la rehabilitación sale por su propia cola, con la sesión del oficial ingresado.
+      ResponderHealthApi,
+      {
+        provide: RESPONDER_HEALTH_OUTBOX_OPTIONS,
+        useFactory: () => {
+          const device = inject(CommandDeviceStore);
+          return { db: 'gerab-command-responder-health', session: () => device.$session()?.sessionToken ?? null };
+        },
+      },
+      ResponderHealthOutbox,
       {
         provide: RealtimeService,
         useFactory: () => {

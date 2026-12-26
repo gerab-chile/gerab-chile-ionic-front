@@ -1,9 +1,10 @@
 import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { Geolocation } from '@capacitor/geolocation';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of, timer } from 'rxjs';
 import { MassCasualtyApi } from 'src/app/shared/mass-casualty';
+import { ResponderHealthApi } from 'src/app/shared/responder-health';
 import { Router } from '@angular/router';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { StationArrivalPointRequestDto, StationArrivalResponseDto } from 'src/app/core/api/operations/models';
@@ -128,6 +129,23 @@ export class EnRouteComponent {
     stream: ({ params }) => this.#massCasualtyApi.get(params).pipe(catchError(() => of(null))),
   });
   readonly $massCasualty = computed(() => (this.massCasualty.hasValue() && this.massCasualty.value()?.active ? this.$incidentId() : null));
+  /**
+   * Contrato 70: si me designaron encargado de rehabilitación, el aviso abre su pantalla. Lo sé porque veo los signos
+   * sin estar a cargo con la emergencia abierta (403 y la función apagada se ignoran). Se vuelve a pedir cada minuto.
+   */
+  readonly #healthApi = inject(ResponderHealthApi);
+  readonly #healthTick = toSignal(timer(0, 60_000));
+  readonly health = rxResource({
+    params: () => {
+      const id = this.$incidentId();
+      return id ? { id, tick: this.#healthTick() ?? 0 } : undefined;
+    },
+    stream: ({ params }) => this.#healthApi.get(params.id).pipe(catchError(() => of(null))),
+  });
+  readonly $rehabLead = computed(() => {
+    const data = this.health.hasValue() ? this.health.value() : null;
+    return data?.enabled && data.canSeeVitals && !data.canCommand && !data.frozenAt ? this.$incidentId() : null;
+  });
   readonly $view = computed(() => {
     const alert = this.$alert();
     return alert ? alertView(alert) : null;
@@ -208,6 +226,10 @@ export class EnRouteComponent {
 
   back() {
     this.#router.navigateByUrl('/home');
+  }
+
+  openRehab(incidentId: string) {
+    void this.#router.navigate(['/rehab', incidentId]);
   }
 
   openTriage(incidentId: string) {

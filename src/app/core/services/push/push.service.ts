@@ -45,7 +45,7 @@ type EquipmentPush = 'EQUIPMENT_DELIVERED' | 'EQUIPMENT_EXPIRING' | 'EQUIPMENT_E
 const EQUIPMENT_PUSH: ReadonlySet<string> = new Set<EquipmentPush>(['EQUIPMENT_DELIVERED', 'EQUIPMENT_EXPIRING', 'EQUIPMENT_EXPIRED', 'EQUIPMENT_INSPECTION_DUE', 'EQUIPMENT_REPORTED', 'EQUIPMENT_REPORT_RESOLVED']);
 type TreasuryPush = 'DUES_PAYMENT_REPORTED' | 'DUES_PAYMENT_CONFIRMED' | 'DUES_PAYMENT_REJECTED' | 'DUES_REMINDER' | 'FUND_REPORT_DUE';
 const TREASURY_PUSH: ReadonlySet<string> = new Set<TreasuryPush>(['DUES_PAYMENT_REPORTED', 'DUES_PAYMENT_CONFIRMED', 'DUES_PAYMENT_REJECTED', 'DUES_REMINDER', 'FUND_REPORT_DUE']);
-type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | 'TENANT_SETUP' | 'MASS_CASUALTY' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; step?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; testAlarmId?: string; receiptToken?: string; sentAt?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
+type PushData = Readonly<{ type?: PushType | 'SEARCH_AIRSPACE' | 'SEARCH_REPORT_REQUEST' | 'SEARCH_RELIEF_DUE' | 'REVIEW_READY' | 'IMPROVEMENT_TASK' | 'GENERAL_CALL' | 'CONTINGENCY' | 'INCIDENT_ADDRESS_CHANGED' | 'SEARCH_FINDING' | 'SEARCH_DEMOBILIZATION' | 'PERSONNEL' | 'MAYDAY' | 'WILDFIRE_ALERT' | 'WILDFIRE_PREALERT' | 'AFTER_FIRE' | 'RESPONDER_TRACKING' | 'RESPONDER_SAFETY' | 'FIRST_RESPONDER' | 'MUTUAL_AID' | 'TASK_FORCE' | 'LOGISTICS' | 'TENANT_SETUP' | 'MASS_CASUALTY' | 'RESPONDER_HEALTH' | NightGuardPush | AttendancePush | MeetingPush | MinutesPush | PositionPush | CoursePush | LearningPush | EquipmentPush | TreasuryPush; kind?: string; callId?: string; lat?: string; lng?: string; radiusMeters?: string; stationWithin?: string; drill?: string; step?: string; paymentId?: string; treasuryId?: string; fundId?: string; receiptId?: string; unitId?: string; reportId?: string; month?: string; courseId?: string; materialId?: string; firefighterId?: string; firefighterCourseId?: string; roleCode?: string; assignmentId?: string; meetingId?: string; noticeId?: string; minutesId?: string; agreementId?: string; stationId?: string; companyId?: string; nightGuardId?: string; maydayId?: string; alertId?: string; testAlarmId?: string; receiptToken?: string; refId?: string; sentAt?: string; incidentId?: string; requestId?: string; healthCheckId?: string; taskId?: string; sectorId?: string; held?: string; externalUnitId?: string; teamName?: string; number?: string; title?: string; body?: string }>;
 
 /** Un id por instalación: el backend lo usa para no duplicar el equipo (`PUT /me/devices/{installationId}`). */
 const INSTALLATION_KEY = 'gerab.installationId';
@@ -196,6 +196,11 @@ export class PushService {
       if (data.incidentId && !this.#router.url.startsWith(`/triage/${data.incidentId}`)) this.#open(notification);
       return;
     }
+    // Contrato 70: rotar o salida a SAMU (al mando, con la emergencia); la contención y la solicitud, privadas.
+    if (data.type === 'RESPONDER_HEALTH') {
+      const command = data.kind === 'REHAB_ROTATE' || data.kind === 'REHAB_TO_EMS';
+      return this.#toast.show([data.title, data.body].filter(Boolean).join(' · ') || (command ? 'Aviso de rehabilitación.' : 'Un mensaje del cuerpo para ti.'), command ? 'warning' : 'success');
+    }
     // Contrato 47: nombramientos y subrogancias cambian los permisos: se vuelven a pedir. Con su texto.
     if (data.type && POSITION_PUSH.has(data.type)) {
       this.#whoami.refetch().subscribe();
@@ -332,6 +337,12 @@ export class PushService {
     if ((data.type === 'SEARCH_FINDING' || data.type === 'SEARCH_RELIEF_DUE') && data.incidentId) void this.#router.navigate(['/search', data.incidentId]);
     if (data.type === 'PERSONNEL' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'personnel']);
     if (data.type === 'MAYDAY' && data.incidentId) void this.#router.navigate(['/officer', data.incidentId]);
+    // Contrato 70: rotar y SAMU abren «Salud» del tablero; la contención, «Mi salud»; la solicitud, la bandeja.
+    if (data.type === 'RESPONDER_HEALTH') {
+      if ((data.kind === 'REHAB_ROTATE' || data.kind === 'REHAB_TO_EMS') && data.incidentId) void this.#router.navigate(['/officer', data.incidentId, 'board'], { queryParams: { view: 'health' } });
+      else if (data.kind === 'WELLBEING_OFFER') void this.#router.navigate(['/my-health']);
+      else if (data.kind === 'WELLBEING_REQUEST') void this.#router.navigate(['/wellbeing-requests']);
+    }
     // Contrato 58: la alerta del personal abre la central (si la opera) o el panel del oficial; «¿Estás bien?», la sesión.
     if (data.type === 'RESPONDER_SAFETY') {
       if (data.kind === 'ARE_YOU_OK' || data.kind === 'YOU_LEFT_SECTOR') void this.#tracking.refresh();

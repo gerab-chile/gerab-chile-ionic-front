@@ -34,7 +34,7 @@ import {
   UnitTaskKind,
 } from './command-board';
 
-export type BoardView = 'board' | 'org' | 'taskForce' | 'logistics' | 'victims' | 'support';
+export type BoardView = 'board' | 'org' | 'taskForce' | 'logistics' | 'victims' | 'health' | 'support';
 type View = BoardView;
 interface TaskDraft { unit: BoardUnit; kind: UnitTaskKind | null; label: string; detail: string; sector: string; groupId: string }
 interface RequestDraft { kind: CommandRequestKind; agencyCode: string; detail: string }
@@ -135,7 +135,11 @@ const EMPTY_BRIEFING: BoardBriefing = { situation: false, objectives: false, res
     <div class="flex min-h-0 flex-1 flex-col" [hidden]="$view() !== 'victims' || $victims() === null">
       <ng-content select="[boardVictims]" />
     </div>
-    @if (($view() === 'taskForce' && $taskForce()) || ($view() === 'logistics' && $logistics()) || ($view() === 'victims' && $victims() !== null) || ($view() === 'support' && $support())) {
+    <!-- Contrato 70: la salud del bombero (trabajo continuo, rehabilitación y contención) la proyecta la pantalla. -->
+    <div class="flex min-h-0 flex-1 flex-col" [hidden]="$view() !== 'health' || $health() === null">
+      <ng-content select="[boardHealth]" />
+    </div>
+    @if (($view() === 'taskForce' && $taskForce()) || ($view() === 'logistics' && $logistics()) || ($view() === 'victims' && $victims() !== null) || ($view() === 'health' && $health() !== null) || ($view() === 'support' && $support())) {
     } @else if ($view() === 'org' && $showOrg()) {
       <app-board-org-chart class="max-w-3xl" [board]="board" [editable]="$editable()" [suggested]="board.command.effectiveSci !== 'FULL'" (send)="$send.emit($event)" />
     } @else {
@@ -326,6 +330,11 @@ export class CommandBoardComponent {
    * número son las rojas por trasladar («Víctimas · 3»); `null`, sin la vista.
    */
   readonly $victims = input<number | null>(null, { alias: 'victims' });
+  /**
+   * Contrato 70: la pantalla proyecta «Salud» (`[boardHealth]`) con la función activa en la emergencia. El número es
+   * quien tiene que rotar o no puede volver («Salud · 2»); `null`, sin la vista.
+   */
+  readonly $health = input<number | null>(null, { alias: 'health' });
   /** La pantalla proyecta «Dotación y apoyo» (`[boardSupport]`): dotación prevista, primeros respondedores y apoyo. */
   readonly $support = input(false, { alias: 'support' });
   /** Sin título, dirección ni cronómetro: la cabecera de la pantalla ya los muestra (la tablet de mando). */
@@ -340,6 +349,7 @@ export class CommandBoardComponent {
       ...(this.$taskForce() ? [{ value: 'taskForce' as const, label: alerts ? `Fuerza de tarea · ${alerts}` : 'Fuerza de tarea' }] : []),
       ...(this.$logistics() ? [{ value: 'logistics' as const, label: supply ? `Logística · ${supply}` : 'Logística' }] : []),
       ...(this.$victims() !== null ? [{ value: 'victims' as const, label: this.$victims() ? `Víctimas · ${this.$victims()}` : 'Víctimas' }] : []),
+      ...(this.$health() !== null ? [{ value: 'health' as const, label: this.$health() ? `Salud · ${this.$health()}` : 'Salud' }] : []),
       ...(this.$support() ? [{ value: 'support' as const, label: 'Dotación y apoyo' }] : []),
       ...(this.$showOrg() ? [{ value: 'org' as const, label: 'Organigrama y reporte' }] : []),
     ];

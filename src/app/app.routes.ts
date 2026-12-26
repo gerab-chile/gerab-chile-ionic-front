@@ -32,6 +32,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/triage/triage.routes'),
   },
   {
+    // Celular del encargado de rehabilitación (T-153 · contrato 70): pantalla completa, fuera del marco con menú.
+    path: 'rehab',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/responder-health/responder-health.routes').then((m) => m.REHAB_ROUTES),
+  },
+  {
     // Celular del oficial a cargo: pantalla completa, fuera del marco con menú (contrato 11).
     path: 'officer',
     canActivate: [authGuard],

@@ -25,6 +25,7 @@ import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
 import { MassCasualtyBoardComponent, MassCasualtyModeSheetComponent, MassCasualtyStore } from 'src/app/shared/mass-casualty';
+import { ResponderHealthBoardComponent, ResponderHealthStore } from 'src/app/shared/responder-health';
 import {
   applyPendingTaskForce,
   labelSectorAreas,
@@ -98,8 +99,9 @@ const INACTIVE_MS = 30 * 60_000;
     LogisticsComponent,
     MassCasualtyBoardComponent,
     MassCasualtyModeSheetComponent,
+    ResponderHealthBoardComponent,
   ],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, MassCasualtyStore],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, MassCasualtyStore, ResponderHealthStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -212,6 +214,7 @@ const INACTIVE_MS = 30 * 60_000;
           [taskForce]="!!$taskForce()"
           [logistics]="!!$logistics()"
           [victims]="$victims()"
+          [health]="$health()"
           [support]="true"
           [compactHeader]="true"
           [(view)]="$boardView"
@@ -226,6 +229,10 @@ const INACTIVE_MS = 30 * 60_000;
           <!-- Contrato 68: el conteo, el mapa de víctimas y la lista para trasladar, por la cola del triage de la tablet. -->
           @if ($victims() !== null) {
             <app-mass-casualty-board boardVictims class="flex-1" [center]="$center()" [marks]="tactical.$map()?.marks ?? []" [editable]="$unsigned()" [canSetMode]="panel.$isCommander() && $unsigned()" />
+          }
+          <!-- Contrato 70: trabajo continuo, rehabilitación y contención, por la cola de rehabilitación de la tablet. -->
+          @if ($health() !== null) {
+            <app-responder-health-board boardHealth [open]="$unsigned()" />
           }
           <!-- Contrato 53: la fuerza de tarea, por la misma cola sin señal. -->
           @if ($taskForce(); as taskForce) {
@@ -377,6 +384,12 @@ export class CommandHomeComponent {
     const data = this.massCasualty.$view();
     if (!data || (!data.active && !data.counts.total)) return null;
     return data.counts.byColor.find((entry) => entry.color === 'RED')?.onScene ?? 0;
+  });
+  /** Contrato 70: «Salud» con la rehabilitación activa o con la tarjeta de alto impacto; `null`, sin la vista. */
+  protected readonly health = inject(ResponderHealthStore);
+  protected readonly $health = computed(() => {
+    const data = this.health.$view();
+    return data && (data.enabled || data.highImpact) ? this.health.$alerts() : null;
   });
   protected readonly $hectares = computed(() => hectaresText(this.wildfire.$wildfire()?.perimeter?.hectares ?? null));
 
@@ -552,6 +565,7 @@ export class CommandHomeComponent {
     effect(() => this.taskForceStore.connect(this.incidentId()));
     effect(() => this.logisticsStore.connect(this.incidentId()));
     effect(() => this.massCasualty.connect(this.incidentId()));
+    effect(() => this.health.connect(this.incidentId()));
     // Sin el modo ni víctimas, la vista «Víctimas» no existe: el tablero vuelve a su vista.
     effect(() => {
       if (this.$victims() === null && this.$boardView() === 'victims') this.$boardView.set('board');

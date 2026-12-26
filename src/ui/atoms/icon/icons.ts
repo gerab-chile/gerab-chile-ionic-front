@@ -183,6 +183,7 @@ import {
   LucideAmbulance,
   LucideHospital,
   LucideKeyboard,
+  LucideHeartHandshake,
 } from '@lucide/angular';
 
 /**
@@ -382,6 +383,8 @@ export function provideAppIcons() {
       LucideAmbulance,
       LucideHospital,
       LucideKeyboard,
+      // T-153: salud del bombero (ajustes de rehabilitación y apoyo al voluntario).
+      LucideHeartHandshake,
     ),
   ];
 }

@@ -14,6 +14,16 @@
       @if (view?.isDrill) {
         <app-drill-banner />
       }
+      @if ($rehabLead(); as incidentId) {
+        <!-- Contrato 70: el mando me designó encargado de rehabilitación. -->
+        <app-notice variant="info" icon="heart-pulse" title="Eres el encargado de rehabilitación">
+          Registra quién descansa, sus signos y la hidratación.
+          <button app-button actions type="button" (click)="openRehab(incidentId)">
+            <app-icon name="heart-pulse" [size]="20" />
+            Abrir rehabilitación
+          </button>
+        </app-notice>
+      }
       @if ($massCasualty(); as incidentId) {
         <!-- Contrato 68: el mando activó víctimas múltiples; el triage START con un toque. -->
         <app-notice variant="critical" icon="ambulance" title="Víctimas múltiples">

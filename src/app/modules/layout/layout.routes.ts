@@ -33,6 +33,9 @@ const routes: Routes = [
       // Tesorería, cuotas y rendiciones (contrato 51).
       { path: 'my-dues', loadChildren: () => import('../treasury/treasury.routes').then((m) => m.MY_DUES_ROUTES) },
       { path: 'treasury', loadChildren: () => import('../treasury/treasury.routes').then((m) => m.TREASURY_ROUTES) },
+      // Salud del bombero (contrato 70): mis mensajes y estadías, y las solicitudes del contacto de apoyo.
+      { path: 'my-health', loadChildren: () => import('../responder-health/responder-health.routes').then((m) => m.MY_HEALTH_ROUTES) },
+      { path: 'wellbeing-requests', loadChildren: () => import('../responder-health/responder-health.routes').then((m) => m.WELLBEING_REQUEST_ROUTES) },
       // Citaciones y comunicados (contrato 45).
       { path: 'meetings', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.MEETING_ROUTES) },
       { path: 'notices', loadChildren: () => import('../meetings/meetings.routes').then((m) => m.NOTICE_ROUTES) },

@@ -53,6 +53,7 @@ const PLACEHOLDERS: Record<TacticalMarkKind, string> = {
   WATER_SOURCE: 'Por ejemplo: piscina',
   COMMAND_POST: 'Por ejemplo: puesto de comando',
   STAGING: 'Por ejemplo: carros en espera',
+  REHAB: 'Por ejemplo: plaza de armas',
   SIDES: 'Por ejemplo: casa de 2 pisos',
   AREA: 'Por ejemplo: zona de exclusión',
   NOTE: 'Lo que quieres que vean todos',

@@ -117,6 +117,13 @@ const routes: Routes = [
     data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
   },
   {
+    // Salud del bombero (contrato 70): rehabilitación en terreno y apoyo al voluntario, cada una con su interruptor.
+    path: 'responder-health',
+    loadComponent: () => import('./pages/responder-health/responder-health-admin.component').then((m) => m.ResponderHealthAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+  },
+  {
     // Primer respondedor cercano con DEA (contrato 60).
     path: 'first-responder',
     loadComponent: () => import('./pages/first-responder/first-responder-admin.component').then((m) => m.FirstResponderAdminComponent),

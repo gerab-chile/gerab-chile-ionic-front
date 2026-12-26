@@ -4,6 +4,7 @@ import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTar
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MassCasualtyModeComponent } from 'src/app/shared/mass-casualty';
+import { ResponderHealthStore } from 'src/app/shared/responder-health';
 import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
 import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
@@ -82,7 +83,7 @@ const REJECTION_TEXT: Record<string, string> = {
     TopBarComponent,
   ],
   // Contrato 36: el MAYDAY usa el control de personal (quién y su último dato) y el tablero (los carros y sus tareas).
-  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore],
+  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore, ResponderHealthStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './officer-panel.component.html',
@@ -243,8 +244,15 @@ export class OfficerPanelComponent {
     const board = inject(CommandBoardStore);
     effect(() => personnel.connect(this.incidentId()));
     effect(() => board.connect(this.incidentId()));
+    effect(() => this.health.connect(this.incidentId()));
     // El panel está fuera del marco con menú (que carga whoami): si se abre directo, los permisos se piden aquí.
     if (!this.#whoami.$whoami()) this.#whoami.refetch().subscribe({ error: () => undefined });
+  }
+
+  /** Contrato 70: la salud del personal y la contención, en la pestaña «Salud» del tablero de mando. */
+  protected readonly health = inject(ResponderHealthStore);
+  protected openHealth(view: 'health' | 'after') {
+    void this.#router.navigate(['board'], { relativeTo: this.#route, queryParams: { view } });
   }
 
   /** Contrato 68: «Ver víctimas» abre esa vista del tablero de mando. */

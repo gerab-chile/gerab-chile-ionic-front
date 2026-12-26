@@ -76,6 +76,26 @@
           (changed)="store.refresh()"
           (open)="openVictims()" />
       }
+      <!-- T-153 · contrato 70: al cierre de una emergencia de alto impacto, la propuesta de contención; antes, «Salud». -->
+      @if (health.$highImpact(); as impact) {
+        @if (impact.canOffer && !impact.offered && !impact.dismissedAt) {
+          <app-notice variant="warning" icon="heart-handshake" title="Emergencia de alto impacto">
+            GERAB propone ofrecer contención privada a quienes estuvieron en el lugar.
+            <button app-button actions type="button" (click)="openHealth('after')">Ver la propuesta</button>
+          </app-notice>
+        }
+      }
+      @if (health.$enabled() && !$closed()) {
+        <button app-button type="button" size="lg" [variant]="health.$alerts() ? 'alarm' : 'tonal'" (click)="openHealth('health')">
+          <app-icon name="heart-pulse" [size]="20" />
+          {{ health.$alerts() ? 'Salud del personal · ' + health.$alerts() + ' por rotar' : 'Salud del personal' }}
+        </button>
+      } @else if (health.$highImpact() && !health.$highImpact()!.offered && !(health.$highImpact()!.canOffer && !health.$highImpact()!.dismissedAt)) {
+        <button app-button type="button" variant="text" class="self-start" (click)="openHealth('after')">
+          <app-icon name="flag" [size]="18" />
+          {{ health.$highImpact()!.marked ? 'Alto impacto y contención' : 'Marcar como alto impacto' }}
+        </button>
+      }
       <!-- T-067 · contrato 43: en el lugar, quien tiene el mando le pasa el enlace a Carabineros. -->
       @if (store.$isCommander() && !$closed() && !panel.incident.isDrill) {
         <button app-button variant="tonal" size="lg" type="button" (click)="$shareOpen.set(true)">
