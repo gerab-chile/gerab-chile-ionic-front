@@ -38,6 +38,12 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/responder-health/responder-health.routes').then((m) => m.REHAB_ROUTES),
   },
   {
+    // Repetición de una emergencia cerrada (T-155 · contrato 71): pantalla completa, desde la revisión post-emergencia.
+    path: 'replay',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/incident-replay/incident-replay.routes'),
+  },
+  {
     // Celular del oficial a cargo: pantalla completa, fuera del marco con menú (contrato 11).
     path: 'officer',
     canActivate: [authGuard],

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { catchError, filter, map, of, switchMap } from 'rxjs';
 import { RealtimeService } from 'src/app/core/services/realtime';
 import { readApiError } from 'src/app/core/utils';
@@ -48,7 +49,7 @@ const LOG_LABELS: Record<string, string> = { OPEN: 'sin cerrar', PENDING_VALIDAT
  */
 @Component({
   selector: 'app-incident-review',
-  imports: [...SKELETONS, ButtonComponent, ChipComponent, IconComponent, ImprovementTaskComponent, InputComponent, NoticeComponent, ReviewTaskSheetComponent, SectionLabelComponent, SelectComponent],
+  imports: [...SKELETONS, RouterLink, ButtonComponent, ChipComponent, IconComponent, ImprovementTaskComponent, InputComponent, NoticeComponent, ReviewTaskSheetComponent, SectionLabelComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
@@ -63,6 +64,8 @@ const LOG_LABELS: Record<string, string> = { OPEN: 'sin cerrar', PENDING_VALIDAT
           {{ review.frozenAt ? 'Datos congelados al firmar el parte (' + day(review.frozenAt) + ').' : 'Los datos se actualizan solos hasta firmar el parte.' }}
           {{ review.completedAt ? 'Cerrada por ' + (review.completedBy ?? 'sin dato') + ' el ' + day(review.completedAt) + '.' : '' }}
         </span>
+        <!-- T-155 · contrato 71: la emergencia en el mapa, con sus hitos y los comentarios en su momento. -->
+        <a app-button variant="tonal" [routerLink]="['/replay', incidentId()]"><app-icon name="history" [size]="20" />Ver la repetición</a>
         @if (review.canEdit) {
           <button app-button type="button" [variant]="review.status === 'DRAFT' ? 'primary' : 'outline'" [loading]="$busy() === 'status'" (click)="toggleStatus(review)">
             <app-icon [name]="review.status === 'DRAFT' ? 'circle-check' : 'rotate-ccw'" [size]="20" />
@@ -213,6 +216,9 @@ const LOG_LABELS: Record<string, string> = { OPEN: 'sin cerrar', PENDING_VALIDAT
                   <div class="flex grow flex-col">
                     <p class="text-body">{{ item.text }}</p>
                     <p class="text-caption text-muted-foreground">{{ categories[item.category] }}{{ item.createdBy ? ' · ' + item.createdBy : '' }}{{ item.signalCode ? ' · de una señal' : '' }}</p>
+                    @if (item.at) {
+                      <a app-button variant="text" class="self-start" [routerLink]="['/replay', incidentId()]" [queryParams]="{ at: item.at }" [attr.aria-label]="'Ver en la repetición: ' + item.text">Ver en la repetición · {{ clock(item.at) }}</a>
+                    }
                   </div>
                   @if (editable) {
                     @if (kind.value === 'IMPROVE') {

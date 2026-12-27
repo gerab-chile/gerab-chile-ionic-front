@@ -50528,6 +50528,442 @@
         ]
       }
     },
+    "/operations/api/incidents/{id}/replay": {
+      "get": {
+        "description": "Contract 71 (T-155). From the operational close (also the drills). Who reads the review (reports:see, incidents:close) or took the 7-0 in this emergency. Without names by default: each person with a stable label by its role in the emergency (Of., Maq., Vol., Inv.) and the log already redacted; names=true only for incidents:close or personnel:see-sensitive, each read audited. The free text follows freeTextMode of the fire department. Never RUT, phones, emails, signs, injuries nor medical data. The tracks go in /replay/tracks (read both in parallel).",
+        "operationId": "findIncidentReplay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "names",
+            "required": false,
+            "in": "query",
+            "description": "With the names: incidents:close or personnel:see-sensitive (each read audited)",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReplayResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see` or `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is of another fire department, or the reader only was in charge of other emergencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_NOT_CLOSED: before the operational close",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The replay of a closed emergency: milestones, log, vehicles, tactical map, perimeter and comments",
+        "tags": [
+          "Incident replay"
+        ],
+        "x-required-permissions": [
+          "reports:see",
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/replay/tracks": {
+      "get": {
+        "description": "Contract 71 (T-155). The same access and names as /replay. Simplified: without the points worse than 50 m, still a point each 5 minutes, moving one each intervalSeconds (10, or 30 and 60 when it does not fit in 50.000 points). The firefighters LIVE (contract 57) or SAVED (one point per minute, kept trackRetentionDays after the close). Empty lists: there was no GPS.",
+        "operationId": "findIncidentReplayTracks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "names",
+            "required": false,
+            "in": "query",
+            "description": "With the names: incidents:close or personnel:see-sensitive (each read audited)",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last response: 304 without body if nothing changed",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReplayTracksResponseDto"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (same ETag)"
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see` or `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is of another fire department, or the reader only was in charge of other emergencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_NOT_CLOSED: before the operational close",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tracks of the replay: vehicles, firefighters and search teams",
+        "tags": [
+          "Incident replay"
+        ],
+        "x-required-permissions": [
+          "reports:see",
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/incidents/{id}/replay/exports": {
+      "post": {
+        "description": "Contract 71 (T-155). The front prints the document; the backend registers who, when and with or without names, and answers the number (R-2026-0001, by fire department and year) and the SHA-256 of the canonical JSON of the two reads in that mode, to print them at the foot. Idempotent by id (200 with the first).",
+        "operationId": "createIncidentReplayExport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentReplayExportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReplayExportResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentReplayExportResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `reports:see` or `incidents:close` or `incidents:command`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist, is of another fire department, or the reader only was in charge of other emergencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INCIDENT_NOT_CLOSED · ID_CONFLICT: the id is of another export",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register the record of the replay for the prosecutor's office",
+        "tags": [
+          "Incident replay"
+        ],
+        "x-required-permissions": [
+          "reports:see",
+          "incidents:close",
+          "incidents:command"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/replay": {
+      "get": {
+        "description": "Contract 71 (T-155). How long the simplified track of the firefighters is kept (730 days by default), the free text without names (SHOW or HIDE) and the export with names (ALLOWED or WITHOUT_NAMES). Version 0: never changed.",
+        "operationId": "findTenantReplaySettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplaySettingsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The settings of the replay of the emergencies",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      },
+      "put": {
+        "description": "Contract 71 (T-155). The whole section with the version read; each change in the history and tenant-settings.updated { section: REPLAY }. Applied when read (never frozen); a new trackRetentionDays also moves the purge of the tracks already kept.",
+        "operationId": "updateTenantReplaySettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaySettingsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplaySettingsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value out of its range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_REPLAY_SETTINGS { current }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the settings of the replay",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:manage"
+        ]
+      }
+    },
+    "/operations/api/tenant-settings/replay/changes": {
+      "get": {
+        "description": "Contract 71 (T-155). The last 50 changes, newest first.",
+        "operationId": "findTenantReplaySettingChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReplaySettingsChangeResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Principal does not have the permission: `tenant-settings:see` or `tenant-settings:manage`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The history of the settings of the replay",
+        "tags": [
+          "Tenant settings"
+        ],
+        "x-required-permissions": [
+          "tenant-settings:see",
+          "tenant-settings:manage"
+        ]
+      }
+    },
     "/operations/api/incidents/{id}/responder-health": {
       "get": {
         "description": "Contract 70 (T-153). Who is in zone, with an ERA open or in rehabilitation, with the minutes in the line, the cylinders, the state (OK, ROTATE_SOON, ROTATE_NOW, IN_REHAB, CANNOT_RETURN) and the rest. The signs only for who is in charge, the tablet of the command post and the lead of the rehabilitation while the emergency is open; after the operational close only personnel:see-sensitive (each person audited). The dispatch center sees only the state (never CANNOT_RETURN). highImpact only for who is in charge, the command tablet and wellbeing:manage. enabled false: the rehabilitation is off in this emergency. Read it again after responder-health.updated, with If-None-Match.",
@@ -61552,6 +61988,10 @@
     },
     {
       "name": "Responder health",
+      "description": ""
+    },
+    {
+      "name": "Incident replay",
       "description": ""
     }
   ],
@@ -93598,6 +94038,12 @@
             "type": "string",
             "nullable": true
           },
+          "at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Contract 71: the moment of the replay («Ver en la repetición»)"
+          },
           "createdBy": {
             "type": "string",
             "nullable": true
@@ -93619,6 +94065,7 @@
           "text",
           "signalCode",
           "signalRef",
+          "at",
           "createdBy",
           "createdAt",
           "updatedAt"
@@ -116559,6 +117006,12 @@
             "nullable": true,
             "maxLength": 80,
             "description": "The ref of the signal (the MAYDAY)"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Contract 71: the moment of the replay it comments (within the range of the replay); omitted keeps it, null removes it"
           }
         },
         "required": [
@@ -121300,6 +121753,925 @@
           "remaining",
           "decidedAt",
           "dismissedUntil"
+        ]
+      },
+      "ReplayIncidentTypeResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "10-0-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Incendio estructural"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ReplayFreeTextMode": {
+        "type": "string",
+        "enum": [
+          "SHOW",
+          "HIDE"
+        ]
+      },
+      "ReplayRangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The call (or the creation of the emergency)"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The operational close, extended to the last 6-10 (6 hours at most)"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "ReplayMilestoneType": {
+        "type": "string",
+        "enum": [
+          "DISPATCH",
+          "ARRIVAL",
+          "COMMAND",
+          "MAYDAY",
+          "MAYDAY_RESOLVED",
+          "ACCOUNTABILITY",
+          "ZONE_CHANGE",
+          "CONTROLLED",
+          "RETREAT",
+          "CLOSED",
+          "LAST_IN_STATION"
+        ]
+      },
+      "ReplayMilestoneResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayMilestoneType"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "6-3",
+            "description": "Ready to show; the codes come from the radio codes of the fire department"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The line of the log"
+          },
+          "ref": {
+            "type": "string",
+            "nullable": true,
+            "description": "The MAYDAY, the check of personnel or the mark of the change"
+          },
+          "confirmed": {
+            "type": "number",
+            "nullable": true,
+            "description": "ACCOUNTABILITY: who confirmed"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "ACCOUNTABILITY: who was expected"
+          }
+        },
+        "required": [
+          "at",
+          "type",
+          "label",
+          "eventId",
+          "ref",
+          "confirmed",
+          "total"
+        ]
+      },
+      "ReplayLogLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "example": "DISPATCH_STATUS_CHANGED"
+          },
+          "text": {
+            "type": "string",
+            "example": "B-1 en el lugar (6-3)",
+            "description": "Already redacted: without names unless names=true"
+          },
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "milestone": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayMilestoneType"
+              }
+            ]
+          },
+          "freeText": {
+            "type": "boolean",
+            "description": "Written by hand: it can contain data (show the notice)"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Hidden by the settings of the fire department (freeTextMode HIDE)"
+          },
+          "important": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "type",
+          "text",
+          "dispatchId",
+          "milestone",
+          "freeText",
+          "hidden",
+          "important"
+        ]
+      },
+      "ReplayPersonRole": {
+        "type": "string",
+        "enum": [
+          "OFFICER",
+          "DRIVER",
+          "FIREFIGHTER",
+          "GUEST"
+        ]
+      },
+      "ReplayPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable in the emergency"
+          },
+          "label": {
+            "type": "string",
+            "example": "Vol. 3"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayPersonRole"
+              }
+            ]
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only with names=true"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only with names=true"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "role",
+          "firefighterId",
+          "name"
+        ]
+      },
+      "ReplayVehicleStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "example": "ON_SCENE"
+          },
+          "radioCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "6-3"
+          }
+        },
+        "required": [
+          "at",
+          "status",
+          "radioCode"
+        ]
+      },
+      "ReplayVehicleResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "companyNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "dispatchedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayVehicleStatusResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dispatchId",
+          "vehicleId",
+          "code",
+          "companyNumber",
+          "dispatchedAt",
+          "statuses"
+        ]
+      },
+      "TacticalMapChangeAction": {
+        "type": "string",
+        "enum": [
+          "MARK_CREATED",
+          "MARK_UPDATED",
+          "MARK_REMOVED",
+          "WIND_SET",
+          "WIND_CLEARED"
+        ]
+      },
+      "ReplayMapChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TacticalMapChangeAction"
+              }
+            ]
+          },
+          "markId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "mark": {
+            "type": "object",
+            "nullable": true,
+            "description": "The mark (or the wind) after the change, as in contract 32; label and detail redacted"
+          }
+        },
+        "required": [
+          "at",
+          "action",
+          "markId",
+          "mark"
+        ]
+      },
+      "ReplayPerimeterResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "geometry": {
+            "type": "object",
+            "description": "GeoJSON Polygon or MultiPolygon"
+          },
+          "hectares": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "version",
+          "geometry",
+          "hectares"
+        ]
+      },
+      "ReplayCommentResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The item of the review (contract 39)"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItemKind"
+              }
+            ]
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCategory"
+              }
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "description": "The label of who wrote it, or its name with names=true"
+          }
+        },
+        "required": [
+          "itemId",
+          "at",
+          "kind",
+          "category",
+          "text",
+          "author"
+        ]
+      },
+      "IncidentReplayResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "number"
+          },
+          "number": {
+            "type": "number"
+          },
+          "isDrill": {
+            "type": "boolean"
+          },
+          "incidentType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayIncidentTypeResponseDto"
+              }
+            ]
+          },
+          "addressLabel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address of the emergency (not a personal one)"
+          },
+          "names": {
+            "type": "boolean",
+            "description": "With the names (audited)"
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "Writes the review and it is open"
+          },
+          "canShowNames": {
+            "type": "boolean",
+            "description": "incidents:close or personnel:see-sensitive: show «Mostrar nombres»"
+          },
+          "canExportWithNames": {
+            "type": "boolean",
+            "description": "canShowNames and the fire department allows to export with names"
+          },
+          "freeTextMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayFreeTextMode"
+              }
+            ]
+          },
+          "hasTracks": {
+            "type": "boolean",
+            "description": "There are tracks: read /replay/tracks"
+          },
+          "range": {
+            "$ref": "#/components/schemas/ReplayRangeResponseDto"
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayMilestoneResponseDto"
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayLogLineResponseDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "The log has more than 10.000 lines: only the first ones"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayPersonResponseDto"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayVehicleResponseDto"
+            }
+          },
+          "mapChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayMapChangeResponseDto"
+            }
+          },
+          "perimeters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayPerimeterResponseDto"
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayCommentResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "year",
+          "number",
+          "isDrill",
+          "incidentType",
+          "addressLabel",
+          "names",
+          "canComment",
+          "canShowNames",
+          "canExportWithNames",
+          "freeTextMode",
+          "hasTracks",
+          "range",
+          "milestones",
+          "log",
+          "truncated",
+          "people",
+          "vehicles",
+          "mapChanges",
+          "perimeters",
+          "comments"
+        ]
+      },
+      "ReplayVehicleTrackPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "example": -33.45
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.66
+          },
+          "speedKmh": {
+            "type": "number",
+            "nullable": true
+          },
+          "headingDeg": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng",
+          "speedKmh",
+          "headingDeg"
+        ]
+      },
+      "ReplayVehicleTrackResponseDto": {
+        "type": "object",
+        "properties": {
+          "dispatchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "B-1"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayVehicleTrackPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "dispatchId",
+          "code",
+          "points"
+        ]
+      },
+      "ReplayTrackSource": {
+        "type": "string",
+        "enum": [
+          "LIVE",
+          "SAVED"
+        ],
+        "description": "LIVE: the positions of contract 57; SAVED: the simplified track kept"
+      },
+      "ReplayTrackPointResponseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "example": -33.45
+          },
+          "lng": {
+            "type": "number",
+            "example": -70.66
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng"
+        ]
+      },
+      "ReplayPersonTrackResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "example": "Vol. 3"
+          },
+          "firefighterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Only with names=true"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only with names=true"
+          },
+          "source": {
+            "description": "LIVE: the positions of contract 57; SAVED: the simplified track kept",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayTrackSource"
+              }
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayTrackPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "firefighterId",
+          "name",
+          "source",
+          "points"
+        ]
+      },
+      "ReplaySearchTeamTrackResponseDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Equipo 1"
+          },
+          "leaderLabel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Of. 2",
+            "description": "The label of the leader (or its name with names=true)"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayTrackPointResponseDto"
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "name",
+          "leaderLabel",
+          "points"
+        ]
+      },
+      "IncidentReplayTracksResponseDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "names": {
+            "type": "boolean"
+          },
+          "intervalSeconds": {
+            "type": "number",
+            "example": 10,
+            "description": "One point each this many seconds at most (30 or 60 when it does not fit in 50.000 points)"
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayVehicleTrackResponseDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayPersonTrackResponseDto"
+            }
+          },
+          "searchTeams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplaySearchTeamTrackResponseDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "names",
+          "intervalSeconds",
+          "vehicles",
+          "people",
+          "searchTeams"
+        ]
+      },
+      "IncidentReplayExportRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotent: the same id gives the same number and hash"
+          },
+          "names": {
+            "type": "boolean",
+            "description": "With the names: the permission of the names and exportWithNames ALLOWED"
+          }
+        },
+        "required": [
+          "id",
+          "names"
+        ]
+      },
+      "IncidentReplayExportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "example": "R-2026-0001",
+            "description": "Print it at the foot"
+          },
+          "hash": {
+            "type": "string",
+            "example": "b5d4…",
+            "description": "SHA-256 of the canonical JSON of the two reads in that mode; print it at the foot"
+          },
+          "exportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "names": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "hash",
+          "exportedAt",
+          "names"
+        ]
+      },
+      "ReplayExportNames": {
+        "type": "string",
+        "enum": [
+          "ALLOWED",
+          "WITHOUT_NAMES"
+        ]
+      },
+      "ReplaySettingsAuthorResponseDto": {
+        "type": "object",
+        "properties": {
+          "userCode": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userCode",
+          "name"
+        ]
+      },
+      "ReplaySettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "trackRetentionDays": {
+            "type": "number",
+            "example": 730,
+            "description": "Days the simplified track of the firefighters is kept after the operational close (30 to 1.825)"
+          },
+          "freeTextMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayFreeTextMode"
+              }
+            ]
+          },
+          "exportWithNames": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayExportNames"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "description": "0: never changed"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplaySettingsAuthorResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "trackRetentionDays",
+          "freeTextMode",
+          "exportWithNames",
+          "version",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "ReplaySettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "trackRetentionDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 1825,
+            "example": 730
+          },
+          "freeTextMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayFreeTextMode"
+              }
+            ]
+          },
+          "exportWithNames": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplayExportNames"
+              }
+            ]
+          },
+          "version": {
+            "type": "number",
+            "description": "The version read (0: never changed)"
+          }
+        },
+        "required": [
+          "trackRetentionDays",
+          "freeTextMode",
+          "exportWithNames",
+          "version"
+        ]
+      },
+      "ReplaySettingsChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "before": {
+            "type": "object"
+          },
+          "after": {
+            "type": "object"
+          },
+          "changedBy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReplaySettingsAuthorResponseDto"
+              }
+            ]
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "before",
+          "after",
+          "changedBy",
+          "changedAt"
         ]
       },
       "RehabReturnRuleResponseDto": {

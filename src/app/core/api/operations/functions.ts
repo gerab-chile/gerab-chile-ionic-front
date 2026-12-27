@@ -161,6 +161,12 @@ export type { FindTenantSearchCoverageSettings$Params as FindTenantSearchCoverag
 export { findTenantSearchCoverageSettings as findTenantSearchCoverageSettings } from './fn/tenant-settings/find-tenant-search-coverage-settings';
 export type { UpdateTenantSearchCoverageSettings$Params as UpdateTenantSearchCoverageSettings$Params } from './fn/tenant-settings/update-tenant-search-coverage-settings';
 export { updateTenantSearchCoverageSettings as updateTenantSearchCoverageSettings } from './fn/tenant-settings/update-tenant-search-coverage-settings';
+export type { FindTenantReplaySettings$Params as FindTenantReplaySettings$Params } from './fn/tenant-settings/find-tenant-replay-settings';
+export { findTenantReplaySettings as findTenantReplaySettings } from './fn/tenant-settings/find-tenant-replay-settings';
+export type { UpdateTenantReplaySettings$Params as UpdateTenantReplaySettings$Params } from './fn/tenant-settings/update-tenant-replay-settings';
+export { updateTenantReplaySettings as updateTenantReplaySettings } from './fn/tenant-settings/update-tenant-replay-settings';
+export type { FindTenantReplaySettingChanges$Params as FindTenantReplaySettingChanges$Params } from './fn/tenant-settings/find-tenant-replay-setting-changes';
+export { findTenantReplaySettingChanges as findTenantReplaySettingChanges } from './fn/tenant-settings/find-tenant-replay-setting-changes';
 export type { FindTenantRehabSettings$Params as FindTenantRehabSettings$Params } from './fn/tenant-settings/find-tenant-rehab-settings';
 export { findTenantRehabSettings as findTenantRehabSettings } from './fn/tenant-settings/find-tenant-rehab-settings';
 export type { UpdateTenantRehabSettings$Params as UpdateTenantRehabSettings$Params } from './fn/tenant-settings/update-tenant-rehab-settings';
@@ -1405,6 +1411,12 @@ export type { UpdateMajorEvent$Params as UpdateMajorEvent$Params } from './fn/co
 export { updateMajorEvent as updateMajorEvent } from './fn/contingency/update-major-event';
 export type { CreateMajorEventClose$Params as CreateMajorEventClose$Params } from './fn/contingency/create-major-event-close';
 export { createMajorEventClose as createMajorEventClose } from './fn/contingency/create-major-event-close';
+export type { FindIncidentReplay$Params as FindIncidentReplay$Params } from './fn/incident-replay/find-incident-replay';
+export { findIncidentReplay as findIncidentReplay } from './fn/incident-replay/find-incident-replay';
+export type { FindIncidentReplayTracks$Params as FindIncidentReplayTracks$Params } from './fn/incident-replay/find-incident-replay-tracks';
+export { findIncidentReplayTracks as findIncidentReplayTracks } from './fn/incident-replay/find-incident-replay-tracks';
+export type { CreateIncidentReplayExport$Params as CreateIncidentReplayExport$Params } from './fn/incident-replay/create-incident-replay-export';
+export { createIncidentReplayExport as createIncidentReplayExport } from './fn/incident-replay/create-incident-replay-export';
 export type { FindIncidentResponderHealth$Params as FindIncidentResponderHealth$Params } from './fn/responder-health/find-incident-responder-health';
 export { findIncidentResponderHealth as findIncidentResponderHealth } from './fn/responder-health/find-incident-responder-health';
 export type { CreateIncidentRehabEventBatch$Params as CreateIncidentRehabEventBatch$Params } from './fn/responder-health/create-incident-rehab-event-batch';

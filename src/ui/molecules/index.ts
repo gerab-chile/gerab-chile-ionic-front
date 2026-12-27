@@ -37,3 +37,4 @@ export * from './start-question';
 export * from './triage-result';
 export * from './triage-color-picker';
 export * from './triage-victim-row';
+export * from './timeline-scrubber';

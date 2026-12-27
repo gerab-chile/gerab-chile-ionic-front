@@ -5,6 +5,11 @@ import { ReviewCategory } from '../models/review-category';
 import { ReviewItemKind } from '../models/review-item-kind';
 import { ReviewSignalCode } from '../models/review-signal-code';
 export interface PutReviewItemRequestDto {
+
+  /**
+   * Contract 71: the moment of the replay it comments (within the range of the replay); omitted keeps it, null removes it
+   */
+  at?: string | null;
   category: ReviewCategory;
   kind: ReviewItemKind;
 
