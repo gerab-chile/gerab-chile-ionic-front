@@ -93,7 +93,7 @@ export class Modules {
     { value: 20, unit: 's', text: 'para el SMS de respaldo si el voluntario no confirma la alarma.' },
     { value: 150, unit: 'm', text: 'radio para avisar de un llamado duplicado en la última hora.' },
     {
-      value: 17,
+      value: 20,
       unit: 'módulos',
       text: 'de la configuración del cuerpo al parte, los incendios forestales, el apoyo entre cuerpos y la tesorería.',
     },
@@ -226,6 +226,31 @@ export class Modules {
         'M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3',
         'M3 4h8',
       ],
+    },
+    {
+      code: 'M7',
+      name: 'Rehabilitación',
+      title: 'Salud del bombero',
+      text: 'Tiempo de trabajo y aviso de rotación, signos en la zona de rehabilitación con la regla para volver a la línea y, después de una emergencia grave, apoyo con discreción.',
+      icon: [
+        'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+        'M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66',
+        'm18 15-2-2M15 18l-2-2',
+      ],
+    },
+    {
+      code: 'M7 · M8',
+      name: 'Repetición',
+      title: 'La emergencia, otra vez en el mapa',
+      text: 'Carros, voluntarios, zonas, viento y bitácora en su momento, con saltos al despacho, al mando o al MAYDAY, comentarios para la revisión y un registro con huella.',
+      icon: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5', 'M12 7v5l4 2'],
+    },
+    {
+      code: 'M3 · M7',
+      name: 'Comunidad',
+      title: 'Aviso a los vecinos',
+      text: 'Desde la zona dibujada, una página con «Quédese adentro» o «Evacúe ahora» y el punto de encuentro, que se actualiza sola y se comparte con un toque.',
+      icon: ['m3 11 18-5v12L3 14v-3z', 'M11.6 16.8a3 3 0 1 1-5.8-1.6'],
     },
   ];
 }
