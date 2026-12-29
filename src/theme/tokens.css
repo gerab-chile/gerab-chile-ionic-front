@@ -109,6 +109,24 @@
   --color-env-hazard-ink: #161616;
 }
 
+/*
+ * Triage START de víctimas múltiples (T-150 · contrato 68, láminas VictimasTriage y VictimasMando): los colores
+ * internacionales de la tarjeta, iguales en claro y noche. Siempre van con su nombre (Rojo, Amarillo, Verde, Negro),
+ * nunca solo el color. «Trasladadas» es el conteo de las que salieron en ambulancia. Tokens agregados.
+ */
+@theme {
+  --color-triage-red: #B3161B;
+  --color-triage-red-foreground: #FFFFFF;
+  --color-triage-yellow: #F2B705;
+  --color-triage-yellow-foreground: #161616;
+  --color-triage-green: #4CC27E;
+  --color-triage-green-foreground: #062416;
+  --color-triage-black: #0D0D0D;
+  --color-triage-black-foreground: #F4F1EA;
+  --color-triage-transported: #1D2B3F;
+  --color-triage-transported-foreground: #CFE2FF;
+}
+
 @layer base {
   :root {
     --background: #F4F1EA; --foreground: #161616;

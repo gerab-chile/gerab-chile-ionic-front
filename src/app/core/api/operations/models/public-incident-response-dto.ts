@@ -5,6 +5,7 @@ import { PublicAddressResponseDto } from '../models/public-address-response-dto'
 import { PublicAgencyResponseDto } from '../models/public-agency-response-dto';
 import { PublicCommandResponseDto } from '../models/public-command-response-dto';
 import { PublicIncidentStatus } from '../models/public-incident-status';
+import { PublicMassCasualtyResponseDto } from '../models/public-mass-casualty-response-dto';
 import { PublicMilestoneResponseDto } from '../models/public-milestone-response-dto';
 import { PublicTotalsResponseDto } from '../models/public-totals-response-dto';
 import { PublicTypeResponseDto } from '../models/public-type-response-dto';
@@ -21,6 +22,11 @@ export interface PublicIncidentResponseDto {
   closedAt: string | null;
   command: PublicCommandResponseDto | null;
   controlledAt: string | null;
+
+  /**
+   * Contract 68: the count by color and the transports (null without the mode of mass casualties)
+   */
+  massCasualty: PublicMassCasualtyResponseDto | null;
   milestones: Array<PublicMilestoneResponseDto>;
   number: number;
   startedAt: string;

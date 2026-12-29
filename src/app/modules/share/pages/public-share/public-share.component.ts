@@ -15,7 +15,8 @@ import {
 } from 'src/app/shared/share-links';
 import { EVACUATION_STATUS_LABELS, fromGeoJson, shapeGeometries, TacticalMark } from 'src/app/shared/tactical-map';
 import { hectaresText } from 'src/app/shared/wildfire/wildfire';
-import { BrandComponent, ChipComponent, CrestComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MapMarkerTone, MapShape, NoticeComponent, SectionLabelComponent, SkeletonComponent } from 'src/ui';
+import { TRIAGE_COLOR_LABELS, TRIAGE_TONES, triageCountTiles } from 'src/app/shared/mass-casualty/mass-casualty';
+import { BrandComponent, ChipComponent, CrestComponent, HeadingComponent, IconComponent, MapComponent, MapMarker, MapMarkerTone, MapShape, NoticeComponent, SectionLabelComponent, SkeletonComponent, TriageChipComponent, TriageCountsComponent } from 'src/ui';
 import { environment } from 'src/environments/environment';
 
 /** Si el backend no lo dice. */
@@ -35,7 +36,7 @@ type State = 'loading' | 'ready' | 'unavailable';
  */
 @Component({
   selector: 'app-public-share',
-  imports: [BrandComponent, ChipComponent, CrestComponent, HeadingComponent, IconComponent, MapComponent, NoticeComponent, SectionLabelComponent, SkeletonComponent],
+  imports: [BrandComponent, ChipComponent, CrestComponent, HeadingComponent, IconComponent, MapComponent, NoticeComponent, SectionLabelComponent, SkeletonComponent, TriageChipComponent, TriageCountsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -148,6 +149,28 @@ type State = 'loading' | 'ready' | 'unavailable';
                 </section>
               }
 
+              <!-- T-150 · contrato 68: el conteo por color y los traslados. Nunca la tarjeta, la nota ni la ubicación. -->
+              @if (incident.massCasualty; as massCasualty) {
+                <section class="flex flex-col gap-2" aria-labelledby="public-mass-casualty-title">
+                  <app-section-label id="public-mass-casualty-title">Víctimas múltiples · {{ victimsTotal(massCasualty.counts.total) }}</app-section-label>
+                  <app-triage-counts [counts]="$triageTiles()" />
+                  <ul class="flex flex-col gap-1.5" aria-label="Traslados">
+                    @for (transport of $transports(); track $index) {
+                      <li class="text-body flex min-h-10 items-start gap-2">
+                        <span class="text-muted-foreground w-12 shrink-0 pt-1 font-mono">{{ clock(transport.departedAt) }}</span>
+                        <app-triage-chip [tone]="triageTones[transport.color]">{{ triageLabels[transport.color] }}</app-triage-chip>
+                        <span class="flex min-w-0 grow flex-col">
+                          <span class="inline-flex items-center gap-1.5"><app-icon name="hospital" [size]="18" class="text-muted-foreground shrink-0" />{{ transport.hospital }}</span>
+                          <span class="text-caption text-muted-foreground inline-flex items-center gap-1.5"><app-icon name="ambulance" [size]="16" class="shrink-0" />{{ transport.ambulance }}</span>
+                        </span>
+                      </li>
+                    } @empty {
+                      <li class="text-body text-muted-foreground">Todavía no hay traslados.</li>
+                    }
+                  </ul>
+                </section>
+              }
+
               <section class="flex flex-col gap-2" aria-labelledby="public-vehicles-title">
                 <app-section-label id="public-vehicles-title">Carros · {{ $totals() }}</app-section-label>
                 @if (incident.command; as command) {
@@ -221,6 +244,12 @@ export class PublicShareComponent {
   protected readonly vehicleStatus = PUBLIC_VEHICLE_STATUS;
   protected readonly milestoneLabels = PUBLIC_MILESTONE_LABELS;
   protected readonly clock = shareClock;
+  protected readonly triageLabels = TRIAGE_COLOR_LABELS;
+  protected readonly triageTones = TRIAGE_TONES;
+  protected readonly $triageTiles = computed(() => triageCountTiles(this.$data()?.incident.massCasualty?.counts));
+  protected readonly victimsTotal = (total: number) => (total === 1 ? '1 víctima' : `${total} víctimas`);
+  /** Los traslados por hora de salida. */
+  protected readonly $transports = computed(() => [...(this.$data()?.incident.massCasualty?.transports ?? [])].sort((a, b) => a.departedAt.localeCompare(b.departedAt)));
 
   protected readonly $state = signal<State>('loading');
   protected readonly $data = signal<PublicShareLink | null>(null);

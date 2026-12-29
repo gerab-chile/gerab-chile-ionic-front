@@ -12,6 +12,7 @@ import { incidentTitle } from 'src/app/shared/drills';
 import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
+import { CommunityAlertsApi, CommunityAlertsSheetComponent, CommunityAlertsStore } from 'src/app/shared/community-alerts';
 import { firstValueFrom } from 'rxjs';
 import { LOGISTICS_REJECTION_LABELS, LOGISTICS_WARNING_LABELS, LogisticsApi, LogisticsComponent, LogisticsEventInput, logisticsErrorText, logisticsPeople, logisticsSectors, LogisticsStore, logisticsVehicles } from 'src/app/shared/logistics';
 import { taskForceMarkInfo, labelSectorAreas, rejectionCode, CENTRAL_EVENT_TYPES, TASK_FORCE_REJECTION_LABELS, TASK_FORCE_WARNING_LABELS, TaskForceApi, TaskForceComponent, TaskForceEventInput, taskForceErrorText, TaskForceStore } from 'src/app/shared/task-force';
@@ -29,8 +30,8 @@ const POLL_MS = 10_000;
  */
 @Component({
   selector: 'app-central-tactical-map',
-  imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, IconComponent, NoticeComponent, SegmentedComponent, LogisticsComponent, TacticalMapComponent, TaskForceComponent, WildfirePanelComponent],
-  providers: [HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, DamagesStore, ResponderPositionsStore],
+  imports: [...SKELETONS, ButtonComponent, CentralHeaderComponent, CommunityAlertsSheetComponent, IconComponent, NoticeComponent, SegmentedComponent, LogisticsComponent, TacticalMapComponent, TaskForceComponent, WildfirePanelComponent],
+  providers: [CommunityAlertsApi, CommunityAlertsStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, DamagesStore, ResponderPositionsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'bg-background text-foreground flex h-dvh flex-col' },
   template: `
@@ -61,7 +62,10 @@ const POLL_MS = 10_000;
             [perimeterPreview]="wildfire.$preview()"
             [writer]="writer"
             [markInfo]="$markInfo()"
-            (markInfoAction)="selectPanel(aside, 'task-force')" />
+            (markInfoAction)="selectPanel(aside, 'task-force')"
+            [communityAlerts]="alerts.$byMark()"
+            [canAlert]="$alertable()"
+            (communityAlert)="$alertMarkId.set($event); $alertOpen.set(true)" />
           <!-- Contrato 52: el panel forestal al lado del mapa. Contrato 53: la fuerza de tarea, en la otra pestaña. -->
           <aside #aside class="bg-card border-border rounded-card flex shrink-0 flex-col gap-4 overflow-y-auto border p-4" [class]="$panel() === 'wildfire' ? 'lg:w-96' : 'lg:w-1/2'" [attr.aria-label]="$panel() === 'task-force' ? 'Fuerza de tarea' : $panel() === 'logistics' ? 'Logística' : 'Modo forestal'">
             <!-- Queda fijo arriba: con la fuerza de tarea o la logística largas, se cambia de panel sin volver a subir. -->
@@ -121,6 +125,8 @@ const POLL_MS = 10_000;
         <div class="flex-1" role="status"><span class="sr-only">Cargando el mapa…</span><app-skeleton size="3xl" shape="card" /></div>
       }
     </main>
+    <!-- T-151 · contrato 72: el aviso a los vecinos de una zona dibujada. -->
+    <app-community-alerts-sheet [incidentId]="$alertOpen() ? incidentId() : null" [markId]="$alertMarkId()" [drill]="!!$incident()?.isDrill" (dismiss)="$alertOpen.set(false)" />
   `,
 })
 export class CentralTacticalMapComponent {
@@ -130,6 +136,11 @@ export class CentralTacticalMapComponent {
   readonly #hydrants = inject(HydrantsStore);
   readonly #aedCatalog = inject(AedsStore);
   protected readonly tactical = inject(TacticalMapStore);
+  protected readonly alerts = inject(CommunityAlertsStore);
+  protected readonly $alertOpen = signal(false);
+  protected readonly $alertMarkId = signal<string | null>(null);
+  /** Se avisa mientras la emergencia sigue en curso: el cierre operativo termina los avisos. */
+  protected readonly $alertable = computed(() => ['ACTIVE', 'CONTROLLED', 'WITHDRAWING'].includes(this.$incident()?.status ?? ''));
   protected readonly wildfire = inject(WildfireStore);
   readonly #wildfireApi = inject(WildfireApi);
   protected readonly taskForce = inject(TaskForceStore);
@@ -206,6 +217,7 @@ export class CentralTacticalMapComponent {
 
   constructor() {
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.alerts.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.damages.connect(this.incidentId()));
     effect(() => this.responders.connect(this.incidentId()));

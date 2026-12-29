@@ -8,6 +8,7 @@ import { LookoutRequestDto } from '../models/lookout-request-dto';
 import { MeetingPointRequestDto } from '../models/meeting-point-request-dto';
 import { SafetyZoneRequestDto } from '../models/safety-zone-request-dto';
 import { TacticalGeometryRequestDto } from '../models/tactical-geometry-request-dto';
+import { TriageColor } from '../models/triage-color';
 import { VictimStatus } from '../models/victim-status';
 import { WaterSourceMarkRequestDto } from '../models/water-source-mark-request-dto';
 export interface UpdateTacticalMarkRequestDto {
@@ -66,6 +67,11 @@ export interface UpdateTacticalMarkRequestDto {
    * Contract 52: only in SAFETY_ZONE
    */
   safetyZone?: SafetyZoneRequestDto | null;
+
+  /**
+   * Contract 68: only in AREA: the area of a color of the triage
+   */
+  triageColor?: TriageColor | null;
 
   /**
    * The version the client has: another one is 409 STALE_TACTICAL_MARK { version, mark }

@@ -1,20 +1,23 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, booleanAttribute, ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import type { GeoJSONSource, Map as MaplibreMap, Marker, StyleSpecification } from 'maplibre-gl';
 import { cx } from 'src/app/shared/utils/classnames';
-import { AED_SHAPES, AED_STATE_TEXT, AedMarkComponent, AedMarkState, aedSvg, HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg, TACTICAL_SHAPES, TacticalSymbol, tacticalSvg } from '../../atoms';
+import { AED_SHAPES, AED_STATE_TEXT, AedMarkComponent, FullscreenDirective, FullscreenToggleComponent, AedMarkState, aedSvg, HYDRANT_SHAPES, HYDRANT_STATUS_TEXT, HydrantMarkComponent, HydrantMarkStatus, hydrantSvg, TACTICAL_SHAPES, TacticalSymbol, tacticalSvg } from '../../atoms';
 import { buildVectorContext, MapBounds, MapContextLevel, MapVectorContext } from './map-context';
 
 export type MapPoint = Readonly<{ lat: number; lng: number }>;
-export type MapMarkerKind = 'incident' | 'station' | 'vehicle' | 'pin';
+export type MapMarkerKind = 'incident' | 'station' | 'vehicle' | 'pin' | 'victim';
+/** Los colores del triage START (contrato 68): siempre con su nombre en `title` o `label`, nunca solo el color. */
+export type MapTriageTone = 'triage-red' | 'triage-yellow' | 'triage-green' | 'triage-black';
 /** Color del marcador: alarma (emergencia o carro en el lugar), en ruta, disponible, inactivo. */
-export type MapMarkerTone = 'alarm' | 'warning' | 'success' | 'inactive' | 'neutral' | 'info';
-export type MapMarker = Readonly<{ id: string; kind: MapMarkerKind; point: MapPoint; label: string; title: string; tone: MapMarkerTone; selected?: boolean }>;
+export type MapMarkerTone = 'alarm' | 'warning' | 'success' | 'inactive' | 'neutral' | 'info' | MapTriageTone;
+/** `dimmed`: atenuado (una víctima ya trasladada); el estado va también en `title`. */
+export type MapMarker = Readonly<{ id: string; kind: MapMarkerKind; point: MapPoint; label: string; title: string; tone: MapMarkerTone; selected?: boolean; dimmed?: boolean }>;
 /** Grifo del catastro (contrato 20): `highlighted` para los cercanos a la emergencia, más grandes y siempre con su código. */
 export type MapHydrant = Readonly<{ id: string; point: MapPoint; code: string; status: HydrantMarkStatus; highlighted?: boolean }>;
 /** Desfibrilador (contrato 31): `name` se lee al acercar; `highlighted` para los cercanos a la emergencia. */
 export type MapAed = Readonly<{ id: string; point: MapPoint; name: string; state: AedMarkState; highlighted?: boolean }>;
 /** Color de un área: el estado nunca va solo en el color, también en `label` y en la trama. */
-export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm' | 'accent';
+export type MapAreaTone = 'success' | 'warning' | 'info' | 'inactive' | 'alarm' | 'accent' | MapTriageTone;
 /**
  * Un área del mapa (los sectores de una búsqueda, contrato 24): el anillo exterior, su etiqueta («A1 · Cubierto»), el
  * color y si va rayada (`hatch`), para que el estado se lea sin depender del color.
@@ -56,7 +59,9 @@ const SHAPE_LAYERS = ['fill', 'hatch', 'line', 'dashed', 'letter', 'icon', 'lett
 const TACTICAL_SYMBOLS = Object.keys(TACTICAL_SHAPES) as TacticalSymbol[];
 /** Desde este zoom se leen los textos de las marcas. */
 const SHAPE_LABEL_ZOOM = 16;
-const AREA_TONES: readonly MapAreaTone[] = ['success', 'warning', 'info', 'inactive', 'alarm', 'accent'];
+const AREA_TONES: readonly MapAreaTone[] = ['success', 'warning', 'info', 'inactive', 'alarm', 'accent', 'triage-red', 'triage-yellow', 'triage-green', 'triage-black'];
+/** La variable CSS de cada tono: los del triage son tokens de `@theme` (`--color-triage-red`), los demás del modo (`--success`). */
+const toneVar = (tone: MapAreaTone) => (tone.startsWith('triage-') ? `color-${tone}` : tone);
 const HYDRANT_STATUSES = Object.keys(HYDRANT_SHAPES) as HydrantMarkStatus[];
 /** Desde este zoom se lee el código de cada grifo; los destacados lo muestran siempre. */
 const HYDRANT_CODE_ZOOM = 15;
@@ -68,6 +73,10 @@ const TONES: Record<MapMarkerTone, string> = {
   inactive: 'bg-inactive text-background',
   neutral: 'bg-card text-card-foreground border border-border',
   info: 'bg-info text-background',
+  'triage-red': 'bg-triage-red text-triage-red-foreground',
+  'triage-yellow': 'bg-triage-yellow text-triage-yellow-foreground',
+  'triage-green': 'bg-triage-green text-triage-green-foreground',
+  'triage-black': 'bg-triage-black text-triage-black-foreground',
 };
 
 const KINDS: Record<MapMarkerKind, string> = {
@@ -76,6 +85,8 @@ const KINDS: Record<MapMarkerKind, string> = {
   vehicle: 'font-mono text-caption min-h-7 rounded-md px-1.5 shadow',
   /** El punto que se está marcando (un grifo nuevo): `pickable`. */
   pin: 'size-7 rounded-full border-4 border-card shadow-lg',
+  /** Una víctima del triage (lámina VictimasMando): un punto de su color con borde, que se toca para abrirla. */
+  victim: 'size-5 rounded-full border-2 border-foreground shadow',
 };
 
 // Letras e íconos empaquetados en la app (sin CDN): src/assets/map, de protomaps/basemaps-assets.
@@ -91,12 +102,16 @@ let protocolReady: Promise<void> | null = null;
  */
 @Component({
   selector: 'app-map',
-  imports: [AedMarkComponent, HydrantMarkComponent],
+  imports: [AedMarkComponent, FullscreenToggleComponent, HydrantMarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block overflow-hidden bg-muted' },
+  hostDirectives: [FullscreenDirective],
   template: `
     <!-- absolute! gana a .maplibregl-map { position: relative } del CSS de MapLibre. -->
     <div #canvas class="absolute! inset-0" role="region" [attr.aria-label]="$label()"></div>
+    @if ($fullscreen() && !$problem()) {
+      <app-fullscreen-toggle />
+    }
     @if ($problem(); as problem) {
       <p class="text-body text-muted-foreground absolute inset-0 flex items-center justify-center p-6 text-center" role="status">{{ problem }}</p>
     }
@@ -141,6 +156,11 @@ export class MapComponent {
   readonly $zoom = input<number>(13, { alias: 'zoom' });
   readonly $markers = input<readonly MapMarker[]>([], { alias: 'markers' });
   readonly $label = input<string>('Mapa', { alias: 'label' });
+  /**
+   * El ícono «Ver mapa en pantalla completa» (en todos los mapas). Se apaga dentro de una hoja (la hoja no deja crecer al
+   * mapa) y cuando quien lo envuelve pone sus propios controles encima y hace la pantalla completa con ellos.
+   */
+  readonly $fullscreen = input(true, { alias: 'fullscreen', transform: booleanAttribute });
   /** Punto al que se lleva el mapa (por ejemplo, la emergencia elegida). */
   readonly $focus = input<MapPoint | null>(null, { alias: 'focus' });
   readonly $markerClick = output<string>({ alias: 'markerClick' });
@@ -538,7 +558,7 @@ export class MapComponent {
     await Promise.all(TACTICAL_SYMBOLS.map((symbol) => this.#image(map, `tactical-${symbol}`, tacticalSvg(symbol, color, 44))));
     if (map.getSource(SHAPE_SOURCE)) return (map.getSource(SHAPE_SOURCE) as GeoJSONSource).setData(data);
     this.#hatchImage(map, color('foreground'));
-    const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string;
+    const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(toneVar(tone))]), color('info')] as unknown as string;
     const isPolygon = ['==', ['geometry-type'], 'Polygon'];
     const isLine = ['all', ['!=', ['geometry-type'], 'Point'], ['!', ['get', 'noOutline']]];
     map.addSource(SHAPE_SOURCE, { type: 'geojson', data });
@@ -651,7 +671,7 @@ export class MapComponent {
     if (!areas.length && !draft.length) return;
     const styles = getComputedStyle(this.#host.nativeElement);
     const color = (token: string) => styles.getPropertyValue(`--${token}`).trim() || '#808080';
-    const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string;
+    const toneColor = ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(toneVar(tone))]), color('info')] as unknown as string;
     this.#hatchImage(map, color('foreground'));
     const below = this.#pointsLayer(map);
     map.addSource(AREA_SOURCE, { type: 'geojson', data });
@@ -701,7 +721,7 @@ export class MapComponent {
         type: 'line',
         source: TRACK_SOURCE,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(tone)]), color('info')] as unknown as string, 'line-width': 3, 'line-opacity': 0.8 },
+        paint: { 'line-color': ['match', ['get', 'tone'], ...AREA_TONES.flatMap((tone) => [tone, color(toneVar(tone))]), color('info')] as unknown as string, 'line-width': 3, 'line-opacity': 0.8 },
       }, this.#pointsLayer(map));
     } catch {
       map.once('idle', () => this.#syncTracks(map, this.$tracks()));
@@ -759,7 +779,7 @@ export class MapComponent {
       if (current?.key === key) continue;
       current?.marker.remove();
       const element = this.#element(data);
-      const marker = new this.#maplibre!.Marker({ element, anchor: data.kind === 'incident' || data.kind === 'pin' ? 'center' : 'bottom' }).setLngLat([data.point.lng, data.point.lat]).addTo(map);
+      const marker = new this.#maplibre!.Marker({ element, anchor: data.kind === 'incident' || data.kind === 'pin' || data.kind === 'victim' ? 'center' : 'bottom' }).setLngLat([data.point.lng, data.point.lat]).addTo(map);
       this.#markers.set(data.id, { marker, key });
     }
     // La primera vez que hay marcadores, el mapa se acomoda para mostrarlos todos.
@@ -782,6 +802,7 @@ export class MapComponent {
       KINDS[data.kind],
       TONES[data.tone],
       data.selected ? 'ring-4 ring-alarm' : '',
+      data.dimmed ? 'opacity-40' : '',
     );
     button.addEventListener('click', (event) => {
       event.stopPropagation();

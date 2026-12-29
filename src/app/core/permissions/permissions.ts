@@ -94,6 +94,14 @@ export const PERMISSIONS = {
   REPORTS: {
     SEE: 'reports:see',
   },
+  /**
+   * Salud del bombero (contrato 70): `manage` marca el alto impacto y ofrece contención (OWNER, comandante, capitán);
+   * `support` es el contacto de apoyo que ve las solicitudes de conversación (sin cargo por defecto; se asigna con cargos).
+   */
+  WELLBEING: {
+    MANAGE: 'wellbeing:manage',
+    SUPPORT: 'wellbeing:support',
+  },
   /** Guardia nocturna del cuartel (contrato 42): configurarla, inscribir y sacar. */
   NIGHT_GUARD: {
     MANAGE: 'night-guard:manage',

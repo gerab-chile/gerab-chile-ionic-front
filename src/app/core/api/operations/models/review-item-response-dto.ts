@@ -5,6 +5,11 @@ import { ReviewCategory } from '../models/review-category';
 import { ReviewItemKind } from '../models/review-item-kind';
 import { ReviewSignalCode } from '../models/review-signal-code';
 export interface ReviewItemResponseDto {
+
+  /**
+   * Contract 71: the moment of the replay («Ver en la repetición»)
+   */
+  at: string | null;
   category: ReviewCategory;
   createdAt: string;
   createdBy: string | null;

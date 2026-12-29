@@ -1,5 +1,5 @@
 import type { MarkInfo } from 'src/app/shared/task-force/task-force';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ThemeService } from 'src/app/core/services/theme.service';
 import { readApiError } from 'src/app/core/utils';
@@ -11,6 +11,8 @@ import {
   ConfirmService,
   FieldComponent,
   FormSheetComponent,
+  FullscreenDirective,
+  FullscreenToggleComponent,
   IconComponent,
   InputComponent,
   MapAed,
@@ -86,12 +88,14 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
  */
 @Component({
   selector: 'app-tactical-map',
-  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SelectComponent, TacticalMarkComponent, TacticalMarkSheetComponent, WindBadgeComponent],
+  imports: [ButtonComponent, ChoiceChipComponent, FieldComponent, FormSheetComponent, FullscreenToggleComponent, IconComponent, InputComponent, MapComponent, NoticeComponent, SelectComponent, TacticalMarkComponent, TacticalMarkSheetComponent, WindBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative block overflow-hidden' },
+  host: { class: '@container relative block overflow-hidden' },
+  hostDirectives: [FullscreenDirective],
   template: `
     <app-map
       class="absolute! inset-0"
+      [fullscreen]="false"
       [tilesUrl]="tilesUrl"
       [dark]="$dark()"
       [center]="$center()"
@@ -120,11 +124,15 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
       }
     </div>
 
+    @if ($fullscreenButton()) {
+      <app-fullscreen-toggle />
+    }
+
     @if ($layers().has('WIND')) {
       @let wind = $wind();
       <button
         app-wind-badge
-        class="absolute right-3 bottom-10"
+        class="absolute right-3 bottom-20 @2xl:bottom-10"
         [fromDegrees]="wind?.fromDegrees ?? null"
         [text]="wind ? windText(wind) : 'Viento sin informar'"
         [detail]="wind ? wind.detail : null"
@@ -224,7 +232,7 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
       </ng-container>
     </app-form-sheet>
 
-    <app-tactical-mark-sheet [context]="$context()" [info]="$context()?.mark ? ($markInfo().get($context()!.mark!.id) ?? null) : null" (infoAction)="openInfo()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
+    <app-tactical-mark-sheet [context]="$context()" [info]="$context()?.mark ? ($markInfo().get($context()!.mark!.id) ?? null) : null" (infoAction)="openInfo()" [alertLabel]="$context()?.mark ? ($communityAlerts().get($context()!.mark!.id) ?? null) : null" [canAlert]="$canAlert()" (alertAction)="openAlert()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
 
     <app-form-sheet [open]="!!$dropPoint()" title="Registrar descarga" description="Queda una zona de no ingreso por unos minutos." (dismiss)="$dropPoint.set(null)">
       <app-field label="Medio aéreo" for="tactical-air-asset">
@@ -300,6 +308,8 @@ export class TacticalMapComponent {
   /** Contrato 58: lleva el mapa a un punto (la persona de «Ver en el mapa»). */
   readonly $focus = input<MapPoint | null>(null, { alias: 'focus' });
   readonly $label = input('Mapa táctico', { alias: 'label' });
+  /** El ícono «Ver mapa en pantalla completa»: el mapa con sus capas y botones cubre la pantalla. */
+  readonly $fullscreenButton = input(true, { alias: 'fullscreen', transform: booleanAttribute });
   /** La emergencia (siempre a la vista) y los carros (capa Unidades). */
   readonly $markers = input<readonly MapMarker[]>([], { alias: 'markers' });
   readonly $hydrants = input<readonly MapHydrant[]>([], { alias: 'hydrants' });
@@ -320,6 +330,12 @@ export class TacticalMapComponent {
   readonly $markInfo = input<ReadonlyMap<string, MarkInfo>>(new Map(), { alias: 'markInfo' });
   /** «Abrir en la fuerza de tarea» desde la ficha de una zona: la pantalla decide adónde va. */
   readonly $markInfoAction = output<string>({ alias: 'markInfoAction' });
+  /** Contrato 72: las zonas con aviso a la comunidad vigente (markId → «Aviso: Quédese adentro»), en su etiqueta. */
+  readonly $communityAlerts = input<ReadonlyMap<string, string>>(new Map(), { alias: 'communityAlerts' });
+  /** Quien mira puede avisar a la comunidad (la central o quien tiene el mando): la ficha de una zona lo ofrece. */
+  readonly $canAlert = input(false, { alias: 'canAlert', transform: booleanAttribute });
+  /** «Avisar a la comunidad» desde la ficha de una zona: la pantalla abre la hoja con esa zona. */
+  readonly $communityAlert = output<string>({ alias: 'communityAlert' });
   readonly $markerClick = output<string>({ alias: 'markerClick' });
   readonly $hydrantClick = output<string>({ alias: 'hydrantClick' });
   readonly $aedClick = output<string>({ alias: 'aedClick' });
@@ -390,7 +406,7 @@ export class TacticalMapComponent {
     const interfaceShapes = [...zoneShapes(zones.map((zone) => ({ ...zone, area: zone.area as { type: string; coordinates: unknown } }))), ...zones.flatMap((zone) => preplanShapes(zone))];
     const damages = this.$layers().has('DAMAGES') ? damageShapes(this.$damages()) : [];
     const responders = this.$layers().has('RESPONDERS') ? this.$responders() : [];
-    const shapes = [...interfaceShapes, ...damages, ...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now())), ...responders];
+    const shapes = [...interfaceShapes, ...damages, ...this.#wildfireShapes(wildfire), ...this.#withAlerts(toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now()))), ...responders];
     // Los focos ya cerrados del perímetro que se está dibujando.
     (this.$picking()?.rings ?? []).forEach((ring, index) => shapes.push({ id: `draft-ring-${index}`, geometry: { type: 'Polygon', ring }, tone: 'accent', dashed: true }));
     if (!this.$layers().has('HYDRANTS')) return shapes;
@@ -525,6 +541,19 @@ export class TacticalMapComponent {
     this.$error.set(null);
     this.$selectedId.set(mark.id);
     this.$context.set({ kind: mark.kind, geometry: fromGeoJson(mark.geometry), mark });
+  }
+
+  /** La etiqueta de las zonas con aviso vigente suma «· Aviso: Quédese adentro» (el estado no va solo en el color). */
+  #withAlerts(shapes: MapShape[]): MapShape[] {
+    const alerts = this.$communityAlerts();
+    if (!alerts.size) return shapes;
+    return shapes.map((shape) => (shape.label && alerts.has(shape.id) ? { ...shape, label: `${shape.label} · ${alerts.get(shape.id)}` } : shape));
+  }
+
+  protected openAlert() {
+    const id = this.$context()?.mark?.id;
+    this.closeMark();
+    if (id) this.$communityAlert.emit(id);
   }
 
   protected openInfo() {

@@ -1,8 +1,11 @@
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { CommunityAlertsSheetComponent } from 'src/app/shared/community-alerts';
 import { IncidentMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MassCasualtyModeComponent } from 'src/app/shared/mass-casualty';
+import { ResponderHealthStore } from 'src/app/shared/responder-health';
 import { AccessService, MISSING_PERSONS_WRITE } from 'src/app/core/permissions';
 import { readApiError } from 'src/app/core/utils';
 import { MissingPersonsSectionComponent } from 'src/app/shared/missing-persons';
@@ -52,11 +55,11 @@ const REJECTION_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-officer-panel',
-  imports: [IncidentMutualAidComponent, TrackingBannerComponent, InterfaceZonesCardComponent, 
+  imports: [IncidentMutualAidComponent, TrackingBannerComponent, InterfaceZonesCardComponent, MassCasualtyModeComponent,
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,
-    ShareLinksSheetComponent,
+    ShareLinksSheetComponent, CommunityAlertsSheetComponent,
     ...SKELETONS,
     IncidentAttendanceComponent,
     ButtonComponent,
@@ -81,7 +84,7 @@ const REJECTION_TEXT: Record<string, string> = {
     TopBarComponent,
   ],
   // Contrato 36: el MAYDAY usa el control de personal (quién y su último dato) y el tablero (los carros y sus tareas).
-  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore],
+  providers: [OfficerPanelStore, PersonnelStore, CommandBoardStore, ResponderHealthStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   templateUrl: './officer-panel.component.html',
@@ -100,6 +103,8 @@ export class OfficerPanelComponent {
   protected readonly changedText = addressChangedText;
   /** Contrato 43: «Compartir con una institución». */
   protected readonly $shareOpen = signal(false);
+  /** T-151 · contrato 72: «Avisar a la comunidad». */
+  protected readonly $alertOpen = signal(false);
 
   protected locationSaved() {
     this.$locationTarget.set(null);
@@ -242,8 +247,21 @@ export class OfficerPanelComponent {
     const board = inject(CommandBoardStore);
     effect(() => personnel.connect(this.incidentId()));
     effect(() => board.connect(this.incidentId()));
+    effect(() => this.health.connect(this.incidentId()));
     // El panel está fuera del marco con menú (que carga whoami): si se abre directo, los permisos se piden aquí.
     if (!this.#whoami.$whoami()) this.#whoami.refetch().subscribe({ error: () => undefined });
+  }
+
+  /** Contrato 70: la salud del personal y la contención, en la pestaña «Salud» del tablero de mando. */
+  protected readonly health = inject(ResponderHealthStore);
+  protected openHealth(view: 'health' | 'after') {
+    void this.#router.navigate(['board'], { relativeTo: this.#route, queryParams: { view } });
+  }
+
+  /** Contrato 68: «Ver víctimas» abre esa vista del tablero de mando. */
+  readonly #route = inject(ActivatedRoute);
+  protected openVictims() {
+    void this.#router.navigate(['board'], { relativeTo: this.#route, queryParams: { view: 'victims' } });
   }
 
   back() {

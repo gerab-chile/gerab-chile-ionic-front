@@ -6,6 +6,8 @@ import { applyPendingTaskForce, PendingTaskForceEvent, TASK_FORCE_EVENT_TYPES, T
 import { TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { applyPendingLogistics, LOGISTICS_EVENT_TYPES, LOGISTICS_WARNING_LABELS, LogisticsComponent, LogisticsEventInput, logisticsPeople, logisticsSectors, LogisticsStore, logisticsVehicles, PendingLogisticsEvent } from 'src/app/shared/logistics';
 import { taskForceErrorText } from 'src/app/shared/task-force/task-force';
+import { MassCasualtyBoardComponent, MassCasualtyStore } from 'src/app/shared/mass-casualty';
+import { ResponderHealthBoardComponent, ResponderHealthStore } from 'src/app/shared/responder-health';
 import { OfficerMaydayComponent } from '../../ui/officer-mayday.component';
 import { ButtonComponent, IconComponent, NoticeComponent, SKELETONS, ToastService, TopBarComponent } from 'src/ui';
 import { COMMAND_REJECTION_LABELS, OfficerPanelStore, stopwatch } from '../../data-access';
@@ -19,8 +21,8 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
  */
 @Component({
   selector: 'app-officer-board',
-  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, NoticeComponent, OfficerMaydayComponent, PersonnelSummaryComponent, LogisticsComponent, RouterLink, TaskForceComponent, TopBarComponent],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TaskForceStore, TacticalMapStore, LogisticsStore],
+  imports: [...SKELETONS, ButtonComponent, CommandBoardComponent, IconComponent, MassCasualtyBoardComponent, NoticeComponent, OfficerMaydayComponent, PersonnelSummaryComponent, LogisticsComponent, ResponderHealthBoardComponent, RouterLink, TaskForceComponent, TopBarComponent],
+  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TaskForceStore, TacticalMapStore, LogisticsStore, MassCasualtyStore, ResponderHealthStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -49,9 +51,25 @@ const BOARD_TYPES = new Set(['TASK_ASSIGNED', 'TASK_CLEARED', 'REASSESSED', 'COM
           [editable]="$editable()"
           [taskForce]="!!$taskForce()"
           [logistics]="!!$logistics()"
+          [victims]="$victims()"
+          [health]="$health()"
           [(view)]="$view"
           (send)="send($event)">
           <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="openPersonnel()" />
+          <!-- Contrato 68: víctimas múltiples (conteo, mapa y lista para trasladar), por la cola del triage. -->
+          @if ($victims() !== null) {
+            <app-mass-casualty-board
+              boardVictims
+              layout="stacked"
+              [center]="panel.$panel()?.incident?.location ?? null"
+              [marks]="$marks()"
+              [editable]="$open()"
+              [canSetMode]="panel.$isCommander() && $open()" />
+          }
+          <!-- Contrato 70: trabajo continuo, rehabilitación y contención, por la cola de rehabilitación. -->
+          @if ($health() !== null) {
+            <app-responder-health-board boardHealth [open]="$open()" [myFirefighterId]="panel.$panel()?.me?.firefighterId ?? null" [startAfter]="view() === 'after'" />
+          }
           @if ($taskForce(); as taskForce) {
             <app-task-force
               boardTaskForce
@@ -106,7 +124,25 @@ export class OfficerBoardComponent {
   readonly incidentId = input.required<string>();
   /** `?view=taskForce` (desde el mapa táctico) abre esa vista del tablero. */
   readonly view = input<string | undefined>();
-  protected readonly $view = linkedSignal<BoardView>(() => (['taskForce', 'logistics', 'org'].includes(this.view() ?? '') ? (this.view() as BoardView) : 'board'));
+  protected readonly $view = linkedSignal<BoardView>(() => (['taskForce', 'logistics', 'org', 'victims', 'health'].includes(this.view() ?? '') ? (this.view() as BoardView) : this.view() === 'after' ? 'health' : 'board'));
+  /** Contrato 68: víctimas múltiples, con el modo activo o con víctimas (las rojas por trasladar); `null`, sin la vista. */
+  readonly #massCasualty = inject(MassCasualtyStore);
+  protected readonly $victims = computed(() => {
+    const data = this.#massCasualty.$view();
+    if (!data || (!data.active && !data.counts.total)) return null;
+    return data.counts.byColor.find((entry) => entry.color === 'RED')?.onScene ?? 0;
+  });
+  /** Contrato 70: «Salud» con la rehabilitación activa o con la tarjeta de alto impacto; `null`, sin la vista. */
+  readonly #health = inject(ResponderHealthStore);
+  protected readonly $health = computed(() => {
+    const data = this.#health.$view();
+    return data && (data.enabled || data.highImpact) ? this.#health.$alerts() : null;
+  });
+  /** La emergencia sigue abierta: se traslada y se cambia el color. */
+  protected readonly $open = computed(() => {
+    const status = this.panel.$panel()?.incident.status;
+    return !!status && status !== 'CLOSED';
+  });
   protected readonly $marks = computed(() => this.#tactical.$map()?.marks ?? []);
   /** Contrato 53: el área de un sector se dibuja en su hoja y queda como «Zona» del mapa táctico. */
   protected readonly areaWriter: TacticalMapWriter = {
@@ -189,6 +225,8 @@ export class OfficerBoardComponent {
     effect(() => this.taskForceStore.connect(this.incidentId()));
     effect(() => this.logisticsStore.connect(this.incidentId()));
     effect(() => this.#tactical.connect(this.incidentId()));
+    effect(() => this.#massCasualty.connect(this.incidentId()));
+    effect(() => this.#health.connect(this.incidentId()));
     const timer = setInterval(() => this.$now.set(new Date()), 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }

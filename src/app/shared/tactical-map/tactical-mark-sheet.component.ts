@@ -1,4 +1,5 @@
 import type { MarkInfo } from 'src/app/shared/task-force/task-force';
+import { isAlertableZone } from 'src/app/shared/community-alerts/community-alerts';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import {
@@ -15,6 +16,7 @@ import {
   SelectComponent,
   TacticalMarkComponent,
 } from 'src/ui';
+import type { TriageColor } from 'src/app/core/api/operations/models';
 import {
   compassText,
   EVACUATION_IN_CHARGE_LABELS,
@@ -31,6 +33,7 @@ import {
   TacticalMark,
   TacticalMarkDraft,
   TacticalMarkKind,
+  TRIAGE_AREA_LABELS,
   VICTIM_STATUS_LABELS,
   VICTIM_STATUSES,
   VictimStatus,
@@ -51,6 +54,7 @@ const PLACEHOLDERS: Record<TacticalMarkKind, string> = {
   WATER_SOURCE: 'Por ejemplo: piscina',
   COMMAND_POST: 'Por ejemplo: puesto de comando',
   STAGING: 'Por ejemplo: carros en espera',
+  REHAB: 'Por ejemplo: plaza de armas',
   SIDES: 'Por ejemplo: casa de 2 pisos',
   AREA: 'Por ejemplo: zona de exclusión',
   NOTE: 'Lo que quieres que vean todos',
@@ -106,6 +110,18 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
           </section>
         }
 
+        <!-- Contrato 72: avisar a los vecinos de esta zona (o ver el aviso vigente). -->
+        @if (mark && $canAlert() && alertable(mark)) {
+          <section class="bg-background rounded-tile flex flex-col gap-1.5 p-3" aria-label="Aviso a la comunidad">
+            @if ($alertLabel(); as label) {
+              <b class="text-body inline-flex items-center gap-1.5"><app-icon name="megaphone" [size]="18" />{{ label }}</b>
+            }
+            <button app-button type="button" variant="tonal" class="self-start" (click)="$alertAction.emit()">
+              <app-icon name="megaphone" [size]="18" />{{ $alertLabel() ? 'Ver el aviso a la comunidad' : 'Avisar a la comunidad' }}
+            </button>
+          </section>
+        }
+
         @if ($editable()) {
           @if (context.kind === 'VICTIM') {
             <div class="flex flex-col gap-2">
@@ -122,6 +138,18 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
                 }
               </div>
               <p class="text-caption text-muted-foreground">Normalmente, hacia la calle. B, C y D siguen como el reloj.</p>
+            </fieldset>
+          }
+          <!-- Contrato 68: una «Zona» puede ser el área roja, amarilla, verde o negra de víctimas múltiples. -->
+          @if (context.kind === 'AREA') {
+            <fieldset class="flex flex-col gap-2">
+              <legend class="text-body mb-2 font-bold">Color de triage</legend>
+              <div class="flex flex-wrap gap-2">
+                @for (option of triageOptions; track option.label) {
+                  <button app-choice-chip [selected]="$triageColor() === option.value" (click)="$triageColor.set(option.value)">{{ option.label }}</button>
+                }
+              </div>
+              <p class="text-caption text-muted-foreground">Para víctimas múltiples: el área donde se juntan las víctimas de ese color.</p>
             </fieldset>
           }
           @switch (context.kind) {
@@ -281,6 +309,12 @@ export class TacticalMarkSheetComponent {
   /** La ficha de la fuerza de tarea de esta zona (contrato 53), si la tiene. */
   readonly $info = input<MarkInfo | null>(null, { alias: 'info' });
   readonly $infoAction = output<void>({ alias: 'infoAction' });
+  /** Contrato 72: el aviso vigente de esta zona («Aviso: Quédese adentro»), si lo tiene. */
+  readonly $alertLabel = input<string | null>(null, { alias: 'alertLabel' });
+  /** Quien mira puede avisar a la comunidad. */
+  readonly $canAlert = input(false, { alias: 'canAlert' });
+  readonly $alertAction = output<void>({ alias: 'alertAction' });
+  protected readonly alertable = isAlertableZone;
   readonly $submitted = output<TacticalMarkDraft>({ alias: 'submitted' });
   readonly $remove = output<TacticalMark>({ alias: 'remove' });
   /** Volver al mapa para ubicarla de nuevo. */
@@ -298,6 +332,15 @@ export class TacticalMarkSheetComponent {
   protected readonly evacuationOptions: SegmentedOption<EvacuationStatus>[] = (['PENDING', 'IN_PROGRESS', 'DONE'] as const).map((value) => ({ value, label: EVACUATION_STATUS_LABELS[value] }));
   protected readonly inChargeOptions = (Object.keys(EVACUATION_IN_CHARGE_LABELS) as EvacuationInCharge[]).map((value) => ({ value, label: EVACUATION_IN_CHARGE_LABELS[value] }));
   protected readonly waterOptions = (Object.keys(WATER_SOURCE_KIND_LABELS) as WaterSourceKind[]).map((value) => ({ value, label: WATER_SOURCE_KIND_LABELS[value] }));
+  protected readonly triageOptions: readonly Readonly<{ value: TriageColor | null; label: string }>[] = [
+    { value: null, label: 'Ninguno' },
+    { value: 'RED', label: 'Rojo' },
+    { value: 'YELLOW', label: 'Amarillo' },
+    { value: 'GREEN', label: 'Verde' },
+    { value: 'BLACK', label: 'Negro' },
+  ];
+  /** Contrato 68: el color de triage de una «Zona». */
+  protected readonly $triageColor = signal<TriageColor | null>(null);
 
   // Contrato 52: los datos propios de las marcas forestales.
   protected readonly $intensity = signal<FireFrontIntensity>('MEDIUM');
@@ -367,6 +410,7 @@ export class TacticalMarkSheetComponent {
       lines.push({ term: 'Lugar', value: mark.meetingPoint.placeName + (mark.meetingPoint.shelter ? ' (albergue)' : '') });
       if (mark.meetingPoint.capacity) lines.push({ term: 'Capacidad', value: `${mark.meetingPoint.capacity} personas` });
     }
+    if (mark.kind === 'AREA' && mark.triageColor) lines.push({ term: 'Triage', value: TRIAGE_AREA_LABELS[mark.triageColor] });
     if (mark.waterSource?.kind) lines.push({ term: 'Tipo', value: WATER_SOURCE_KIND_LABELS[mark.waterSource.kind] + (mark.waterSource.inUse ? ' · en uso' : '') });
     return lines;
   });
@@ -397,6 +441,7 @@ export class TacticalMarkSheetComponent {
       this.$shelter.set(!!mark?.meetingPoint?.shelter);
       this.$waterKind.set(mark?.waterSource?.kind ?? '');
       this.$inUse.set(!!mark?.waterSource?.inUse);
+      this.$triageColor.set(mark?.triageColor ?? null);
     });
   }
 
@@ -445,6 +490,8 @@ export class TacticalMarkSheetComponent {
         return { meetingPoint: { placeName: this.$placeName().trim(), capacity: count(this.$capacity()), shelter: this.$shelter() } };
       case 'WATER_SOURCE':
         return { waterSource: { kind: this.$waterKind() || null, inUse: this.$inUse() } };
+      case 'AREA':
+        return { triageColor: this.$triageColor() };
       default:
         return {};
     }

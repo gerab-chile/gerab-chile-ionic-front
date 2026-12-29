@@ -14,7 +14,7 @@ import { environment } from 'src/environments/environment';
   template: `
     <app-form-sheet [open]="$open()" title="Marcar en el mapa" [description]="$label() ? 'Dónde queda «' + $label() + '». Toca el mapa para marcar el punto.' : 'Toca el mapa para marcar dónde es la emergencia.'" [autofocus]="false" (dismiss)="$dismiss.emit()">
       @if ($open()) {
-        <app-map
+        <app-map [fullscreen]="false"
           class="rounded-card border-border h-96 border"
           label="Mapa para marcar la emergencia"
           [tilesUrl]="tilesUrl"

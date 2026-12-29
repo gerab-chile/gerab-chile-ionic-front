@@ -480,7 +480,7 @@ const TONE_VARIANTS: Record<string, ChipVariant> = { success: 'success', warning
           @if ($drawing()) {
             <div class="flex flex-col gap-2">
               <p class="text-body font-bold">Toca el mapa en cada esquina del área ({{ $points().length }} {{ $points().length === 1 ? 'punto' : 'puntos' }}; mínimo 3).</p>
-              <app-map class="rounded-card border-border h-64 border" label="Dibujar el área del sector" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [fit]="false" [shapes]="$mapShapes()" [pickable]="true" [draft]="$points()" (pick)="addPoint($event)" />
+              <app-map [fullscreen]="false" class="rounded-card border-border h-64 border" label="Dibujar el área del sector" [tilesUrl]="tilesUrl" [dark]="$dark()" [center]="center" [zoom]="15" [fit]="false" [shapes]="$mapShapes()" [pickable]="true" [draft]="$points()" (pick)="addPoint($event)" />
               <div class="flex flex-wrap gap-2">
                 <button app-button type="button" variant="tonal" [disabled]="!$points().length" (click)="undoPoint()"><app-icon name="undo-2" [size]="18" />Deshacer punto</button>
                 <button app-button type="button" variant="text" (click)="cancelDrawing()">No dibujar</button>

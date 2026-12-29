@@ -117,6 +117,27 @@ const routes: Routes = [
     data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
   },
   {
+    // Avisos a la comunidad (contrato 72): los destinos a los que se envía el aviso con un toque.
+    path: 'community-alerts',
+    loadComponent: () => import('./pages/community-alerts/community-alerts-admin.component').then((m) => m.CommunityAlertsAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
+    // Repetición de emergencias (contrato 71): cuánto se guardan los recorridos, las notas sin nombres y el registro.
+    path: 'replay',
+    loadComponent: () => import('./pages/replay/replay-admin.component').then((m) => m.ReplayAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+  },
+  {
+    // Salud del bombero (contrato 70): rehabilitación en terreno y apoyo al voluntario, cada una con su interruptor.
+    path: 'responder-health',
+    loadComponent: () => import('./pages/responder-health/responder-health-admin.component').then((m) => m.ResponderHealthAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+  },
+  {
     // Primer respondedor cercano con DEA (contrato 60).
     path: 'first-responder',
     loadComponent: () => import('./pages/first-responder/first-responder-admin.component').then((m) => m.FirstResponderAdminComponent),
@@ -141,6 +162,20 @@ const routes: Routes = [
     // Ajustes de la tesorería, categorías y todas las tesorerías (contrato 51).
     path: 'treasury',
     loadComponent: () => import('./pages/treasury/treasury-admin.component').then((m) => m.TreasuryAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
+    // Tarjetas QR para el triage de víctimas múltiples: lotes para imprimir y reimprimir (contrato 68).
+    path: 'triage-cards',
+    loadComponent: () => import('./pages/triage-cards/triage-cards.component').then((m) => m.TriageCardsComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
+    // Hospitales para el traslado de víctimas múltiples (contrato 68).
+    path: 'hospitals',
+    loadComponent: () => import('./pages/hospitals/hospitals.component').then((m) => m.HospitalsComponent),
     canActivate: [permissionGuard],
     data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
   },

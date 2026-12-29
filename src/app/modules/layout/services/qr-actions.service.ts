@@ -6,6 +6,7 @@ import { readApiError } from 'src/app/core/utils';
 import { CheckInResult, checkInErrorText, checkInMessage, readGerabQr, StationCheckInApi } from 'src/app/modules/kiosk/data-access';
 import { Router } from '@angular/router';
 import { CHECK_IN_WARNING_LABELS, SearchCheckInOutbox, searchErrorText, SearchesApi, searchQrIncidentId } from 'src/app/shared/searches';
+import { isTriageCardQr } from 'src/app/shared/mass-casualty';
 import { ConfirmService, ToastService } from 'src/ui';
 
 /**
@@ -46,6 +47,8 @@ export class QrActionsService {
       if (result.reason === 'UNAVAILABLE') this.$manualCheckIn.set(true);
       return;
     }
+    // Contrato 68: la tarjeta de triage se lee desde el triage de la emergencia, que sabe a qué víctima unirla.
+    if (isTriageCardQr(result.value)) return this.#toast.show('Es una tarjeta de triage: ábrela desde el triage de la emergencia.', 'warning');
     const qr = readGerabQr(result.value);
     if (!qr) return this.#toast.show('Ese QR no es de GERAB.', 'warning');
     if (qr.kind === 'KIOSK') this.#markStation(qr.code);

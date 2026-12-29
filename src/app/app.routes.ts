@@ -26,6 +26,24 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/alerts/alerts.routes'),
   },
   {
+    // Triage START de víctimas múltiples (T-150 · contrato 68): pantalla completa, fuera del marco con menú.
+    path: 'triage',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/triage/triage.routes'),
+  },
+  {
+    // Celular del encargado de rehabilitación (T-153 · contrato 70): pantalla completa, fuera del marco con menú.
+    path: 'rehab',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/responder-health/responder-health.routes').then((m) => m.REHAB_ROUTES),
+  },
+  {
+    // Repetición de una emergencia cerrada (T-155 · contrato 71): pantalla completa, desde la revisión post-emergencia.
+    path: 'replay',
+    canActivate: [authGuard],
+    loadChildren: () => import('./modules/incident-replay/incident-replay.routes'),
+  },
+  {
     // Celular del oficial a cargo: pantalla completa, fuera del marco con menú (contrato 11).
     path: 'officer',
     canActivate: [authGuard],
@@ -50,6 +68,11 @@ export const routes: Routes = [
     // Enlace de solo lectura para instituciones (contrato 43): sin sesión ni cuerpo; cualquiera con el token.
     path: 's',
     loadChildren: () => import('./modules/share/share.routes'),
+  },
+  {
+    // Aviso a la comunidad (contrato 72): sin sesión; la instrucción para los vecinos de la zona, con el token.
+    path: 'a',
+    loadChildren: () => import('./modules/community-alert/community-alert.routes'),
   },
   {
     // Página para la familia de una búsqueda (contrato 62): sin sesión; solo el estado mínimo, con el token.

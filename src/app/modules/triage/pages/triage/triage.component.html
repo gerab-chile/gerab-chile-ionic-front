@@ -1,0 +1,281 @@
+@let view = $view();
+<app-top-bar title="Víctimas múltiples" backLabel="Inicio" (back)="exit()" />
+
+<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
+  <div class="flex flex-col gap-1">
+    <p class="text-caption text-muted-foreground">{{ $incidentLine() }}</p>
+    <h1 class="font-display text-card-title font-bold">{{ $title() }}</h1>
+    @if ($queueText(); as queue) {
+      <p class="text-caption text-warning flex items-center gap-1.5 font-bold" role="status">
+        <app-icon [name]="outbox.$offline() ? 'wifi-off' : 'cloud-off'" [size]="16" />
+        {{ queue }}
+      </p>
+    }
+  </div>
+
+  <app-segmented label="Vista" [options]="$tabs()" [value]="$tab()" (valueChange)="$tab.set($event)" />
+
+  @if (store.$forbidden()) {
+    <app-notice variant="warning" title="No estás en esta emergencia">Solo quienes respondieron o van en un carro pueden registrar víctimas. Si estás en el lugar, avisa al mando.</app-notice>
+  } @else if ($inactive()) {
+    <app-notice variant="warning">El modo víctimas múltiples no está activo en esta emergencia. Lo que ya registraste igual se envía.</app-notice>
+  }
+
+  @if ($rejections().length) {
+    <app-notice variant="critical" title="No se registró" dismissible (dismissed)="dismissRejections()">
+      @for (item of $rejections(); track $index) {
+        <span class="block">{{ item.label }}: {{ rejectionText(item.code) }}</span>
+      }
+    </app-notice>
+  }
+
+  @if (store.$forbidden()) {
+    <!-- Sin estar en la emergencia el lote completo responde 403: no se ofrece registrar. -->
+  } @else if ($tab() === 'triage') {
+    @switch ($phase()) {
+      @case ('card') {
+        <section class="flex grow flex-col gap-3.5" aria-labelledby="card-title">
+          <span class="text-caption text-muted-foreground">Paso 0</span>
+          <h2 id="card-title" class="font-display text-alarm-title font-bold">La tarjeta</h2>
+          <p class="text-body text-muted-foreground">Pon la tarjeta a la víctima y escanéala. Si no tienes tarjetas, sigue sin tarjeta: se le dará un número y la unes después.</p>
+          <div class="mt-auto flex flex-col gap-2.5">
+            <button app-button size="lg" type="button" (click)="scanCard()">
+              <app-icon name="scan-qr-code" [size]="24" />
+              Escanear tarjeta
+            </button>
+            <button app-button variant="tonal" size="lg" type="button" (click)="openNumber('new')">
+              <app-icon name="keyboard" [size]="22" />
+              Escribir número
+            </button>
+            <button app-button variant="text" size="lg" type="button" (click)="withoutCard()">Sin tarjeta</button>
+          </div>
+        </section>
+      }
+      @case ('questions') {
+        @if ($cardIssue(); as issue) {
+          <ng-container *ngTemplateOutlet="cardIssueNotice; context: { $implicit: issue }" />
+        }
+        @if ($step(); as step) {
+          <app-start-question [step]="$walk().asked.length + 1" [question]="step.question" [help]="step.help" [yes]="step.yes" [no]="step.no" (answer)="answer($event)" />
+        }
+        <button app-button variant="text" type="button" class="self-start" (click)="back()">
+          <app-icon name="undo-2" [size]="20" />
+          {{ $walk().asked.length ? 'Pregunta anterior' : $mode().kind === 'retriage' ? 'Cancelar' : 'Cambiar la tarjeta' }}
+        </button>
+      }
+      @case ('result') {
+        @if ($cardIssue(); as issue) {
+          <ng-container *ngTemplateOutlet="cardIssueNotice; context: { $implicit: issue }" />
+        }
+        @if ($color(); as color) {
+          <app-triage-result
+            [tone]="tones[color]"
+            [color]="colorLabels[color]"
+            [caption]="$override() ? 'Color elegido a mano' : 'Color propuesto'"
+            [reason]="$override() ? 'START proponía ' + colorLabels[$proposed()!.color] + ': ' + $proposed()!.reason : $proposed()!.reason" />
+        }
+        @if ($picking()) {
+          <app-triage-color-picker label="Cambiar el color" [options]="colorOptions" [value]="$color()" (valueChange)="pickColor($event)" />
+        } @else {
+          <button app-button variant="text" type="button" class="self-start" (click)="$picking.set(true)">
+            <app-icon name="pencil" [size]="18" />
+            Cambiar el color a mano
+          </button>
+        }
+
+        <label class="bg-muted text-muted-foreground rounded-tile border-border relative flex min-h-30 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden border">
+          <input type="file" class="sr-only" accept="image/*" capture="environment" (change)="pickPhoto($any($event.target))" />
+          @if ($photoUrl(); as url) {
+            <img [src]="url" alt="Foto de la víctima" class="absolute inset-0 size-full object-cover" />
+          } @else {
+            <app-icon name="camera" [size]="24" />
+            <span class="text-caption">Foto de la víctima (opcional)</span>
+          }
+        </label>
+        @if ($photo()) {
+          <button app-button variant="text" type="button" class="-mt-2 self-start" (click)="removePhoto()">
+            <app-icon name="trash-2" [size]="18" />
+            Quitar la foto
+          </button>
+        }
+
+        @if ($mode().kind === 'new') {
+          <p class="text-caption text-muted-foreground flex items-center gap-1.5" role="status">
+            @if ($locating()) {
+              <app-icon name="loader" [size]="16" />
+              Buscando la ubicación…
+            } @else if ($location()) {
+              <app-icon name="map-pin" [size]="16" />
+              Ubicación guardada · <span class="font-mono">{{ time($locatedAt()) }}</span>
+            } @else {
+              <app-icon name="map-pin-off" [size]="16" />
+              Sin ubicación
+              <button app-button variant="text" type="button" class="ml-auto" (click)="locate()">Buscar de nuevo</button>
+            }
+          </p>
+          <app-field label="Nota (opcional)" for="triage-note" hint="Sin nombre ni RUT: solo lo que ayude a reconocerla, como ropa o lesión.">
+            <textarea app-input id="triage-note" rows="2" maxlength="200" enterkeyhint="done" class="py-3" [ngModel]="$note()" (ngModelChange)="$note.set($event)"></textarea>
+          </app-field>
+        } @else {
+          <app-field label="Motivo del cambio (opcional)" for="triage-reason">
+            <input app-input id="triage-reason" maxlength="300" enterkeyhint="done" [ngModel]="$reason()" (ngModelChange)="$reason.set($event)" />
+          </app-field>
+        }
+
+        <div class="mt-auto flex flex-col gap-2 pt-2">
+          <button app-button size="lg" type="button" [loading]="$confirming()" [disabled]="!!$cardIssue()" (click)="confirm()">
+            <app-icon name="check" [size]="22" />
+            {{ $mode().kind === 'retriage' ? 'Confirmar el nuevo color' : $card() ? 'Confirmar color y unir a la tarjeta' : 'Confirmar color' }}
+          </button>
+          <button app-button variant="text" type="button" (click)="back()">
+            <app-icon name="undo-2" [size]="20" />
+            Pregunta anterior
+          </button>
+        </div>
+      }
+      @case ('done') {
+        @if ($color(); as color) {
+          <app-triage-result [tone]="tones[color]" [color]="colorLabels[color]" caption="Color confirmado" [reason]="$override() ? 'Elegido a mano' : $proposed()?.reason ?? null" />
+        }
+        @if ($confirmedStatus(); as status) {
+          <app-notice [variant]="status.tone">{{ status.text }}</app-notice>
+        }
+        <div class="mt-auto flex flex-col gap-2 pt-2">
+          @if ($mode().kind === 'retriage') {
+            <button app-button size="lg" type="button" (click)="cancelRetriage()">
+              <app-icon name="list-checks" [size]="22" />
+              Volver a la lista
+            </button>
+          } @else {
+            <button app-button size="lg" type="button" (click)="next()">
+              <app-icon name="scan-qr-code" [size]="22" />
+              Siguiente víctima
+            </button>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <app-triage-counts [counts]="countTiles(view?.counts)" />
+    @if (view) {
+      <div class="flex flex-col">
+        @for (victim of $victims(); track victim.id) {
+          <button
+            app-triage-victim-row
+            type="button"
+            [tone]="tones[victim.color]"
+            [color]="colorLabels[victim.color]"
+            [label]="label(victim)"
+            [status]="status(victim)"
+            [pending]="!!victim.pending"
+            (click)="openVictim(victim)"></button>
+        } @empty {
+          <app-empty-state icon="users" title="Sin víctimas registradas" description="Las que registres aquí o en otros celulares aparecen en esta lista." />
+        }
+      </div>
+    } @else if (store.$failed()) {
+      <app-notice variant="warning">No hay conexión. Lo que registres se guarda y se enviará al recuperarla.</app-notice>
+    }
+  }
+</div>
+
+<ng-template #cardIssueNotice let-issue>
+  @if (issue.kind === 'IN_USE') {
+    <app-notice variant="critical" [title]="'La tarjeta ' + issue.number + ' ya está en uso'">
+      {{ issue.victimId ? 'Ya está puesta a una víctima de esta emergencia.' : 'Está unida a una víctima de otra emergencia.' }}
+      @if (issue.victimId) {
+        <button app-button actions variant="tonal" type="button" (click)="openCardVictim()">Abrir esa víctima</button>
+      }
+      <button app-button actions variant="tonal" type="button" (click)="otherCard()">Usar otra tarjeta</button>
+    </app-notice>
+  } @else {
+    <app-notice variant="critical" title="La tarjeta no es de este cuerpo">
+      El número no existe o la tarjeta es de otro cuerpo.
+      <button app-button actions variant="tonal" type="button" (click)="otherCard()">Usar otra tarjeta</button>
+      <button app-button actions variant="text" type="button" (click)="withoutCard()">Seguir sin tarjeta</button>
+    </app-notice>
+  }
+</ng-template>
+
+<!-- Escribir el número de la tarjeta: teclado numérico y Enter la usa. -->
+<app-form-sheet
+  [open]="!!$numberSheet()"
+  [title]="$numberSheet() === 'link' ? 'Unir tarjeta' : 'Número de la tarjeta'"
+  description="El número impreso bajo el QR, por ejemplo T-0054."
+  (dismiss)="$numberSheet.set(null)">
+  <app-field label="Número" for="triage-card-number" [error]="$numberError()">
+    <input
+      app-input
+      mono
+      id="triage-card-number"
+      inputmode="numeric"
+      enterkeyhint="done"
+      autocomplete="off"
+      placeholder="54"
+      maxlength="9"
+      [invalid]="!!$numberError()"
+      [ngModel]="$numberDraft()"
+      (ngModelChange)="$numberDraft.set($event); $numberError.set(null)" />
+  </app-field>
+  <ng-container sheetActions>
+    <button app-button variant="tonal" type="button" (click)="$numberSheet.set(null)">Cancelar</button>
+    <button app-button type="button" [disabled]="!$numberDraft().trim()" (click)="submitNumber()">{{ $numberSheet() === 'link' ? 'Unir tarjeta' : 'Usar tarjeta' }}</button>
+  </ng-container>
+</app-form-sheet>
+
+<!-- Las acciones de una víctima de la lista. -->
+<app-form-sheet [open]="!!$selected()" [title]="$selected() ? label($selected()!) : ''" [description]="$selected() ? colorLabels[$selected()!.color] + ' · ' + status($selected()!) : null" [autofocus]="false" (dismiss)="$selectedId.set(null)">
+  @if ($selected(); as victim) {
+    <div class="flex flex-col gap-2.5">
+      <button app-button variant="tonal" size="lg" type="button" (click)="retriage()">
+        <app-icon name="rotate-ccw" [size]="22" />
+        Volver a evaluar
+      </button>
+      @if (!victim.cardNumber) {
+        <button app-button variant="tonal" size="lg" type="button" (click)="linkCard()">
+          <app-icon name="link" [size]="22" />
+          Unir tarjeta
+        </button>
+      }
+      @if (victim.color !== 'BLACK' && victim.status !== 'TRANSPORTED') {
+        <button app-button variant="tonal" size="lg" type="button" (click)="openTransport()">
+          <app-icon name="ambulance" [size]="22" />
+          Trasladar
+        </button>
+      }
+    </div>
+  }
+  <ng-container sheetActions>
+    <button app-button variant="text" type="button" (click)="$selectedId.set(null)">Cerrar</button>
+  </ng-container>
+</app-form-sheet>
+
+<!-- Trasladar: la ambulancia, el hospital (de la lista o escrito) y la hora de salida (ahora). -->
+<app-form-sheet [open]="!!$transportVictim()" [title]="$transportVictim() ? 'Trasladar ' + label($transportVictim()!) : 'Trasladar'" (dismiss)="$transportId.set(null)">
+  <app-field label="Ambulancia" for="triage-ambulance" hint="Por ejemplo SAMU M-12.">
+    <input app-input mono id="triage-ambulance" maxlength="40" enterkeyhint="next" autocomplete="off" [ngModel]="$ambulance()" (ngModelChange)="$ambulance.set($event)" />
+  </app-field>
+  <app-field label="Hospital" for="triage-hospital">
+    <select app-select id="triage-hospital" [ngModel]="$hospitalChoice()" (ngModelChange)="$hospital.set($event)">
+      @for (hospital of store.$hospitals(); track hospital.id) {
+        <option [value]="hospital.id">{{ hospital.name }}</option>
+      }
+      <option [value]="hospitalOther">Otro (escribirlo)</option>
+    </select>
+  </app-field>
+  @if ($hospitalChoice() === hospitalOther) {
+    <app-field label="Nombre del hospital" for="triage-hospital-name">
+      <input app-input id="triage-hospital-name" maxlength="120" enterkeyhint="next" [ngModel]="$hospitalName()" (ngModelChange)="$hospitalName.set($event)" />
+    </app-field>
+  }
+  <app-field label="Hora de salida" for="triage-depart">
+    <input app-input mono id="triage-depart" type="time" enterkeyhint="done" [ngModel]="$departTime()" (ngModelChange)="$departTime.set($event)" />
+  </app-field>
+  <ng-container sheetActions>
+    <button app-button variant="tonal" type="button" (click)="$transportId.set(null)">Cancelar</button>
+    <button app-button type="button" [disabled]="!$transportValid()" (click)="transport()">
+      <app-icon name="ambulance" [size]="20" />
+      Registrar traslado
+    </button>
+  </ng-container>
+</app-form-sheet>

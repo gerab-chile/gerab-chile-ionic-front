@@ -4,6 +4,7 @@ import {
   LucideEye,
   LucideFlag,
   LucideFlame,
+  LucideHeartPulse,
   LucideHouse,
   LucideKeyRound,
   LucideLogIn,
@@ -37,6 +38,8 @@ export type TacticalSymbol =
   | 'WATER_SOURCE'
   | 'COMMAND_POST'
   | 'STAGING'
+  // Contrato 70: el lugar de rehabilitación.
+  | 'REHAB'
   | 'AREA'
   | 'NOTE'
   // Contrato 52 (modo forestal).
@@ -66,6 +69,7 @@ export const TACTICAL_SHAPES: Record<TacticalSymbol, TacticalShape> = {
   WATER_SOURCE: { icon: 'droplets', data: LucideDroplets.icon, fill: 'info', ink: 'background' },
   COMMAND_POST: { icon: 'flag', data: LucideFlag.icon, fill: 'foreground', ink: 'background' },
   STAGING: { icon: 'truck', data: LucideTruck.icon, fill: 'inactive', ink: 'background' },
+  REHAB: { icon: 'heart-pulse', data: LucideHeartPulse.icon, fill: 'info', ink: 'background' },
   AREA: { icon: 'square-dashed', data: LucideSquareDashed.icon, fill: 'card', ink: 'foreground', dashed: true },
   NOTE: { icon: 'message-square-text', data: LucideMessageSquareText.icon, fill: 'card', ink: 'foreground' },
   LOOKOUT: { icon: 'eye', data: LucideEye.icon, fill: 'foreground', ink: 'background' },

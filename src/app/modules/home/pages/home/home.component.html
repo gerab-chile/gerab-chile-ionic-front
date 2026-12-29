@@ -22,6 +22,9 @@
 <!-- T-138 · contrato 56: «¿Cómo quedaste después del incendio?». -->
 <app-health-check-card />
 
+<!-- T-153 · contrato 70: el mensaje privado del cuerpo después de una emergencia difícil. -->
+<app-wellbeing-offer-card pendingOnly />
+
 @for (search of $searches(); track search.incidentId) {
   <a app-button size="lg" class="@2xl:col-span-2" [routerLink]="['/my-searches', search.incidentId]">
     <app-icon name="user-search" [size]="22" />

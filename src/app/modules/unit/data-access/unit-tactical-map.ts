@@ -142,6 +142,7 @@ function pendingMark(input: TabletTacticalMark, current: TacticalMark | undefine
     evacuation: (input.evacuation as TacticalMark['evacuation']) ?? null,
     meetingPoint: (input.meetingPoint as TacticalMark['meetingPoint']) ?? null,
     waterSource: (input.waterSource as TacticalMark['waterSource']) ?? null,
+    triageColor: input.triageColor ?? null,
   };
 }
 

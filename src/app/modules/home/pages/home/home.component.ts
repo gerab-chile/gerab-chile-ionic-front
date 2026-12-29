@@ -7,6 +7,7 @@ import { MyImprovementTasksComponent } from 'src/app/shared/reviews';
 import { MyLogisticsTasksComponent } from 'src/app/shared/logistics';
 import { FireRiskCardComponent, MyWildfireAvailabilityComponent, WildfirePrealertStore } from 'src/app/shared/wildfire-prealert';
 import { HealthCheckCardComponent } from 'src/app/shared/after-fire';
+import { WellbeingOfferCardComponent } from 'src/app/shared/responder-health';
 import { TrackingBannerComponent } from 'src/app/shared/responder-positions';
 import { PERMISSIONS } from 'src/app/core/permissions';
 import { registerPullToRefresh } from 'src/app/core/services/pull-to-refresh';
@@ -51,6 +52,7 @@ import {
     FireRiskCardComponent,
     MyWildfireAvailabilityComponent,
     HealthCheckCardComponent,
+    WellbeingOfferCardComponent,
     TrackingBannerComponent,
     HomeHeaderComponent,
     IncidentCardComponent,
@@ -90,6 +92,8 @@ export class HomeComponent {
   private readonly wildfireAvailability = viewChild(MyWildfireAvailabilityComponent);
   /** «¿Cómo quedaste después del incendio?» (contrato 56). */
   private readonly healthCheck = viewChild(HealthCheckCardComponent);
+  /** Contrato 70: «Un mensaje del cuerpo para ti» (la contención después de una emergencia difícil). */
+  private readonly wellbeing = viewChild(WellbeingOfferCardComponent);
   /** «Riesgo forestal» con la guardia preventiva: solo la comandancia (contrato 55). */
   readonly prealert = inject(WildfirePrealertStore);
   readonly $command = computed(() => this.#whoami.$permissions().has(PERMISSIONS.INCIDENTS.COMMAND));
@@ -107,6 +111,7 @@ export class HomeComponent {
       this.agreements()?.reload();
       this.wildfireAvailability()?.reload();
       this.healthCheck()?.reload();
+      this.wellbeing()?.reload();
       if (this.$command()) this.prealert.refresh();
       return this.store.refresh();
     });

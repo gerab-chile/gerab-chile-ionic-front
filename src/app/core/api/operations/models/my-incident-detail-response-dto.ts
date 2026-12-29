@@ -3,6 +3,7 @@
 
 import { AlertResponseType } from '../models/alert-response-type';
 import { IncidentStatus } from '../models/incident-status';
+import { MassCasualtyModeResponseDto } from '../models/mass-casualty-mode-response-dto';
 import { MissingPersonPublicResponseDto } from '../models/missing-person-public-response-dto';
 import { MyIncidentCommanderResponseDto } from '../models/my-incident-commander-response-dto';
 import { MyIncidentTimesResponseDto } from '../models/my-incident-times-response-dto';
@@ -40,6 +41,11 @@ export interface MyIncidentDetailResponseDto {
    * The public log, newest first: creation, dispatch, 6-x, status, 7-0, milestones, sub code and agencies. Never notes, calls, field report, photos nor the report
    */
   log: Array<PublicLogLineResponseDto>;
+
+  /**
+   * Contract 68: the mode of mass casualties with its count (null: never active): «Triage»
+   */
+  massCasualty: MassCasualtyModeResponseDto | null;
 
   /**
    * Contract 23: who is searched, never with the sensitive data

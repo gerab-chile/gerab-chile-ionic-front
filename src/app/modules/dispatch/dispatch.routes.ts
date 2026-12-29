@@ -9,6 +9,7 @@ import { NewIncidentComponent } from './pages/new-incident/new-incident.componen
 import { EquipmentComponent } from './pages/equipment/equipment.component';
 import { FleetComponent } from './pages/fleet/fleet.component';
 import { ReportsComponent } from './pages/reports/reports.component';
+import { ResponderHealthReportComponent } from './pages/responder-health-report/responder-health-report.component';
 import { ImprovementTasksComponent } from './pages/improvement-tasks/improvement-tasks.component';
 import { ReviewComponent } from './pages/reviews/review.component';
 import { ReviewsComponent } from './pages/reviews/reviews.component';
@@ -49,6 +50,8 @@ const routes: Routes = [
           // Incendios forestales (contrato 56): informes con costos y daños.
           { path: 'wildfires', component: WildfireReportsComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
           { path: 'wildfires/:incidentId', component: WildfireReportPageComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
+          // Salud del bombero (contrato 70): indicadores sin nombres, con umbral de 3.
+          { path: 'responder-health', component: ResponderHealthReportComponent, canActivate: [permissionGuard], data: { permission: PERMISSIONS.REPORTS.SEE } },
           { path: 'tasks', component: ImprovementTasksComponent, canActivate: [permissionGuard], data: { permission: REVIEW_ACCESS } },
         ],
       },

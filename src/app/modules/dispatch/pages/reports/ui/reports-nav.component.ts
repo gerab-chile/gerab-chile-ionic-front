@@ -38,6 +38,8 @@ export class ReportsNavComponent {
       { label: 'Tareas de mejora', icon: 'list-checks', route: '/dispatch/reports/tasks', exact: true },
       // Contrato 56: los informes de los incendios forestales.
       { label: 'Incendios forestales', icon: 'flame', route: '/dispatch/reports/wildfires', exact: false },
+      // Contrato 70: los indicadores de la salud del bombero, sin nombres.
+      ...(permissions.has('reports:see') ? [{ label: 'Salud del bombero', icon: 'heart-pulse', route: '/dispatch/reports/responder-health', exact: true }] : []),
     ];
   });
 }

@@ -9,6 +9,7 @@ import { MeetingPointRequestDto } from '../models/meeting-point-request-dto';
 import { SafetyZoneRequestDto } from '../models/safety-zone-request-dto';
 import { TacticalGeometryRequestDto } from '../models/tactical-geometry-request-dto';
 import { TacticalMarkKind } from '../models/tactical-mark-kind';
+import { TriageColor } from '../models/triage-color';
 import { VictimStatus } from '../models/victim-status';
 import { WaterSourceMarkRequestDto } from '../models/water-source-mark-request-dto';
 export interface CreateTacticalMarkRequestDto {
@@ -77,6 +78,11 @@ export interface CreateTacticalMarkRequestDto {
    * Contract 52: only in SAFETY_ZONE
    */
   safetyZone?: SafetyZoneRequestDto | null;
+
+  /**
+   * Contract 68: only in AREA: the area of a color of the triage
+   */
+  triageColor?: TriageColor | null;
 
   /**
    * Required in VICTIM, only there

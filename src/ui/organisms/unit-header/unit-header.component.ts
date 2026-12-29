@@ -27,7 +27,7 @@ import { ChipComponent, ChipVariant, CrestComponent } from '../../atoms';
         <app-chip [variant]="$statusVariant()" dot class="text-body! shrink-0">{{ $status() }}</app-chip>
       }
       <span class="grow"></span>
-      <div class="flex min-w-0 items-center gap-3"><ng-content select="[unitHeaderEnd]" /></div>
+      <div class="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2"><ng-content select="[unitHeaderEnd]" /></div>
       <time class="font-mono text-status-code shrink-0 tabular-nums" [attr.datetime]="$now().toISOString()">{{ $clock() }}</time>
     </div>
   `,

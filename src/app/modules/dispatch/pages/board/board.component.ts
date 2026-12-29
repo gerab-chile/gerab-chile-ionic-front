@@ -68,6 +68,7 @@ import {
 import { EventInput, EventLogComponent } from './ui/event-log.component';
 import { FleetStripComponent } from './ui/fleet-strip.component';
 import { IncidentDetailComponent } from './ui/incident-detail.component';
+import { CentralVictimsComponent } from './ui/central-victims.component';
 import { IncidentSummaryCardComponent } from './ui/incident-summary-card.component';
 import { ResponseCapacityComponent } from './ui/response-capacity.component';
 import { CommanderSheetComponent } from './ui/commander-sheet.component';
@@ -107,6 +108,7 @@ import { applyPendingMaydays, Mayday, MaydayComponent, MaydayEventInput, Pending
 import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { CommunityAlertsSheetComponent } from 'src/app/shared/community-alerts';
 import { MaydayBannerComponent } from 'src/ui';
 import { IncidentCrewForecastComponent } from 'src/app/shared/crew-forecast';
 import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
@@ -115,7 +117,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
 
 @Component({
   selector: 'app-dispatch-board',
-  imports: [IncomingMutualAidComponent, IncidentMutualAidComponent, CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, ...SKELETONS, 
+  imports: [IncomingMutualAidComponent, IncidentMutualAidComponent, CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, CommunityAlertsSheetComponent, ...SKELETONS, 
     RouterLink,
     TplOps3colComponent,
     CentralHeaderComponent,
@@ -134,6 +136,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
     MapComponent,
     IncidentSummaryCardComponent,
     IncidentDetailComponent,
+    CentralVictimsComponent,
     EventLogComponent,
     FleetStripComponent,
     ResponseCapacityComponent,
@@ -936,6 +939,8 @@ export class BoardComponent {
   protected readonly locationTargetOf = locationTargetOf;
   /** Contrato 43: la emergencia que se está compartiendo con una institución. */
   protected readonly $shareIncidentId = signal<string | null>(null);
+  /** T-151 · contrato 72: la emergencia del aviso a la comunidad. */
+  protected readonly $alertIncident = signal<{ id: string; drill: boolean } | null>(null);
 
   protected locationSaved(incident: IncidentDetail) {
     this.$locationTarget.set(null);
@@ -945,6 +950,12 @@ export class BoardComponent {
   }
 
   protected missingPersonsChanged() {
+    this.#loadSelected(true);
+  }
+
+  /** Contrato 68: «Ver víctimas» a pantalla completa, y el detalle de nuevo al cambiar el modo o al cerrarla. */
+  protected readonly $victimsOpen = signal(false);
+  protected massCasualtyChanged() {
     this.#loadSelected(true);
   }
 

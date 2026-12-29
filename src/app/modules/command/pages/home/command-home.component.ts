@@ -22,8 +22,11 @@ import {
 } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { CommunityAlertsApi, CommunityAlertsSheetComponent, CommunityAlertsStore } from 'src/app/shared/community-alerts';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
+import { MassCasualtyBoardComponent, MassCasualtyModeSheetComponent, MassCasualtyStore } from 'src/app/shared/mass-casualty';
+import { ResponderHealthBoardComponent, ResponderHealthStore } from 'src/app/shared/responder-health';
 import {
   applyPendingTaskForce,
   labelSectorAreas,
@@ -50,6 +53,7 @@ import {
   MapMarker,
   MapMarkerTone,
   MapPoint,
+  IconButtonComponent,
   NoticeComponent,
   SKELETONS,
   ToastService,
@@ -75,12 +79,14 @@ const INACTIVE_MS = 30 * 60_000;
   imports: [
     IncidentMutualAidComponent,
     ShareLinksSheetComponent,
+    CommunityAlertsSheetComponent,
     IncidentLocationSheetComponent,
     ...SKELETONS,
     ButtonComponent,
     CommandBoardComponent,
     HeadingComponent,
     IconComponent,
+    IconButtonComponent,
     NoticeComponent,
     OfficerMaydayComponent,
     IncidentCrewForecastComponent,
@@ -93,8 +99,11 @@ const INACTIVE_MS = 30 * 60_000;
     WildfirePanelComponent,
     TaskForceComponent,
     LogisticsComponent,
+    MassCasualtyBoardComponent,
+    MassCasualtyModeSheetComponent,
+    ResponderHealthBoardComponent,
   ],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore],
+  providers: [CommunityAlertsApi, CommunityAlertsStore, OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, MassCasualtyStore, ResponderHealthStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -127,22 +136,36 @@ const INACTIVE_MS = 30 * 60_000;
               Compartir
             </button>
           }
+          <!-- T-151 · contrato 72: el aviso a los vecinos de una zona dibujada. -->
+          @if ($alertable()) {
+            <button app-button type="button" variant="tonal" (click)="$alertMarkId.set(null); $alertOpen.set(true)">
+              <app-icon name="megaphone" [size]="20" />
+              Avisar
+            </button>
+          }
           <!-- Contrato 52: el modo forestal. -->
           <button app-button type="button" [variant]="wildfire.$active() ? 'tonal' : 'text'" (click)="$wildfireOpen.set(true)">
             <app-icon name="flame" [size]="20" />
             {{ wildfire.$active() ? 'Forestal · ' + $hectares() : 'Modo forestal' }}
           </button>
+          <!-- Contrato 68: víctimas múltiples (triage START). Quien tiene el mando lo activa; activo, abre la vista del tablero. -->
+          @if ($victims() !== null || panel.$isCommander()) {
+            <!-- Solo ícono: la cabecera de la tablet ya va llena. El número son las víctimas registradas. -->
+            <button
+              app-icon-button
+              type="button"
+              icon="ambulance"
+              [variant]="massCasualty.$active() ? 'tonal' : 'ghost'"
+              [badge]="massCasualty.$active() ? (massCasualty.$view()?.counts?.total ?? 0) : null"
+              [label]="massCasualty.$active() ? 'Víctimas múltiples activo: ' + (massCasualty.$view()?.counts?.total ?? 0) + ' víctimas. Ver víctimas' : 'Activar víctimas múltiples'"
+              [title]="massCasualty.$active() ? 'Ver víctimas' : 'Activar víctimas múltiples'"
+              (click)="openVictims()"></button>
+          }
           <button app-button type="button" variant="text" (click)="toIncidents()">Emergencias</button>
         </ng-container>
       </app-unit-header>
 
       <app-officer-mayday [incidentId]="incidentId()" [alerts]="true" [canLocate]="false" />
-      <!-- Contrato 66: quién viene a cada carro y su salida prevista. -->
-      <app-incident-crew-forecast [incidentId]="incidentId()" [editable]="false" />
-      <!-- Contrato 60: primeros respondedores. -->
-      <app-incident-first-responders [incidentId]="incidentId()" [editable]="$open()" />
-      <!-- Contrato 61: pedir apoyo a otro cuerpo y seguir sus carros. -->
-      <app-incident-mutual-aid [incidentId]="incidentId()" [search]="!!panel.$panel()?.incident?.isSearch" [editable]="$open()" />
 
       @if (wildfire.$pending()[0]; as alert) {
         <app-notice variant="critical" icon="triangle-alert" title="Alerta forestal">
@@ -199,9 +222,27 @@ const INACTIVE_MS = 30 * 60_000;
           [milestones]="$editable()"
           [taskForce]="!!$taskForce()"
           [logistics]="!!$logistics()"
+          [victims]="$victims()"
+          [health]="$health()"
+          [support]="true"
+          [compactHeader]="true"
           [(view)]="$boardView"
           (send)="send($event)">
+          <!-- La dotación prevista (contrato 66), los primeros respondedores (60) y el apoyo de otros cuerpos (61), en su pestaña. -->
+          <div boardSupport class="flex flex-col gap-4">
+            <app-incident-crew-forecast [incidentId]="incidentId()" [editable]="false" />
+            <app-incident-first-responders [incidentId]="incidentId()" [editable]="$open()" />
+            <app-incident-mutual-aid [incidentId]="incidentId()" [search]="!!panel.$panel()?.incident?.isSearch" [editable]="$open()" />
+          </div>
           <app-personnel-summary boardPersonnel [summary]="board.personnel" [now]="$now()" (open)="$personnelOpen.set(true)" />
+          <!-- Contrato 68: el conteo, el mapa de víctimas y la lista para trasladar, por la cola del triage de la tablet. -->
+          @if ($victims() !== null) {
+            <app-mass-casualty-board boardVictims class="flex-1" [center]="$center()" [marks]="tactical.$map()?.marks ?? []" [editable]="$unsigned()" [canSetMode]="panel.$isCommander() && $unsigned()" />
+          }
+          <!-- Contrato 70: trabajo continuo, rehabilitación y contención, por la cola de rehabilitación de la tablet. -->
+          @if ($health() !== null) {
+            <app-responder-health-board boardHealth [open]="$unsigned()" />
+          }
           <!-- Contrato 53: la fuerza de tarea, por la misma cola sin señal. -->
           @if ($taskForce(); as taskForce) {
             <app-task-force
@@ -250,7 +291,10 @@ const INACTIVE_MS = 30 * 60_000;
               [perimeterPreview]="wildfire.$preview()"
               [writer]="writer"
               [markInfo]="$markInfo()"
-              (markInfoAction)="$boardView.set('taskForce')" />
+              (markInfoAction)="$boardView.set('taskForce')"
+              [communityAlerts]="alerts.$byMark()"
+              [canAlert]="$alertable()"
+              (communityAlert)="$alertMarkId.set($event); $alertOpen.set(true)" />
           } @else {
             <app-notice boardMap variant="warning" icon="map-pin-off">
               Esta emergencia no tiene un punto en el mapa.
@@ -315,6 +359,8 @@ const INACTIVE_MS = 30 * 60_000;
     }
     <app-incident-location-sheet [target]="$locationTarget()" (saved)="$locationTarget.set(null); panel.refresh()" (dismiss)="$locationTarget.set(null)" />
     <app-share-links-sheet [incidentId]="$shareOpen() ? incidentId() : null" (dismiss)="$shareOpen.set(false)" />
+    <app-community-alerts-sheet [incidentId]="$alertOpen() ? incidentId() : null" [markId]="$alertMarkId()" [drill]="!!panel.$panel()?.incident?.isDrill" (dismiss)="$alertOpen.set(false)" />
+    <app-mass-casualty-mode-sheet [open]="$massCasualtyModeOpen()" [incidentId]="incidentId()" [active]="massCasualty.$active()" (changed)="$boardView.set('victims')" (dismiss)="$massCasualtyModeOpen.set(false)" />
   `,
 })
 export class CommandHomeComponent {
@@ -332,12 +378,37 @@ export class CommandHomeComponent {
   protected readonly board = inject(CommandBoardStore);
   readonly #personnel = inject(PersonnelStore);
   protected readonly tactical = inject(TacticalMapStore);
+  protected readonly alerts = inject(CommunityAlertsStore);
+  protected readonly $alertOpen = signal(false);
+  protected readonly $alertMarkId = signal<string | null>(null);
+  /** Avisa quien tiene el mando, mientras la emergencia sigue en curso (el cierre operativo termina los avisos). */
+  protected readonly $alertable = computed(() => this.panel.$isCommander() && ['ACTIVE', 'CONTROLLED', 'WITHDRAWING'].includes(this.panel.$panel()?.incident.status ?? ''));
   protected readonly wildfire = inject(WildfireStore);
   protected readonly taskForceStore = inject(TaskForceStore);
   protected readonly logisticsStore = inject(LogisticsStore);
   readonly #wildfireApi = inject(WildfireApi);
   readonly #tone = inject(AlarmToneService);
   protected readonly $wildfireOpen = signal(false);
+  /** Contrato 68: víctimas múltiples, con la cola del triage de la tablet (sesión del oficial ingresado). */
+  protected readonly massCasualty = inject(MassCasualtyStore);
+  protected readonly $massCasualtyModeOpen = signal(false);
+  /** Víctimas múltiples sirve hasta la firma del parte (después, 409 INCIDENT_CLOSED). */
+  protected readonly $unsigned = computed(() => {
+    const status = this.panel.$panel()?.incident.status;
+    return !!status && status !== 'CLOSED';
+  });
+  /** La vista «Víctimas» del tablero, con el modo activo o con víctimas: las rojas por trasladar. `null`, sin la vista. */
+  protected readonly $victims = computed(() => {
+    const data = this.massCasualty.$view();
+    if (!data || (!data.active && !data.counts.total)) return null;
+    return data.counts.byColor.find((entry) => entry.color === 'RED')?.onScene ?? 0;
+  });
+  /** Contrato 70: «Salud» con la rehabilitación activa o con la tarjeta de alto impacto; `null`, sin la vista. */
+  protected readonly health = inject(ResponderHealthStore);
+  protected readonly $health = computed(() => {
+    const data = this.health.$view();
+    return data && (data.enabled || data.highImpact) ? this.health.$alerts() : null;
+  });
   protected readonly $hectares = computed(() => hectaresText(this.wildfire.$wildfire()?.perimeter?.hectares ?? null));
 
   readonly incidentId = input.required<string>();
@@ -508,9 +579,16 @@ export class CommandHomeComponent {
     effect(() => this.board.connect(this.incidentId()));
     effect(() => this.#personnel.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.alerts.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.taskForceStore.connect(this.incidentId()));
     effect(() => this.logisticsStore.connect(this.incidentId()));
+    effect(() => this.massCasualty.connect(this.incidentId()));
+    effect(() => this.health.connect(this.incidentId()));
+    // Sin el modo ni víctimas, la vista «Víctimas» no existe: el tablero vuelve a su vista.
+    effect(() => {
+      if (this.$victims() === null && this.$boardView() === 'victims') this.$boardView.set('board');
+    });
     // Contrato 52: cada alerta forestal nueva suena una vez (dos pitidos, distinto del MAYDAY).
     const heard = new Set<string>();
     effect(() => {
@@ -536,6 +614,12 @@ export class CommandHomeComponent {
       clearInterval(timer);
       for (const type of ['pointerdown', 'keydown'] as const) document.removeEventListener(type, used);
     });
+  }
+
+  /** «Víctimas múltiples»: activo (o con víctimas) abre su vista; si no, quien tiene el mando lo activa. */
+  protected openVictims() {
+    if (this.$victims() !== null) this.$boardView.set('victims');
+    else this.$massCasualtyModeOpen.set(true);
   }
 
   protected readonly sendLogistics = async (event: LogisticsEventInput): Promise<string | null> => (await this.outbox.enqueue(this.incidentId(), event)).id;
