@@ -108,6 +108,7 @@ import { applyPendingMaydays, Mayday, MaydayComponent, MaydayEventInput, Pending
 import { PersonnelStore } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { CommunityAlertsSheetComponent } from 'src/app/shared/community-alerts';
 import { MaydayBannerComponent } from 'src/ui';
 import { IncidentCrewForecastComponent } from 'src/app/shared/crew-forecast';
 import { IncidentFirstRespondersComponent } from 'src/app/shared/first-responder';
@@ -116,7 +117,7 @@ import { FireRiskCardComponent, HotspotAlert, hotspotShapes, HotspotAlertsCompon
 
 @Component({
   selector: 'app-dispatch-board',
-  imports: [IncomingMutualAidComponent, IncidentMutualAidComponent, CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, ...SKELETONS, 
+  imports: [IncomingMutualAidComponent, IncidentMutualAidComponent, CentralContingencyComponent, IncidentLocationSheetComponent, ShareLinksSheetComponent, CommunityAlertsSheetComponent, ...SKELETONS, 
     RouterLink,
     TplOps3colComponent,
     CentralHeaderComponent,
@@ -938,6 +939,8 @@ export class BoardComponent {
   protected readonly locationTargetOf = locationTargetOf;
   /** Contrato 43: la emergencia que se está compartiendo con una institución. */
   protected readonly $shareIncidentId = signal<string | null>(null);
+  /** T-151 · contrato 72: la emergencia del aviso a la comunidad. */
+  protected readonly $alertIncident = signal<{ id: string; drill: boolean } | null>(null);
 
   protected locationSaved(incident: IncidentDetail) {
     this.$locationTarget.set(null);

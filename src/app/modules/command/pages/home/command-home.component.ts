@@ -22,6 +22,7 @@ import {
 } from 'src/app/shared/personnel';
 import { IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { CommunityAlertsApi, CommunityAlertsSheetComponent, CommunityAlertsStore } from 'src/app/shared/community-alerts';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
 import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
 import { MassCasualtyBoardComponent, MassCasualtyModeSheetComponent, MassCasualtyStore } from 'src/app/shared/mass-casualty';
@@ -78,6 +79,7 @@ const INACTIVE_MS = 30 * 60_000;
   imports: [
     IncidentMutualAidComponent,
     ShareLinksSheetComponent,
+    CommunityAlertsSheetComponent,
     IncidentLocationSheetComponent,
     ...SKELETONS,
     ButtonComponent,
@@ -101,7 +103,7 @@ const INACTIVE_MS = 30 * 60_000;
     MassCasualtyModeSheetComponent,
     ResponderHealthBoardComponent,
   ],
-  providers: [OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, MassCasualtyStore, ResponderHealthStore],
+  providers: [CommunityAlertsApi, CommunityAlertsStore, OfficerPanelStore, CommandBoardStore, PersonnelStore, TacticalMapStore, WildfireStore, TaskForceStore, LogisticsStore, MassCasualtyStore, ResponderHealthStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -132,6 +134,13 @@ const INACTIVE_MS = 30 * 60_000;
             <button app-button type="button" variant="tonal" (click)="$shareOpen.set(true)">
               <app-icon name="share-2" [size]="20" />
               Compartir
+            </button>
+          }
+          <!-- T-151 · contrato 72: el aviso a los vecinos de una zona dibujada. -->
+          @if ($alertable()) {
+            <button app-button type="button" variant="tonal" (click)="$alertMarkId.set(null); $alertOpen.set(true)">
+              <app-icon name="megaphone" [size]="20" />
+              Avisar
             </button>
           }
           <!-- Contrato 52: el modo forestal. -->
@@ -282,7 +291,10 @@ const INACTIVE_MS = 30 * 60_000;
               [perimeterPreview]="wildfire.$preview()"
               [writer]="writer"
               [markInfo]="$markInfo()"
-              (markInfoAction)="$boardView.set('taskForce')" />
+              (markInfoAction)="$boardView.set('taskForce')"
+              [communityAlerts]="alerts.$byMark()"
+              [canAlert]="$alertable()"
+              (communityAlert)="$alertMarkId.set($event); $alertOpen.set(true)" />
           } @else {
             <app-notice boardMap variant="warning" icon="map-pin-off">
               Esta emergencia no tiene un punto en el mapa.
@@ -347,6 +359,7 @@ const INACTIVE_MS = 30 * 60_000;
     }
     <app-incident-location-sheet [target]="$locationTarget()" (saved)="$locationTarget.set(null); panel.refresh()" (dismiss)="$locationTarget.set(null)" />
     <app-share-links-sheet [incidentId]="$shareOpen() ? incidentId() : null" (dismiss)="$shareOpen.set(false)" />
+    <app-community-alerts-sheet [incidentId]="$alertOpen() ? incidentId() : null" [markId]="$alertMarkId()" [drill]="!!panel.$panel()?.incident?.isDrill" (dismiss)="$alertOpen.set(false)" />
     <app-mass-casualty-mode-sheet [open]="$massCasualtyModeOpen()" [incidentId]="incidentId()" [active]="massCasualty.$active()" (changed)="$boardView.set('victims')" (dismiss)="$massCasualtyModeOpen.set(false)" />
   `,
 })
@@ -365,6 +378,11 @@ export class CommandHomeComponent {
   protected readonly board = inject(CommandBoardStore);
   readonly #personnel = inject(PersonnelStore);
   protected readonly tactical = inject(TacticalMapStore);
+  protected readonly alerts = inject(CommunityAlertsStore);
+  protected readonly $alertOpen = signal(false);
+  protected readonly $alertMarkId = signal<string | null>(null);
+  /** Avisa quien tiene el mando, mientras la emergencia sigue en curso (el cierre operativo termina los avisos). */
+  protected readonly $alertable = computed(() => this.panel.$isCommander() && ['ACTIVE', 'CONTROLLED', 'WITHDRAWING'].includes(this.panel.$panel()?.incident.status ?? ''));
   protected readonly wildfire = inject(WildfireStore);
   protected readonly taskForceStore = inject(TaskForceStore);
   protected readonly logisticsStore = inject(LogisticsStore);
@@ -561,6 +579,7 @@ export class CommandHomeComponent {
     effect(() => this.board.connect(this.incidentId()));
     effect(() => this.#personnel.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.alerts.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.taskForceStore.connect(this.incidentId()));
     effect(() => this.logisticsStore.connect(this.incidentId()));

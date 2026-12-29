@@ -1,4 +1,5 @@
 import { ShareLinksSheetComponent } from 'src/app/shared/share-links';
+import { CommunityAlertsSheetComponent } from 'src/app/shared/community-alerts';
 import { IncidentMutualAidComponent } from 'src/app/shared/mutual-aid';
 import { addressChangedText, IncidentLocationSheetComponent, IncidentLocationTarget, locationTargetOf } from 'src/app/shared/incident-location';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
@@ -58,7 +59,7 @@ const REJECTION_TEXT: Record<string, string> = {
     AttackCardComponent,
     FieldNoteSheetComponent,
     IncidentLocationSheetComponent,
-    ShareLinksSheetComponent,
+    ShareLinksSheetComponent, CommunityAlertsSheetComponent,
     ...SKELETONS,
     IncidentAttendanceComponent,
     ButtonComponent,
@@ -102,6 +103,8 @@ export class OfficerPanelComponent {
   protected readonly changedText = addressChangedText;
   /** Contrato 43: «Compartir con una institución». */
   protected readonly $shareOpen = signal(false);
+  /** T-151 · contrato 72: «Avisar a la comunidad». */
+  protected readonly $alertOpen = signal(false);
 
   protected locationSaved() {
     this.$locationTarget.set(null);

@@ -103,6 +103,13 @@
           Compartir con una institución
         </button>
       }
+      <!-- T-151 · contrato 72: quien tiene el mando avisa a los vecinos de una zona dibujada en el mapa. -->
+      @if (store.$isCommander() && !$closed() && !$operationallyClosed()) {
+        <button app-button variant="tonal" size="lg" type="button" (click)="$alertOpen.set(true)">
+          <app-icon name="megaphone" [size]="20" />
+          Avisar a la comunidad
+        </button>
+      }
 
       @if ($closed()) {
         <app-notice variant="success" title="Emergencia cerrada">El parte está firmado. Lo marcado ya no se puede cambiar.</app-notice>
@@ -265,4 +272,5 @@
 <app-hydrant-status-sheet [hydrant]="$selectedHydrant()" [saving]="$hydrantSaving()" (submitted)="saveHydrant($event)" (dismiss)="closeHydrant()" />
 <app-incident-location-sheet [target]="$locationTarget()" (saved)="locationSaved()" (dismiss)="$locationTarget.set(null)" />
 <app-share-links-sheet [incidentId]="$shareOpen() ? incidentId() : null" (dismiss)="$shareOpen.set(false)" />
+<app-community-alerts-sheet [incidentId]="$alertOpen() ? incidentId() : null" [drill]="!!store.$panel()?.incident?.isDrill" (dismiss)="$alertOpen.set(false)" />
 <app-aed-status-sheet [aed]="$selectedAed()" [saving]="$aedSaving()" (submitted)="saveAed($event)" (dismiss)="closeAed()" />

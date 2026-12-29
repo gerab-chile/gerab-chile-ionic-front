@@ -70,6 +70,11 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/share/share.routes'),
   },
   {
+    // Aviso a la comunidad (contrato 72): sin sesión; la instrucción para los vecinos de la zona, con el token.
+    path: 'a',
+    loadChildren: () => import('./modules/community-alert/community-alert.routes'),
+  },
+  {
     // Página para la familia de una búsqueda (contrato 62): sin sesión; solo el estado mínimo, con el token.
     path: 'f',
     loadChildren: () => import('./modules/family/family.routes'),

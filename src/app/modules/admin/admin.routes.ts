@@ -117,6 +117,13 @@ const routes: Routes = [
     data: { permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
   },
   {
+    // Avisos a la comunidad (contrato 72): los destinos a los que se envía el aviso con un toque.
+    path: 'community-alerts',
+    loadComponent: () => import('./pages/community-alerts/community-alerts-admin.component').then((m) => m.CommunityAlertsAdminComponent),
+    canActivate: [permissionGuard],
+    data: { permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
+  },
+  {
     // Repetición de emergencias (contrato 71): cuánto se guardan los recorridos, las notas sin nombres y el registro.
     path: 'replay',
     loadComponent: () => import('./pages/replay/replay-admin.component').then((m) => m.ReplayAdminComponent),

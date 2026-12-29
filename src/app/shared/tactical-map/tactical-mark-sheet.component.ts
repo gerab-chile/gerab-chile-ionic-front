@@ -1,4 +1,5 @@
 import type { MarkInfo } from 'src/app/shared/task-force/task-force';
+import { isAlertableZone } from 'src/app/shared/community-alerts/community-alerts';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { clockTime } from 'src/app/modules/dispatch/data-access/dispatch-labels';
 import {
@@ -106,6 +107,18 @@ const FLOORS = [-2, -1, ...Array.from({ length: 10 }, (_, index) => index)];
             @if (zone.action) {
               <button app-button type="button" variant="tonal" class="self-start" (click)="$infoAction.emit()"><app-icon name="layers" [size]="18" />{{ zone.action }}</button>
             }
+          </section>
+        }
+
+        <!-- Contrato 72: avisar a los vecinos de esta zona (o ver el aviso vigente). -->
+        @if (mark && $canAlert() && alertable(mark)) {
+          <section class="bg-background rounded-tile flex flex-col gap-1.5 p-3" aria-label="Aviso a la comunidad">
+            @if ($alertLabel(); as label) {
+              <b class="text-body inline-flex items-center gap-1.5"><app-icon name="megaphone" [size]="18" />{{ label }}</b>
+            }
+            <button app-button type="button" variant="tonal" class="self-start" (click)="$alertAction.emit()">
+              <app-icon name="megaphone" [size]="18" />{{ $alertLabel() ? 'Ver el aviso a la comunidad' : 'Avisar a la comunidad' }}
+            </button>
           </section>
         }
 
@@ -296,6 +309,12 @@ export class TacticalMarkSheetComponent {
   /** La ficha de la fuerza de tarea de esta zona (contrato 53), si la tiene. */
   readonly $info = input<MarkInfo | null>(null, { alias: 'info' });
   readonly $infoAction = output<void>({ alias: 'infoAction' });
+  /** Contrato 72: el aviso vigente de esta zona («Aviso: Quédese adentro»), si lo tiene. */
+  readonly $alertLabel = input<string | null>(null, { alias: 'alertLabel' });
+  /** Quien mira puede avisar a la comunidad. */
+  readonly $canAlert = input(false, { alias: 'canAlert' });
+  readonly $alertAction = output<void>({ alias: 'alertAction' });
+  protected readonly alertable = isAlertableZone;
   readonly $submitted = output<TacticalMarkDraft>({ alias: 'submitted' });
   readonly $remove = output<TacticalMark>({ alias: 'remove' });
   /** Volver al mapa para ubicarla de nuevo. */

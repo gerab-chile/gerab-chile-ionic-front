@@ -230,6 +230,13 @@ const DOT: Record<string, string> = {
           Compartir con una institución
         </button>
       }
+      <!-- T-151 · contrato 72: la instrucción para los vecinos de una zona dibujada en el mapa táctico. -->
+      @if ($open()) {
+        <button app-button variant="text" type="button" class="self-start" (click)="$communityAlert.emit()">
+          <app-icon name="megaphone" [size]="18" />
+          Avisar a la comunidad
+        </button>
+      }
     </section>
 
     @if ($open()) {
@@ -268,6 +275,7 @@ export class IncidentDetailComponent {
   readonly $changeLocation = output<void>({ alias: 'changeLocation' });
   /** Contrato 43: abrir «Compartir con una institución». */
   readonly $share = output<void>({ alias: 'share' });
+  readonly $communityAlert = output<void>({ alias: 'communityAlert' });
   /** Contrato 68: «Ver víctimas» y el modo recién cambiado (para volver a pedir el detalle). */
   readonly $openVictims = output<void>({ alias: 'openVictims' });
   readonly $massCasualtyChanged = output<MassCasualtyMode>({ alias: 'massCasualtyChanged' });

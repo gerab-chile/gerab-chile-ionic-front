@@ -8,6 +8,7 @@ import { VEHICLE_STATUS_LABELS } from 'src/app/modules/alerts/data-access';
 import { AedsStore, nearbyAedIds, toMapAeds } from 'src/app/shared/aeds';
 import { HydrantsStore, nearbyIds, toMapHydrants } from 'src/app/shared/hydrants';
 import { TacticalMapComponent, TacticalMapStore, TacticalMapWriter } from 'src/app/shared/tactical-map';
+import { CommunityAlertsApi, CommunityAlertsSheetComponent, CommunityAlertsStore } from 'src/app/shared/community-alerts';
 import { hectaresText, WildfireApi, WildfirePanelComponent, WildfireStore } from 'src/app/shared/wildfire';
 import { aedMarkState, ButtonComponent, FormSheetComponent, IconComponent, MapAed, MapHydrant, MapMarker, MapMarkerTone, MapPoint, NoticeComponent, TopBarComponent, SKELETONS } from 'src/ui';
 import { OfficerPanelStore } from '../../data-access';
@@ -22,8 +23,8 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
  */
 @Component({
   selector: 'app-officer-map',
-  imports: [...SKELETONS, ButtonComponent, FormSheetComponent, IconComponent, NoticeComponent, TacticalMapComponent, TopBarComponent, WildfirePanelComponent],
-  providers: [OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, DamagesStore, ResponderPositionsStore],
+  imports: [...SKELETONS, ButtonComponent, CommunityAlertsSheetComponent, FormSheetComponent, IconComponent, NoticeComponent, TacticalMapComponent, TopBarComponent, WildfirePanelComponent],
+  providers: [CommunityAlertsApi, CommunityAlertsStore, OfficerPanelStore, HydrantsStore, AedsStore, TacticalMapStore, WildfireStore, TaskForceStore, DamagesStore, ResponderPositionsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page bg-background' },
   template: `
@@ -63,12 +64,17 @@ const TONE: Record<string, MapMarkerTone> = { ALERTED: 'warning', EN_ROUTE: 'war
         [perimeterPreview]="wildfire.$preview()"
         [writer]="writer"
         [markInfo]="$markInfo()"
-        (markInfoAction)="openTaskForce()" />
+        (markInfoAction)="openTaskForce()"
+        [communityAlerts]="alerts.$byMark()"
+        [canAlert]="$alertable()"
+        (communityAlert)="$alertMarkId.set($event); $alertOpen.set(true)" />
     } @else if (store.$panel()) {
       <app-notice class="m-4" variant="info">Esta emergencia no tiene un punto en el mapa.</app-notice>
     } @else {
       <div class="flex-1 p-4" role="status"><span class="sr-only">Cargando el mapa…</span><app-skeleton size="3xl" shape="card" /></div>
     }
+    <!-- T-151 · contrato 72: quien tiene el mando avisa a los vecinos de una zona dibujada. -->
+    <app-community-alerts-sheet [incidentId]="$alertOpen() ? incidentId() : null" [markId]="$alertMarkId()" [drill]="!!store.$panel()?.incident?.isDrill" (dismiss)="$alertOpen.set(false)" />
     <app-form-sheet [open]="$panelOpen()" title="Modo forestal" [autofocus]="false" (dismiss)="$panelOpen.set(false)">
       <app-wildfire-panel editable />
       <ng-container sheetActions>
@@ -82,6 +88,11 @@ export class OfficerMapComponent {
   readonly #route = inject(ActivatedRoute);
   readonly store = inject(OfficerPanelStore);
   protected readonly tactical = inject(TacticalMapStore);
+  protected readonly alerts = inject(CommunityAlertsStore);
+  protected readonly $alertOpen = signal(false);
+  protected readonly $alertMarkId = signal<string | null>(null);
+  /** Avisa quien tiene el mando, mientras la emergencia sigue en curso (el cierre operativo termina los avisos). */
+  protected readonly $alertable = computed(() => this.store.$isCommander() && ['ACTIVE', 'CONTROLLED', 'WITHDRAWING'].includes(this.store.$panel()?.incident.status ?? ''));
   readonly #taskForce = inject(TaskForceStore);
   /** Contrato 53: las zonas de los sectores rotuladas y su ficha al tocarlas. */
   protected readonly $map = computed(() => labelSectorAreas(this.tactical.$map(), this.#taskForce.$taskForce()));
@@ -155,6 +166,7 @@ export class OfficerMapComponent {
   constructor() {
     effect(() => this.store.connect(this.incidentId()));
     effect(() => this.tactical.connect(this.incidentId()));
+    effect(() => this.alerts.connect(this.incidentId()));
     effect(() => this.#taskForce.connect(this.incidentId()));
     effect(() => this.wildfire.connect(this.incidentId()));
     effect(() => this.damages.connect(this.incidentId()));

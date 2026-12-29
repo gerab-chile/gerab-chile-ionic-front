@@ -75,6 +75,8 @@ const ADMINISTRATION: SideNavGroup = {
     // Rehabilitación en terreno y apoyo al voluntario (contrato 70), cada una con su interruptor.
     { label: 'Salud del bombero', icon: 'heart-handshake', route: '/admin/responder-health', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
     { label: 'Repetición de emergencias', icon: 'history', route: '/admin/replay', permission: [PERMISSIONS.TENANT_SETTINGS.SEE, PERMISSIONS.TENANT_SETTINGS.MANAGE] },
+    // Avisos a la comunidad (contrato 72): los destinos del aviso (juntas de vecinos, municipio, redes).
+    { label: 'Avisos a la comunidad', icon: 'megaphone', route: '/admin/community-alerts', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     // Víctimas múltiples (contrato 68): las tarjetas QR del triage y los hospitales del traslado.
     { label: 'Tarjetas de triage', icon: 'qr-code', route: '/admin/triage-cards', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },
     { label: 'Hospitales', icon: 'hospital', route: '/admin/hospitals', permission: PERMISSIONS.TENANT_SETTINGS.MANAGE },

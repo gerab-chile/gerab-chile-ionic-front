@@ -232,7 +232,7 @@ const PICK_TEXT: Record<DrawableGeometryType, string> = {
       </ng-container>
     </app-form-sheet>
 
-    <app-tactical-mark-sheet [context]="$context()" [info]="$context()?.mark ? ($markInfo().get($context()!.mark!.id) ?? null) : null" (infoAction)="openInfo()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
+    <app-tactical-mark-sheet [context]="$context()" [info]="$context()?.mark ? ($markInfo().get($context()!.mark!.id) ?? null) : null" (infoAction)="openInfo()" [alertLabel]="$context()?.mark ? ($communityAlerts().get($context()!.mark!.id) ?? null) : null" [canAlert]="$canAlert()" (alertAction)="openAlert()" [editable]="$canEdit()" [saving]="$saving()" [error]="$error()" [safetyZones]="$safetyZones()" (submitted)="save($event)" (remove)="remove($event)" (move)="move()" (dismiss)="closeMark()" />
 
     <app-form-sheet [open]="!!$dropPoint()" title="Registrar descarga" description="Queda una zona de no ingreso por unos minutos." (dismiss)="$dropPoint.set(null)">
       <app-field label="Medio aéreo" for="tactical-air-asset">
@@ -330,6 +330,12 @@ export class TacticalMapComponent {
   readonly $markInfo = input<ReadonlyMap<string, MarkInfo>>(new Map(), { alias: 'markInfo' });
   /** «Abrir en la fuerza de tarea» desde la ficha de una zona: la pantalla decide adónde va. */
   readonly $markInfoAction = output<string>({ alias: 'markInfoAction' });
+  /** Contrato 72: las zonas con aviso a la comunidad vigente (markId → «Aviso: Quédese adentro»), en su etiqueta. */
+  readonly $communityAlerts = input<ReadonlyMap<string, string>>(new Map(), { alias: 'communityAlerts' });
+  /** Quien mira puede avisar a la comunidad (la central o quien tiene el mando): la ficha de una zona lo ofrece. */
+  readonly $canAlert = input(false, { alias: 'canAlert', transform: booleanAttribute });
+  /** «Avisar a la comunidad» desde la ficha de una zona: la pantalla abre la hoja con esa zona. */
+  readonly $communityAlert = output<string>({ alias: 'communityAlert' });
   readonly $markerClick = output<string>({ alias: 'markerClick' });
   readonly $hydrantClick = output<string>({ alias: 'hydrantClick' });
   readonly $aedClick = output<string>({ alias: 'aedClick' });
@@ -400,7 +406,7 @@ export class TacticalMapComponent {
     const interfaceShapes = [...zoneShapes(zones.map((zone) => ({ ...zone, area: zone.area as { type: string; coordinates: unknown } }))), ...zones.flatMap((zone) => preplanShapes(zone))];
     const damages = this.$layers().has('DAMAGES') ? damageShapes(this.$damages()) : [];
     const responders = this.$layers().has('RESPONDERS') ? this.$responders() : [];
-    const shapes = [...interfaceShapes, ...damages, ...this.#wildfireShapes(wildfire), ...toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now())), ...responders];
+    const shapes = [...interfaceShapes, ...damages, ...this.#wildfireShapes(wildfire), ...this.#withAlerts(toMapShapes(map.marks, this.$layers(), this.$selectedId(), riskyMarkIds(wildfire, this.$now()))), ...responders];
     // Los focos ya cerrados del perímetro que se está dibujando.
     (this.$picking()?.rings ?? []).forEach((ring, index) => shapes.push({ id: `draft-ring-${index}`, geometry: { type: 'Polygon', ring }, tone: 'accent', dashed: true }));
     if (!this.$layers().has('HYDRANTS')) return shapes;
@@ -535,6 +541,19 @@ export class TacticalMapComponent {
     this.$error.set(null);
     this.$selectedId.set(mark.id);
     this.$context.set({ kind: mark.kind, geometry: fromGeoJson(mark.geometry), mark });
+  }
+
+  /** La etiqueta de las zonas con aviso vigente suma «· Aviso: Quédese adentro» (el estado no va solo en el color). */
+  #withAlerts(shapes: MapShape[]): MapShape[] {
+    const alerts = this.$communityAlerts();
+    if (!alerts.size) return shapes;
+    return shapes.map((shape) => (shape.label && alerts.has(shape.id) ? { ...shape, label: `${shape.label} · ${alerts.get(shape.id)}` } : shape));
+  }
+
+  protected openAlert() {
+    const id = this.$context()?.mark?.id;
+    this.closeMark();
+    if (id) this.$communityAlert.emit(id);
   }
 
   protected openInfo() {

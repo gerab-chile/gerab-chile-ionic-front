@@ -129,6 +129,7 @@
         (addNote)="$noteIncidentId.set(incident.id)"
         (changeLocation)="$locationTarget.set(locationTargetOf(incident))"
         (share)="$shareIncidentId.set(incident.id)"
+        (communityAlert)="$alertIncident.set({ id: incident.id, drill: incident.isDrill })"
         (openVictims)="$victimsOpen.set(true)"
         (massCasualtyChanged)="massCasualtyChanged()">
         <div missingPersons class="border-border flex flex-col gap-3 border-b px-4 py-3 empty:hidden">
@@ -287,6 +288,7 @@
   <app-field-note-sheet [incidentId]="$noteIncidentId()" (saved)="noteSaved()" (dismiss)="$noteIncidentId.set(null)" />
   <app-incident-location-sheet [target]="$locationTarget()" [near]="$center()" (saved)="locationSaved($event)" (dismiss)="$locationTarget.set(null)" />
   <app-share-links-sheet [incidentId]="$shareIncidentId()" (dismiss)="$shareIncidentId.set(null)" />
+  <app-community-alerts-sheet [incidentId]="$alertIncident()?.id ?? null" [drill]="!!$alertIncident()?.drill" (dismiss)="$alertIncident.set(null)" />
 </app-tpl-ops-3col>
 
 @if ($detail(); as incident) {
